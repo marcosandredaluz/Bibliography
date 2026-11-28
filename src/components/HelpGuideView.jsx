@@ -192,7 +192,7 @@ const CAPITULOS_MANUAL = [
         subtitulo: '6.2. Etapas e avaliação de Risco de Viés',
         itens: [
           '1. Deduplicação segura: compara DOI, PMID e título mesclando registros duplicados sem descartar PDFs ou anotações.',
-          '2. Triagem e Elegibilidade: registra decisões (Incluir, Dúvida, Excluir) com motivos padronizados e calcula o fluxograma em tempo real.',
+          '2. Triagem e texto completo: registra decisões de triagem (Incluir, Excluir) e de texto completo (Incluir na revisão, Excluir com motivo, Não recuperado) e calcula o fluxograma PRISMA 2020 em tempo real.',
           '3. Risco de Viés (RoB 2 / ROBINS-I): gera sugestões iniciais por domínio ancoradas ao texto, exigindo confirmação explícita de um revisor humano e gravando trilha encadeada por SHA-256.',
         ],
       },

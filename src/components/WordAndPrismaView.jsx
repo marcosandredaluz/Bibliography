@@ -3,6 +3,14 @@ import { Icone, useAviso } from './ui.jsx';
 import { autoresResumo, ano, semHtml, normalizar, rotuloStatus } from '../lib/csl.js';
 import { useI18n } from '../i18n.jsx';
 import RiskOfBiasPanel from './RiskOfBiasPanel.jsx';
+import {
+  calcularFluxoPrisma2020,
+  detectarGruposDuplicados,
+  gerarRelatorioPrismaTexto,
+  gerarTabelaPrismaMarkdown,
+  metricasParaSvg,
+} from '../lib/prisma2020.mjs';
+
 
 const MOTIVOS_EXCLUSAO = [
   'Fora do escopo / PICO',
@@ -42,9 +50,21 @@ export function WordHubView({ refs, documentos = [], estilo, estilos, idioma, on
   const exportarPacoteSubmissaoZip = async () => {
     setExportandoPacote(true);
     try {
+      let historico = [];
+      try {
+        historico = (await window.api.busc?.historico?.()) || [];
+      } catch {
+        historico = [];
+      }
+      const totalIdentificadosBases = historico.reduce(
+        (acc, h) => acc + Object.values(h.resultados || {}).reduce((s, n) => s + (Number(n) || 0), 0),
+        0
+      );
+      const metricasPrisma = metricasParaSvg(calcularFluxoPrisma2020({ refs, totalIdentificadosBases }));
       const res = await window.api.word.exportarPacoteSubmissao({
         ...opcoesPacote,
         nomeBase: nomeDoc || 'Manuscrito_Submissao',
+        metricasPrisma,
       });
       if (res?.cancelado) return;
       avisar(
@@ -630,70 +650,8 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
     window.api.busc.historico().then(setHistoricoBuscas).catch(() => {});
   }, []);
 
-  // Detector inteligente de duplicatas com critério e pontuação de completude
-  const gruposDuplicados = useMemo(() => {
-    const mapa = new Map();
-
-    const adicionar = (chave, ref, criterioTipo, criterioValor) => {
-      if (!chave) return;
-      const entrada = mapa.get(chave) || { criterioTipo, criterioValor, itens: [] };
-      if (!entrada.itens.some((x) => x.id === ref.id)) {
-        entrada.itens.push(ref);
-      }
-      mapa.set(chave, entrada);
-    };
-
-    for (const r of refs) {
-      if (r.csl?.DOI) {
-        adicionar(`doi:${r.csl.DOI.trim().toLowerCase()}`, r, 'doi', r.csl.DOI.trim());
-      }
-      if (r.csl?.PMID) {
-        adicionar(`pmid:${String(r.csl.PMID).trim()}`, r, 'pmid', String(r.csl.PMID).trim());
-      }
-      const tit = normalizar(semHtml(r.csl?.title || '')).replace(/[^a-z0-9]/g, '');
-      if (tit.length > 18) {
-        adicionar(`tit:${tit}`, r, 'titulo', semHtml(r.csl?.title || ''));
-      }
-    }
-
-    // Calcula completude para eleger o registro principal sugerido
-    const pontuarRef = (ref) => {
-      let pts = 0;
-      if (ref.pdf) pts += 20; // Prioridade máxima: ter o PDF anexo
-      if (ref.status === 'citada') pts += 12;
-      else if (ref.status === 'consultada') pts += 8;
-      else if (ref.status === 'a_ler') pts += 3;
-      if (ref.notas && ref.notas.trim()) pts += 6;
-      if (ref.tags && ref.tags.length > 0) pts += ref.tags.length * 2;
-      if (ref.csl?.abstract) pts += 5;
-      if (ref.csl?.DOI) pts += 4;
-      if (ref.csl?.PMID) pts += 3;
-      pts += Object.keys(ref.csl || {}).length;
-      return pts;
-    };
-
-    const vistos = new Set();
-    const grupos = [];
-
-    for (const [, { criterioTipo, criterioValor, itens }] of mapa.entries()) {
-      if (itens.length > 1) {
-        const chaveGrupo = itens.map((x) => x.id).sort().join('|');
-        if (!vistos.has(chaveGrupo)) {
-          vistos.add(chaveGrupo);
-          const ordenados = [...itens].sort((a, b) => pontuarRef(b) - pontuarRef(a));
-          grupos.push({
-            id: chaveGrupo,
-            criterioTipo,
-            criterioValor,
-            itens: ordenados,
-            principalSugerido: ordenados[0],
-            copias: ordenados.slice(1),
-          });
-        }
-      }
-    }
-    return grupos;
-  }, [refs]);
+  // Detector de duplicatas (DOI, PMID ou título idêntico), com grupos sobrepostos unidos
+  const gruposDuplicados = useMemo(() => detectarGruposDuplicados(refs), [refs]);
 
   const mesclarGrupo = async (grupo, principalPersonalizado = null) => {
     try {
@@ -754,69 +712,57 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
       });
   }, [refs, buscaTriagem]);
 
-  // Números do PRISMA 2020
+  // Números do PRISMA 2020 (Page et al., 2021), calculados em src/lib/prisma2020.mjs
   const totalIdentificadosBases = historicoBuscas.reduce(
     (acc, h) => acc + Object.values(h.resultados || {}).reduce((s, n) => s + (Number(n) || 0), 0),
     0
   );
-  const descartadas = refs.filter((r) => r.status === 'descartada');
-  const consultadas = refs.filter((r) => r.status === 'consultada');
-  const citadas = refs.filter((r) => r.status === 'citada');
+  const fluxoPrisma = useMemo(
+    () => calcularFluxoPrisma2020({ refs, totalIdentificadosBases, gruposDuplicados }),
+    [refs, totalIdentificadosBases, gruposDuplicados]
+  );
+  // Relatórios lidos no texto completo que ainda aguardam decisão de inclusão
+  const aguardandoElegibilidade = useMemo(
+    () =>
+      refs.filter(
+        (r) =>
+          ['consultada', 'citada'].includes(r.status) &&
+          !(r.incluidaRevisao === true || (r.incluidaRevisao === undefined && r.status === 'citada'))
+      ),
+    [refs]
+  );
 
-  const motivosContagem = useMemo(() => {
-    const m = {};
-    for (const r of descartadas) {
-      const mot = r.motivoExclusao || 'Fora do escopo / PICO';
-      m[mot] = (m[mot] || 0) + 1;
+  const decidirElegibilidade = async (r, decisao) => {
+    try {
+      if (decisao === 'incluir') {
+        await onAtualizarRef(r.id, { incluidaRevisao: true });
+      } else if (decisao === 'excluir') {
+        await onAtualizarRef(r.id, {
+          status: 'descartada',
+          faseExclusao: 'texto_completo',
+          motivoExclusao: motivoPadrao,
+          incluidaRevisao: false,
+        });
+      } else if (decisao === 'nao_recuperado') {
+        await onAtualizarRef(r.id, {
+          status: 'descartada',
+          faseExclusao: 'nao_recuperado',
+          motivoExclusao: 'Texto completo indisponível',
+          incluidaRevisao: false,
+        });
+      }
+    } catch (e) {
+      avisar(`Falha ao registrar a decisão: ${e.message}`, 'erro');
     }
-    return m;
-  }, [descartadas]);
+  };
 
   const copiarRelatorioPrisma = () => {
-    const linhasMotivos = Object.entries(motivosContagem)
-      .map(([k, v]) => `  - ${k}: ${v}`)
-      .join('\n');
-    const txt = [
-      'FLUXOGRAMA PRISMA 2020 — RESUMO QUANTITATIVO OFICIAL',
-      '======================================================',
-      '1. FASE DE IDENTIFICAÇÃO:',
-      `   • Registros identificados nas buscas (Histórico): ${totalIdentificadosBases || refs.length}`,
-      `   • Registros importados na biblioteca: ${refs.length}`,
-      `   • Grupos duplicados pendentes de mescla: ${gruposDuplicados.length}`,
-      '',
-      '2. FASE DE TRIAGEM (SCREENING):',
-      `   • Registros avaliados por título e resumo: ${refs.length}`,
-      `   • Registros excluídos na triagem: ${descartadas.length}`,
-      linhasMotivos || '  (Nenhum motivo registrado)',
-      `   • Pendentes aguardando triagem ("A ler"): ${pendentesTriagem.length}`,
-      '',
-      '3. FASE DE ELEGIBILIDADE (ELIGIBILITY):',
-      `   • Artigos em texto completo avaliados: ${consultadas.length + citadas.length}`,
-      `   • Lidos na íntegra para fundamentação (Consultadas): ${consultadas.length}`,
-      '',
-      '4. FASE DE INCLUSÃO FINAL (INCLUDED):',
-      `   • Estudos incluídos / De fato Citados no manuscrito: ${citadas.length}`,
-    ].join('\n');
-
-    window.api.sistema.copiarTexto(txt);
+    window.api.sistema.copiarTexto(gerarRelatorioPrismaTexto(fluxoPrisma));
     avisar('Resumo PRISMA 2020 copiado para colar no Word!', 'ok');
   };
 
   const copiarTabelaMarkdown = () => {
-    const linhas = [
-      '| Fase do Fluxo PRISMA 2020 | Quantitativo (N) | Detalhes / Justificativa |',
-      '| :--- | :---: | :--- |',
-      `| **1. Identificação** | ${totalIdentificadosBases || refs.length} | Registros brutos retornados pelas buscas em bases |`,
-      `| **1.1 Desduplicação** | ${gruposDuplicados.length} | Grupos duplicados detectados por DOI/PMID/Título |`,
-      `| **2. Triagem** | ${refs.length} | Títulos e resumos submetidos a avaliação de critérios |`,
-      `| **2.1 Exclusão na Triagem** | ${descartadas.length} | Excluídos com base nos critérios PICO |`,
-      ...Object.entries(motivosContagem).map(([m, n]) => `| ↳ Motivo | ${n} | ${m} |`),
-      `| **3. Elegibilidade** | ${consultadas.length + citadas.length} | Textos completos avaliados na íntegra |`,
-      `| **3.1 Bibliografia Consultada** | ${consultadas.length} | Obras lidas como suporte teórico (não citadas diretamente) |`,
-      `| **4. Inclusão Final** | **${citadas.length}** | **Estudos formalmente incluídos e citados no manuscrito** |`,
-    ].join('\n');
-
-    window.api.sistema.copiarTexto(linhas);
+    window.api.sistema.copiarTexto(gerarTabelaPrismaMarkdown(fluxoPrisma));
     avisar('Tabela Markdown do PRISMA 2020 copiada!', 'ok');
   };
 
@@ -900,7 +846,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
               color: '#166534',
             }}
           >
-            {citadas.length} {tr('incluídas', 'included')} · {consultadas.length} {tr('lidas', 'read')}
+            {fluxoPrisma.incluidos.estudos} {tr('incluídos', 'included')} · {fluxoPrisma.relatorios.aguardandoDecisao} {tr('aguardando', 'pending')}
           </div>
         </div>
 
@@ -1199,7 +1145,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
                         <button
                           className="btn pequeno perigo"
                           onClick={() => {
-                            onAtualizarRef(r.id, { status: 'descartada', motivoExclusao: motivoPadrao });
+                            onAtualizarRef(r.id, { status: 'descartada', motivoExclusao: motivoPadrao, faseExclusao: 'triagem' });
                             avisar(`${tr('Artigo excluído:', 'Article excluded:')} "${motivoPadrao}"`, 'info');
                           }}
                           title={`${tr('Exclui registrando o motivo:', 'Exclude recording reason:')} "${motivoPadrao}"`}
@@ -1239,6 +1185,56 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
               })}
             </div>
           )}
+
+          {/* Elegibilidade: decisão sobre o texto completo (PRISMA 2020) */}
+          <div className="bloco-painel" style={{ marginTop: 18 }}>
+            <h4 style={{ margin: '0 0 4px' }}>
+              {tr('Avaliação do texto completo', 'Full-text assessment')} ({aguardandoElegibilidade.length})
+            </h4>
+            <p style={{ margin: '0 0 10px', fontSize: 12.5, color: 'var(--texto-suave)' }}>
+              {tr(
+                'Registros aprovados na triagem que ainda aguardam decisão. Inclua o estudo na revisão, exclua com o motivo selecionado acima ou registre que o texto completo não foi recuperado. Citar no manuscrito não equivale a incluir na revisão.',
+                'Records that passed screening and still await a decision. Include the study in the review, exclude it with the reason selected above, or record that the full text could not be retrieved. Citing in the manuscript is not the same as including in the review.'
+              )}
+            </p>
+            {aguardandoElegibilidade.length === 0 ? (
+              <div style={{ fontSize: 12.5, color: '#166534' }}>
+                ✓ {tr('Nenhum relatório aguardando decisão.', 'No reports awaiting a decision.')}
+              </div>
+            ) : (
+              <div className="lista-artigos-inline">
+                {aguardandoElegibilidade.map((r) => (
+                  <div key={r.id} className="card-historico">
+                    <div className="card-historico-topo">
+                      <div style={{ flex: 1, paddingRight: 10 }}>
+                        <h4 style={{ margin: '0 0 4px 0', fontSize: 14 }}>{semHtml(r.csl?.title)}</h4>
+                        <div className="sub-meta">
+                          {[autoresResumo(r.csl), ano(r.csl), rotuloStatus(r.status), r.pdf ? 'PDF' : tr('sem PDF', 'no PDF')]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </div>
+                      </div>
+                      <div className="item-artigo-acoes" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        <button className="btn pequeno primario" onClick={() => decidirElegibilidade(r, 'incluir')}>
+                          ✓ {tr('Incluir na revisão', 'Include in review')}
+                        </button>
+                        <button
+                          className="btn pequeno perigo"
+                          onClick={() => decidirElegibilidade(r, 'excluir')}
+                          title={`${tr('Exclui registrando o motivo:', 'Exclude recording reason:')} "${motivoPadrao}"`}
+                        >
+                          ✕ {tr('Excluir (texto completo)', 'Exclude (full text)')}
+                        </button>
+                        <button className="btn pequeno secundario" onClick={() => decidirElegibilidade(r, 'nao_recuperado')}>
+                          {tr('Não recuperado', 'Not retrieved')}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -1246,110 +1242,134 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
       {aba === 'prisma' && (
         <div>
           <div className="banner-didatico-prisma">
-            <h4 style={{ margin: '0 0 4px' }}>📊 {tr('Fluxograma Oficial PRISMA 2020 (Page et al., 2021)', 'Official PRISMA 2020 Flowchart (Page et al., 2021)')}</h4>
+            <h4 style={{ margin: '0 0 4px' }}>📊 {tr('Fluxograma PRISMA 2020 (Page et al., 2021)', 'PRISMA 2020 Flow Diagram (Page et al., 2021)')}</h4>
             <p style={{ margin: 0 }}>
-              {tr('Este diagrama reflete com exatidão as 4 etapas da sua revisão sistemática. Use os botões no topo para copiar o relatório quantitativo e colá-lo pronto no Word ou Markdown.', 'This diagram accurately reflects the 4 stages of your systematic review. Use the top buttons to copy the quantitative report and paste it into Word or Markdown.')}
+              {tr('Modelo para revisões novas com buscas em bases e registros: Identificação, Triagem e Incluídos. Use os botões no topo para copiar o relatório quantitativo para o Word ou Markdown.', 'Template for new reviews searching databases and registers: Identification, Screening and Included. Use the top buttons to copy the quantitative report into Word or Markdown.')}
             </p>
           </div>
 
+          {fluxoPrisma.avisos.length > 0 && (
+            <div className="bloco-painel" style={{ borderLeft: '4px solid #d97706', marginBottom: 12 }}>
+              <strong style={{ fontSize: 13 }}>{tr('Pendências que afetam os números', 'Pending items affecting the counts')}</strong>
+              <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 12.5 }}>
+                {fluxoPrisma.avisos.map((a) => (
+                  <li key={a.codigo}>{a.mensagem}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div className="prisma-diagrama">
-            {/* ETAPA 1: IDENTIFICAÇÃO */}
+            {/* IDENTIFICAÇÃO */}
             <div style={{ width: '100%', textAlign: 'center', fontWeight: 700, fontSize: 13, color: '#1e40af', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-              1. {tr('Fase de Identificação', 'Identification Phase')}
+              {tr('Identificação', 'Identification')}
             </div>
             <div className="prisma-etapa-linha">
               <div className="prisma-caixa">
-                <h5>{tr('Registros identificados nas buscas em bases de dados', 'Records identified from database searches')}</h5>
-                <div className="prisma-numero">{(totalIdentificadosBases || refs.length).toLocaleString('pt-BR')}</div>
+                <h5>{tr('Registros identificados em bases e registros', 'Records identified from databases and registers')}</h5>
+                <div className="prisma-numero">{fluxoPrisma.identificacao.registrosIdentificados.toLocaleString('pt-BR')}</div>
                 <div style={{ fontSize: 11.5, color: 'var(--texto-suave)', marginTop: 4 }}>
-                  {tr('Histórico de buscas em bases (PubMed, Scopus, SciELO, etc.)', 'Database search history (PubMed, Scopus, SciELO, etc.)')}
+                  {fluxoPrisma.identificacao.fonteContagem === 'historico'
+                    ? tr('Soma do histórico de buscas', 'Sum of search history')
+                    : tr('Biblioteca + duplicatas removidas (sem histórico de buscas)', 'Library + removed duplicates (no search history)')}
                 </div>
               </div>
-
               <div className="prisma-seta-lado">➔</div>
-
               <div className="prisma-caixa exclusao">
-                <h5>{tr('Duplicatas removidas antes da triagem', 'Duplicate records removed before screening')}</h5>
-                <div className="prisma-numero">{gruposDuplicados.length} {tr('grupos detectados', 'groups detected')}</div>
+                <h5>{tr('Registros removidos antes da triagem: duplicatas', 'Records removed before screening: duplicates')}</h5>
+                <div className="prisma-numero">{fluxoPrisma.identificacao.duplicatasRemovidas}</div>
                 <div style={{ fontSize: 11.5, color: 'var(--texto-suave)', marginTop: 4 }}>
-                  {gruposDuplicados.length === 0 ? tr('✓ Biblioteca 100% deduplicada', '✓ Library 100% deduplicated') : tr('Aguardando mescla segura na Aba 1', 'Awaiting safe merge in Tab 1')}
+                  {fluxoPrisma.identificacao.duplicatasPendentes === 0
+                    ? tr('✓ Nenhuma duplicata pendente', '✓ No pending duplicates')
+                    : `${fluxoPrisma.identificacao.duplicatasPendentes} ${tr('registro(s) aguardando mescla na Aba 1', 'record(s) awaiting merge in Tab 1')}`}
                 </div>
               </div>
             </div>
 
             <div className="prisma-seta-baixo">↓</div>
 
-            {/* ETAPA 2: TRIAGEM */}
+            {/* TRIAGEM */}
             <div style={{ width: '100%', textAlign: 'center', fontWeight: 700, fontSize: 13, color: '#1e40af', textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 10 }}>
-              2. {tr('Fase de Triagem (Screening)', 'Screening Phase')}
+              {tr('Triagem', 'Screening')}
             </div>
             <div className="prisma-etapa-linha">
               <div className="prisma-caixa">
-                <h5>{tr('Registros triados por título e resumo', 'Records screened by title & abstract')}</h5>
-                <div className="prisma-numero">{refs.length.toLocaleString('pt-BR')}</div>
+                <h5>{tr('Registros triados', 'Records screened')}</h5>
+                <div className="prisma-numero">{fluxoPrisma.triagem.registrosTriados.toLocaleString('pt-BR')}</div>
                 <div style={{ fontSize: 11.5, color: 'var(--texto-suave)', marginTop: 4 }}>
-                  {pendentesTriagem.length > 0 ? `(${pendentesTriagem.length} ${tr('pendentes na fila de triagem', 'pending in screening queue')})` : tr('✓ Triagem de resumos concluída', '✓ Abstract screening completed')}
+                  {fluxoPrisma.triagem.pendentes > 0
+                    ? `(${fluxoPrisma.triagem.pendentes} ${tr('pendentes na fila de triagem', 'pending in screening queue')})`
+                    : tr('✓ Triagem de títulos e resumos concluída', '✓ Title and abstract screening completed')}
                 </div>
               </div>
-
               <div className="prisma-seta-lado">➔</div>
-
               <div className="prisma-caixa exclusao">
-                <h5>{tr('Registros excluídos na triagem', 'Records excluded during screening')}</h5>
-                <div className="prisma-numero">{descartadas.length} {tr('artigos', 'records')}</div>
+                <h5>{tr('Registros excluídos', 'Records excluded')}</h5>
+                <div className="prisma-numero">{fluxoPrisma.triagem.registrosExcluidos}</div>
                 <div style={{ marginTop: 6, fontSize: 11.5 }}>
-                  {Object.entries(motivosContagem).length === 0 ? (
-                    <span style={{ color: 'var(--texto-suave)' }}>{tr('Nenhuma exclusão registrada ainda', 'No exclusions recorded yet')}</span>
-                  ) : (
-                    Object.entries(motivosContagem).map(([mot, n]) => (
-                      <div key={mot} style={{ marginBottom: 2 }}>
-                        • {mot}: <strong>{n}</strong>
-                      </div>
-                    ))
-                  )}
+                  {Object.entries(fluxoPrisma.triagem.motivos).map(([mot, n]) => (
+                    <div key={mot} style={{ marginBottom: 2 }}>
+                      • {mot}: <strong>{n}</strong>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
 
             <div className="prisma-seta-baixo">↓</div>
 
-            {/* ETAPA 3: ELEGIBILIDADE */}
-            <div style={{ width: '100%', textAlign: 'center', fontWeight: 700, fontSize: 13, color: '#1e40af', textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 10 }}>
-              3. {tr('Fase de Elegibilidade (Texto Completo)', 'Eligibility Phase (Full Text)')}
-            </div>
             <div className="prisma-etapa-linha">
               <div className="prisma-caixa">
-                <h5>{tr('Artigos em texto completo avaliados para elegibilidade', 'Full-text articles assessed for eligibility')}</h5>
-                <div className="prisma-numero">{(consultadas.length + citadas.length).toLocaleString('pt-BR')}</div>
-                <div style={{ fontSize: 11.5, color: 'var(--texto-suave)', marginTop: 4 }}>
-                  {tr('Leitura na íntegra do PDF do artigo', 'Full-text PDF reading')}
-                </div>
+                <h5>{tr('Relatórios buscados para recuperação', 'Reports sought for retrieval')}</h5>
+                <div className="prisma-numero">{fluxoPrisma.relatorios.buscados.toLocaleString('pt-BR')}</div>
               </div>
-
               <div className="prisma-seta-lado">➔</div>
+              <div className="prisma-caixa exclusao">
+                <h5>{tr('Relatórios não recuperados', 'Reports not retrieved')}</h5>
+                <div className="prisma-numero">{fluxoPrisma.relatorios.naoRecuperados}</div>
+              </div>
+            </div>
 
+            <div className="prisma-seta-baixo">↓</div>
+
+            <div className="prisma-etapa-linha">
               <div className="prisma-caixa">
-                <h5>{tr('Bibliografia Consultada (Leitura Integral)', 'Consulted Bibliography (Full Reading)')}</h5>
-                <div className="prisma-numero" style={{ color: '#2563eb' }}>{consultadas.length} {tr('artigos', 'records')}</div>
-                <div style={{ fontSize: 11.5, color: 'var(--texto-suave)', marginTop: 4 }}>
-                  {tr('Lidos como suporte teórico, sem citação direta no texto', 'Read as background support, without direct in-text citation')}
+                <h5>{tr('Relatórios avaliados quanto à elegibilidade', 'Reports assessed for eligibility')}</h5>
+                <div className="prisma-numero">{fluxoPrisma.relatorios.avaliados.toLocaleString('pt-BR')}</div>
+                {fluxoPrisma.relatorios.aguardandoDecisao > 0 && (
+                  <div style={{ fontSize: 11.5, color: '#b45309', marginTop: 4 }}>
+                    {fluxoPrisma.relatorios.aguardandoDecisao} {tr('aguardando decisão (Aba 2)', 'awaiting decision (Tab 2)')}
+                  </div>
+                )}
+              </div>
+              <div className="prisma-seta-lado">➔</div>
+              <div className="prisma-caixa exclusao">
+                <h5>{tr('Relatórios excluídos, com motivos', 'Reports excluded, with reasons')}</h5>
+                <div className="prisma-numero">{fluxoPrisma.relatorios.excluidos}</div>
+                <div style={{ marginTop: 6, fontSize: 11.5 }}>
+                  {Object.entries(fluxoPrisma.relatorios.motivos).map(([mot, n]) => (
+                    <div key={mot} style={{ marginBottom: 2 }}>
+                      • {mot}: <strong>{n}</strong>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
 
             <div className="prisma-seta-baixo">↓</div>
 
-            {/* ETAPA 4: INCLUSÃO FINAL */}
+            {/* INCLUÍDOS */}
             <div style={{ width: '100%', textAlign: 'center', fontWeight: 700, fontSize: 13, color: '#059669', textTransform: 'uppercase', letterSpacing: 0.5, marginTop: 10 }}>
-              4. {tr('Fase de Inclusão Final', 'Final Inclusion Phase')}
+              {tr('Incluídos', 'Included')}
             </div>
             <div className="prisma-caixa inclusao" style={{ width: '100%', maxWidth: 520 }}>
-              <h5 style={{ color: '#065f46', fontSize: 14 }}>
-                🏆 {tr('Estudos incluídos na síntese qualitativa / Citados no manuscrito', 'Studies included in qualitative synthesis / Cited in manuscript')}
-              </h5>
-              <div className="prisma-numero">{citadas.length} {tr('estudos finais', 'final studies')}</div>
+              <h5 style={{ color: '#065f46', fontSize: 14 }}>🏆 {tr('Estudos incluídos na revisão', 'Studies included in review')}</h5>
+              <div className="prisma-numero">{fluxoPrisma.incluidos.estudos}</div>
               <p style={{ margin: '6px 0 0', fontSize: 12, color: '#047857' }}>
-                {tr('Estes são os artigos com status Citada, exportados automaticamente para a seção de Referências no seu Word.', 'These are the articles marked Cited, automatically exported to the References section in your Word document.')}
+                {tr(
+                  `Referências citadas no manuscrito (informação complementar, fora do fluxograma): ${fluxoPrisma.citadosNoManuscrito}.`,
+                  `References cited in the manuscript (supplementary, outside the diagram): ${fluxoPrisma.citadosNoManuscrito}.`
+                )}
               </p>
             </div>
           </div>

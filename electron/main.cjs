@@ -1322,6 +1322,7 @@ function registrarIpc() {
     incluirResumoAuditoria = true,
     resumoAuditoria = {},
     nomeBase = 'Manuscrito_Submissao',
+    metricasPrisma: metricasPrismaRenderer = null,
   } = {}) => {
     const b = exigirBiblioteca();
     let docxAlvo =
@@ -1353,13 +1354,32 @@ function registrarIpc() {
     }
 
     const todasRefs = [...b.refs.values()];
-    const metricasPrisma = {
-      identificados: todasRefs.length,
-      duplicatasRemovidas: 0,
-      triados: todasRefs.length,
-      excluidos: todasRefs.filter((r) => r.status === 'descartada').length,
-      incluidos: todasRefs.filter((r) => ['citada', 'consultada'].includes(r.status)).length,
-    };
+    // Preferência: métricas PRISMA 2020 calculadas na interface (src/lib/prisma2020.mjs).
+    // Reserva: estimativa conservadora a partir da biblioteca.
+    let metricasPrisma = metricasPrismaRenderer;
+    if (!metricasPrisma || typeof metricasPrisma !== 'object' || !Number.isFinite(Number(metricasPrisma.identificados))) {
+      const duplicatasRemovidas = todasRefs.reduce((s, r) => s + (Number(r.duplicatasMescladas) || 0), 0);
+      const fase = (r) => (['triagem', 'nao_recuperado', 'texto_completo'].includes(r.faseExclusao) ? r.faseExclusao : 'triagem');
+      const descartadas = todasRefs.filter((r) => r.status === 'descartada');
+      const triados = todasRefs.filter((r) => r.status !== 'a_ler').length;
+      const excluidos = descartadas.filter((r) => fase(r) === 'triagem').length;
+      const naoRecuperados = descartadas.filter((r) => fase(r) === 'nao_recuperado').length;
+      metricasPrisma = {
+        identificados: todasRefs.length + duplicatasRemovidas,
+        duplicatasRemovidas,
+        triados,
+        excluidos,
+        buscados: triados - excluidos,
+        naoRecuperados,
+        avaliados: triados - excluidos - naoRecuperados,
+        excluidosTextoCompleto: descartadas.filter((r) => fase(r) === 'texto_completo').length,
+        incluidos: todasRefs.filter(
+          (r) =>
+            ['consultada', 'citada'].includes(r.status) &&
+            (r.incluidaRevisao === true || (r.incluidaRevisao === undefined && r.status === 'citada'))
+        ).length,
+      };
+    }
 
     let avaliacoesRob = [];
     try {

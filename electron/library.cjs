@@ -340,6 +340,8 @@ class Biblioteca {
     let csl = { ...principal.csl };
     const prioridadeStatus = { citada: 4, consultada: 3, a_ler: 2, descartada: 1 };
     let melhorStatus = principal.status;
+    // PRISMA 2020: registros removidos antes da triagem precisam ser contados.
+    let duplicatasMescladas = Number(principal.duplicatasMescladas) || 0;
 
     for (const dupId of idsDuplicados) {
       if (dupId === idPrincipal) continue;
@@ -360,6 +362,7 @@ class Biblioteca {
         await this.anexarPdf(idPrincipal, this.p('pdfs', dup.pdf));
         pdf = this.refs.get(idPrincipal).pdf;
       }
+      duplicatasMescladas += 1 + (Number(dup.duplicatasMescladas) || 0);
       await this.excluir(dupId);
     }
 
@@ -369,6 +372,7 @@ class Biblioteca {
       colecoes: [...colecoes],
       notas,
       status: melhorStatus,
+      duplicatasMescladas,
     });
   }
 

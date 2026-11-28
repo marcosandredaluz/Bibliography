@@ -282,15 +282,44 @@ function escaparSvg(str = '') {
 /**
  * Gera diagrama PRISMA 2020 em SVG vetorial de alta resolução (1200x820).
  */
+function escaparXml(t) {
+  return String(t ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/**
+ * Fluxograma PRISMA 2020 (Page et al., 2021, BMJ 372:n71), modelo para revisões
+ * novas que pesquisam bases e registros. Aceita as métricas antigas
+ * (identificados, duplicatasRemovidas, triados, excluidos, incluidos) e as novas
+ * (buscados, naoRecuperados, avaliados, excluidosTextoCompleto, motivosTextoCompleto).
+ */
 function gerarSvgPrisma2020(metricas = {}) {
-  const identificados = Number(metricas.identificados ?? metricas.total ?? 0);
-  const duplicatas = Number(metricas.duplicatasRemovidas ?? 0);
-  const triados = Number(metricas.triados ?? Math.max(0, identificados - duplicatas));
-  const excluidos = Number(metricas.excluidos ?? 0);
-  const incluidos = Number(metricas.incluidos ?? Math.max(0, triados - excluidos));
+  const num = (v, padrao = 0) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : padrao;
+  };
+  const identificados = num(metricas.identificados ?? metricas.total);
+  const duplicatas = num(metricas.duplicatasRemovidas);
+  const triados = num(metricas.triados, Math.max(0, identificados - duplicatas));
+  const excluidos = num(metricas.excluidos);
+  const buscados = num(metricas.buscados, Math.max(0, triados - excluidos));
+  const naoRecuperados = num(metricas.naoRecuperados);
+  const avaliados = num(metricas.avaliados, Math.max(0, buscados - naoRecuperados));
+  const incluidos = num(metricas.incluidos, Math.max(0, avaliados));
+  const excluidosTexto = num(metricas.excluidosTextoCompleto, Math.max(0, avaliados - incluidos));
+  const motivos = Object.entries(metricas.motivosTextoCompleto || {}).slice(0, 5);
+  const linhasMotivos = motivos
+    .map(
+      ([m, n], i) =>
+        `  <text x="745" y="${648 + i * 22}" class="box-small">${escaparXml(String(m).slice(0, 48))} (n = ${num(n)})</text>`
+    )
+    .join('\n');
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" width="1200" height="820">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 980" width="1200" height="980">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
@@ -300,47 +329,70 @@ function gerarSvgPrisma2020(metricas = {}) {
       .phase { font: 700 14px "Segoe UI", Arial, sans-serif; fill: #ffffff; }
       .box-title { font: 700 16px "Segoe UI", Arial, sans-serif; fill: #0f172a; }
       .box-text { font: 400 15px "Segoe UI", Arial, sans-serif; fill: #334155; }
+      .box-small { font: 400 13px "Segoe UI", Arial, sans-serif; fill: #475569; }
+      .nota { font: 400 12px "Segoe UI", Arial, sans-serif; fill: #64748b; }
     </style>
   </defs>
-  <rect width="1200" height="820" fill="#ffffff"/>
-  <text x="600" y="48" text-anchor="middle" class="title">Fluxograma PRISMA 2020 — Seleção de Estudos</text>
+  <rect width="1200" height="980" fill="#ffffff"/>
+  <text x="600" y="48" text-anchor="middle" class="title">Fluxograma PRISMA 2020: identificação de estudos em bases e registros</text>
 
   <!-- Faixas laterais de fase -->
-  <rect x="40" y="90" width="150" height="150" rx="8" fill="#a81c24"/>
-  <text x="115" y="170" text-anchor="middle" class="phase">IDENTIFICAÇÃO</text>
+  <rect x="40" y="90" width="150" height="130" rx="8" fill="#a81c24"/>
+  <text x="115" y="160" text-anchor="middle" class="phase">IDENTIFICAÇÃO</text>
+  <rect x="40" y="250" width="150" height="500" rx="8" fill="#1e40af"/>
+  <text x="115" y="505" text-anchor="middle" class="phase">TRIAGEM</text>
+  <rect x="40" y="780" width="150" height="130" rx="8" fill="#15803d"/>
+  <text x="115" y="850" text-anchor="middle" class="phase">INCLUÍDOS</text>
 
-  <rect x="40" y="290" width="150" height="220" rx="8" fill="#1e40af"/>
-  <text x="115" y="405" text-anchor="middle" class="phase">TRIAGEM</text>
-
-  <rect x="40" y="560" width="150" height="170" rx="8" fill="#15803d"/>
-  <text x="115" y="650" text-anchor="middle" class="phase">INCLUÍDOS</text>
-
-  <!-- Caixas principais -->
-  <rect x="230" y="90" width="420" height="150" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-  <text x="255" y="130" class="box-title">Registros identificados em bases</text>
-  <text x="255" y="168" class="box-text">Total identificado: n = ${identificados}</text>
-
-  <rect x="720" y="90" width="430" height="150" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="2"/>
+  <!-- Identificação -->
+  <rect x="230" y="90" width="420" height="130" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="255" y="130" class="box-title">Registros identificados em bases e registros</text>
+  <text x="255" y="168" class="box-text">n = ${identificados}</text>
+  <rect x="720" y="90" width="430" height="130" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="2"/>
   <text x="745" y="130" class="box-title">Registros removidos antes da triagem</text>
-  <text x="745" y="168" class="box-text">Duplicatas mescladas/removidas: n = ${duplicatas}</text>
+  <text x="745" y="168" class="box-text">Duplicatas removidas: n = ${duplicatas}</text>
 
-  <rect x="230" y="290" width="420" height="220" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
-  <text x="255" y="335" class="box-title">Registros triados (títulos e resumos)</text>
-  <text x="255" y="375" class="box-text">Avaliados na triagem: n = ${triados}</text>
+  <!-- Triagem: registros -->
+  <rect x="230" y="250" width="420" height="100" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="255" y="290" class="box-title">Registros triados</text>
+  <text x="255" y="325" class="box-text">n = ${triados}</text>
+  <rect x="720" y="250" width="430" height="100" rx="8" fill="#fffbeb" stroke="#fcd34d" stroke-width="2"/>
+  <text x="745" y="290" class="box-title">Registros excluídos</text>
+  <text x="745" y="325" class="box-text">n = ${excluidos}</text>
 
-  <rect x="720" y="290" width="430" height="220" rx="8" fill="#fffbeb" stroke="#fcd34d" stroke-width="2"/>
-  <text x="745" y="335" class="box-title">Registros excluídos na triagem</text>
-  <text x="745" y="375" class="box-text">Descartados por critérios PICO: n = ${excluidos}</text>
+  <!-- Triagem: relatórios -->
+  <rect x="230" y="380" width="420" height="100" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="255" y="420" class="box-title">Relatórios buscados para recuperação</text>
+  <text x="255" y="455" class="box-text">n = ${buscados}</text>
+  <rect x="720" y="380" width="430" height="100" rx="8" fill="#fffbeb" stroke="#fcd34d" stroke-width="2"/>
+  <text x="745" y="420" class="box-title">Relatórios não recuperados</text>
+  <text x="745" y="455" class="box-text">n = ${naoRecuperados}</text>
 
-  <rect x="230" y="560" width="420" height="170" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="2.5"/>
-  <text x="255" y="610" class="box-title">Estudos incluídos na síntese</text>
-  <text x="255" y="650" class="box-text">Total de estudos incluídos: n = ${incluidos}</text>
+  <rect x="230" y="510" width="420" height="100" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="255" y="550" class="box-title">Relatórios avaliados quanto à elegibilidade</text>
+  <text x="255" y="585" class="box-text">n = ${avaliados}</text>
+  <rect x="720" y="510" width="430" height="240" rx="8" fill="#fffbeb" stroke="#fcd34d" stroke-width="2"/>
+  <text x="745" y="550" class="box-title">Relatórios excluídos</text>
+  <text x="745" y="585" class="box-text">n = ${excluidosTexto}</text>
+  <text x="745" y="620" class="box-small">${motivos.length ? 'Motivos:' : 'Motivos não registrados'}</text>
+${linhasMotivos}
+
+  <!-- Incluídos -->
+  <rect x="230" y="780" width="420" height="130" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="2.5"/>
+  <text x="255" y="825" class="box-title">Estudos incluídos na revisão</text>
+  <text x="255" y="862" class="box-text">n = ${incluidos}</text>
 
   <!-- Setas -->
-  <line x1="650" y1="165" x2="718" y2="165" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)"/>
-  <line x1="440" y1="240" x2="440" y2="288" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)"/>
-  <line x1="650" y1="400" x2="718" y2="400" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)"/>
-  <line x1="440" y1="510" x2="440" y2="558" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="650" y1="155" x2="718" y2="155" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="440" y1="220" x2="440" y2="248" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="650" y1="300" x2="718" y2="300" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="440" y1="350" x2="440" y2="378" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="650" y1="430" x2="718" y2="430" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="440" y1="480" x2="440" y2="508" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="650" y1="560" x2="718" y2="560" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="440" y1="610" x2="440" y2="778" stroke="#334155" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <text x="600" y="950" text-anchor="middle" class="nota">Modelo adaptado de Page MJ et al. The PRISMA 2020 statement. BMJ 2021;372:n71.</text>
 </svg>`;
 }
 
@@ -414,7 +466,7 @@ function gerarResumoConformidadeMd(resumoAuditoria = {}) {
   if (resumoAuditoria.observacoes) {
     linhas.push('', '## Observações', '', String(resumoAuditoria.observacoes));
   }
-  linhas.push('', '---', 'Gerado automaticamente pelo módulo de Submissão Editorial (v1.2.0).');
+  linhas.push('', '---', 'Gerado automaticamente pelo módulo de Submissão Editorial (v1.2.1).');
   return linhas.join('\n');
 }
 

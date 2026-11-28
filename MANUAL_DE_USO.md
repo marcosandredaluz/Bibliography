@@ -95,8 +95,9 @@ A aba **Auditoria** confere trabalhos prontos antes da submissão ou defesa:
 
 Na aba **PRISMA**:
 1. **Duplicatas:** compare e mescle registros repetidos por DOI, PMID ou título mantendo PDFs, notas e coleções.
-2. **Triagem (Screening):** avalie títulos e resumos marcando inclusão, dúvida ou motivo de exclusão.
-3. **Diagrama PRISMA 2020:** visualize e exporte o fluxograma com os contadores atualizados em tempo real.
+2. **Triagem (Screening):** avalie títulos e resumos marcando inclusão ou motivo de exclusão. Logo abaixo da fila, a seção **Avaliação do texto completo** lista os registros aprovados na triagem: escolha **Incluir na revisão**, **Excluir (texto completo)** com o motivo selecionado ou **Não recuperado** quando o texto completo não puder ser obtido.
+3. **Diagrama PRISMA 2020:** visualize e exporte o fluxograma (Page et al., 2021) com as fases Identificação, Triagem e Incluídos. As caixas mostram registros identificados, duplicatas removidas, registros triados e excluídos, relatórios buscados, não recuperados, avaliados quanto à elegibilidade e excluídos com motivos, e estudos incluídos na revisão. Referências citadas no manuscrito aparecem como informação complementar, pois citar não equivale a incluir na revisão. Pendências (duplicatas não mescladas, triagem ou decisões de texto completo em aberto) são exibidas como avisos.
+   - Registros descartados antes desta versão, sem fase registrada, são contados como excluídos na triagem. Referências com status Citada sem decisão explícita são contadas como incluídas, para manter a compatibilidade.
 4. **Risco de Viés (RoB 2 / ROBINS-I):** gere avaliações iniciais estruturadas por domínio com âncoras de evidência, que permanecem obrigatoriamente em `pending_human_review` até confirmação manual de um revisor e registro em log encadeado por SHA-256.
 
 ---
