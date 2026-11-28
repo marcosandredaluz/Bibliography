@@ -20,7 +20,7 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
         setInfoSistema(window.api.versao.obterInfo());
       } else {
         setInfoSistema({
-          app: '1.2.0',
+          app: '1.2.1',
           electron: '44.9.2',
           node: '20.x',
           chrome: '124.x',
@@ -29,7 +29,7 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
         });
       }
     } catch {
-      setInfoSistema({ app: '1.2.0', electron: 'N/D', node: 'N/D' });
+      setInfoSistema({ app: '1.2.1', electron: 'N/D', node: 'N/D' });
     }
 
     // Consulta status do servidor Word
@@ -56,9 +56,9 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
 
   const copiarDiagnostico = () => {
     const texto = [
-      `=== DIAGNÓSTICO DO SISTEMA BIBLIOGRAFIA (v${infoSistema?.app || '1.2.0'}) ===`,
+      `=== DIAGNÓSTICO DO SISTEMA BIBLIOGRAFIA (v${infoSistema?.app || '1.2.1'}) ===`,
       `Data/Hora: ${new Date().toLocaleString('pt-BR')}`,
-      `Versão do Aplicativo: ${infoSistema?.app || '1.2.0'}`,
+      `Versão do Aplicativo: ${infoSistema?.app || '1.2.1'}`,
       `Runtime Electron: ${infoSistema?.electron || 'N/D'}`,
       `Node.js: ${infoSistema?.node || 'N/D'}`,
       `Chromium: ${infoSistema?.chrome || 'N/D'}`,
@@ -137,7 +137,7 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
                   borderRadius: 99,
                 }}
               >
-                v{infoSistema?.app || '1.2.0'}
+                v{infoSistema?.app || '1.2.1'}
               </span>
               <span
                 style={{
@@ -472,6 +472,30 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
         {/* ABA 2: CHANGELOG HISTÓRICO DE VERSÕES */}
         {abaAtiva === 'changelog' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxHeight: 380, overflowY: 'auto', paddingRight: 4 }}>
+            {/* VERSÃO 1.2.1 */}
+            <div
+              style={{
+                padding: '12px 14px',
+                borderRadius: 8,
+                background: 'rgba(168, 28, 36, 0.04)',
+                border: '1px solid rgba(168, 28, 36, 0.3)',
+                borderLeft: '4px solid var(--primaria)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                <span style={{ background: 'var(--primaria)', color: '#fff', fontSize: 11, fontWeight: 800, padding: '2px 8px', borderRadius: 4 }}>
+                  v1.2.1
+                </span>
+                <strong style={{ fontSize: 13.5 }}>Novembro de 2026: correções de retratação, PRISMA 2020 e versão</strong>
+                <span style={{ fontSize: 11, color: 'var(--texto-suave)', marginLeft: 'auto' }}>Versão Atual</span>
+              </div>
+              <ul style={{ margin: '6px 0 0 18px', padding: 0, fontSize: 12, lineHeight: 1.6, color: 'var(--texto)' }}>
+                <li><strong>Retratações no Crossref:</strong> leitura correta de <code>updated-by</code> (o artigo retratado) e de <code>update-to</code> (o aviso de retratação), com origem Retraction Watch ou editora; expressões de preocupação e correções aparecem como alerta, sem marcar o artigo como retratado.</li>
+                <li><strong>Fluxograma PRISMA 2020:</strong> caixas de relatórios buscados, não recuperados e avaliados quanto à elegibilidade; duplicatas contadas por registro; estudos incluídos separados das referências citadas no manuscrito.</li>
+                <li><strong>Versão única:</strong> package.json, README, CITATION.cff, pyproject.toml e backend declaram 1.2.1.</li>
+              </ul>
+            </div>
+
             {/* VERSÃO 1.2.0 */}
             <div
               style={{
@@ -487,7 +511,7 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
                   v1.2.0
                 </span>
                 <strong style={{ fontSize: 13.5 }}>Novembro de 2026 — Guardião Simbólico, Cross-Encoder NLI, Raio-X &amp; Submissão</strong>
-                <span style={{ fontSize: 11, color: 'var(--texto-suave)', marginLeft: 'auto' }}>Versão Atual</span>
+                
               </div>
               <ul style={{ margin: '6px 0 0 18px', padding: 0, fontSize: 12, lineHeight: 1.6, color: 'var(--texto)' }}>
                 <li><strong>Guardião Simbólico Forense &amp; Retratações:</strong> Detecção de inversão de polaridade (NegEx PT/EN), divergência numérica tipada, <em>apud</em> oculto na Introdução e artigos retratados (Crossref/OpenAlex).</li>
@@ -611,7 +635,7 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
                 <li><strong>Auditoria Reversa Avançada:</strong> Extração cruzada de citações no texto Word (.docx) com checagem anti-alucinação de IA e plágio sem aspas.</li>
                 <li><strong>Localizador de Citações no PDF:</strong> Leitura automática página a página do artigo para identificar o parágrafo e a página exata da citação.</li>
                 <li><strong>Servidor Local Microsoft Word (Porta 23119):</strong> Inserção dinâmica de citações no documento Word via manifesto XML local.</li>
-                <li><strong>Triagem Sistemática PRISMA 2020:</strong> Fluxo com Identificação, Triagem de Resumos, Elegibilidade e geração de fluxograma visual exportável.</li>
+                <li><strong>Triagem Sistemática PRISMA 2020:</strong> Fluxo com Identificação, Triagem e Incluídos, avaliação do texto completo e geração de fluxograma visual exportável.</li>
                 <li><strong>Hub de Buscadores de Saúde:</strong> Conexão direta com PubMed, SciELO, CAPES, Europe PMC e OpenAlex com cofre de senhas criptografado.</li>
               </ul>
             </div>

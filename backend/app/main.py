@@ -13,7 +13,7 @@ from app.core.logger import app_logger
 app = FastAPI(
     title="Bibliography Engine",
     description="Motor local de auditoria de citações, anti-alucinação e integração com processadores de texto (.DOCX)",
-    version="1.0.1",
+    version="1.2.1",
     debug=settings.DEBUG
 )
 
@@ -54,7 +54,7 @@ async def health_check():
     return {
         "status": "ok",
         "app": "Bibliografia Forense Engine",
-        "version": "0.2.0",
+        "version": "1.2.1",
         "environment": settings.APP_ENV
     }
 
