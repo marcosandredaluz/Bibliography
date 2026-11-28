@@ -173,35 +173,121 @@ async function buscarJson(url, headers = {}, retries = 3) {
   }
 }
 
+// Versão da regra de retratação. Invalida caches gravados com a leitura antiga de `update-to`.
+const REGRA_RETRATACAO_VERSAO = 2;
+
+// Tipos de atualização Crossref (campo `type` de update-to / updated-by).
+// Ref.: https://www.crossref.org/documentation/retrieve-metadata/retraction-watch/
+const TIPOS_DESPUBLICACAO = new Set(['retraction', 'partial_retraction', 'withdrawal', 'removal']);
+const TIPOS_PREOCUPACAO = new Set(['expression_of_concern']);
+const TIPOS_CORRECAO = new Set(['correction', 'erratum', 'corrigendum', 'addendum', 'clarification']);
+
+function normalizarTipoAtualizacao(u = {}) {
+  const bruto = String(u?.type || u?.label || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (TIPOS_DESPUBLICACAO.has(bruto) || TIPOS_PREOCUPACAO.has(bruto) || TIPOS_CORRECAO.has(bruto)) return bruto;
+  if (/partial_?retract/.test(bruto)) return 'partial_retraction';
+  if (/retract/.test(bruto)) return 'retraction';
+  if (/withdraw/.test(bruto)) return 'withdrawal';
+  if (/concern/.test(bruto)) return 'expression_of_concern';
+  if (/correct|errat|corrigend/.test(bruto)) return 'correction';
+  return bruto || 'desconhecido';
+}
+
+function dataAtualizacao(u = {}) {
+  const partes = u?.updated?.['date-parts']?.[0];
+  if (!Array.isArray(partes) || !partes[0]) return null;
+  const [a, m = 1, d = 1] = partes;
+  return `${a}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+function mapearAtualizacoes(lista) {
+  if (!Array.isArray(lista)) return [];
+  return lista
+    .filter((u) => u && typeof u === 'object')
+    .map((u) => ({
+      tipo: normalizarTipoAtualizacao(u),
+      rotulo: u.label || u.type || null,
+      origem: u.source || null,
+      doiAviso: u.DOI ? String(u.DOI).trim() : null,
+      data: dataAtualizacao(u),
+      recordId: u['record-id'] != null ? String(u['record-id']) : null,
+    }));
+}
+
+function rotuloOrigem(origem) {
+  if (origem === 'retraction-watch') return 'Retraction Watch';
+  if (origem === 'publisher') return 'editora';
+  return origem || 'origem não informada';
+}
+
+/**
+ * Interpreta os avisos de atualização de um registro Crossref.
+ *
+ * - `updated-by`: o PRÓPRIO registro foi atualizado (retratado, corrigido, etc.).
+ * - `update-to`: o registro é um AVISO que atualiza outro DOI. Um aviso de
+ *   retratação não é, ele mesmo, um artigo retratado.
+ */
 function extrairRetratacaoCrossref(bruto = {}) {
-  if (!bruto || typeof bruto !== 'object') return { retratado: false, motivo: null, fonte: null };
+  const vazio = {
+    retratado: false,
+    motivo: null,
+    fonte: null,
+    atualizacoes: [],
+    expressaoDePreocupacao: false,
+    corrigido: false,
+    ehAvisoDeRetratacao: false,
+    doiArtigoRetratado: null,
+  };
+  if (!bruto || typeof bruto !== 'object') return vazio;
+
+  const atualizacoes = mapearAtualizacoes(bruto['updated-by'] || bruto.updated_by);
+  const avisosEmitidos = mapearAtualizacoes(bruto['update-to'] || bruto.update_to);
+  const avisoRet = avisosEmitidos.find((u) => TIPOS_DESPUBLICACAO.has(u.tipo));
+
+  const base = {
+    ...vazio,
+    atualizacoes,
+    expressaoDePreocupacao: atualizacoes.some((u) => TIPOS_PREOCUPACAO.has(u.tipo)),
+    corrigido: atualizacoes.some((u) => TIPOS_CORRECAO.has(u.tipo)),
+    ehAvisoDeRetratacao: Boolean(avisoRet),
+    doiArtigoRetratado: avisoRet?.doiAviso || null,
+  };
+
   if (bruto['is-retracted'] === true || bruto.is_retracted === true) {
     return {
+      ...base,
       retratado: true,
       fonte: 'Crossref (is-retracted)',
       motivo: 'Registro Crossref sinalizado com is-retracted = true.',
     };
   }
-  const updates = bruto['update-to'] || bruto.update_to;
-  if (Array.isArray(updates)) {
-    const ret = updates.find((u) => /retract/i.test(`${u?.type || ''} ${u?.label || ''}`));
-    if (ret) {
-      return {
-        retratado: true,
-        fonte: 'Crossref Crossmark (update-to)',
-        motivo: `Aviso Crossmark (${ret.label || ret.type || 'Retraction'}${ret.DOI ? `: ${ret.DOI}` : ''}).`,
-      };
-    }
+
+  const desp = atualizacoes.filter((u) => TIPOS_DESPUBLICACAO.has(u.tipo));
+  if (desp.length) {
+    const principal = desp.find((u) => u.origem === 'retraction-watch') || desp[0];
+    const origens = [...new Set(desp.map((u) => rotuloOrigem(u.origem)))].join(' e ');
+    return {
+      ...base,
+      retratado: true,
+      fonte: `Crossref updated-by (${origens})`,
+      motivo:
+        `Aviso de ${principal.rotulo || principal.tipo}` +
+        `${principal.data ? ` em ${principal.data}` : ''}` +
+        `${principal.doiAviso ? ` (DOI do aviso: ${principal.doiAviso})` : ''}` +
+        `${principal.recordId ? `; Retraction Watch record-id ${principal.recordId}` : ''}.`,
+    };
   }
+
   const tit = Array.isArray(bruto.title) ? bruto.title[0] : bruto.title;
   if (tit && /^RETRACTED\b/i.test(String(tit).trim())) {
     return {
+      ...base,
       retratado: true,
       fonte: 'Registro Oficial Crossref',
       motivo: `Artigo com marcação de retratação no título oficial: "${tit}".`,
     };
   }
-  return { retratado: false, motivo: null, fonte: null };
+  return base;
 }
 
 async function porDoi(entrada) {
@@ -223,7 +309,7 @@ async function porDoi(entrada) {
     csl.DOI = doi;
     const infoRet = extrairRetratacaoCrossref(bruto);
     const retratado = Boolean(infoRet.retratado);
-    salvarNoCache(chave, { csl, retratado }, CACHE_TTL_OK_MS);
+    salvarNoCache(chave, { csl, retratado, regraRetratacao: REGRA_RETRATACAO_VERSAO }, CACHE_TTL_OK_MS);
     return retratado ? { ...csl, _retratado: true } : csl;
   } catch (e) {
     if (e.status === 404) {
@@ -685,12 +771,19 @@ async function verificarRetratacaoArtigo({ doi, pmid, titulo } = {}) {
     retratado: false,
     motivo: null,
     fonte: null,
+    atualizacoes: [],
+    expressaoDePreocupacao: false,
+    corrigido: false,
   };
 
   const doiNorm = doi ? normalizarDoi(doi) : null;
   const pmidNorm = pmid ? String(pmid).replace(/\D/g, '') : null;
 
-  const chaveRet = doiNorm ? `retract:${doiNorm.toLowerCase()}` : pmidNorm ? `retract_pmid:${pmidNorm}` : null;
+  const chaveRet = doiNorm
+    ? `retract_v${REGRA_RETRATACAO_VERSAO}:${doiNorm.toLowerCase()}`
+    : pmidNorm
+      ? `retract_v${REGRA_RETRATACAO_VERSAO}_pmid:${pmidNorm}`
+      : null;
   if (chaveRet) {
     const cachedRet = obterDoCache(chaveRet);
     if (cachedRet && typeof cachedRet.retratado === 'boolean') {
@@ -698,16 +791,19 @@ async function verificarRetratacaoArtigo({ doi, pmid, titulo } = {}) {
         retratado: cachedRet.retratado,
         motivo: cachedRet.motivo || null,
         fonte: cachedRet.fonte || null,
+        atualizacoes: cachedRet.atualizacoes || [],
+        expressaoDePreocupacao: Boolean(cachedRet.expressaoDePreocupacao),
+        corrigido: Boolean(cachedRet.corrigido),
       };
     }
   }
   if (doiNorm) {
     const cachedDoi = obterDoCache(`doi:${doiNorm.toLowerCase()}`);
-    if (cachedDoi?.retratado) {
+    if (cachedDoi?.retratado && cachedDoi.regraRetratacao === REGRA_RETRATACAO_VERSAO) {
       return {
         retratado: true,
         fonte: 'Crossref Cache',
-        motivo: 'Registro em cache sinalizado como retratado (is-retracted / update-to).',
+        motivo: 'Registro em cache sinalizado como retratado (is-retracted / updated-by).',
       };
     }
   }
@@ -730,15 +826,25 @@ async function verificarRetratacaoArtigo({ doi, pmid, titulo } = {}) {
     } catch {}
   }
 
-  // 2. Verificação via Crossref REST (update-to / is-retracted)
+  // 2. Verificação via Crossref REST (updated-by / is-retracted)
   if (doiNorm) {
     try {
       const urlCr = `https://api.crossref.org/works/${encodeURIComponent(doiNorm)}`;
       const dadosCr = await buscarJson(urlCr, {}, 2);
       const infoCr = extrairRetratacaoCrossref(dadosCr?.message || {});
+      // Expressões de preocupação e correções não são retratação, mas seguem como evidência.
+      resultado.atualizacoes = infoCr.atualizacoes || [];
+      resultado.expressaoDePreocupacao = Boolean(infoCr.expressaoDePreocupacao);
+      resultado.corrigido = Boolean(infoCr.corrigido);
       if (infoCr.retratado) {
-        if (chaveRet) salvarNoCache(chaveRet, infoCr, CACHE_TTL_OK_MS);
-        return infoCr;
+        const final = {
+          ...resultado,
+          retratado: true,
+          motivo: infoCr.motivo,
+          fonte: infoCr.fonte,
+        };
+        if (chaveRet) salvarNoCache(chaveRet, final, CACHE_TTL_OK_MS);
+        return final;
       }
     } catch {}
   }

@@ -52,12 +52,19 @@ assert(codigos.includes('INVERSAO_POLARIDADE_NEGEX'));
 assert(codigos.includes('DIVERGENCIA_NUMERICA_EXATA'));
 assert(codigos.includes('POSSIVEL_APUD_INTRODUCAO'));
 
-// 4. Detecção de Artigos Retratados (Crossref is-retracted / update-to / título)
+// 4. Detecção de Artigos Retratados (Crossref is-retracted / updated-by / título)
+// O artigo retratado traz `updated-by`; `update-to` identifica o AVISO de retratação.
 const retCrossmark = extrairRetratacaoCrossref({
   'is-retracted': false,
-  'update-to': [{ type: 'retraction', label: 'Retraction Notice', DOI: '10.1000/ret.1' }],
+  'updated-by': [{ type: 'retraction', label: 'Retraction', DOI: '10.1000/ret.1', source: 'publisher' }],
 });
 assert.strictEqual(retCrossmark.retratado, true);
+
+const avisoRetratacao = extrairRetratacaoCrossref({
+  'update-to': [{ type: 'retraction', label: 'Retraction Notice', DOI: '10.1000/original.1' }],
+});
+assert.strictEqual(avisoRetratacao.retratado, false);
+assert.strictEqual(avisoRetratacao.ehAvisoDeRetratacao, true);
 
 const retFlag = extrairRetratacaoCrossref({ 'is-retracted': true });
 assert.strictEqual(retFlag.retratado, true);
@@ -65,4 +72,4 @@ assert.strictEqual(retFlag.retratado, true);
 const ativoOk = extrairRetratacaoCrossref({ title: 'Valid trial outcomes', 'update-to': [] });
 assert.strictEqual(ativoOk.retratado, false);
 
-console.log('✅ FASE 1 GUARDIÃO SIMBÓLICO & RETRATAÇÕES PASSOU 100% (4 CENÁRIOS VALIDADOS)!');
+console.log('✅ FASE 1 GUARDIÃO SIMBÓLICO & RETRATAÇÕES PASSOU 100% (5 CENÁRIOS VALIDADOS)!');
