@@ -22,6 +22,9 @@ const SIGLAS_UNIVERSAIS = new Set([
   'UNICEF', 'HTTP', 'HTTPS', 'HTML', 'JSON', 'CSV', 'API', 'USB', 'CPU', 'GPU',
   'CTI', 'SAMU', 'UBS', 'ESF', 'APS', 'UFMG', 'UFRGS', 'USP', 'UNIFESP', 'FIOCRUZ',
   'INCA', 'MS', 'MEC', 'MCTI', 'CNES', 'SINAN', 'SIM', 'SIH', 'SIA', 'DATASUS',
+  'TABNET', 'SISCAN', 'SINASC', 'SIAB', 'SISAB', 'SISMAMA', 'SISCOLO', 'SISREG',
+  'RHC', 'RCBP', 'TNM', 'PSA', 'CNS', 'CEP', 'CONEP', 'TCC',
+  'SUBMETIDO', 'ACEITO', 'PUBLICADO', 'RESUMO', 'ABSTRACT', 'RESUMEN', 'CONFIRMAR',
   'II', 'III', 'IV', 'VI', 'VII', 'VIII', 'IX', 'XI', 'XII', 'XIII', 'XIV', 'XV',
 ]);
 
@@ -84,13 +87,14 @@ function extrairTabelasXml(xmlPrincipal = '') {
     const numero = mNum ? Number(mNum[1]) : idxSeq;
 
     const textoTabela = linhas.map((r) => r.join(' | ')).join('\n');
+    const assinaturas = extrairAssinaturasIntra(textoTabela, { ehTabela: true, linhas });
     tabelas.push({
       indice: idxSeq,
       numero,
       rotulo: `Tabela ${numero}`,
       linhas,
       textoTabela,
-      assinaturas: extrairAssinaturasIntra(textoTabela),
+      assinaturas,
     });
   }
 
@@ -98,16 +102,47 @@ function extrairTabelasXml(xmlPrincipal = '') {
 }
 
 /**
- * Extrai assinaturas numericas tipadas (%, n=, OR/RR/HR, p=) para reconciliacao interna.
+ * Extrai assinaturas numericas tipadas (%, n=, OR/RR/HR/RP, p=) para reconciliacao interna.
+ * Ignora rotulos de nivel de confianca (IC 95% / 95% CI) e, quando em tabelas com colunas (%),
+ * tambem reconhece percentuais em celulas no formato "n (pct)" ou "pct" sem simbolo "%" repetido.
  */
-function extrairAssinaturasIntra(texto = '') {
-  const txt = String(texto || '');
+function extrairAssinaturasIntra(texto = '', opcoes = {}) {
+  const txtOriginal = String(texto || '');
+  // Remove rotulos estatisticos "IC 95%", "IC95%", "95% CI", "95% confidence interval(s)", "intervalo(s) de confianca de 95%" para nunca confundir o nivel de confianca com frequencia percentual
+  const txt = txtOriginal
+    .replace(/\b(?:IC|CI)\s*(?:de\s*)?95\s*%/gi, 'IC_NIVEL')
+    .replace(/\b95\s*%\s*(?:CI|IC|confidence\s+intervals?|de\s+confian[cç]a)\b/gi, 'CI_NIVEL')
+    .replace(/\bintervalos?\s+de\s+confian[cç]a\s+(?:de\s+)?95\s*%/gi, 'IC_NIVEL');
   const saida = [];
   let m;
 
   const rePct = /(\d+(?:[.,]\d+)?)\s*%/g;
   while ((m = rePct.exec(txt)) !== null) {
     saida.push({ tipo: 'percentual', valor: parseFloat(m[1].replace(',', '.')), bruto: m[0] });
+  }
+
+  // Em tabelas cientificas onde (%) fica apenas no cabecalho, extrai percentuais de celulas "n (pct)" e celulas decimais sob colunas (%)
+  if (opcoes && opcoes.ehTabela && /(?:\(\s*%|\b%\b)/.test(txt)) {
+    const reNPct = /\b\d+(?:\.\d{3})*\s*\(\s*(\d{1,3}(?:[.,]\d+)?)\s*\)/g;
+    while ((m = reNPct.exec(txt)) !== null) {
+      const val = parseFloat(m[1].replace(',', '.'));
+      if (val >= 0 && val <= 100) {
+        saida.push({ tipo: 'percentual', valor: val, bruto: `${m[1]}%` });
+      }
+    }
+    const linhasTab = Array.isArray(opcoes.linhas) ? opcoes.linhas : [];
+    for (const linha of linhasTab) {
+      for (const cel of linha) {
+        const celLimpa = String(cel || '').trim();
+        const mDecIso = celLimpa.match(/^(\d{1,3}[.,]\d+)\*?$/);
+        if (mDecIso) {
+          const val = parseFloat(mDecIso[1].replace(',', '.'));
+          if (val >= 0 && val <= 100) {
+            saida.push({ tipo: 'percentual', valor: val, bruto: `${mDecIso[1]}%` });
+          }
+        }
+      }
+    }
   }
 
   const reN = /\bn\s*=\s*(\d+(?:\.\d{3})*)\b/gi;
@@ -163,6 +198,8 @@ function normalizarParagrafosEntrada(paragrafosCorpo = [], textoCompleto = '') {
 
 function limparCitacoesParaSiglas(texto = '') {
   return String(texto || '')
+    // Remove marcadores editoriais entre colchetes como [CONFIRMAR], [REVISAR], [INSERIR], [TODO]
+    .replace(/\[[^\]]*\]/g, ' ')
     // Remove blocos inteiros de citacao autor-data onde sobrenomes vem em CAIXA ALTA: (SILVA, 2020; SOUZA, 2021)
     .replace(/\([^)]*\b(?:19|20)\d\d[a-f]?\b[^)]*\)/g, ' ')
     // Remove chamadas estilo "SILVA (2020)"
@@ -172,33 +209,61 @@ function limparCitacoesParaSiglas(texto = '') {
 }
 
 /**
- * Rastreia siglas/acronimos (3 a 10 letras) sem definicao por extenso na 1a ocorrencia.
+ * Rastreia siglas/acronimos (3 a 10 letras, incluindo compostas com hifen como BI-RADS) sem definicao por extenso na 1a ocorrencia.
  */
 function verificarSiglasSemDefinicao(paragrafos = []) {
   const definicoesVistas = new Set();
   const siglasAlertadas = new Set();
   const alertas = [];
 
+  // Pre-passada: registra siglas formalmente declaradas na Lista de Siglas / Abreviaturas (ABNT NBR 14724)
+  for (let i = 0; i < paragrafos.length; i++) {
+    const par = paragrafos[i];
+    const txt = String(par?.texto || '').trim();
+    if (!txt) continue;
+    const secNorm = String(par?.secao || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    if (/lista\s+de\s+(?:siglas|abreviaturas)/.test(secNorm)) {
+      const mSiglaLinha = txt.match(/^([A-ZÀ-Ú][A-Za-zÀ-ÿ0-9-]{1,15})\s*(?:[-–—:|]\s*(.+))?$/);
+      if (mSiglaLinha) {
+        const cand = mSiglaLinha[1].trim();
+        const temProxCelula = !mSiglaLinha[2] && Boolean(paragrafos[i + 1]?.ehCelulaTabela);
+        if (mSiglaLinha[2] || temProxCelula || /^[A-ZÀ-Ú]{2,10}(?:-[A-ZÀ-Ú0-9]{2,10})*$/.test(cand)) {
+          definicoesVistas.add(cand.toUpperCase());
+        }
+      }
+    }
+  }
+
+  const reDefParen = /\(\s*([A-ZÀ-Ú]{2,10}(?:-[A-ZÀ-Ú0-9]{2,10})+|[A-ZÀ-Ú]{3,10})\s*\)/g;
+  const reDefTraco = /\b([A-ZÀ-Ú]{2,10}(?:-[A-ZÀ-Ú0-9]{2,10})+|[A-ZÀ-Ú]{3,10})\s*(?:[-–—:]\s*[A-Za-zÀ-ÿ]{3,}|\([^)]{6,}\))/g;
+  const reSigla = /(?:^|[^A-Za-zÀ-ÿ0-9-])([A-Z]{2,10}(?:-[A-Z0-9]{2,10})+|[A-Z]{3,10})(?=$|[^A-Za-zÀ-ÿ0-9-])/g;
+
   for (const par of paragrafos) {
     const txtOriginal = String(par?.texto || '');
     if (!txtOriginal) continue;
-    const secNorm = String(par?.secao || '').toLowerCase();
-    if (/refer[eê]ncia|bibliografia|ap[eê]ndice|anexo|lista\s+de\s+(?:siglas|abreviaturas)/.test(secNorm)) continue;
+    const secNorm = String(par?.secao || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    if (/referencia|bibliografia|apendice|anexo|lista\s+de\s+(?:siglas|abreviaturas)/.test(secNorm)) continue;
 
-    // 1. Captura definicoes explicitas em parenteses "(SIGLA)" ou "SIGLA — ..." / "SIGLA:"
-    const reDefParen = /\(\s*([A-ZÀ-Ú]{3,10})\s*\)/g;
+    // 1. Captura definicoes explicitas em parenteses "(SIGLA)" ou "(BI-RADS)" ou "SIGLA — ..." / "SIGLA:"
+    reDefParen.lastIndex = 0;
     let mDef;
     while ((mDef = reDefParen.exec(txtOriginal)) !== null) {
       definicoesVistas.add(mDef[1]);
     }
-    const reDefTraco = /\b([A-ZÀ-Ú]{3,10})\s*(?:[-–—:]\s*[A-Za-zÀ-ÿ]{3,}|\([^)]{6,}\))/g;
+    reDefTraco.lastIndex = 0;
     while ((mDef = reDefTraco.exec(txtOriginal)) !== null) {
       definicoesVistas.add(mDef[1]);
     }
 
     // 2. Varre siglas restantes no texto livre (sem sobrenomes de citacoes)
     const textoSemCits = limparCitacoesParaSiglas(txtOriginal);
-    const reSigla = /\b([A-Z]{3,10})\b/g;
+    reSigla.lastIndex = 0;
     let mSig;
     while ((mSig = reSigla.exec(textoSemCits)) !== null) {
       const sigla = mSig[1];
@@ -208,7 +273,8 @@ function verificarSiglasSemDefinicao(paragrafos = []) {
 
       // Ignora titulos inteiros em CAIXA ALTA (paragrafo/janela sem palavras comuns em minusculas)
       if (txtOriginal === txtOriginal.toUpperCase() && txtOriginal.trim().split(/\s+/).length >= 1) continue;
-      const janela = textoSemCits.slice(Math.max(0, mSig.index - 25), Math.min(textoSemCits.length, mSig.index + sigla.length + 25));
+      const idxSigla = mSig.index + (mSig[0].length - sigla.length);
+      const janela = textoSemCits.slice(Math.max(0, idxSigla - 25), Math.min(textoSemCits.length, idxSigla + sigla.length + 25));
       const palavrasCaps = (janela.match(/\b[A-ZÀ-Ú]{3,}\b/g) || []).length;
       const temPalavrasMinusculas = /[a-zá-ú]{4,}/.test(janela);
       if (palavrasCaps >= 3 && !temPalavrasMinusculas) continue;

@@ -31,8 +31,10 @@ function localizarPdfNoAcervoLocal({ refBib, refDoc, bibliotecaRaiz }) {
   const palavrasTitulo = tituloNorm.match(/[a-z0-9]{4,}/g) || [];
 
   const ehAutorGenerico = /^(brasil|ministerio|saude|parana|saopaulo|oms|who|cdc|governo|secretaria)$/i.test(autNorm);
-  const mAto = (refDoc?.textoOriginal || '').match(/\b(?:lei|decreto|portaria|nota\s*t[eé]cnica|resolu[cç][aã]o)\s*(?:n[º°.]?\s*)?(\d+)/i);
-  const numAto = mAto ? mAto[1] : null;
+  const mAto = (refDoc?.textoOriginal || '').match(
+    /\b(?:lei(?:\s+federal|\s+estadual|\s+municipal)?|decreto|portaria(?:\s+gm\/ms|\s+ms)?|nota\s*t[eé]cnica|resolu[cç][aã]o)\s*(?:n[º°.]?\s*)?(\d+(?:\.\d{3})*)/i
+  );
+  const numAto = mAto ? mAto[1].replace(/\D/g, '') : null;
 
   let melhorCaminho = null;
   let melhorScore = 0;
@@ -44,19 +46,23 @@ function localizarPdfNoAcervoLocal({ refBib, refDoc, bibliotecaRaiz }) {
       for (const arq of arquivos) {
         if (!arq.toLowerCase().endsWith('.pdf')) continue;
         const arqNorm = normalizarChave(arq);
+        const arqSemPontoMilhar = arq.toLowerCase().replace(/(\d)\.(\d{3})\b/g, '$1$2');
+        const tokensNumArq = new Set(arqSemPontoMilhar.match(/\d+/g) || []);
         const camCompleto = path.join(pasta, arq);
 
         let score = 0;
         if (numAto) {
-          if (arqNorm.includes(numAto)) {
+          const bateTokenExato = tokensNumArq.has(numAto);
+          const bateSubstringLonga = numAto.length >= 4 && arqNorm.includes(numAto);
+          if (bateTokenExato || bateSubstringLonga) {
             score += 12;
           } else {
-            // Se a obra declara um número de ato específico (ex: Lei 14.534, Decreto 12.007, Portaria 3.232, NT 13),
-            // desqualifica arquivos de outros atos ou documentos genéricos do mesmo órgão/ano
-            score -= 10;
+            // Se a obra declara um número de ato específico (ex: Lei 12.732, Lei 13.896, Lei 14.758, Portaria 3.232, NT 13),
+            // desqualifica arquivos que não contenham o número integral do ato como token numérico distinto
+            score -= 15;
           }
         }
-        if (anoStr && arqNorm.includes(anoStr)) score += ehAutorGenerico ? 2 : 3;
+        if (anoStr && tokensNumArq.has(anoStr)) score += ehAutorGenerico ? 2 : 3;
         if (autNorm && autNorm.length >= 3 && arqNorm.includes(autNorm.slice(0, 7))) {
           score += ehAutorGenerico ? 1 : 4;
         }
@@ -71,10 +77,16 @@ function localizarPdfNoAcervoLocal({ refBib, refDoc, bibliotecaRaiz }) {
 
         if (refDoc?.doi && arqNorm.includes(normalizarChave(refDoc.doi).slice(-6))) score += 6;
 
-        // Para entes federativos e órgãos genéricos (Brasil, Santa Catarina, Paraná, etc.),
-        // impede colisão entre documentos distintos do mesmo ano (ex.: SC 2025a vs 2025b)
-        if (ehAutorGenerico && !numAto && palavrasEncontradas === 0) {
-          continue;
+        // Para entes federativos e órgãos genéricos (Brasil, Ministério da Saúde, etc.),
+        // exige correspondência do número completo do ato + contexto normativo/autor, ou ao menos 2 palavras do título
+        if (ehAutorGenerico) {
+          const temContextoNormativoNoNome = /(?:lei|decreto|portaria|resolucao|notatecnica|brasil|ministerio|saude|inca|anvisa|conitec|datasus)/.test(arqNorm);
+          if (numAto && !temContextoNormativoNoNome && palavrasEncontradas === 0) {
+            continue;
+          }
+          if (!numAto && palavrasEncontradas < 2) {
+            continue;
+          }
         }
 
         const thresholdMinimo = ehAutorGenerico ? 8 : 6;
@@ -193,8 +205,11 @@ function criarBibliotecaSnapshotSomenteLeitura(bibOriginal) {
       refsClone.set(id, prox);
       return prox;
     },
-    async anexarPdf(id, origem) {
-      const textoPdf = await extrairTextoPdfNoNode(origem);
+    async anexarPdf(id, origem, textoJaExtraido = null) {
+      const textoPdf =
+        typeof textoJaExtraido === 'string' && textoJaExtraido.length > 0
+          ? textoJaExtraido
+          : await extrairTextoPdfNoNode(origem);
       return this.atualizar(id, {
         pdf: path.basename(String(origem || `${id}.pdf`)),
         _caminhoPdfTemp: String(origem || ''),
@@ -259,9 +274,111 @@ function verificarMatchComGrifoUsuario(oc, grifosGroundTruth = []) {
   return null;
 }
 
+function validarConteudoPdfPertenceAReferencia(textoPdf, { refDoc = null, refBib = null, csl = null } = {}) {
+  const bruto = String(textoPdf || '').trim();
+  if (bruto.length < 80) return { valido: true, motivo: null };
+
+  const doi = normalizarChave(csl?.DOI || refBib?.csl?.DOI || refDoc?.doi || '');
+  const textoRef = String(refDoc?.textoOriginal || refBib?.csl?.title || csl?.title || '');
+  const mAto = textoRef.match(
+    /\b(?:lei(?:\s+federal|\s+estadual|\s+municipal)?|decreto|portaria(?:\s+gm\/ms|\s+ms)?|nota\s*t[eé]cnica|resolu[cç][aã]o)\s*(?:n[º°.]?\s*)?(\d+(?:\.\d{3})*)/i
+  );
+
+  // Trechos curtos (< 600 chars, comuns em resumos sinteticos ou benchmarks) so sao rejeitados se declararem explicitamente outro DOI
+  if (bruto.length < 600) {
+    const mDoiPdf = bruto.match(/\b(10\.\d{4,9}\/[^\s"'<>]+)/i);
+    if (doi.length >= 8 && mDoiPdf) {
+      const doiPdfNorm = normalizarChave(mDoiPdf[1].replace(/[.,;:)\]}]+$/, ''));
+      if (doiPdfNorm.length >= 8 && doiPdfNorm !== doi) {
+        return {
+          valido: false,
+          motivo: `O PDF anexado declara outro DOI (${mDoiPdf[1]}) diferente da referência.`,
+        };
+      }
+    }
+    return { valido: true, motivo: null };
+  }
+
+  const textoSemMilhar = bruto.toLowerCase().replace(/(\d)\.(\d{3})\b/g, '$1$2');
+  const textoNorm = normalizarChave(bruto.slice(0, 40000));
+  const cabecalhoBruto = bruto.slice(0, 8000);
+  const cabecalhoNorm = normalizarChave(cabecalhoBruto);
+
+  if (mAto) {
+    const numAto = mAto[1].replace(/\D/g, '');
+    if (numAto.length >= 2) {
+      const reNum = new RegExp(`(?<!\\d)${numAto}(?!\\d)`);
+      if (!reNum.test(textoSemMilhar) && !textoNorm.includes(numAto)) {
+        return {
+          valido: false,
+          motivo: `O PDF anexado não contém o número do ato normativo declarado (${mAto[0]}).`,
+        };
+      }
+      return { valido: true, motivo: null };
+    }
+  }
+
+  if (doi.length >= 8 && textoNorm.includes(doi)) {
+    return { valido: true, motivo: null };
+  }
+
+  const tituloRef = String(csl?.title || refBib?.csl?.title || refDoc?.tituloBuscado || '').trim();
+  const palavrasTitulo = (
+    tituloRef
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .match(/[a-z0-9]{5,}/g) || []
+  ).filter((w, idx, arr) => arr.indexOf(w) === idx);
+
+  const contemPalavraOuCognato = (alvoNorm, w) =>
+    alvoNorm.includes(w) || (w.length >= 6 && alvoNorm.includes(w.slice(0, 5)));
+
+  const palavrasNoCabecalho = palavrasTitulo.filter((w) => contemPalavraOuCognato(cabecalhoNorm, w)).length;
+  const palavrasNoTexto = palavrasTitulo.filter((w) => contemPalavraOuCognato(textoNorm, w)).length;
+
+  const autoresCandidatos = new Set();
+  for (const al of refDoc?.chavesAutorAlias || []) {
+    if (al && al.length >= 4 && !/^refnum/.test(al)) autoresCandidatos.add(al);
+  }
+  for (const a of csl?.author || refBib?.csl?.author || []) {
+    const fam = normalizarChave(a?.family || a?.literal || '');
+    if (fam.length >= 4) autoresCandidatos.add(fam);
+  }
+  const GENERICOS = new Set([
+    'brasil', 'ministerio', 'saude', 'ministeriodasaude', 'brasilministeriodasaude',
+    'instituto', 'nacional', 'cancer', 'secretaria', 'governo', 'parana', 'curitiba',
+    'saopaulo', 'oms', 'who', 'cdc', 'inca', 'anvisa', 'conitec', 'datasus',
+  ]);
+  const autoresEspecificos = [...autoresCandidatos].filter((a) => !GENERICOS.has(a));
+  const autorNoCabecalho = autoresEspecificos.some((a) => cabecalhoNorm.includes(a));
+  const anoStr = String(refDoc?.anoBase || csl?.issued?.['date-parts']?.[0]?.[0] || refBib?.csl?.issued?.['date-parts']?.[0]?.[0] || '');
+  const anoNoCabecalho = anoStr.length === 4 && cabecalhoBruto.includes(anoStr);
+
+  if (palavrasTitulo.length >= 3) {
+    if (palavrasNoCabecalho >= 2) return { valido: true, motivo: null };
+    if (autorNoCabecalho && (palavrasNoTexto >= 2 || anoNoCabecalho)) return { valido: true, motivo: null };
+    if (palavrasNoTexto >= Math.ceil(palavrasTitulo.length * 0.6)) return { valido: true, motivo: null };
+    return {
+      valido: false,
+      motivo: `O conteúdo do PDF anexado não corresponde ao título/autor da referência ("${tituloRef.slice(0, 70)}").`,
+    };
+  }
+
+  if (autoresEspecificos.length > 0 && !autorNoCabecalho && palavrasNoTexto === 0) {
+    return {
+      valido: false,
+      motivo: 'O conteúdo do PDF anexado não menciona o autor nem termos da referência.',
+    };
+  }
+
+  return { valido: true, motivo: null };
+}
+
 module.exports = {
   localizarPdfNoAcervoLocal,
   extrairTextoPdfNoNode,
   criarBibliotecaSnapshotSomenteLeitura,
   verificarMatchComGrifoUsuario,
+  validarConteudoPdfPertenceAReferencia,
 };

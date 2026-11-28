@@ -4,6 +4,13 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { escreverArquivoAtomicoSync } = require('./atomicWrite.cjs');
+const {
+  extrairIdentificadoresRegionais,
+  inferirColecaoScieloPorUrl,
+  parsearArticleMetaSciElo,
+  parsearMetaTagsHighwireHtml,
+  parsearDoajBibjson,
+} = require('./scielo_bvs_parser.cjs');
 
 const UA = 'Bibliografia/1.1.0 (https://github.com/marcosandredaluz/Bibliography; mailto:pesquisa@bibliografia.local)';
 
@@ -354,47 +361,134 @@ async function porIsbn(entrada) {
   return limparCsl(csl);
 }
 
-async function buscarTitulo(consulta) {
+function normalizarTextoBuscaMeta(s) {
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function candidatoCompativelComConsulta(cand, consulta, opcoes = {}) {
+  if (!cand || (!cand.doi && !cand.pmid)) return false;
+  const anoAlvo = parseInt(String(opcoes.ano || '').replace(/\D/g, ''), 10);
+  const anoCand = parseInt(String(cand.ano || '').replace(/\D/g, ''), 10);
+  if (anoAlvo && anoCand && Math.abs(anoAlvo - anoCand) > 1) return false;
+
+  const autorAlvo = normalizarTextoBuscaMeta(opcoes.autor || '');
+  if (autorAlvo.length >= 3) {
+    const autCand = normalizarTextoBuscaMeta(cand.autores || '');
+    const tokensAutor = autorAlvo.split(' ').filter((t) => t.length >= 3);
+    const autorBate = tokensAutor.some((t) => autCand.includes(t));
+    if (!autorBate) return false;
+  }
+
+  const titCand = normalizarTextoBuscaMeta(cand.titulo || '').replace(/\s+/g, '');
+  const titRef = normalizarTextoBuscaMeta(consulta || '').replace(/\s+/g, '');
+  if (titCand.length < 10 || titRef.length < 10) return false;
+  if (titCand.includes(titRef.slice(0, 16)) || titRef.includes(titCand.slice(0, 16))) return true;
+
+  const palavrasRef = normalizarTextoBuscaMeta(consulta || '').split(' ').filter((w) => w.length >= 4);
+  const palavrasCand = new Set(normalizarTextoBuscaMeta(cand.titulo || '').split(' ').filter((w) => w.length >= 4));
+  if (palavrasRef.length >= 3 && palavrasCand.size >= 3) {
+    const comuns = palavrasRef.filter((w) => palavrasCand.has(w)).length;
+    if (comuns / Math.min(palavrasRef.length, palavrasCand.size) >= 0.5) return true;
+  }
+  return false;
+}
+
+async function buscarTitulo(consulta, opcoes = {}) {
   const q = String(consulta || '').trim();
   if (q.length < 3) throw new Error('Digite pelo menos 3 caracteres.');
-  const chave = `titulo:${q.toLowerCase().replace(/\s+/g, ' ').slice(0, 180)}`;
+  const autorOpt = String(opcoes?.autor || '').trim();
+  const anoOpt = String(opcoes?.ano || '').replace(/\D/g, '').slice(0, 4);
+  const chave = `titulo:${q.toLowerCase().replace(/\s+/g, ' ').slice(0, 160)}|a:${autorOpt.toLowerCase().slice(0, 40)}|y:${anoOpt}`;
   const emCache = obterDoCache(chave);
   if (emCache && Array.isArray(emCache.itens)) {
     return emCache.itens.map((x) => ({ ...x }));
   }
 
   const itens = [];
+  const vistos = new Set();
+  const adicionarItem = (it) => {
+    if (!it) return;
+    const doiNorm = it.doi ? normalizarDoi(it.doi)?.toLowerCase() : '';
+    const pmidNorm = it.pmid ? String(it.pmid).replace(/\D/g, '') : '';
+    const titNorm = normalizarTextoBuscaMeta(it.titulo || '').slice(0, 80);
+    const chaveDedup = doiNorm ? `doi:${doiNorm}` : pmidNorm ? `pmid:${pmidNorm}` : `tit:${titNorm}:${it.ano || ''}`;
+    if (vistos.has(chaveDedup)) return;
+    vistos.add(chaveDedup);
+    itens.push(it);
+  };
+
   let crossrefOk = false;
   let openAlexOk = false;
+  let pubmedOk = false;
 
-  try {
-    const url = `https://api.crossref.org/works?rows=10&query.bibliographic=${encodeURIComponent(q)}` +
-      '&select=DOI,title,author,issued,container-title,type,publisher';
-    const dados = await buscarJson(url);
-    crossrefOk = true;
-    for (const it of dados.message?.items || []) {
-      itens.push({
-        doi: it.DOI,
-        titulo: semTags(it.title?.[0] || '(sem título)'),
-        autores: (it.author || []).map((a) => a.family || a.name).filter(Boolean).slice(0, 4).join(', ') +
-          ((it.author || []).length > 4 ? ' et al.' : ''),
-        ano: it.issued?.['date-parts']?.[0]?.[0] || '',
-        fonte: semTags(it['container-title']?.[0] || it.publisher || ''),
-        tipo: it.type,
-        retratado: extrairRetratacaoCrossref(it).retratado,
-      });
-    }
-  } catch {}
-
-  // Fallback no OpenAlex para artigos sem DOI no Crossref ou falhas temporárias
-  if (itens.length === 0) {
+  // 1. Crossref: quando há autor, prioriza query.title + query.author (evita ruído de query.bibliographic)
+  if (autorOpt.length >= 2) {
     try {
-      const qLimpa = q.split(/[:–—]/)[0].trim().slice(0, 100);
-      const urlOa = `https://api.openalex.org/works?per-page=5&search=${encodeURIComponent(qLimpa)}`;
-      const dadosOa = await buscarJson(urlOa);
+      const qTit = q.slice(0, 220);
+      const urlTa =
+        `https://api.crossref.org/works?rows=8&query.title=${encodeURIComponent(qTit)}` +
+        `&query.author=${encodeURIComponent(autorOpt)}` +
+        '&select=DOI,title,author,issued,container-title,type,publisher';
+      const dadosTa = await buscarJson(urlTa);
+      crossrefOk = true;
+      for (const it of dadosTa.message?.items || []) {
+        adicionarItem({
+          doi: it.DOI,
+          titulo: semTags(it.title?.[0] || '(sem título)'),
+          autores: (it.author || []).map((a) => a.family || a.name).filter(Boolean).slice(0, 4).join(', ') +
+            ((it.author || []).length > 4 ? ' et al.' : ''),
+          ano: it.issued?.['date-parts']?.[0]?.[0] || '',
+          fonte: semTags(it['container-title']?.[0] || it.publisher || ''),
+          tipo: it.type,
+          retratado: extrairRetratacaoCrossref(it).retratado,
+        });
+      }
+    } catch {}
+  }
+
+  const temMatchForte = () => itens.some((it) => candidatoCompativelComConsulta(it, q, { autor: autorOpt, ano: anoOpt }));
+
+  if (!temMatchForte()) {
+    try {
+      const url = `https://api.crossref.org/works?rows=10&query.bibliographic=${encodeURIComponent(q)}` +
+        '&select=DOI,title,author,issued,container-title,type,publisher';
+      const dados = await buscarJson(url);
+      crossrefOk = true;
+      for (const it of dados.message?.items || []) {
+        adicionarItem({
+          doi: it.DOI,
+          titulo: semTags(it.title?.[0] || '(sem título)'),
+          autores: (it.author || []).map((a) => a.family || a.name).filter(Boolean).slice(0, 4).join(', ') +
+            ((it.author || []).length > 4 ? ' et al.' : ''),
+          ano: it.issued?.['date-parts']?.[0]?.[0] || '',
+          fonte: semTags(it['container-title']?.[0] || it.publisher || ''),
+          tipo: it.type,
+          retratado: extrairRetratacaoCrossref(it).retratado,
+        });
+      }
+    } catch {}
+  }
+
+  // 2. OpenAlex: executa sempre que ainda não houver candidato compatível (não apenas quando itens.length === 0)
+  if (!temMatchForte()) {
+    try {
+      const qLimpa = q.split(/[:–—]/)[0].trim().slice(0, 120);
+      const anoNum = parseInt(anoOpt, 10);
+      const filtroAno = anoNum >= 1900 && anoNum <= 2100 ? `&filter=publication_year:${anoNum - 1}-${anoNum + 1}` : '';
+      const urlOa = `https://api.openalex.org/works?per-page=8&search=${encodeURIComponent(qLimpa)}${filtroAno}`;
+      let dadosOa = await buscarJson(urlOa);
       openAlexOk = true;
+      if ((!dadosOa.results || dadosOa.results.length === 0) && filtroAno) {
+        dadosOa = await buscarJson(`https://api.openalex.org/works?per-page=8&search=${encodeURIComponent(qLimpa)}`);
+      }
       for (const r of dadosOa.results || []) {
-        itens.push({
+        adicionarItem({
           doi: r.doi ? r.doi.replace(/^https?:\/\/doi\.org\//i, '') : null,
           pmid: r.ids?.pmid ? String(r.ids.pmid).replace(/\D/g, '') : null,
           titulo: r.display_name || r.title || '(sem título)',
@@ -409,14 +503,48 @@ async function buscarTitulo(consulta) {
     } catch {}
   }
 
-  // Fallback complementar no Semantic Scholar
-  if (itens.length === 0) {
+  // 3. PubMed E-utilities (esearch + esummary) quando ainda não houver candidato compatível
+  if (!temMatchForte()) {
+    try {
+      const qLimpa = q.split(/[:–—]/)[0].trim().slice(0, 120);
+      const autorToken = normalizarTextoBuscaMeta(autorOpt).split(' ').filter((t) => t.length >= 3).pop() || '';
+      const termoPm = autorToken ? `${qLimpa}[Title] AND ${autorToken}[Author]` : `${qLimpa}[Title]`;
+      const urlPm = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=5&term=${encodeURIComponent(termoPm)}`;
+      const dadosPm = await buscarJson(urlPm, {}, 2);
+      pubmedOk = true;
+      const ids = dadosPm.esearchresult?.idlist || [];
+      if (ids.length > 0) {
+        const urlSum = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=${ids.join(',')}`;
+        const sum = await buscarJson(urlSum, {}, 2);
+        for (const id of ids) {
+          const doc = sum.result?.[id];
+          if (!doc || !doc.title) continue;
+          const doiObj = (doc.articleids || []).find((x) => x.idtype === 'doi');
+          const mAno = String(doc.pubdate || '').match(/\b(19\d\d|20\d\d)\b/);
+          adicionarItem({
+            doi: doiObj?.value ? normalizarDoi(doiObj.value) : null,
+            pmid: String(id),
+            titulo: semTags(doc.title),
+            autores: (doc.authors || []).slice(0, 4).map((a) => a.name).filter(Boolean).join(', ') +
+              ((doc.authors || []).length > 4 ? ' et al.' : ''),
+            ano: mAno ? Number(mAno[1]) : '',
+            fonte: doc.source || doc.fulljournalname || 'PubMed',
+            tipo: 'article-journal',
+            retratado: false,
+          });
+        }
+      }
+    } catch {}
+  }
+
+  // 4. Fallback complementar no Semantic Scholar
+  if (!temMatchForte()) {
     try {
       const qLimpa = q.split(/[:–—]/)[0].trim().slice(0, 100);
       const urlS2 = `https://api.semanticscholar.org/graph/v1/paper/search?query=${encodeURIComponent(qLimpa)}&limit=5&fields=title,year,authors,externalIds,isRetracted`;
       const dadosS2 = await buscarJson(urlS2, {}, 1);
       for (const r of dadosS2.data || []) {
-        itens.push({
+        adicionarItem({
           doi: r.externalIds?.DOI ? normalizarDoi(r.externalIds.DOI) : null,
           pmid: r.externalIds?.PubMed ? String(r.externalIds.PubMed) : null,
           titulo: r.title || '(sem título)',
@@ -431,7 +559,71 @@ async function buscarTitulo(consulta) {
     } catch {}
   }
 
-  if (itens.length === 0 && !crossrefOk && !openAlexOk) {
+  // 5. Fallback regional (SciELO ArticleMeta / HTML Highwire / DOAJ) para periódicos latino-americanos e acesso aberto sem DOI no Crossref
+  if (!temMatchForte()) {
+    const textoContexto = String(opcoes?.textoOriginal || opcoes?.url || '');
+    const idReg = extrairIdentificadoresRegionais(textoContexto);
+    if (idReg.pidScielo) {
+      try {
+        const cslSci = await porScieloPid(idReg.pidScielo, inferirColecaoScieloPorUrl(idReg.urlSciElo || ''));
+        if (cslSci?.title) {
+          adicionarItem({
+            doi: cslSci.DOI || null,
+            scieloPid: cslSci.scieloPid || idReg.pidScielo,
+            titulo: cslSci.title,
+            autores: (cslSci.author || []).slice(0, 4).map((a) => a.family || a.literal).filter(Boolean).join(', '),
+            ano: cslSci.issued?.['date-parts']?.[0]?.[0] || '',
+            fonte: cslSci['container-title'] || 'SciELO',
+            tipo: 'article-journal',
+            url: cslSci.URL || idReg.urlSciElo || null,
+            abstract: cslSci.abstract || undefined,
+            retratado: false,
+            origemRegional: 'SciELO',
+          });
+        }
+      } catch {}
+    } else if (idReg.urlSciElo) {
+      try {
+        const cslUrl = await porUrlRegional(idReg.urlSciElo);
+        if (cslUrl?.title) {
+          adicionarItem({
+            doi: cslUrl.DOI || null,
+            titulo: cslUrl.title,
+            autores: (cslUrl.author || []).slice(0, 4).map((a) => a.family || a.literal).filter(Boolean).join(', '),
+            ano: cslUrl.issued?.['date-parts']?.[0]?.[0] || '',
+            fonte: cslUrl['container-title'] || 'SciELO',
+            tipo: 'article-journal',
+            url: cslUrl.URL || idReg.urlSciElo,
+            pdfUrl: cslUrl.pdfUrl || undefined,
+            abstract: cslUrl.abstract || undefined,
+            retratado: false,
+            origemRegional: 'SciELO',
+          });
+        }
+      } catch {}
+    }
+  }
+
+  if (!temMatchForte()) {
+    try {
+      const qDoaj = q.split(/[:–—]/)[0].trim().slice(0, 120);
+      const urlDoaj = `https://doaj.org/api/search/articles/${encodeURIComponent(qDoaj)}?pageSize=5`;
+      const dadosDoaj = await buscarJson(urlDoaj, {}, 1);
+      for (const r of dadosDoaj?.results || []) {
+        const itemDoaj = parsearDoajBibjson(r);
+        if (itemDoaj) adicionarItem(itemDoaj);
+      }
+    } catch {}
+  }
+
+  // Ordena colocando candidatos compatíveis com autor/ano/título no topo
+  itens.sort((a, b) => {
+    const ca = candidatoCompativelComConsulta(a, q, { autor: autorOpt, ano: anoOpt }) ? 1 : 0;
+    const cb = candidatoCompativelComConsulta(b, q, { autor: autorOpt, ano: anoOpt }) ? 1 : 0;
+    return cb - ca;
+  });
+
+  if (itens.length === 0 && !crossrefOk && !openAlexOk && !pubmedOk) {
     // Todas as APIs primárias falharam por timeout/rede/429: nunca confundir com "alucinação" nem gravar em cache
     itens.erroRede = true;
   } else {
@@ -595,12 +787,92 @@ async function verificarRetratacaoArtigo({ doi, pmid, titulo } = {}) {
   return resultado;
 }
 
+/**
+ * Consulta a API oficial SciELO ArticleMeta por PID de 23 caracteres (ex.: S2237-96222022000100305).
+ */
+async function porScieloPid(pid, colecao = 'scl') {
+  const pidLimpo = String(pid || '').trim();
+  if (!pidLimpo) return null;
+  const chave = `scielo_pid:${colecao}:${pidLimpo.toUpperCase()}`;
+  const emCache = obterDoCache(chave);
+  if (emCache && emCache.csl) return { ...emCache.csl };
+
+  const colecoes = [colecao, 'scl', 'spa', 'col', 'chl', 'mex', 'arg'].filter((v, i, a) => v && a.indexOf(v) === i);
+  for (const col of colecoes.slice(0, 3)) {
+    try {
+      const url = `https://articlemeta.scielo.org/api/v1/article/?collection=${encodeURIComponent(col)}&code=${encodeURIComponent(pidLimpo)}`;
+      const dados = await buscarJson(url, {}, 1);
+      const csl = parsearArticleMetaSciElo(dados, pidLimpo);
+      if (csl?.title) {
+        const limpo = limparCsl(csl);
+        if (csl.scieloPid) limpo.scieloPid = csl.scieloPid;
+        if (csl.source) limpo.source = csl.source;
+        salvarNoCache(chave, { csl: limpo }, CACHE_TTL_OK_MS);
+        return limpo;
+      }
+    } catch {}
+  }
+  return null;
+}
+
+/**
+ * Resolve metadados Highwire/OJS/SciELO diretamente de uma URL regional (ex.: scielo.br/j/.../a/... ou periódicos OJS).
+ */
+async function porUrlRegional(url) {
+  const u = String(url || '').trim();
+  if (!/^https?:\/\//i.test(u)) return null;
+  const chave = `url_reg:${u.slice(0, 220)}`;
+  const emCache = obterDoCache(chave);
+  if (emCache && emCache.csl) return { ...emCache.csl };
+
+  const idReg = extrairIdentificadoresRegionais(u);
+  if (idReg.pidScielo) {
+    const cslPid = await porScieloPid(idReg.pidScielo, inferirColecaoScieloPorUrl(u));
+    if (cslPid?.title) {
+      salvarNoCache(chave, { csl: cslPid }, CACHE_TTL_OK_MS);
+      return cslPid;
+    }
+  }
+
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    const res = await fetch(u, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Bibliografia/1.2.0',
+        Accept: 'text/html,application/xhtml+xml,*/*',
+      },
+      signal: ctrl.signal,
+      redirect: 'follow',
+    });
+    if (!res.ok) return null;
+    const ct = String(res.headers.get('content-type') || '').toLowerCase();
+    if (!ct.includes('html') && !ct.includes('xml')) return null;
+    const html = await res.text();
+    const csl = parsearMetaTagsHighwireHtml(html, u);
+    if (csl?.title) {
+      const limpo = limparCsl(csl);
+      if (csl.pdfUrl) limpo.pdfUrl = csl.pdfUrl;
+      if (csl.source) limpo.source = csl.source;
+      salvarNoCache(chave, { csl: limpo }, CACHE_TTL_OK_MS);
+      return limpo;
+    }
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(t);
+  }
+  return null;
+}
+
 module.exports = {
   porDoi,
   porPmid,
   porPmc,
   porSemanticScholar,
   porIsbn,
+  porScieloPid,
+  porUrlRegional,
   buscarTitulo,
   verificarRetratacaoArtigo,
   extrairRetratacaoCrossref,

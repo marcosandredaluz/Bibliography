@@ -7,6 +7,10 @@ const {
   decodificarPidScielo,
   extrairIdentificadoresRegionais,
   normalizarRegistroRegional,
+  inferirColecaoScieloPorUrl,
+  parsearArticleMetaSciElo,
+  parsearMetaTagsHighwireHtml,
+  parsearDoajBibjson,
 } = require('../electron/scielo_bvs_parser.cjs');
 
 console.log('--- TESTANDO OKAPI BM25 DETERMINÍSTICO ---');
@@ -55,6 +59,48 @@ assert.strictEqual(norm.ISSN, '0103-8478', 'ISSN normalizado');
 assert.strictEqual(norm.issued['date-parts'][0][0], 2020, 'Ano normalizado');
 assert.strictEqual(norm.source, 'SciELO Brasil / Regional', 'Fonte identificada corretamente');
 console.log('✓ 3. Normalizador SciELO/BVS para CSL-JSON validado com sucesso.');
+
+// 4. Parsers ArticleMeta, Highwire HTML e DOAJ BibJSON
+assert.strictEqual(inferirColecaoScieloPorUrl('https://www.scielo.br/j/rbepid/a/123'), 'scl');
+assert.strictEqual(inferirColecaoScieloPorUrl('https://www.scielo.cl/scielo.php?pid=S0034'), 'chl');
+
+const cslAm = parsearArticleMetaSciElo({
+  code: 'S2237-96222022000100305',
+  publication_year: '2022',
+  article: {
+    v12: [{ l: 'pt', _: 'Série temporal da produção odontológica no SUS' }],
+    v10: [{ n: 'Georgia Costa de Araújo', s: 'Souza' }],
+    v30: [{ _: 'Epidemiol. Serv. Saúde' }],
+    v31: [{ _: '31' }],
+    v32: [{ _: '1' }],
+    v237: [{ _: '10.1590/s1679-49742022000100007' }],
+    v83: [{ l: 'pt', _: 'Resumo Objetivo: Analisar procedimentos.' }],
+  },
+});
+assert(cslAm && cslAm.DOI === '10.1590/s1679-49742022000100007');
+assert.strictEqual(cslAm.author[0].family, 'Souza');
+assert.strictEqual(cslAm.issued['date-parts'][0][0], 2022);
+
+const cslHw = parsearMetaTagsHighwireHtml(
+  '<meta name="citation_title" content="Estudo Regional OJS"><meta name="citation_author" content="Silva, Maria"><meta name="citation_publication_date" content="2023/05/10"><meta name="citation_pdf_url" content="https://revistas.ufpr.br/artigo.pdf">',
+  'https://revistas.ufpr.br/artigo'
+);
+assert(cslHw && cslHw.title === 'Estudo Regional OJS');
+assert.strictEqual(cslHw.author[0].family, 'Silva');
+assert.strictEqual(cslHw.pdfUrl, 'https://revistas.ufpr.br/artigo.pdf');
+
+const itemDoaj = parsearDoajBibjson({
+  bibjson: {
+    title: 'Acesso aberto regional em saúde',
+    year: '2024',
+    author: [{ name: 'Costa, Ana' }],
+    journal: { title: 'Revista Saúde Regional', issns: ['1234-5678'] },
+    identifier: [{ type: 'doi', id: '10.9999/doaj.1' }],
+    link: [{ url: 'https://doaj.org/article/1' }],
+  },
+});
+assert(itemDoaj && itemDoaj.doi === '10.9999/doaj.1' && itemDoaj.origemRegional === 'DOAJ');
+console.log('✓ 4. Parsers SciELO ArticleMeta, Highwire/OJS HTML e DOAJ validados com sucesso.');
 
 console.log('\n================================================================');
 console.log('🎉 TODOS OS TESTES BM25 E SCIELO/BVS PASSARAM COM 100% DE SUCESSO!');

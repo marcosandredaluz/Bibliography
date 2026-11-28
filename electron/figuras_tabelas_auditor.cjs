@@ -87,16 +87,25 @@ function auditarFigurasETabelasDoManuscrito(paragrafosCorpo = []) {
         linhaFonte = p.numLinha || 0;
       }
       if (!fonteEncontrada) {
-        for (let j = i + 1; j < Math.min(i + 22, paragrafosCorpo.length); j++) {
-          const proxTexto = (paragrafosCorpo[j].texto || '').trim();
+        let naoTabelaVistos = 0;
+        for (let j = i + 1; j < paragrafosCorpo.length && j <= i + 260; j++) {
+          const parProx = paragrafosCorpo[j];
+          const proxTexto = (parProx.texto || '').trim();
           if (!proxTexto) continue;
-          // Se iniciou outra legenda ou nova seção numerada, interrompe a busca deste elemento
-          if (REGEX_TITULO_ELEMENTO.test(proxTexto) || /^\d+(?:\.\d+)*\s+[A-ZÀ-Ú]/.test(proxTexto)) break;
+          const ehCelula = Boolean(parProx.ehCelulaTabela);
+          // Se iniciou outra legenda ou nova seção numerada fora de tabela, interrompe a busca deste elemento
+          if (REGEX_TITULO_ELEMENTO.test(proxTexto) || (!ehCelula && /^\d+(?:\.\d+)*\s+[A-ZÀ-Ú]/.test(proxTexto))) {
+            break;
+          }
           const mFonte = proxTexto.match(REGEX_FONTE) || proxTexto.match(REGEX_FONTE_EMBUTIDA);
           if (mFonte) {
             fonteEncontrada = mFonte[1].trim();
-            linhaFonte = paragrafosCorpo[j].numLinha || 0;
+            linhaFonte = parProx.numLinha || 0;
             break;
+          }
+          if (!ehCelula) {
+            naoTabelaVistos++;
+            if (naoTabelaVistos >= 15) break;
           }
         }
       }

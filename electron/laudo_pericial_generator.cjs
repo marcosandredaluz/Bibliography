@@ -172,7 +172,8 @@ function gerarHtmlLaudoPericial(resultado = {}, opcoes = {}) {
     'abnt_mes_acesso_fora_padrao', 'abnt_livro_sem_local_editora', 'abnt_artigo_sem_volume_paginas',
     'corrupcao_gene_excel', 'capes_falta_codigo_001', 'fomento_sem_numero_processo', 'ausencia_declaracao_fomento',
     'desvio_tematico_citacao', 'ilustracao_sem_fonte', 'ilustracao_sem_chamada', 'chamada_ilustracao_orfa',
-    'ilustracao_salto_numeracao', 'tabela_vs_quadro_ibge', 'estilo_redacao_ia',
+    'ilustracao_salto_numeracao', 'ausencia_fonte_ilustracao', 'figura_tabela_sem_chamada',
+    'chamada_tabela_inexistente', 'salto_numeracao_ilustracao', 'tabela_vs_quadro_ibge', 'estilo_redacao_ia',
   ]);
   const precisaoAtivos = alertasPrecisao.filter((ap) => {
     if (tiposJaEmBlocosEspecificos.has(ap.tipo)) return false;

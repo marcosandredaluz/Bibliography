@@ -220,9 +220,15 @@ function sanitizarCamposGerenciadorBibliografia(texto) {
 function xmlParaTextoLimpo(xmlStr) {
   if (!xmlStr) return '';
   // 1. Remove tags <w:instrText> (instruções ocultas de campos do Word, como ADDIN CSL_CITATION do Mendeley/Zotero, TOC e PAGEREF)
-  // 2. Marca runs <w:r> em sobrescrito (<w:vertAlign w:val="superscript"/>) com sentinelas \uE000...\uE001 antes de remover as tags XML
-  const comMarcadores = xmlStr
+  // 2. Protege células de tabelas <w:tbl>...</w:tbl> com sentinelas \uE003...\uE002 na mesma linha
+  const xmlComTabelas = xmlStr
     .replace(/<w:instrText\b[^>]*>[\s\S]*?<\/w:instrText>/g, '')
+    .replace(/<w:tbl\b[^>]*>[\s\S]*?<\/w:tbl>/g, (tblXml) =>
+      tblXml.replace(/<w:tc\b[^>]*>([\s\S]*?)<\/w:tc>/g, (_m, cellInner) => `\uE003${cellInner}\uE002\n`)
+    );
+
+  // 3. Marca runs <w:r> em sobrescrito (<w:vertAlign w:val="superscript"/>) com sentinelas \uE000...\uE001 antes de remover as tags XML
+  const comMarcadores = xmlComTabelas
     .replace(
       /<w:r\b[^>]*>(?:(?!<\/w:r>)[\s\S])*?<w:vertAlign\b[^>]*w:val="superscript"[^>]*\/>(?:(?!<\/w:r>)[\s\S])*?<\/w:r>/g,
       (runXml) => {
@@ -230,6 +236,7 @@ function xmlParaTextoLimpo(xmlStr) {
         return `\uE000${t}\uE001`;
       }
     )
+    .replace(/<\/w:p>\s*(?=\uE002)/g, '')
     .replace(/<\/w:tc>/g, '\uE002\n')
     .replace(/<\/w:p>/g, '\n')
     .replace(/<w:tab\/>/g, ' ')
@@ -242,10 +249,15 @@ function xmlParaTextoLimpo(xmlStr) {
     .replace(/&#39;/g, "'")
     .replace(/&nbsp;/g, ' ');
 
-  // 3. Une runs de sobrescrito adjacentes (mesmo quando havia <w:proofErr/> ou <w:bookmarkEnd/> entre eles no XML)
-  // e converte chamadas numéricas Vancouver em sobrescrito (ex.: 1, 3,4, 11–14, 3,12–14,23,25–28) para [1], [3,4], [11–14]
+  // 4. Une runs de sobrescrito adjacentes (mesmo quando havia <w:proofErr/> ou <w:bookmarkEnd/> entre eles no XML)
+  // e converte chamadas numéricas Vancouver em sobrescrito (ex.: 1, 3,4, 11–14, 3,12–14,23,25–28) para [1], [3,4], [11–14],
+  // exceto dentro de célula de tabela (\uE003...\uE002) onde 1, 2, 3 em sobrescrito são notas de rodapé da tabela
   const textoSemSentinelas = comMarcadores
     .replace(/\uE001\uE000/g, '')
+    .replace(/\uE003([\s\S]*?)\uE002/g, (_m, cellTxt) => {
+      const semSupSentinela = cellTxt.replace(/[\uE000\uE001]/g, '');
+      return `\uE003${semSupSentinela}\uE002`;
+    })
     .replace(/\uE000([^\uE001]+)\uE001/g, (_, conteudo) => {
       const limpo = conteudo.trim();
       if (/^\d+(?:\s*[,;–-]\s*\d+)*$/.test(limpo)) {

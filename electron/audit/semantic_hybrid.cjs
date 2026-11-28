@@ -112,10 +112,21 @@ const EQUIVALENCIAS_PT_EN = [
   ['integrado', 'integracao', 'integrados', 'interoperabilidade', 'desatualizado', 'desatualizados', 'subnotificacao', 'sub-registrado', 'tempo real', 'heterogeneo', 'fragmentacao', 'fragmentados', 'integrated', 'integration', 'interoperability', 'outdated', 'underreported', 'underreporting', 'real-time', 'realtime', 'heterogeneous', 'fragmented', 'fragmentation'],
 ];
 
+const CACHE_REGEX_FRONTEIRA = new Map();
+
+function obterRegexTermoComFronteira(termo) {
+  const chave = String(termo || '').toLowerCase();
+  let re = CACHE_REGEX_FRONTEIRA.get(chave);
+  if (!re) {
+    const esc = chave.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    re = new RegExp(`(?:^|[^a-z0-9])${esc}(?:$|[^a-z0-9]|s\\b)`, 'i');
+    CACHE_REGEX_FRONTEIRA.set(chave, re);
+  }
+  return re;
+}
+
 function contemTermoComFronteira(textoNorm, termo) {
-  const esc = String(termo || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const re = new RegExp(`(?:^|[^a-z0-9])${esc}(?:$|[^a-z0-9]|s\\b)`, 'i');
-  return re.test(textoNorm);
+  return obterRegexTermoComFronteira(termo).test(textoNorm);
 }
 
 function verificarCompatibilidadeBilingue(fraseWord, textoArtigo) {
@@ -213,15 +224,110 @@ function verificarCompatibilidadeBilingue(fraseWord, textoArtigo) {
 
 /**
  * Seleciona a melhor sentença do artigo (resumo ou PDF) que sustenta a frase do Word,
- * usando correspondência bilíngue PT↔EN e âncoras numéricas.
+ * usando correspondência bilíngue PT↔EN e âncoras numéricas (com pré-cálculo da consulta fora do loop).
  */
 function selecionarMelhorTrechoArtigo(fraseWord, sentencasArtigo) {
   if (!sentencasArtigo?.length) return '';
+
+  const fNorm = decodificarEntidadesHtmlTexto(fraseWord)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+  const numerosFrase = [...fNorm.matchAll(/\b\d+(?:[.,]\d+)?%?\b/g)]
+    .map((m) => m[0].replace(',', '.'))
+    .filter((n) => !/^(19\d\d|20\d\d|1|2|3)$/.test(n));
+
+  const gruposEspecificosNaFrase = EQUIVALENCIAS_PT_EN.filter((grupo) =>
+    grupo.some((termo) => contemTermoComFronteira(fNorm, termo))
+  );
+  const gruposGenericosNaFrase = EQUIVALENCIAS_SUPORTE_GENERICO_PT_EN.filter((grupo) =>
+    grupo.some((termo) => contemTermoComFronteira(fNorm, termo))
+  );
+  const radicais = [
+    ...new Set(
+      fNorm
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter((p) => p.length >= 5 && !STOPWORDS_CIENTIFICAS_GERAIS.has(p) && !/^\d+$/.test(p))
+        .map((p) => p.slice(0, 5))
+    ),
+  ];
+
   let melhor = sentencasArtigo[0] || '';
   let maiorScore = -1;
+
   for (const sa of sentencasArtigo) {
-    const res = verificarCompatibilidadeBilingue(fraseWord, sa);
-    const pontos = res.score + res.acertosNumericos * 35 + res.gruposConfirmadosNoArtigo * 15;
+    const aNorm = decodificarEntidadesHtmlTexto(sa)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+
+    if (!aNorm || aNorm.length < 40) {
+      const pontos = 100;
+      if (pontos > maiorScore) {
+        maiorScore = pontos;
+        melhor = sa;
+      }
+      continue;
+    }
+
+    let acertosNumericos = 0;
+    if (numerosFrase.length > 0) {
+      const aNormPonto = aNorm.replace(/,/g, '.');
+      for (const num of numerosFrase) {
+        if (aNormPonto.includes(num)) acertosNumericos++;
+      }
+    }
+
+    let gruposEspecificosConfirmados = 0;
+    for (const grupo of gruposEspecificosNaFrase) {
+      if (grupo.some((termo) => contemTermoComFronteira(aNorm, termo))) {
+        gruposEspecificosConfirmados++;
+      }
+    }
+    let gruposGenericosConfirmados = 0;
+    for (const grupo of gruposGenericosNaFrase) {
+      if (grupo.some((termo) => contemTermoComFronteira(aNorm, termo))) {
+        gruposGenericosConfirmados++;
+      }
+    }
+
+    const gruposConfirmadosNoArtigo =
+      gruposEspecificosNaFrase.length > 0
+        ? gruposEspecificosConfirmados > 0
+          ? gruposEspecificosConfirmados + gruposGenericosConfirmados
+          : 0
+        : gruposGenericosConfirmados;
+
+    const totalGruposConsiderados =
+      gruposEspecificosNaFrase.length > 0
+        ? gruposEspecificosNaFrase.length + (gruposEspecificosConfirmados > 0 ? gruposGenericosNaFrase.length : 0)
+        : gruposGenericosNaFrase.length;
+
+    let acertosRadicais = 0;
+    if (radicais.length > 0) {
+      const palavrasArtigo = new Set(
+        aNorm
+          .replace(/[^a-z0-9\s]/g, ' ')
+          .split(/\s+/)
+          .filter((p) => p.length >= 5 && !STOPWORDS_CIENTIFICAS_GERAIS.has(p) && !/^\d+$/.test(p))
+          .map((p) => p.slice(0, 5))
+      );
+      for (const r of radicais) {
+        if (palavrasArtigo.has(r)) acertosRadicais++;
+      }
+    }
+
+    const pctConceitos = totalGruposConsiderados
+      ? Math.round((gruposConfirmadosNoArtigo / totalGruposConsiderados) * 100)
+      : 0;
+    const pctRadicais = radicais.length ? Math.round((acertosRadicais / radicais.length) * 100) : 0;
+    const bonusNumerico =
+      numerosFrase.length > 0 && acertosNumericos > 0 ? Math.round((acertosNumericos / numerosFrase.length) * 100) : 0;
+    const score = Math.max(pctConceitos, pctRadicais, bonusNumerico);
+    const pontos = score + acertosNumericos * 35 + gruposConfirmadosNoArtigo * 15;
+
     if (pontos > maiorScore) {
       maiorScore = pontos;
       melhor = sa;

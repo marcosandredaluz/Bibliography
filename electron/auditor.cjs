@@ -11,10 +11,16 @@ const {
   porPmid,
   porPmc,
   porSemanticScholar,
+  porScieloPid,
+  porUrlRegional,
   buscarTitulo,
   verificarRetratacaoArtigo,
   normalizarDoi,
 } = require('./metadata.cjs');
+const {
+  extrairIdentificadoresRegionais,
+  inferirColecaoScieloPorUrl,
+} = require('./scielo_bvs_parser.cjs');
 const { localizarUrlPdfAberto, baixarPdfParaArquivo } = require('./importers.cjs');
 const {
   classificarReferenciaHarmonizada,
@@ -61,6 +67,7 @@ const {
   extrairTextoPdfNoNode,
   criarBibliotecaSnapshotSomenteLeitura,
   verificarMatchComGrifoUsuario,
+  validarConteudoPdfPertenceAReferencia,
 } = require('./audit/pdf_snapshot.cjs');
 const { auditarPareamentoSimbolico } = require('./forensic_symbolic_guard.cjs');
 const { reconciliarIntraDocumento } = require('./intra_doc_reconciler.cjs');
@@ -294,9 +301,38 @@ function extrairAutorETituloDeReferencia(linha) {
         /^((?:(?:de\s+la|van\s+der|van\s+den|de|da|do|dos|das|van|von|del|della|di|du|le|la|mc|mac)\s+)?[A-ZÀ-Ú][A-Za-zà-ú'’-]+(?:-[A-ZÀ-Ú][A-Za-zà-ú'’-]+)?(?:\s+[A-ZÀ-Ú][a-zà-ú'’-]+)?)\s+(?:(?:Jr\.?|Junior|J[uú]nior|Filho|Neto|Sobrinho|II|III)\s+)?[A-Z]{1,5}(?:\s+(?:de|da|do|dos|das|Jr\.?|Filho|Neto)\s*[A-Z]{0,4})?$/
       );
 
+    // Detecta formato Vancouver pessoal em CAIXA ALTA (ex.: "RAWLA P.", "EVANGELISTA FM, et al.", "PEREIRA SHIMADA GD, et al.", "MENDONÇA E SILVA DR, et al.")
+    const mVancouverCaixaAltaRaw =
+      !mPrepCaixaAlta &&
+      !ehEntradaPeloTitulo &&
+      !mVancouverPessoal &&
+      semNum.match(
+        /^((?:(?:DE\s+LA|VAN\s+DER|VAN\s+DEN|DE|DA|DO|DOS|DAS|VAN|VON|DEL|DELLA|DI|DU|LE|LA|MC|MAC)\s+)?[A-ZÀ-Ú]{2,}[A-ZÀ-Ú'’-]+(?:\s+(?:E|DE|DA|DO|DOS|DAS|[A-ZÀ-Ú]{2,}[A-ZÀ-Ú'’-]+)){0,3})\s+(?:(?:JR\.?|JUNIOR|J[UÚ]NIOR|FILHO|NETO|SOBRINHO|II|III)\s+)?([A-Z]{1,4})(?=\.\s+[A-ZÀ-Ú0-9“"']|,\s*et\s+al\.|\s+et\s+al\.|,\s*[A-ZÀ-Ú][A-Za-zÀ-ÿ'’-]+\s+[A-Z]{1,4}\b)/
+      );
+    const mVancouverCaixaAlta =
+      mVancouverCaixaAltaRaw &&
+      (mVancouverCaixaAltaRaw[2].length <= 3 || !/[AEIOU].*[AEIOU]/.test(mVancouverCaixaAltaRaw[2])) &&
+      !/^(?:II|III|IV|JR|NETO|FILHO|CRUZ|LIMA|DIAS|REIS|PAES|LEAL|MAIA|MELO|SENA|ROSA|LINS|NERI|VAZ|LUZ|PAZ|SUL|SUS|OMS|WHO|CDC|ISO|ACR|HL7|IHE|INCA|IBGE|MS)$/i.test(
+        mVancouverCaixaAltaRaw[2]
+      ) &&
+      !/\b(?:BRASIL|MINIST[EÉ]RIO|INSTITUTO|FUNDA[CÇ][AÃ]O|UNIVERSIDADE|FACULDADE|CENTRO|HOSPITAL|PREFEITURA|GOVERNO|AG[EÊ]NCIA|COMISS[AÃ]O|DEPARTAMENTO|COORDENA[CÇ][AÃ]O|PROGRAMA|SISTEMA|REDE|OBSERVAT[OÓ]RIO|LABORAT[OÓ]RIO|N[UÚ]CLEO|FEDERA[CÇ][AÃ]O|CONFEDERA[CÇ][AÃ]O|ACADEMIA|COL[EÉ]GIO|ESCOLA|C[AÂ]MARA|SENADO|CONGRESSO|PRESID[EÊ]NCIA|TRIBUNAL|SECRETARIA|ORGANIZA[CÇ][AÃ]O|CONSELHO|SOCIEDADE|ASSOCIA[CÇ][AÃ]O|WORLD|NATIONAL|INTERNATIONAL|AMERICAN|EUROPEAN|BRAZILIAN|GLOBAL|UNITED|ROYAL|BRITISH|CANADIAN|AUSTRALIAN)\b/i.test(
+        mVancouverCaixaAltaRaw[1]
+      )
+        ? mVancouverCaixaAltaRaw
+        : null;
+
+    var ehPessoalVancouver = Boolean(mVancouverPessoal || mVancouverCaixaAlta);
+    var sobrenomeVancouverBruto = null;
+
     if (mVancouverPessoal) {
+      sobrenomeVancouverBruto = mVancouverPessoal[1].trim();
       // No padrão Vancouver numerado, remove apenas as partículas iniciais se forem preposições lusófonas/hispânicas, ou preserva o núcleo
-      primeiroSegmento = mVancouverPessoal[1]
+      primeiroSegmento = sobrenomeVancouverBruto
+        .replace(/^(?:de\s+la|van\s+der|van\s+den|de|da|do|dos|das|van|von|del|della|di|du|le|la)\s+/i, '')
+        .trim();
+    } else if (mVancouverCaixaAlta) {
+      sobrenomeVancouverBruto = mVancouverCaixaAlta[1].trim();
+      primeiroSegmento = sobrenomeVancouverBruto
         .replace(/^(?:de\s+la|van\s+der|van\s+den|de|da|do|dos|das|van|von|del|della|di|du|le|la)\s+/i, '')
         .trim();
     } else {
@@ -328,7 +364,7 @@ function extrairAutorETituloDeReferencia(linha) {
   const ultimaPalavra = normalizarChave(semParticulas[semParticulas.length - 1] || palavrasSeg[palavrasSeg.length - 1] || '');
   const primeiraPalavra = normalizarChave(semParticulas[0] || palavrasSeg[0] || '');
 
-  if (!ehCorporativo && !ehEntradaPeloTitulo) {
+  if (!ehCorporativo && !ehEntradaPeloTitulo && !ehPessoalVancouver) {
     ehCorporativo =
       /\b(instituto|international|college|organization|organizacao|ministerio|secretaria|associacao|association|society|sociedade|brasil|goias|curitiba|world|mundial|hl7|ihe|iso|inca|oms|who)\b/i.test(
         primeiroSegmento
@@ -352,6 +388,10 @@ function extrairAutorETituloDeReferencia(linha) {
     }
   } else {
     aliasesBase = [chavePrincipal, chaveInteira, chaveSemPart, ultimaPalavra, primeiraPalavra];
+    if (typeof sobrenomeVancouverBruto === 'string' && sobrenomeVancouverBruto) {
+      const kBruto = normalizarChave(sobrenomeVancouverBruto);
+      if (kBruto.length >= 3) aliasesBase.push(kBruto);
+    }
     if (!ehCorporativo && /^[A-ZÀ-Ú]{2,}\s+[a-zà-ÿ]{2,}/.test(primeiroSegmento)) {
       const palavrasTit = primeiroSegmento.split(/\s+/).filter(Boolean);
       if (palavrasTit.length >= 2) {
@@ -383,7 +423,7 @@ function extrairAutorETituloDeReferencia(linha) {
     numAutoresReferencia = Math.max(1, coautoresLinha.length);
     for (const ca of coautoresLinha) {
       let caBase = ca.split(/[,;(]/)[0].trim();
-      if (/[a-zà-ÿ]/.test(caBase)) {
+      if (/[a-zà-ÿ]/.test(caBase) || ehPessoalVancouver) {
         caBase = caBase.replace(/\s+[A-Z]{1,4}$/, '').trim();
       }
       const caPartes = caBase.split(/\s+/).filter(Boolean);
@@ -837,15 +877,36 @@ function dividirCorpoEReferencias(textoCompleto) {
   let linhaInicioPar = 1;
   let celulaAnteriorTerminou = false;
 
+  let bufferEhCelulaTabela = false;
   for (const item of fatiaCorpo) {
+    const ehInicioOuMeioCelula = item.texto.includes('\uE003');
     const ehFimDeCelula = item.texto.includes('\uE002');
-    let textoLimpo = item.texto.replace(/\uE002/g, '').trim();
-    if (!textoLimpo) continue;
+    let textoLimpo = item.texto.replace(/[\uE002\uE003]/g, '').trim();
+    if (!textoLimpo) {
+      if (ehFimDeCelula) {
+        if (bufferPar.trim()) {
+          contadorParagrafo++;
+          contadorParagrafoCap1++;
+          paragrafosCorpo.push({
+            texto: bufferPar.trim(),
+            numParagrafo: contadorParagrafo,
+            numParagrafoNaSecao: contadorParagrafoCap1,
+            numLinha: linhaInicioPar,
+            secao: secaoAtual,
+            ehCelulaTabela: bufferEhCelulaTabela,
+          });
+          bufferPar = '';
+        }
+        celulaAnteriorTerminou = true;
+        bufferEhCelulaTabela = false;
+      }
+      continue;
+    }
     // Ignora números isolados de página residual de PDF no fluxo do corpo e limpa prefixo numérico colado em legendas
     if (/^\d{1,4}$/.test(textoLimpo)) continue;
     textoLimpo = textoLimpo.replace(/^\d{1,3}\s+(?=(?:Figura|Tabela|Quadro|Gr[aá]fico|Mapa|Diagrama|Fluxograma|Fotografia|Organograma|Esquema|Fonte)\b)/i, '');
 
-    if (ehTituloSecao(textoLimpo)) {
+    if (!ehInicioOuMeioCelula && !ehFimDeCelula && !bufferEhCelulaTabela && ehTituloSecao(textoLimpo)) {
       if (bufferPar.trim()) {
         contadorParagrafo++;
         contadorParagrafoCap1++;
@@ -896,6 +957,10 @@ function dividirCorpoEReferencias(textoCompleto) {
       }
       bufferPar = textoLimpo;
       linhaInicioPar = item.numLinha;
+      bufferEhCelulaTabela = ehInicioOuMeioCelula || ehFimDeCelula;
+    }
+    if (ehInicioOuMeioCelula || ehFimDeCelula) {
+      bufferEhCelulaTabela = true;
     }
 
     if (ehFimDeCelula) {
@@ -908,10 +973,12 @@ function dividirCorpoEReferencias(textoCompleto) {
           numParagrafoNaSecao: contadorParagrafoCap1,
           numLinha: linhaInicioPar,
           secao: secaoAtual,
+          ehCelulaTabela: bufferEhCelulaTabela,
         });
         bufferPar = '';
       }
       celulaAnteriorTerminou = true;
+      bufferEhCelulaTabela = false;
     } else {
       celulaAnteriorTerminou = false;
     }
@@ -934,7 +1001,7 @@ function dividirCorpoEReferencias(textoCompleto) {
   let entrouPosReferencias = false;
 
   for (const item of fatiaAposCabecalhoRef) {
-    const textoLimpo = item.texto.replace(/\uE002/g, '').trim();
+    const textoLimpo = item.texto.replace(/[\uE002\uE003]/g, '').trim();
     if (!textoLimpo) continue;
     if (!entrouPosReferencias && ehInicioSecaoPosReferencias(textoLimpo)) {
       entrouPosReferencias = true;
@@ -1030,10 +1097,21 @@ const MAPA_UNICODE_SUPERSCRIPT = {
   '⁻': '-', '‒': '-', '–': '-', '—': '-',
 };
 
-function normalizarSuperscriptUnicodeParaColchetes(frase) {
-  return String(frase || '').replace(
+function normalizarSuperscriptUnicodeParaColchetes(frase, opcoes = {}) {
+  if (opcoes && opcoes.ehCelulaTabela) {
+    return String(frase || '');
+  }
+  const str = String(frase || '');
+  if (/^\s*[¹²³⁴⁵⁶⁷⁸⁹]\s+[A-ZÀ-Ú“"']/.test(str) || /\bIC\s*95%.*\s[¹²³⁴⁵⁶⁷⁸⁹]\s+[A-ZÀ-Ú]/.test(str)) {
+    return str;
+  }
+  return str.replace(
     /[¹²³⁴⁵⁶⁷⁸⁹][⁰¹²³⁴⁵⁶⁷⁸⁹,⁻–—]*/g,
-    (m) => {
+    (m, offset, fullStr) => {
+      const antes = fullStr.slice(Math.max(0, offset - 12), offset);
+      const depois = fullStr.slice(offset + m.length, offset + m.length + 12);
+      if (/(?:\b(?:m|km|cm|mm|dm|χ|r|R|I|10))$/i.test(antes)) return m;
+      if ((offset === 0 || /[.!;]\s+$/.test(antes)) && /^\s+[A-ZÀ-Ú“"']/.test(depois)) return m;
       const conv = m
         .split('')
         .map((c) => MAPA_UNICODE_SUPERSCRIPT[c] ?? c)
@@ -1204,6 +1282,12 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
     'adaptado', 'adaptada', 'modificado', 'modificada',
     'elaboradoautora', 'elaboradoautor', 'elaboradaautora', 'elaboradopelaautora', 'elaboradopeloautor',
     'autoriapropria',
+    'esperado', 'esperada', 'esperados', 'esperadas',
+    'observado', 'observada', 'observados', 'observadas',
+    'grupo', 'grupos', 'ano', 'anos', 'periodo', 'periodos',
+    'total', 'subtotal', 'referencia', 'modalidade', 'indicador', 'caracteristica',
+    'diagnosticado', 'diagnosticados', 'tratado', 'tratados', 'estadiado', 'estadiados',
+    'grupoanoesperado', 'anoesperado',
   ]);
 
   // Mapa rápido de referências numeradas (Vancouver: 1 -> refDoc)
@@ -1249,7 +1333,7 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
       typeof paragrafos[idxPar] === 'string'
         ? { texto: paragrafos[idxPar], numParagrafo: idxPar + 1, numLinha: idxPar + 1, secao: 'Corpo do Texto' }
         : paragrafos[idxPar];
-    const parBase = normalizarSuperscriptUnicodeParaColchetes(objPar.texto);
+    const parBase = normalizarSuperscriptUnicodeParaColchetes(objPar.texto, { ehCelulaTabela: Boolean(objPar.ehCelulaTabela) });
     const par = separarCitacoesSobrescritasColadasPdf(parBase, refsPorNumero.size, maxRefNumerada);
 
     const frases = dividirEmFrasesSemQuebrarAbreviaturas(par);
@@ -1494,17 +1578,34 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
       while ((m = reColchetesNum.exec(frase)) !== null) {
         expressoesNumericas.push({ bruto: m[0], expr: m[1] });
       }
-      const reParentesesMultiNum = /\(\s*(\d{1,3}(?:\s*,\s*\d{1,3})*(?:\s*(?:,|e)\s*\d{1,3}))\s*\)/gi;
-      while ((m = reParentesesMultiNum.exec(frase)) !== null) {
-        expressoesNumericas.push({ bruto: m[0], expr: m[1] });
+      if (!objPar.ehCelulaTabela) {
+        const reParentesesMultiNum = /(?<!\d\s*)\(\s*(\d{1,3}(?:\s*,\s+\d{1,3})*(?:\s*,\s+\d{1,3}|\s+e\s+\d{1,3}))\s*\)/gi;
+        while ((m = reParentesesMultiNum.exec(frase)) !== null) {
+          const candidatosNum = m[1]
+            .replace(/\s+e\s+/gi, ',')
+            .split(',')
+            .map((x) => parseInt(x.trim(), 10))
+            .filter((n) => Number.isFinite(n));
+          const estritamenteCrescenteValido =
+            candidatosNum.length >= 2 &&
+            candidatosNum.every((n, idx) => n >= 1 && n <= maxRefNumerada && (idx === 0 || n > candidatosNum[idx - 1]));
+          if (estritamenteCrescenteValido) {
+            expressoesNumericas.push({ bruto: m[0], expr: m[1] });
+          }
+        }
       }
 
       // Caso texto plano tenha números Vancouver colados ao fim de palavras ou pontuação (ex.: "MS1,", "imunopreveníveis.1-3", "(SI-PNI),4", "estudo.7,8")
-      if (refsPorNumero.size > 0 && expressoesNumericas.length === 0) {
+      if (refsPorNumero.size > 0 && !objPar.ehCelulaTabela) {
         const reColado = /(?<=[A-Za-zÀ-ÿ)][.,;:]?)(\d{1,2}(?:[,–-]\d{1,2})*)(?=[.,;:)\s]|$)/g;
         while ((m = reColado.exec(frase)) !== null) {
           const antesToken = frase.slice(Math.max(0, m.index - 16), m.index).toLowerCase();
-          if (/(?:^|\b(?:v|n|p|pp|fig|tab|cap|sec|art|dr|dra|inc|no|nº|et\s+al|covid|sars|hiv|htlv|h1n1|hpv|dtp|bcg|rdc|iso|nr))[.,;:\s-]*$/i.test(antesToken)) {
+          if (/(?:^|\b(?:v|n|p|pp|fig|tab|cap|sec|art|dr|dra|inc|no|nº|et\s+al|covid|sars|hiv|htlv|h1n1|hpv|dtp|bcg|rdc|iso|nr|type|phase|fase|stage|grade|step|item|vol|lei|res|port|cod|icd|cid|tnm|dsm))[.,;:\s-]*$/i.test(antesToken)) {
+            continue;
+          }
+          // Evita capturar dígitos dentro de URLs/DOIs ou já dentro de colchetes
+          const contextoAntes = frase.slice(Math.max(0, m.index - 40), m.index);
+          if (/https?:\/\/\S*$|10\.\d{4,9}\/\S*$|\[[^\]]*$/.test(contextoAntes)) {
             continue;
           }
           expressoesNumericas.push({ bruto: `[${m[1]}]`, expr: m[1] });
@@ -2228,15 +2329,24 @@ async function auditarManuscrito({
       for (const r of biblioteca.refs.values()) {
         const aBib = normalizarChave(r.csl?.author?.[0]?.family || r.csl?.author?.[0]?.literal || '');
         const anoBib = String(r.csl?.issued?.['date-parts']?.[0]?.[0] || '');
-        if (
-          aBib &&
-          anoBib &&
-          refDoc.chavesAutorAlias.includes(aBib) &&
-          anoBib === refDoc.anoBase &&
-          (!refDoc.sufixoAno || normalizarChave(r.csl?.title || '').includes(normalizarChave(refDoc.tituloBuscado.slice(0, 18))))
-        ) {
-          refBibInMem = r;
-          break;
+        if (aBib && anoBib && refDoc.chavesAutorAlias.includes(aBib) && anoBib === refDoc.anoBase) {
+          const titBibNorm = normalizarChave(r.csl?.title || '');
+          const titDocNorm = normalizarChave(refDoc.tituloBuscado || '');
+          let tituloCompativel = true;
+          if (refDoc.sufixoAno) {
+            tituloCompativel = titBibNorm.includes(titDocNorm.slice(0, 18));
+          } else if (titBibNorm.length >= 15 && titDocNorm.length >= 15) {
+            const pDoc = (refDoc.tituloBuscado || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-z0-9]{5,}/g) || [];
+            const pBib = new Set((r.csl?.title || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-z0-9]{5,}/g) || []);
+            if (pDoc.length >= 2 && pBib.size >= 2) {
+              const comuns = pDoc.filter((w) => pBib.has(w)).length;
+              tituloCompativel = comuns >= 1 || titBibNorm.includes(titDocNorm.slice(0, 14)) || titDocNorm.includes(titBibNorm.slice(0, 14));
+            }
+          }
+          if (tituloCompativel) {
+            refBibInMem = r;
+            break;
+          }
         }
       }
     }
@@ -2346,11 +2456,51 @@ async function auditarManuscrito({
               } catch {}
             }
 
+            // Fallback regional direto por PID SciELO ou URL SciELO/OJS antes da busca por título
             if (!csl) {
-              const candidatos = await buscarTitulo(refDoc.tituloBuscado || refDoc.textoOriginal.slice(0, 140));
+              const idReg = extrairIdentificadoresRegionais(refDoc.textoOriginal || '');
+              const urlNaRef = refDoc.textoOriginal?.match(/https?:\/\/[^\s)>]+/i)?.[0]?.replace(/[.,;]+$/, '') || null;
+              try {
+                let cslReg = null;
+                if (idReg.pidScielo) {
+                  cslReg = await porScieloPid(idReg.pidScielo, inferirColecaoScieloPorUrl(idReg.urlSciElo || urlNaRef || ''));
+                } else if (idReg.urlSciElo || (urlNaRef && /scielo\.|ojs|revistas\.|periodicos\.|bvsalud\.org/i.test(urlNaRef))) {
+                  cslReg = await porUrlRegional(idReg.urlSciElo || urlNaRef);
+                }
+                if (cslReg?.title) {
+                  const autReg = normalizarChave((cslReg.author || []).map((a) => a.family || a.literal || '').join(' '));
+                  const autorRegOk = !autReg || refDoc.chavesAutorAlias.some((al) => al.length >= 3 && autReg.includes(al));
+                  const anoReg = cslReg.issued?.['date-parts']?.[0]?.[0];
+                  const anoRegOk = !anoReg || !refDoc.anoBase || Math.abs(Number(anoReg) - Number(refDoc.anoBase)) <= 1;
+                  if (autorRegOk && anoRegOk) {
+                    if (cslReg.DOI) {
+                      try {
+                        const cslDoi = await porDoi(cslReg.DOI);
+                        csl = { ...cslReg, ...cslDoi, abstract: cslDoi.abstract || cslReg.abstract };
+                      } catch {
+                        csl = cslReg;
+                      }
+                    } else {
+                      csl = cslReg;
+                    }
+                    statusAutenticidade = 'autenticada';
+                    alertaAutenticidade = `Fonte autenticada via ${csl.source || 'SciELO/Regional'}${csl.DOI ? ` (DOI: ${csl.DOI})` : csl.scieloPid ? ` (PID: ${csl.scieloPid})` : ''}`;
+                  }
+                }
+              } catch {}
+            }
+
+            if (!csl) {
+              const urlNaRef = refDoc.textoOriginal?.match(/https?:\/\/[^\s)>]+/i)?.[0]?.replace(/[.,;]+$/, '') || null;
+              const candidatos = await buscarTitulo(refDoc.tituloBuscado || refDoc.textoOriginal.slice(0, 140), {
+                autor: refDoc.primeiroSobrenome,
+                ano: refDoc.anoBase,
+                textoOriginal: refDoc.textoOriginal,
+                url: urlNaRef,
+              });
               const melhor = (candidatos || []).find((cand) => {
                 if (!cand.ano || !refDoc.anoBase) return false;
-                if (!cand.doi && !cand.pmid) return false;
+                if (!cand.doi && !cand.pmid && !cand.scieloPid && !(cand.origemRegional === 'DOAJ' && cand.url)) return false;
                 if (Math.abs(Number(cand.ano) - Number(refDoc.anoBase)) > 1) return false;
                 const autCand = normalizarChave(cand.autores || '');
                 const autorOk = refDoc.chavesAutorAlias.some((al) => al.length >= 3 && autCand.includes(al));
@@ -2359,12 +2509,22 @@ async function auditarManuscrito({
                 const titRef = normalizarChave(refDoc.tituloBuscado || '');
                 const titRefSemSub = normalizarChave((refDoc.tituloBuscado || '').split(/[:–—]/)[0].trim());
                 if (titCand.length < 12) return false;
-                return (
+                if (
                   titCand.includes(titRef.slice(0, 16)) ||
                   titRef.includes(titCand.slice(0, 16)) ||
                   (titRefSemSub.length >= 12 &&
                     (titCand.includes(titRefSemSub.slice(0, 16)) || titRefSemSub.includes(titCand.slice(0, 16))))
-                );
+                ) {
+                  return true;
+                }
+                // Suporte a títulos traduzidos (ex.: PT no manuscrito vs EN no OpenAlex) quando autor + ano já bateram
+                const pRef = (refDoc.tituloBuscado || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-z0-9]{5,}/g) || [];
+                const pCand = (cand.titulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-z0-9]{5,}/g) || [];
+                if (pRef.length >= 3 && pCand.length >= 3) {
+                  const comuns = pRef.filter((w) => pCand.some((c) => c === w || (w.length >= 6 && c.length >= 6 && c.slice(0, 5) === w.slice(0, 5)))).length;
+                  if (comuns >= 3 || comuns / Math.min(pRef.length, pCand.length) >= 0.45) return true;
+                }
+                return false;
               });
 
               if (melhor?.doi) {
@@ -2375,6 +2535,23 @@ async function auditarManuscrito({
                 csl = await porPmid(melhor.pmid);
                 statusAutenticidade = 'autenticada';
                 alertaAutenticidade = `Fonte autenticada no PubMed (PMID: ${melhor.pmid})`;
+              } else if (melhor?.scieloPid) {
+                csl = await porScieloPid(melhor.scieloPid);
+                statusAutenticidade = 'autenticada';
+                alertaAutenticidade = `Fonte autenticada no SciELO (PID: ${melhor.scieloPid})`;
+              } else if (melhor?.origemRegional === 'DOAJ' && melhor?.url) {
+                csl = {
+                  type: 'article-journal',
+                  title: melhor.titulo,
+                  'container-title': melhor.fonte,
+                  issued: melhor.ano ? { 'date-parts': [[Number(melhor.ano)]] } : undefined,
+                  ISSN: melhor.issn || undefined,
+                  URL: melhor.url,
+                  abstract: melhor.abstract || undefined,
+                  source: 'DOAJ',
+                };
+                statusAutenticidade = 'autenticada';
+                alertaAutenticidade = `Fonte autenticada no DOAJ (${melhor.fonte || 'Acesso Aberto'})`;
               } else if (candidatos?.erroRede) {
                 statusAutenticidade = 'autenticacao_indisponivel';
                 alertaAutenticidade =
@@ -2383,7 +2560,7 @@ async function auditarManuscrito({
               } else {
                 statusAutenticidade = 'suspeita_ia_fantasma';
                 alertaAutenticidade =
-                  'Referência não localizada nas bases: nenhum artigo correspondente foi encontrado no PubMed/Crossref/OpenAlex.';
+                  'Referência não localizada nas bases: nenhum artigo correspondente foi encontrado no PubMed/Crossref/OpenAlex/SciELO/DOAJ.';
                 divergenciaMetadados = alertaAutenticidade;
               }
             }
@@ -2487,12 +2664,25 @@ async function auditarManuscrito({
   );
 
   // Etapa 2B: Consolidação sequencial rigorosamente determinística (0 .. N-1)
+  const idsPdfContaminado = new Set();
   for (let i = 0; i < totalRefsFinais; i++) {
     if (signal?.aborted) {
       const err = new Error('Auditoria cancelada pelo usuário.');
       err.aborted = true;
       throw err;
     }
+    if (typeof onProgresso === 'function') {
+      const pct2b = Math.min(50, 42 + Math.round(((i + 1) / Math.max(totalRefsFinais, 1)) * 8));
+      onProgresso({
+        fase: 'etapa3',
+        atual: i + 1,
+        total: totalRefsFinais,
+        porcentagem: pct2b,
+        mensagem: `Etapa 3/6: Consolidando acervos, PDFs e trechos (${i + 1}/${totalRefsFinais})`,
+        detalhe: `${refsFinais[i]?.primeiroSobrenome || 'Referência'} (${refsFinais[i]?.ano || ''})`,
+      });
+    }
+    await new Promise((resolve) => setImmediate(resolve));
     const refDoc = refsFinais[i];
     const { grupo } = contextosIniciais[i];
     if (grupo) chavesRefEncontradas.add(grupo.chave);
@@ -2590,21 +2780,35 @@ async function auditarManuscrito({
         try {
           const arqLocal = localizarPdfNoAcervoLocal({ refBib, refDoc, bibliotecaRaiz: biblioteca.raiz });
           if (arqLocal) {
-            refBib = await biblioteca.anexarPdf(refBib.id, arqLocal);
+            const txtCandLocal = await extrairTextoPdfNoNode(arqLocal);
+            const valCandLocal = validarConteudoPdfPertenceAReferencia(txtCandLocal, { refDoc, refBib, csl });
+            if (valCandLocal.valido) {
+              refBib = await biblioteca.anexarPdf(refBib.id, arqLocal, txtCandLocal);
+              if (txtCandLocal && !refBib.textoExtraido) {
+                refBib = await biblioteca.atualizar(refBib.id, { textoExtraido: txtCandLocal });
+              }
+            }
           }
         } catch {}
       }
 
       if (!refBib.pdf && pdfTempPath && fs.existsSync(pdfTempPath)) {
         try {
-          refBib = await biblioteca.anexarPdf(refBib.id, pdfTempPath);
-          if (!somenteLeitura && pastaDestino && fs.existsSync(pastaDestino) && refBib.pdf) {
-            try {
-              const destinoPdf = path.join(pastaDestino, refBib.pdf);
-              if (!fs.existsSync(destinoPdf)) {
-                await fs.promises.copyFile(pdfTempPath, destinoPdf);
-              }
-            } catch {}
+          const txtCandTemp = await extrairTextoPdfNoNode(pdfTempPath);
+          const valCandTemp = validarConteudoPdfPertenceAReferencia(txtCandTemp, { refDoc, refBib, csl });
+          if (valCandTemp.valido) {
+            refBib = await biblioteca.anexarPdf(refBib.id, pdfTempPath, txtCandTemp);
+            if (txtCandTemp && !refBib.textoExtraido) {
+              refBib = await biblioteca.atualizar(refBib.id, { textoExtraido: txtCandTemp });
+            }
+            if (!somenteLeitura && pastaDestino && fs.existsSync(pastaDestino) && refBib.pdf) {
+              try {
+                const destinoPdf = path.join(pastaDestino, refBib.pdf);
+                if (!fs.existsSync(destinoPdf)) {
+                  await fs.promises.copyFile(pdfTempPath, destinoPdf);
+                }
+              } catch {}
+            }
           }
         } catch {}
       }
@@ -2627,7 +2831,26 @@ async function auditarManuscrito({
         } catch {}
       }
 
-      if (!somenteLeitura && refBib.pdf && pastaDestino && fs.existsSync(pastaDestino)) {
+      // Validação forense de integridade do PDF anexado (impede contaminação por arquivos trocados no acervo local)
+      if (refBib.pdf && refBib.textoExtraido) {
+        const valPdf = validarConteudoPdfPertenceAReferencia(refBib.textoExtraido, { refDoc, refBib, csl });
+        if (!valPdf.valido) {
+          alertasPrecisao.push({
+            tipo: 'pdf_contaminado_ignorado',
+            numParagrafo: grupo?.ocorrencias?.[0]?.numParagrafo || 0,
+            numLinha: grupo?.ocorrencias?.[0]?.numLinha || 0,
+            secao: 'Acervo Local de PDFs',
+            autorCitado: `${refDoc.primeiroSobrenome} (${refDoc.ano})`,
+            fraseWord: refDoc.textoOriginal,
+            mensagem: `⚠️ PDF local incompatível ignorado (${refDoc.primeiroSobrenome}, ${refDoc.ano}): o arquivo "${refBib.pdf}" não corresponde à obra citada (${valPdf.motivo}). O texto desse PDF foi desconsiderado para evitar falsos alertas de conteúdo.`,
+          });
+          idsPdfContaminado.add(refBib.id);
+        }
+      }
+
+      const pdfContaminado = idsPdfContaminado.has(refBib.id);
+
+      if (!somenteLeitura && refBib.pdf && !pdfContaminado && pastaDestino && fs.existsSync(pastaDestino)) {
         try {
           const origemPdf = biblioteca.p('pdfs', refBib.pdf);
           const destinoPdf = path.join(pastaDestino, refBib.pdf);
@@ -2659,7 +2882,8 @@ async function auditarManuscrito({
         .replace(/^\[Documento normativo[\s\S]*$/m, '')
         .trim();
 
-      const textoBaseArtigo = `${resumoRealLimpo} ${(refBib.textoExtraido || '').slice(0, 120000)}`.trim();
+      const textoPdfSeguro = pdfContaminado ? '' : (refBib.textoExtraido || '').slice(0, 120000);
+      const textoBaseArtigo = `${resumoRealLimpo} ${textoPdfSeguro}`.trim();
       const sentencasArtigo = textoBaseArtigo
         .split(/(?<=[.!?])\s+/)
         .map((s) => s.trim())
@@ -2730,8 +2954,8 @@ async function auditarManuscrito({
       refBibId: !ehFonteInexistenteOuFalsa ? refBib?.id || null : null,
       tituloOficial: !ehFonteInexistenteOuFalsa ? refBib?.csl?.title || refDoc.tituloBuscado : null,
       doiOficial: !ehFonteInexistenteOuFalsa ? refBib?.csl?.DOI || refDoc.doi || null : refDoc.doi || null,
-      temPdf: !ehFonteInexistenteOuFalsa && !!refBib?.pdf,
-      nomeArquivoPdf: !ehFonteInexistenteOuFalsa ? refBib?.pdf || null : null,
+      temPdf: !ehFonteInexistenteOuFalsa && !!refBib?.pdf && !idsPdfContaminado.has(refBib?.id),
+      nomeArquivoPdf: !ehFonteInexistenteOuFalsa && !idsPdfContaminado.has(refBib?.id) ? refBib?.pdf || null : null,
       retratado: !ehFonteInexistenteOuFalsa && (!!refBib?.retratado || !!refDoc.retratado),
       divergenciaMetadados,
       statusAutenticidade,
@@ -2818,8 +3042,9 @@ async function auditarManuscrito({
       .trim();
     const grifosUser = Array.isArray(r._grifosGroundTruth) ? r._grifosGroundTruth : [];
     const textoGrifos = grifosUser.map((g) => g.trecho).join(' ').trim();
-    const textoTotal = `${r.csl?.title || ''} ${resumoLimpo} ${textoGrifos} ${(r.textoExtraido || '').slice(0, 120000)}`.trim();
-    const sentencasOriginais = `${resumoLimpo}. ${textoGrifos}. ${(r.textoExtraido || '').slice(0, 50000)}`
+    const textoPdfCorpus = idsPdfContaminado.has(r.id) ? '' : (r.textoExtraido || '');
+    const textoTotal = `${r.csl?.title || ''} ${resumoLimpo} ${textoGrifos} ${textoPdfCorpus.slice(0, 120000)}`.trim();
+    const sentencasOriginais = `${resumoLimpo}. ${textoGrifos}. ${textoPdfCorpus.slice(0, 50000)}`
       .split(/(?<=[.!?])\s+/)
       .map((s) => s.trim())
       .filter((s) => s.length >= 25 && !s.startsWith('Síntese PICO:'));
@@ -2880,6 +3105,11 @@ async function auditarManuscrito({
     });
   };
   for (const rm of refsMapeadas) {
+    if (signal?.aborted) {
+      const err = new Error('Auditoria cancelada pelo usuário.');
+      err.aborted = true;
+      throw err;
+    }
     idxSemAtual++;
     if (typeof onProgresso === 'function' && totalSemRefs > 0) {
       const pctSem = Math.min(78, 54 + Math.round((idxSemAtual / totalSemRefs) * 24));
@@ -2892,6 +3122,7 @@ async function auditarManuscrito({
         detalhe: `${rm.primeiroSobrenome || 'Fonte'} (${rm.ano || 's.d.'})`,
       });
     }
+    await new Promise((resolve) => setImmediate(resolve));
     // Regra R35: Verificação de prescrição sistêmica em fontes normativas e protocolos locais
     const ehProtocoloLocal =
       rm.chaveAutor === 'curitiba' ||
@@ -2946,7 +3177,27 @@ async function auditarManuscrito({
       continue;
     }
 
-    for (const oc of rm.ocorrenciasNoTexto || []) {
+    const ocorrenciasRm = rm.ocorrenciasNoTexto || [];
+    for (let idxOc = 0; idxOc < ocorrenciasRm.length; idxOc++) {
+      if (signal?.aborted) {
+        const err = new Error('Auditoria cancelada pelo usuário.');
+        err.aborted = true;
+        throw err;
+      }
+      const oc = ocorrenciasRm[idxOc];
+      if (idxOc > 0 && typeof onProgresso === 'function' && totalSemRefs > 0) {
+        const pctSem = Math.min(78, 54 + Math.round((idxSemAtual / totalSemRefs) * 24));
+        onProgresso({
+          fase: 'etapa5',
+          atual: idxSemAtual,
+          total: totalSemRefs,
+          porcentagem: pctSem,
+          mensagem: `Etapa 5/6: Triagem léxica BM25 + Inferência Neural ONNX INT8 [${idxSemAtual}/${totalSemRefs}]`,
+          detalhe: `${rm.primeiroSobrenome || 'Fonte'} (${rm.ano || 's.d.'}) — ocorrência ${idxOc + 1}/${ocorrenciasRm.length}`,
+        });
+      }
+      await new Promise((resolve) => setImmediate(resolve));
+
       const textoAlvoArtigo = `${rm.tituloOficial || rm.tituloBuscado || ''} ${artCitado.textoTotal}`.trim();
       const textoContextoWord = `${oc.trechoDireto || oc.fraseContextoSemantico || oc.fraseContexto} ${oc.paragrafoCompleto || ''}`.trim();
 
@@ -2976,9 +3227,10 @@ async function auditarManuscrito({
         textoContextoWord,
         textoAlvoArtigo
       );
-      // Camada 4: Motor neural ONNX multilíngue (`custom-forensic-minilm`) com folga de inicialização e avaliação em proposições atômicas
+      // Camada 4: Motor neural ONNX multilíngue (`custom-forensic-minilm`) acionado quando a triagem bilíngue/léxica não confirma alta aderência
       let scoreOnnx = null;
-      if (!verBilingue.compativel || scoreCosseno < 0.25) {
+      const altaAderenciaBilingue = verBilingue.compativel && verBilingue.score >= 50;
+      if (!altaAderenciaBilingue && (!verBilingue.compativel || scoreCosseno < 0.25)) {
         scoreOnnx = await calcularSimilaridadeSemanticaOnnx(
           textoContextoWord,
           textoAlvoArtigo,
@@ -2993,27 +3245,35 @@ async function auditarManuscrito({
       // Decomposição Atômica de Proposições (RefChecker) apoiada também pelo modelo ONNX PT<->EN
       const props = decomporEmProposicoesAtomicas(oc.fraseContexto || oc.trechoDireto || '');
       const proposicoesAuditadas = [];
-      for (const prop of props) {
-        const tokensConteudoProp = prop
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .toLowerCase()
-          .replace(/[^a-z0-9\s]/g, ' ')
-          .split(/\s+/)
-          .filter((w) => w.length >= 4 && !STOPWORDS_CIENTIFICAS_GERAIS.has(w) && !/^\d+$/.test(w));
-        if (tokensConteudoProp.length < 4) continue;
-        const scoreProp = calcularSimilaridadeCossenoRadicais(prop, textoAlvoArtigo);
-        const verProp = verificarCompatibilidadeBilingue(prop, textoAlvoArtigo);
-        let scorePropOnnx = null;
-        if (!verProp.compativel && scoreProp < 0.12) {
-          scorePropOnnx = await calcularSimilaridadeSemanticaOnnx(prop, textoAlvoArtigo, 4000);
+      if (props.length >= 2) {
+        for (const prop of props) {
+          const tokensConteudoProp = prop
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9\s]/g, ' ')
+            .split(/\s+/)
+            .filter((w) => w.length >= 4 && !STOPWORDS_CIENTIFICAS_GERAIS.has(w) && !/^\d+$/.test(w));
+          if (tokensConteudoProp.length < 4) continue;
+          const scoreProp = calcularSimilaridadeCossenoRadicais(prop, textoAlvoArtigo);
+          const verProp = verificarCompatibilidadeBilingue(prop, textoAlvoArtigo);
+          let scorePropOnnx = null;
+          if (!verProp.compativel && scoreProp < 0.12) {
+            scorePropOnnx = await calcularSimilaridadeSemanticaOnnx(prop, textoAlvoArtigo, 4000);
+          }
+          const scorePropEfetivo = scorePropOnnx !== null ? Math.max(scoreProp, scorePropOnnx) : scoreProp;
+          const sustentada = verProp.compativel || scoreProp >= 0.12 || (scorePropOnnx !== null && scorePropOnnx >= 0.42);
+          proposicoesAuditadas.push({
+            proposicao: prop,
+            sustentada,
+            score: Math.max(verProp.score, Math.round(scorePropEfetivo * 100)),
+          });
         }
-        const scorePropEfetivo = scorePropOnnx !== null ? Math.max(scoreProp, scorePropOnnx) : scoreProp;
-        const sustentada = verProp.compativel || scoreProp >= 0.12 || (scorePropOnnx !== null && scorePropOnnx >= 0.42);
+      } else if (props.length === 1) {
         proposicoesAuditadas.push({
-          proposicao: prop,
-          sustentada,
-          score: Math.max(verProp.score, Math.round(scorePropEfetivo * 100)),
+          proposicao: props[0],
+          sustentada: verBilingue.compativel || scoreCossenoEfetivo >= 0.12 || (scoreOnnx !== null && scoreOnnx >= 0.42),
+          score: scoreFinal,
         });
       }
       oc.proposicoesAtomicas = proposicoesAuditadas;
@@ -3062,10 +3322,14 @@ async function auditarManuscrito({
         });
       } else {
         let falhaSimbolicaAlta = null;
+        const pareamentoAprovadoSimbNli =
+          (scoreOnnx !== null && scoreOnnx >= 0.42) ||
+          scoreCossenoEfetivo >= 0.25 ||
+          (verBilingue.compativel && verBilingue.score >= 50);
         if (
           artCitado.textoTotal &&
           artCitado.textoTotal.length >= 120 &&
-          ((scoreOnnx !== null && scoreOnnx >= 0.42) || scoreCossenoEfetivo >= 0.25)
+          pareamentoAprovadoSimbNli
         ) {
           // Guardiao Simbolico Forense (aditivo: avalia apenas pareamentos ja aprovados sem alterar escores base)
           const melhorBloco = localizarMelhorBlocoComPosicao(
@@ -3073,10 +3337,29 @@ async function auditarManuscrito({
             textoAlvoArtigo
           );
           if (melhorBloco?.texto) {
+            const fraseBrutaSimb = oc.fraseContexto || oc.trechoDireto || '';
+            // Isola a cláusula da citação quando a frase contém múltiplas citações em cláusulas distintas
+            let fraseClausulaSimb = fraseBrutaSimb;
+            const clausulas = fraseBrutaSimb.split(/\s+(?:e\s+no\s+fato\s+de\s+que|e\s+da\s+redu[cç][aã]o|ao\s+passo\s+que|enquanto\s+que)\s+|(?<=\))\s+e\s+/i);
+            if (clausulas.length > 1) {
+              const aliasesRm = rm.chavesAutorAlias || [rm.chaveAutor];
+              const clausulaAlvo = clausulas.find((cl) => {
+                const clNorm = normalizarChave(cl);
+                return aliasesRm.some((al) => al && al.length >= 3 && clNorm.includes(al)) && (!rm.anoBase || cl.includes(rm.anoBase));
+              });
+              if (clausulaAlvo) fraseClausulaSimb = clausulaAlvo;
+            }
+            const multiplasCitacoesNaFrase =
+              (fraseBrutaSimb.match(/\b(?:19|20)\d\d[a-f]?\b/g) || []).length >= 2 ||
+              /\[\s*\d+(?:\s*[,;–—-]\s*\d+)+\s*\]/.test(fraseBrutaSimb);
+
             const alertasSimb = auditarPareamentoSimbolico({
-              fraseManuscrito: oc.fraseContexto || oc.trechoDireto || '',
+              fraseManuscrito: fraseClausulaSimb,
               blocoPdf: melhorBloco.texto,
               posicaoRelativaNoTexto: artCitado.textoTotal.length >= 1500 ? melhorBloco.posicaoRelativaNoTexto : 0.5,
+              textoCompletoFonte: artCitado.textoTotal,
+              ehTextoIntegral: artCitado.textoTotal.length >= 6000,
+              multiplasCitacoesNaFrase,
             });
             if (alertasSimb.length > 0) {
               oc.alertasSimbolicos = alertasSimb;
@@ -3101,8 +3384,8 @@ async function auditarManuscrito({
               }
             }
           }
-          // Fase 3: Cross-Encoder NLI em cascata (2o estagio aditivo quando Bi-Encoder >= 0.42 ou lexico >= 0.25)
-          if ((scoreOnnx !== null && scoreOnnx >= 0.42) || scoreCosseno >= 0.25) {
+          // Fase 3: Cross-Encoder NLI em cascata (2o estagio aditivo quando Bi-Encoder >= 0.42, lexico >= 0.25 ou alta aderencia bilingue)
+          if (pareamentoAprovadoSimbNli) {
             const top3Nli = await selecionarTop3BlocosParaNli(
               oc.trechoDireto || oc.fraseContextoSemantico || oc.fraseContexto,
               textoAlvoArtigo
@@ -3177,6 +3460,17 @@ async function auditarManuscrito({
   }
 
   // ---------- 7. Detector de Plágio / Cópia Literal com Google Diff Match Patch ----------
+  if (typeof onProgresso === 'function') {
+    onProgresso({
+      fase: 'etapa6',
+      atual: 1,
+      total: 3,
+      porcentagem: 82,
+      mensagem: 'Etapa 6/6: Verificando cópia literal, estatística e consistência normativa…',
+      detalhe: 'Analisando sobreposição textual com Winnowing + Diff Match Patch…',
+    });
+  }
+  await new Promise((resolve) => setImmediate(resolve));
   const alertasPlagio = await analisarPlagioComDiffMatchPatch(paragrafosCorpo, corpusArtigos);
 
   // ---------- 7b. Auditoria Matemática Forense de Resultados Estatísticos (Statcheck) ----------
@@ -3534,6 +3828,18 @@ async function auditarManuscrito({
       });
     }
   }
+
+  if (typeof onProgresso === 'function') {
+    onProgresso({
+      fase: 'etapa6',
+      atual: 2,
+      total: 3,
+      porcentagem: 92,
+      mensagem: 'Etapa 6/6: Consolidando ilustrações, consistência intra-documento e laudo…',
+      detalhe: 'Auditando quadros, tabelas, siglas e raio-X bibliométrico…',
+    });
+  }
+  await new Promise((resolve) => setImmediate(resolve));
 
   // ---------- 8k. Auditoria de Figuras, Quadros e Tabelas (ABNT NBR 14724 & IBGE) ----------
   const auditoriaFigurasTabelas = auditarFigurasETabelasDoManuscrito(paragrafosCorpo);

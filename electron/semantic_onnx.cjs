@@ -10,6 +10,12 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+let Worker = null;
+try {
+  ({ Worker } = require('worker_threads'));
+} catch {
+  Worker = null;
+}
 
 const CUSTOM_MODEL_ID = 'custom-forensic-minilm';
 const BASE_MODEL_ID = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2';
@@ -24,6 +30,97 @@ let classificadorNliPromise = null;
 let falhaCarregamentoNli = false;
 let modeloNliAtivoId = null;
 const cacheNliPares = new Map();
+
+let onnxWorker = null;
+let workerFalhou = false;
+let workerSeq = 0;
+const workerPendentes = new Map();
+
+function obterWorkerOnnx() {
+  if (!Worker || workerFalhou || process.env.BIBLIOGRAPHY_DISABLE_WORKER === '1') return null;
+  if (onnxWorker) return onnxWorker;
+  const workerPath = path.join(__dirname, 'semantic_onnx_worker.cjs');
+  if (!fs.existsSync(workerPath)) {
+    workerFalhou = true;
+    return null;
+  }
+  try {
+    const w = new Worker(workerPath, {
+      workerData: { resourcesPath: process.resourcesPath || null },
+    });
+    w.on('message', (msg) => {
+      const pendente = workerPendentes.get(msg?.id);
+      if (!pendente) return;
+      workerPendentes.delete(msg.id);
+      if (workerPendentes.size === 0 && typeof w.unref === 'function') {
+        w.unref();
+      }
+      if (msg.ok) pendente.resolve(msg.dados);
+      else pendente.reject(new Error(msg.erro || 'Erro no worker ONNX'));
+    });
+    w.on('error', (err) => {
+      workerFalhou = true;
+      onnxWorker = null;
+      for (const [, pendente] of workerPendentes.entries()) {
+        pendente.reject(err);
+      }
+      workerPendentes.clear();
+    });
+    w.on('exit', () => {
+      if (onnxWorker === w) onnxWorker = null;
+      for (const [, pendente] of workerPendentes.entries()) {
+        pendente.reject(new Error('Worker ONNX encerrado'));
+      }
+      workerPendentes.clear();
+    });
+    if (typeof w.unref === 'function') w.unref();
+    onnxWorker = w;
+    return onnxWorker;
+  } catch {
+    workerFalhou = true;
+    return null;
+  }
+}
+
+function chamarWorkerOnnx(tipo, payload = {}, timeoutMs = 30000) {
+  const w = obterWorkerOnnx();
+  if (!w) return Promise.resolve(null);
+  return new Promise((resolve, reject) => {
+    const id = ++workerSeq;
+    let timer = null;
+    if (timeoutMs > 0) {
+      timer = setTimeout(() => {
+        if (workerPendentes.delete(id)) {
+          if (workerPendentes.size === 0 && typeof w.unref === 'function') w.unref();
+          resolve(null);
+        }
+      }, timeoutMs);
+      if (typeof timer.unref === 'function') timer.unref();
+    }
+    workerPendentes.set(id, {
+      resolve: (dados) => {
+        if (timer) clearTimeout(timer);
+        resolve(dados);
+      },
+      reject: (err) => {
+        if (timer) clearTimeout(timer);
+        reject(err);
+      },
+    });
+    if (typeof w.ref === 'function') w.ref();
+    w.postMessage({ id, tipo, payload });
+  });
+}
+
+function encerrarWorkerOnnx() {
+  if (onnxWorker) {
+    try {
+      onnxWorker.terminate();
+    } catch {}
+    onnxWorker = null;
+  }
+  workerPendentes.clear();
+}
 
 function resolverPastaCacheModelos() {
   return process.env.BIBLIOGRAPHY_MODELS_DIR || path.join(os.homedir(), '.bibliografia_models_cache');
@@ -98,6 +195,21 @@ async function gerarVetorEmbedding(texto) {
   if (limpo.length < 15) return null;
   if (cacheVetores.has(limpo)) return cacheVetores.get(limpo);
 
+  if (obterWorkerOnnx()) {
+    try {
+      const resW = await chamarWorkerOnnx('embed', { texto: limpo }, 15000);
+      if (resW?.modeloAtivoId) modeloAtivoId = resW.modeloAtivoId;
+      if (Array.isArray(resW?.vetor) && resW.vetor.length > 0) {
+        if (cacheVetores.size > 2000) cacheVetores.clear();
+        cacheVetores.set(limpo, resW.vetor);
+        return resW.vetor;
+      }
+      if (resW && resW.vetor === null) return null;
+    } catch {
+      /* fallback in-process */
+    }
+  }
+
   const pipe = await obterExtratorOnnx();
   if (!pipe) return null;
 
@@ -113,6 +225,50 @@ async function gerarVetorEmbedding(texto) {
     // Continua com fallback léxico
   }
   return null;
+}
+
+async function gerarVetoresBatch(textos = [], timeoutMs = 15000) {
+  const limpos = textos.map((t) => String(t || '').trim().slice(0, 1200));
+  const resultados = new Array(limpos.length).fill(null);
+  const faltantesIdx = [];
+  const faltantesTxt = [];
+
+  for (let i = 0; i < limpos.length; i++) {
+    const t = limpos[i];
+    if (t.length < 15) continue;
+    if (cacheVetores.has(t)) {
+      resultados[i] = cacheVetores.get(t);
+    } else {
+      faltantesIdx.push(i);
+      faltantesTxt.push(t);
+    }
+  }
+  if (!faltantesTxt.length) return resultados;
+
+  if (obterWorkerOnnx()) {
+    try {
+      const resW = await chamarWorkerOnnx('embedBatch', { textos: faltantesTxt }, timeoutMs);
+      if (resW?.modeloAtivoId) modeloAtivoId = resW.modeloAtivoId;
+      if (Array.isArray(resW?.vetores)) {
+        for (let k = 0; k < faltantesIdx.length; k++) {
+          const vec = resW.vetores[k];
+          if (Array.isArray(vec) && vec.length > 0) {
+            if (cacheVetores.size > 2000) cacheVetores.clear();
+            cacheVetores.set(faltantesTxt[k], vec);
+            resultados[faltantesIdx[k]] = vec;
+          }
+        }
+        return resultados;
+      }
+    } catch {
+      /* fallback in-process */
+    }
+  }
+
+  for (let k = 0; k < faltantesIdx.length; k++) {
+    resultados[faltantesIdx[k]] = await gerarVetorEmbedding(faltantesTxt[k]);
+  }
+  return resultados;
 }
 
 function produtoEscalarNormalizado(vA, vB) {
@@ -277,6 +433,11 @@ function selecionarTopCandidatosLexicos(fraseWord, textoArtigo, topN = 12) {
  */
 async function prewarmOnnx() {
   try {
+    if (obterWorkerOnnx()) {
+      const res = await chamarWorkerOnnx('prewarmOnnx', {}, 30000);
+      if (res?.modeloAtivoId) modeloAtivoId = res.modeloAtivoId;
+      if (res?.ativo) return res;
+    }
     return await obterExtratorOnnx();
   } catch {
     return null;
@@ -291,30 +452,36 @@ async function prewarmOnnx() {
 async function calcularSimilaridadeSemanticaOnnx(fraseWord, textoArtigo, timeoutMs = 8000) {
   try {
     const tarefa = (async () => {
-      const vFrase = await gerarVetorEmbedding(fraseWord);
-      if (!vFrase) return null;
       const candidatos = selecionarTopCandidatosLexicos(fraseWord, textoArtigo, 12);
       if (!candidatos.length) return null;
+      const vetores = await gerarVetoresBatch([fraseWord, ...candidatos], timeoutMs);
+      const vFrase = vetores[0];
+      if (!vFrase) return null;
+
       let melhorScore = 0;
       const scoresBloco = [];
-      for (const janela of candidatos) {
-        const vJanela = await gerarVetorEmbedding(janela);
+      for (let i = 0; i < candidatos.length; i++) {
+        const vJanela = vetores[i + 1];
         if (!vJanela) continue;
         const sim = produtoEscalarNormalizado(vFrase, vJanela);
         if (sim !== null) {
-          scoresBloco.push({ janela, sim });
+          scoresBloco.push({ janela: candidatos[i], sim });
           if (sim > melhorScore) melhorScore = sim;
         }
       }
       // Refina nos melhores blocos candidatos comparando sentenças/sub-janelas para evitar diluição em parágrafos longos
       scoresBloco.sort((a, b) => b.sim - a.sim);
+      const sentencasRefino = [];
       for (const cand of scoresBloco.slice(0, 3)) {
         const sentencas = cand.janela
           .split(/(?<=[.!?])\s+/)
           .map((s) => s.trim())
           .filter((s) => s.length >= 25);
-        for (const s of sentencas) {
-          const vs = await gerarVetorEmbedding(s);
+        sentencasRefino.push(...sentencas);
+      }
+      if (sentencasRefino.length > 0) {
+        const vetoresSent = await gerarVetoresBatch(sentencasRefino, timeoutMs);
+        for (const vs of vetoresSent) {
           if (!vs) continue;
           const simS = produtoEscalarNormalizado(vFrase, vs);
           if (simS !== null && simS > melhorScore) melhorScore = simS;
@@ -420,8 +587,17 @@ async function obterClassificadorNli({ raizesBusca = null, ignorarSingleton = fa
   return tarefa;
 }
 
-function prewarmNli() {
-  return obterClassificadorNli().catch(() => null);
+async function prewarmNli() {
+  try {
+    if (obterWorkerOnnx()) {
+      const res = await chamarWorkerOnnx('prewarmNli', {}, 30000);
+      if (res?.modeloNliAtivoId) modeloNliAtivoId = res.modeloNliAtivoId;
+      if (res?.ativo) return res;
+    }
+    return await obterClassificadorNli();
+  } catch {
+    return null;
+  }
 }
 
 function extrairProbabilidadesNli(saidaBruta) {
@@ -458,13 +634,14 @@ function classificarVereditoNli(probs) {
 async function selecionarTop3BlocosParaNli(fraseWord, textoArtigo) {
   const candidatosLex = selecionarTopCandidatosLexicos(fraseWord, textoArtigo, 8);
   if (candidatosLex.length <= 3) return candidatosLex;
-  const vFrase = await gerarVetorEmbedding(fraseWord);
+  const vetores = await gerarVetoresBatch([fraseWord, ...candidatosLex], 10000);
+  const vFrase = vetores[0];
   if (!vFrase) return candidatosLex.slice(0, 3);
 
   const pontuados = [];
   for (let i = 0; i < candidatosLex.length; i++) {
     const texto = candidatosLex[i];
-    const vBloco = await gerarVetorEmbedding(texto);
+    const vBloco = vetores[i + 1];
     const sim = vBloco ? produtoEscalarNormalizado(vFrase, vBloco) : 0;
     pontuados.push({ texto, sim: sim || 0, idx: i });
   }
@@ -503,15 +680,23 @@ async function avaliarSustentacaoNliTop3(fraseManuscrito, top3BlocosCandidatos =
     return fallbackIndisponivel;
   }
 
-  const pipe =
-    typeof opcoes.classificadorCustom === 'function'
-      ? opcoes.classificadorCustom
-      : await obterClassificadorNli({
-          raizesBusca: opcoes.raizesBusca || null,
-          ignorarSingleton: Boolean(opcoes.raizesBusca),
-        });
+  const usarWorker =
+    typeof opcoes.classificadorCustom !== 'function' &&
+    !opcoes.raizesBusca &&
+    Boolean(obterWorkerOnnx()) &&
+    Boolean(localizarModeloNliNosCaminhos());
 
-  if (!pipe) return fallbackIndisponivel;
+  let pipe = null;
+  if (!usarWorker) {
+    pipe =
+      typeof opcoes.classificadorCustom === 'function'
+        ? opcoes.classificadorCustom
+        : await obterClassificadorNli({
+            raizesBusca: opcoes.raizesBusca || null,
+            ignorarSingleton: Boolean(opcoes.raizesBusca),
+          });
+    if (!pipe) return fallbackIndisponivel;
+  }
 
   const avaliacoes = [];
   for (const bloco of blocosLimpos) {
@@ -523,7 +708,15 @@ async function avaliarSustentacaoNliTop3(fraseManuscrito, top3BlocosCandidatos =
       try {
         // DeBERTa-v2 Cross-Encoder NLI em @huggingface/transformers v4: par premise [SEP] hypothesis
         const parEntrada = `${bloco.texto} [SEP] ${hypothesis}`;
-        const out = await pipe(parEntrada, { top_k: null });
+        let out = null;
+        if (usarWorker) {
+          const resW = await chamarWorkerOnnx('nli', { parEntrada }, 25000);
+          if (resW?.modeloNliAtivoId) modeloNliAtivoId = resW.modeloNliAtivoId;
+          out = resW?.out || null;
+          if (!out) continue;
+        } else {
+          out = await pipe(parEntrada, { top_k: null });
+        }
         probs = extrairProbabilidadesNli(out);
         if (!opcoes.classificadorCustom) {
           if (cacheNliPares.size > 2000) cacheNliPares.clear();
@@ -592,4 +785,5 @@ module.exports = {
   prewarmNli,
   selecionarTop3BlocosParaNli,
   avaliarSustentacaoNliTop3,
+  encerrarWorkerOnnx,
 };

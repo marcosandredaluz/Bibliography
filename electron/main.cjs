@@ -1577,6 +1577,7 @@ if (!instanciaUnica) {
     destacarJanela();
     // Pre-warming singleton da sessão ONNX e inicialização silenciosa do pipeline auxiliar Python em background
     semanticOnnx.prewarmOnnx().catch(() => {});
+    semanticOnnx.prewarmNli().catch(() => {});
     pythonBridge.iniciarBackendPythonSilencioso().catch(() => {});
     logBoot('criarJanela concluído');
   }).catch((e) => {
@@ -1584,6 +1585,7 @@ if (!instanciaUnica) {
   });
 
   app.on('will-quit', () => {
+    semanticOnnx.encerrarWorkerOnnx();
     pythonBridge.encerrarBackendPython();
     try {
       globalShortcut.unregisterAll();

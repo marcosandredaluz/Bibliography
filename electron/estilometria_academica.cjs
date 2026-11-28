@@ -178,10 +178,16 @@ function calcularMetricasEstilometricas(texto) {
     trigramasContagem.set(tri, n);
     if (n > maxRepeticaoTrigrama) maxRepeticaoTrigrama = n;
     if (n === 2) {
-      // Verifica se já não é sobreposição direta de um trigrama repetido registrado logo antes
+      // Verifica se já não é sobreposição direta ou encadeada da mesma expressão repetida (ex.: "todos os sistemas" + "sistemas de informacao" + "informacao em saude")
       const ehSobreposicaoAnterior = trigramasRepetidos.some((ant) => {
         const partsAnt = ant.split(' ');
-        return (partsAnt[1] === w1 && partsAnt[2] === w2) || (partsAnt[0] === w2 && partsAnt[1] === w3);
+        const idxAnt = trigramasIndices.get(ant);
+        const encadeadoProximo = idxAnt !== undefined && Math.abs(i - idxAnt) <= 5;
+        return (
+          (partsAnt[1] === w1 && partsAnt[2] === w2) ||
+          (partsAnt[0] === w2 && partsAnt[1] === w3) ||
+          (encadeadoProximo && (partsAnt[2] === w1 || partsAnt[1] === w1 || partsAnt[2] === w2))
+        );
       });
       if (!ehSobreposicaoAnterior) {
         trigramasRepetidos.push(tri);
@@ -241,8 +247,9 @@ function auditarEstilometriaDoManuscrito(paragrafos = []) {
     const texto = typeof p === 'string' ? p : p.texto || '';
     if (!texto || texto.trim().length < 80) continue;
 
-    // Ignora elementos pré-textuais, tabelas, quadros e fórmulas de indicadores
+    // Ignora elementos pré-textuais, tabelas, quadros, células tabulares e fórmulas de indicadores
     if (
+      p?.ehCelulaTabela ||
       /\b(?:Trabalho\s+de\s+Conclus[ãa]o\s+de\s+Curso|Disserta[çc][ãa]o\s+apresentada|Tese\s+apresentada|requisito\s+obrigat[óo]rio\s+para\s+obten[çc][ãa]o|Projeto\s+de\s+Interven[çc][ãa]o|Ficha\s+catalogr[áa]fica|Orientador\s*:)\b/i.test(texto) ||
       ehTabelaOuQuadroEstruturado(texto)
     ) {
@@ -292,8 +299,8 @@ function auditarEstilometriaDoManuscrito(paragrafos = []) {
       });
     }
 
-    // Alerta 3: Repetição mecânica de trigramas no mesmo parágrafo (exige repetição >= 3x de uma expressão ou >= 3 trigramas distintos repetidos)
-    if (m.maxRepeticaoTrigrama >= 3 || m.trigramasRepetidos.length >= 3) {
+    // Alerta 3: Repetição mecânica de trigramas no mesmo parágrafo (exige repetição >= 4x de uma expressão ou >= 3 trigramas distintos não sobrepostos)
+    if (m.maxRepeticaoTrigrama >= 4 || m.trigramasRepetidos.length >= 3) {
       alertasEstilometricos.push({
         tipo: 'repeticao_trigramas_mecanica',
         numParagrafo: meta.numParagrafo,

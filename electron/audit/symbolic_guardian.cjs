@@ -65,18 +65,69 @@ function detectarPolaridadeNegativa(trecho) {
   return false;
 }
 
+const NUMERO_EXTENSO_EN_UNI = {
+  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+  ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
+  seventeen: 17, eighteen: 18, nineteen: 19,
+};
+const NUMERO_EXTENSO_EN_DEZ = {
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+};
+const NUMERO_EXTENSO_PT_UNI = {
+  zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, três: 3, quatro: 4, cinco: 5, seis: 6, sete: 7,
+  oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, catorze: 14, quatorze: 14, quinze: 15,
+  dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19,
+};
+const NUMERO_EXTENSO_PT_DEZ = {
+  vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90,
+};
+
+function parseNumeroPorExtenso(expr = '') {
+  const norm = String(expr || '').toLowerCase().trim().replace(/[-–—]/g, ' ');
+  const tokens = norm.split(/\s+/).filter((t) => t && t !== 'e' && t !== 'and');
+  if (!tokens.length || tokens.length > 2) return null;
+  if (tokens.length === 1) {
+    const t = tokens[0];
+    if (t === 'hundred' || t === 'cem') return 100;
+    if (t in NUMERO_EXTENSO_EN_UNI) return NUMERO_EXTENSO_EN_UNI[t];
+    if (t in NUMERO_EXTENSO_EN_DEZ) return NUMERO_EXTENSO_EN_DEZ[t];
+    if (t in NUMERO_EXTENSO_PT_UNI) return NUMERO_EXTENSO_PT_UNI[t];
+    if (t in NUMERO_EXTENSO_PT_DEZ) return NUMERO_EXTENSO_PT_DEZ[t];
+    return null;
+  }
+  const [a, b] = tokens;
+  if (a in NUMERO_EXTENSO_EN_DEZ && b in NUMERO_EXTENSO_EN_UNI && NUMERO_EXTENSO_EN_UNI[b] < 10) {
+    return NUMERO_EXTENSO_EN_DEZ[a] + NUMERO_EXTENSO_EN_UNI[b];
+  }
+  if (a in NUMERO_EXTENSO_PT_DEZ && b in NUMERO_EXTENSO_PT_UNI && NUMERO_EXTENSO_PT_UNI[b] < 10) {
+    return NUMERO_EXTENSO_PT_DEZ[a] + NUMERO_EXTENSO_PT_UNI[b];
+  }
+  return null;
+}
+
 /**
  * 2. Extrator de Assinaturas Numericas Tipadas
- * Captura percentuais, N amostral e medidas OR/RR/HR para confronto exato.
+ * Captura percentuais (inclusive por extenso como "Eighty per cent"), N amostral e medidas OR/RR/HR para confronto exato.
  */
 function extrairAssinaturasNumericas(trecho) {
-  const txt = String(trecho || '');
+  const txt = String(trecho || '')
+    .replace(/\b(?:IC|CI)\s*(?:de\s*)?95\s*%/gi, 'IC_NIVEL')
+    .replace(/\b95\s*%\s*(?:CI|IC|confidence\s+intervals?|de\s+confian[cç]a)\b/gi, 'CI_NIVEL')
+    .replace(/\bintervalos?\s+de\s+confian[cç]a\s+(?:de\s+)?95\s*%/gi, 'IC_NIVEL');
   const assinaturas = [];
 
   const rePct = /(\d+(?:[.,]\d+)?)\s*%/g;
   let m;
   while ((m = rePct.exec(txt)) !== null) {
     assinaturas.push({ tipo: 'percentual', valor: parseFloat(m[1].replace(',', '.')), bruto: m[0] });
+  }
+
+  const rePctExtenso = /\b([a-zà-ú]+(?:[\s-]+(?:e\s+|and\s+)?[a-zà-ú]+)?)\s+(?:per\s*cent|percent|por\s+cento)\b/gi;
+  while ((m = rePctExtenso.exec(txt)) !== null) {
+    const valExt = parseNumeroPorExtenso(m[1]);
+    if (valExt !== null) {
+      assinaturas.push({ tipo: 'percentual', valor: valExt, bruto: m[0] });
+    }
   }
 
   const reN = /\bn\s*=\s*(\d+(?:\.\d{3})*)\b/gi;
@@ -96,51 +147,148 @@ function extrairAssinaturasNumericas(trecho) {
   return assinaturas;
 }
 
+function contarCasasDecimais(bruto) {
+  const m = String(bruto || '').match(/[.,](\d+)/);
+  return m ? m[1].length : 0;
+}
+
+function valoresCompativeisComArredondamento(aMs, aPdf) {
+  if (Math.abs(aPdf.valor - aMs.valor) < 0.01) return true;
+  if (aMs.tipo !== 'percentual' && !String(aMs.tipo || '').startsWith('medida_')) return false;
+  const casasMs = contarCasasDecimais(aMs.bruto);
+  const casasPdf = contarCasasDecimais(aPdf.bruto);
+  if (casasPdf > casasMs) {
+    const tol = casasMs === 0 ? 0.55 : casasMs === 1 ? 0.055 : 0.01;
+    if (Math.abs(aPdf.valor - aMs.valor) <= tol) return true;
+  }
+  return false;
+}
+
 /**
- * Compara assinaturas do manuscrito contra o bloco vencedor do PDF.
+ * Compara assinaturas do manuscrito contra o bloco vencedor do PDF (e opcionalmente o texto completo da fonte).
  * So acusa divergencia se AMBOS declararem a mesma metrica com valores diferentes.
  */
-function verificarDivergenciaNumerica(fraseManuscrito, blocoPdf) {
+function verificarDivergenciaNumerica(fraseManuscrito, blocoPdf, opcoes = {}) {
   const numMs = extrairAssinaturasNumericas(fraseManuscrito);
   const numPdf = extrairAssinaturasNumericas(blocoPdf);
   if (numMs.length === 0 || numPdf.length === 0) return null;
 
+  const numFonteCompleta = opcoes?.textoCompletoFonte
+    ? extrairAssinaturasNumericas(opcoes.textoCompletoFonte)
+    : [];
+
+  const ehComparativa =
+    Boolean(opcoes?.multiplasCitacoesNaFrase) ||
+    /\b(?:pr[oó]xim[oa]\s+d[aeo]|alinhando-se|semelhante|similar|difere|em\s+rela[cç][aã]o\s+a|comparad[oa]|curitiba|neste\s+estudo|presente\s+estudo|nosso\s+estudo)\b/i.test(
+      String(fraseManuscrito || '')
+    );
+
+  let algumBateu = false;
+  const divergencias = [];
+
   for (const aMs of numMs) {
-    const mesmosTipos = numPdf.filter((aPdf) => aPdf.tipo === aMs.tipo);
-    if (mesmosTipos.length > 0) {
-      const bateu = mesmosTipos.some((aPdf) => Math.abs(aPdf.valor - aMs.valor) < 0.01);
-      if (!bateu) {
-        return {
+    const mesmosTiposBloco = numPdf.filter((aPdf) => aPdf.tipo === aMs.tipo);
+    const mesmosTiposFull = numFonteCompleta.filter((aPdf) => aPdf.tipo === aMs.tipo);
+    if (mesmosTiposBloco.length > 0) {
+      const bateuBloco = mesmosTiposBloco.some((aPdf) => valoresCompativeisComArredondamento(aMs, aPdf));
+      let bateuFull = mesmosTiposFull.some((aPdf) => valoresCompativeisComArredondamento(aMs, aPdf));
+      // Em tabelas de PDFs, percentuais frequentemente aparecem sem "%" na celula (ex.: coluna "% (95%CI)" -> "75.6")
+      if (!bateuFull && aMs.tipo === 'percentual' && opcoes?.textoCompletoFonte && (contarCasasDecimais(aMs.bruto) >= 1 || aMs.valor >= 10)) {
+        const valStr = String(aMs.valor);
+        const esc = valStr.replace('.', '[.,]');
+        const reTabela = new RegExp(`(?<!\\d)${esc}(?!\\d)`);
+        if (reTabela.test(String(opcoes.textoCompletoFonte))) {
+          bateuFull = true;
+        }
+      }
+      if (bateuBloco || bateuFull) {
+        algumBateu = true;
+      } else {
+        divergencias.push({
           divergente: true,
           tipo: aMs.tipo,
           manuscrito: aMs.bruto,
-          fonte: mesmosTipos.map((x) => x.bruto).join(', '),
-        };
+          fonte: mesmosTiposBloco.map((x) => x.bruto).join(', '),
+        });
       }
     }
   }
-  return null;
+
+  if (divergencias.length === 0) return null;
+  if (ehComparativa && algumBateu) return null;
+  return divergencias[0];
 }
 
 /**
  * 3. Classificador Heuristico de Secao IMRaD e Citacao Secundaria (Apud)
  */
-function verificarApudOcultoNaIntroducao(blocoPdf, posicaoRelativaNoTexto) {
+const NAO_AUTORES_APUD = new Set([
+  'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
+  'janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+  'spring', 'summer', 'fall', 'autumn', 'winter', 'table', 'figure', 'tabela', 'figura', 'stage', 'grade', 'phase',
+  'type', 'group', 'grupo', 'ano', 'year', 'years', 'anos', 'since', 'from', 'until', 'between', 'during',
+]);
+
+function verificarApudOcultoNaIntroducao(blocoPdf, posicaoRelativaNoTexto, opcoes = {}) {
+  if (opcoes && opcoes.ehTextoIntegral === false) return false;
   if (posicaoRelativaNoTexto > 0.18) return false;
-  const temCitacaoInterna = /\([A-Z][a-zA-Z-]+(?:\s+et\s+al\.?)?,?\s*\d{4}\)|\[\d{1,3}(?:,\s*\d{1,3})*\]/.test(
-    String(blocoPdf || '')
-  );
-  return temCitacaoInterna;
+  const txt = String(blocoPdf || '');
+  const reAutorAno = /\(([A-Z][a-zA-Z-]+)(?:\s+et\s+al\.?)?,?\s*\d{4}\)/g;
+  let m;
+  while ((m = reAutorAno.exec(txt)) !== null) {
+    if (!NAO_AUTORES_APUD.has(m[1].toLowerCase())) return true;
+  }
+  return /\[\d{1,3}(?:,\s*\d{1,3})*\]/.test(txt);
+}
+
+function selecionarSentencaMaisAderenteParaNegEx(fraseManuscrito, blocoPdf) {
+  const sentencas = String(blocoPdf || '')
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 20);
+  if (sentencas.length <= 1) return String(blocoPdf || '');
+
+  const tokensMs = normalizarSimples(fraseManuscrito)
+    .split(' ')
+    .filter((t) => t.length >= 2);
+  if (tokensMs.length === 0) return String(blocoPdf || '');
+
+  const setMsExato = new Set(tokensMs);
+  const radicaisMs = new Set(tokensMs.filter((t) => t.length >= 5).map((t) => t.slice(0, 5)));
+
+  let melhor = sentencas[0];
+  let melhorScore = 0;
+  for (const s of sentencas) {
+    const tokensS = normalizarSimples(s).split(' ').filter((t) => t.length >= 2);
+    let hits = 0;
+    for (const t of tokensS) {
+      if (setMsExato.has(t)) hits += /^\d+$/.test(t) ? 2 : 1;
+      else if (t.length >= 5 && radicaisMs.has(t.slice(0, 5))) hits += 1;
+    }
+    if (hits > melhorScore) {
+      melhorScore = hits;
+      melhor = s;
+    }
+  }
+  return melhorScore >= 1 ? melhor : String(blocoPdf || '');
 }
 
 /**
  * Funcao principal aditiva: avalia um pareamento ja aprovado pelo ONNX/BM25.
  */
-function auditarPareamentoSimbolico({ fraseManuscrito, blocoPdf, posicaoRelativaNoTexto = 0.5 }) {
+function auditarPareamentoSimbolico({
+  fraseManuscrito,
+  blocoPdf,
+  posicaoRelativaNoTexto = 0.5,
+  textoCompletoFonte = '',
+  ehTextoIntegral = true,
+  multiplasCitacoesNaFrase = false,
+}) {
   const alertas = [];
 
   const negMs = detectarPolaridadeNegativa(fraseManuscrito);
-  const negPdf = detectarPolaridadeNegativa(blocoPdf);
+  const blocoParaNegEx = selecionarSentencaMaisAderenteParaNegEx(fraseManuscrito, blocoPdf);
+  const negPdf = detectarPolaridadeNegativa(blocoParaNegEx);
   if (negMs !== negPdf) {
     alertas.push({
       codigo: 'INVERSAO_POLARIDADE_NEGEX',
@@ -151,7 +299,10 @@ function auditarPareamentoSimbolico({ fraseManuscrito, blocoPdf, posicaoRelativa
     });
   }
 
-  const divNum = verificarDivergenciaNumerica(fraseManuscrito, blocoPdf);
+  const divNum = verificarDivergenciaNumerica(fraseManuscrito, blocoPdf, {
+    textoCompletoFonte,
+    multiplasCitacoesNaFrase,
+  });
   if (divNum) {
     alertas.push({
       codigo: 'DIVERGENCIA_NUMERICA_EXATA',
@@ -160,7 +311,7 @@ function auditarPareamentoSimbolico({ fraseManuscrito, blocoPdf, posicaoRelativa
     });
   }
 
-  if (verificarApudOcultoNaIntroducao(blocoPdf, posicaoRelativaNoTexto)) {
+  if (verificarApudOcultoNaIntroducao(blocoPdf, posicaoRelativaNoTexto, { ehTextoIntegral })) {
     alertas.push({
       codigo: 'POSSIVEL_APUD_INTRODUCAO',
       severidade: 'media',
