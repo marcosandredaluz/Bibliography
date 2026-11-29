@@ -110,7 +110,13 @@ let pdfjsNodePromise = null;
 async function extrairTextoPdfNoNode(caminhoOuBytes, maxChars = 150000) {
   try {
     if (typeof caminhoOuBytes === 'string' && fs.existsSync(caminhoOuBytes)) {
-      const pyLayout = await extrairLayoutPdfComBackend(caminhoOuBytes);
+      // Falha do backend Python (ex.: spawn EPERM sem Python no Windows) nao pode impedir a reserva com pdfjs
+      let pyLayout = null;
+      try {
+        pyLayout = await extrairLayoutPdfComBackend(caminhoOuBytes);
+      } catch {
+        pyLayout = null;
+      }
       if (pyLayout?.sucesso && pyLayout?.texto_completo) {
         const tabelasTxt = (pyLayout.tabelas || [])
           .map((t) => String(t?.conteudo || '').trim())
