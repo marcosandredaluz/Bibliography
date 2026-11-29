@@ -8,7 +8,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { extrairLayoutPdfComBackend } = require('../pythonBridge.cjs');
+const pythonBridge = require('../pythonBridge.cjs');
 
 function normalizarChave(s) {
   return String(s || '')
@@ -107,28 +107,42 @@ function localizarPdfNoAcervoLocal({ refBib, refDoc, bibliotecaRaiz }) {
 }
 
 let pdfjsNodePromise = null;
-async function extrairTextoPdfNoNode(caminhoOuBytes, maxChars = 150000) {
+function formatarLayoutPython(pyLayout, maxChars) {
+  if (!pyLayout?.sucesso || !pyLayout?.texto_completo) return '';
+  const tabelasTxt = (pyLayout.tabelas || [])
+    .map((t) => String(t?.conteudo || '').trim())
+    .filter(Boolean)
+    .join('\n\n');
+  const unido = [pyLayout.texto_completo, tabelasTxt].filter(Boolean).join('\n\n');
+  return unido.trim().length > 40 ? unido.slice(0, maxChars) : '';
+}
+
+async function extrairTextoPdfNoNode(caminhoOuBytes, maxCharsOrOpts = 150000, opcoesExtra = {}) {
+  const opts =
+    maxCharsOrOpts && typeof maxCharsOrOpts === 'object'
+      ? { ...maxCharsOrOpts, ...opcoesExtra }
+      : { maxChars: maxCharsOrOpts, ...opcoesExtra };
+  const maxChars = Number.isFinite(Number(opts.maxChars)) && Number(opts.maxChars) > 0 ? Number(opts.maxChars) : 150000;
+  const modoRapido = Boolean(opts.modoRapido);
+
   try {
-    if (typeof caminhoOuBytes === 'string' && fs.existsSync(caminhoOuBytes)) {
-      // Falha do backend Python (ex.: spawn EPERM sem Python no Windows) nao pode impedir a reserva com pdfjs
+    const ehCaminhoValido = typeof caminhoOuBytes === 'string' && fs.existsSync(caminhoOuBytes);
+    if (ehCaminhoValido) {
+      // In fast batch mode, use Python only if the persistent FastAPI server is already running
       let pyLayout = null;
       try {
-        pyLayout = await extrairLayoutPdfComBackend(caminhoOuBytes);
+        pyLayout = modoRapido
+          ? await pythonBridge.extrairLayoutPdfComBackend(caminhoOuBytes, { apenasServidorAtivo: true })
+          : await pythonBridge.extrairLayoutPdfComBackend(caminhoOuBytes);
       } catch {
         pyLayout = null;
       }
-      if (pyLayout?.sucesso && pyLayout?.texto_completo) {
-        const tabelasTxt = (pyLayout.tabelas || [])
-          .map((t) => String(t?.conteudo || '').trim())
-          .filter(Boolean)
-          .join('\n\n');
-        const unido = [pyLayout.texto_completo, tabelasTxt].filter(Boolean).join('\n\n');
-        if (unido.trim().length > 40) return unido.slice(0, maxChars);
-      }
+      const textoPy = formatarLayoutPython(pyLayout, maxChars);
+      if (textoPy) return textoPy;
     }
     const buf = Buffer.isBuffer(caminhoOuBytes)
       ? caminhoOuBytes
-      : typeof caminhoOuBytes === 'string' && fs.existsSync(caminhoOuBytes)
+      : ehCaminhoValido
       ? await fs.promises.readFile(caminhoOuBytes)
       : null;
     if (!buf || !buf.length) return '';
@@ -143,6 +157,7 @@ async function extrairTextoPdfNoNode(caminhoOuBytes, maxChars = 150000) {
       verbosity: 0,
     });
     const doc = await tarefa.promise;
+    let textoPdfjs = '';
     try {
       const partes = [];
       let acumulado = 0;
@@ -159,12 +174,22 @@ async function extrairTextoPdfNoNode(caminhoOuBytes, maxChars = 150000) {
           acumulado += pagStr.length + 2;
         }
       }
-      return partes.join('\n\n').slice(0, maxChars);
+      textoPdfjs = partes.join('\n\n').slice(0, maxChars);
     } finally {
       try {
         if (typeof doc.destroy === 'function') await doc.destroy();
       } catch {}
     }
+    if (textoPdfjs.trim().length >= 40 || !modoRapido || !ehCaminhoValido) {
+      return textoPdfjs;
+    }
+    // Secondary fallback to direct Python bridge only if pdfjs yielded almost no text
+    try {
+      const pyFallback = await pythonBridge.extrairLayoutPdfComBackend(caminhoOuBytes);
+      const textoPyFallback = formatarLayoutPython(pyFallback, maxChars);
+      if (textoPyFallback) return textoPyFallback;
+    } catch {}
+    return textoPdfjs;
   } catch {
     return '';
   }

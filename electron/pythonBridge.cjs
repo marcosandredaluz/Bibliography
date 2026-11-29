@@ -18,6 +18,9 @@ const BACKEND_DIR = path.join(__dirname, '..', 'backend');
 let processoPython = null;
 let backendDisponivel = false;
 let inicializacaoPromise = null;
+let ultimoHealthFalhouEm = 0;
+let pythonCliIndisponivel = false;
+const HEALTH_COOLDOWN_MS = 15000;
 
 function tentarComandoPython() {
   return process.platform === 'win32' ? ['python', 'py'] : ['python3', 'python'];
@@ -118,6 +121,7 @@ function validarCaminhoPdfSeguro(caminhoPdf) {
 }
 
 async function extrairLayoutViaBridgeDireto(caminhoPdfAbs, timeoutMs = 15000) {
+  if (pythonCliIndisponivel) return null;
   const scriptPy = [
     'import json, os, sys',
     `sys.path.insert(0, os.environ["BIB_BACKEND_DIR"])`,
@@ -126,6 +130,7 @@ async function extrairLayoutViaBridgeDireto(caminhoPdfAbs, timeoutMs = 15000) {
     'print(json.dumps(res, ensure_ascii=False))',
   ].join('; ');
 
+  let todosSpawnFalharam = true;
   for (const cmd of tentarComandoPython()) {
     const res = await new Promise((resolve) => {
       execFile(
@@ -143,6 +148,9 @@ async function extrairLayoutViaBridgeDireto(caminhoPdfAbs, timeoutMs = 15000) {
           },
         },
         (err, stdout) => {
+          if (!err || (err.code !== 'ENOENT' && err.code !== 'EPERM')) {
+            todosSpawnFalharam = false;
+          }
           if (err || !stdout) return resolve(null);
           try {
             const parsed = JSON.parse(stdout.trim());
@@ -154,18 +162,33 @@ async function extrairLayoutViaBridgeDireto(caminhoPdfAbs, timeoutMs = 15000) {
     });
     if (res) return res;
   }
+  if (todosSpawnFalharam) {
+    pythonCliIndisponivel = true;
+  }
   return null;
+}
+
+async function verificarHealthPythonComCache(timeoutMs = 500) {
+  if (backendDisponivel) return true;
+  if (Date.now() - ultimoHealthFalhouEm < HEALTH_COOLDOWN_MS) return false;
+  const ok = await verificarHealthPython(timeoutMs);
+  if (ok) {
+    backendDisponivel = true;
+    return true;
+  }
+  ultimoHealthFalhouEm = Date.now();
+  return false;
 }
 
 /**
  * Extrai layout multi-coluna e tabelas de um PDF usando o serviço Python FastAPI (se ativo)
  * ou fallback bridge direto para `pdf_layout_pipeline.py`. Retorna null caso Python não esteja disponível.
  */
-async function extrairLayoutPdfComBackend(caminhoPdf) {
+async function extrairLayoutPdfComBackend(caminhoPdf, opcoes = {}) {
   const abs = validarCaminhoPdfSeguro(caminhoPdf);
   if (!abs) return null;
 
-  if (backendDisponivel || (await verificarHealthPython(500))) {
+  if (await verificarHealthPythonComCache(500)) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 12000);
     try {
@@ -180,10 +203,16 @@ async function extrairLayoutPdfComBackend(caminhoPdf) {
         if (dados?.sucesso) return dados;
       }
     } catch {
-      /* fallback direto abaixo */
+      backendDisponivel = false;
+      ultimoHealthFalhouEm = Date.now();
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  // Skip spawning a fresh Python subprocess per PDF when caller requests active-server-only fast path
+  if (opcoes && opcoes.apenasServidorAtivo) {
+    return null;
   }
 
   return extrairLayoutViaBridgeDireto(abs);
