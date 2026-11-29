@@ -49,6 +49,11 @@ The modules listed below were cleanly designed and implemented in JavaScript/Nod
 
 ---
 
+### Systematic Review Screening & Deduplication
+- **`asreview/asreview`** (Apache-2.0): Conceptual inspiration for active-learning prioritization of the title/abstract screening queue and for documenting stopping heuristics. Re-implemented from scratch as TF-IDF + multinomial Naive Bayes in JavaScript; no code copied (`src/lib/priorizacao.mjs`). Ref.: van de Schoot R et al., Nat Mach Intell 2021;3:125-133.
+- **ASySD** (GPL-3.0): Only the published idea of combining several bibliographic fields to detect duplicates was used (Hair K et al., BMC Biology 2023). No ASySD code was consulted or copied; the scoring in `src/lib/deduplicacao.mjs` is a clean-room implementation.
+- **Cohen's kappa** (Cohen J, Educ Psychol Meas 1960;20:37-46) and the Landis & Koch (1977) interpretation scale, for inter-rater agreement between two independent reviewers (`src/lib/triagemDupla.mjs`).
+
 ## 3. Open Scientific Metadata Providers & Standards
 
 - **APIs & Open Registries:** PubMed / NCBI E-utilities, Europe PMC, Crossref, OpenAlex (+ Retraction Watch metadata), Unpaywall, ClinicalTrials.gov, SciELO, and BVS/LILACS.

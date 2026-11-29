@@ -22,7 +22,7 @@
     "createBibliography": "Générer la Bibliographie",
     "exportDocx": "Exporter vers .DOCX",
     "auditManuscript": "Auditer le Manuscrit",
-    "blindScreening": "Sélection en Double Aveugle"
+    "blindScreening": "Sélection par Deux Évaluateurs Indépendants"
   },
   "status": {
     "loading": "Interrogation des bases scientifiques...",

@@ -22,7 +22,7 @@
     "createBibliography": "Crear Bibliografía",
     "exportDocx": "Exportar a .DOCX",
     "auditManuscript": "Auditar Manuscrito",
-    "blindScreening": "Cribado a Doble Ciego"
+    "blindScreening": "Cribado por Dos Revisores Independientes"
   },
   "status": {
     "loading": "Consultando bases de datos...",

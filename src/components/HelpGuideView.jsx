@@ -191,8 +191,8 @@ const CAPITULOS_MANUAL = [
       {
         subtitulo: '6.2. Etapas e avaliação de Risco de Viés',
         itens: [
-          '1. Deduplicação segura: compara DOI, PMID e título mesclando registros duplicados sem descartar PDFs ou anotações.',
-          '2. Triagem e texto completo: registra decisões de triagem (Incluir, Excluir) e de texto completo (Incluir na revisão, Excluir com motivo, Não recuperado) e calcula o fluxograma PRISMA 2020 em tempo real.',
+          '1. Deduplicação em dois níveis: duplicatas exatas (DOI, PMID ou título idêntico) e pares semelhantes pontuados por título, autor, ano, páginas e periódico, sempre revisados um a um. A mescla em lote vale só para duplicatas exatas e pede confirmação.',
+          '2. Triagem e texto completo: registra decisões de triagem por um revisor ou por dois revisores independentes (decisões cegas na interface, conflitos resolvidos por consenso e kappa de Cohen), ordena a fila por relevância provável com um modelo local que nunca decide sozinho, e registra a decisão de texto completo (Incluir na revisão, Excluir com motivo, Não recuperado) para o fluxograma PRISMA 2020.',
           '3. Risco de Viés (RoB 2 / ROBINS-I): gera sugestões iniciais por domínio ancoradas ao texto, exigindo confirmação explícita de um revisor humano e gravando trilha encadeada por SHA-256.',
         ],
       },
@@ -307,7 +307,7 @@ const CAPITULOS_MANUAL_EN = [
       {
         subtitulo: '6.1. End-to-end systematic review workflow',
         texto:
-          'Combines safe deduplication, dual-blind title/abstract screening, real-time PRISMA 2020 diagram generation, and human-verified RoB 2 / ROBINS-I assessments with SHA-256 audit trail.',
+          'Combines two-level deduplication, title/abstract screening by one or two independent reviewers (blinded in the interface, with conflict resolution and Cohen\'s kappa), local active-learning prioritization, real-time PRISMA 2020 diagram generation, and human-verified RoB 2 / ROBINS-I assessments with SHA-256 audit trail.',
       },
     ],
   },

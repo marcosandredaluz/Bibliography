@@ -17,7 +17,7 @@ Gerenciador de referências desktop (*offline-first*), bancada de triagem para r
   - Detecção de referências inexistentes, DOIs trocados e inconsistências em figuras e tabelas.
   - Leitura geométrica de PDFs em 2 colunas e textos rotacionados a 90° (`PDF.js` na interface + `pdfplumber`/`pypdf` no Python).
   - Validação semântica bilíngue offline (`PT <-> EN`) entre afirmação e fonte via modelo ONNX quantizado INT8 embarcado (`custom-forensic-minilm`).
-- **Revisão Sistemática e Risco de Viés:** Desduplicação, triagem em duplo-cego, exportação PRISMA 2020 e avaliação Cochrane RoB 2 / ROBINS-I com revisão humana obrigatória (`pending_human_review`) e trilha encadeada por SHA-256.
+- **Revisão Sistemática e Risco de Viés:** Desduplicação em dois níveis (identificadores exatos e similaridade pontuada com revisão par a par), triagem de título e resumo por um revisor ou por dois revisores independentes (decisões cegas na interface, resolução de conflitos e kappa de Cohen), priorização local da fila por aprendizado ativo, exportação PRISMA 2020 e avaliação Cochrane RoB 2 / ROBINS-I com revisão humana obrigatória (`pending_human_review`) e trilha encadeada por SHA-256.
 - **Integrações (Word, Navegador e Pandoc/Quarto):**
   - Serviço HTTP local (`127.0.0.1:23119`) para o suplemento `.dotm` do Word e extração OpenXML.
   - Web Clipper Manifest V3 (`POST /api/v1/clip` autenticado via `X-Bibliography-Local-Token`).

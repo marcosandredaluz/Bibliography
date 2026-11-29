@@ -17,7 +17,7 @@ Desktop, offline-first reference manager, systematic review screening workbench,
   - Detects fabricated references, swapped/hijacked DOIs, and figure/table numbering gaps.
   - Two-column PDF layout segmentation and 90°-rotated figure text handling (`PDF.js` in UI + `pdfplumber`/`pypdf` in Python).
   - Offline bilingual claim-to-source semantic verification (`PT <-> EN`) via an embedded INT8-quantized MiniLM ONNX model (`custom-forensic-minilm`).
-- **Systematic Review & Risk of Bias:** Deduplication, double-blind screening, PRISMA 2020 flow export, and Cochrane RoB 2 / ROBINS-I assessment with mandatory human sign-off (`pending_human_review`) and an append-only SHA-256 audit log.
+- **Systematic Review & Risk of Bias:** Two-level deduplication (exact identifiers plus scored similarity with pairwise review), title/abstract screening by one reviewer or two independent reviewers (blinded decisions in the interface, conflict resolution and Cohen's kappa), local active-learning prioritization of the screening queue, PRISMA 2020 flow export, and Cochrane RoB 2 / ROBINS-I assessment with mandatory human sign-off (`pending_human_review`) and an append-only SHA-256 audit log.
 - **Word, Browser & Pandoc/Quarto Bridges:**
   - Local HTTP service (`127.0.0.1:23119`) for `.dotm` Word integration and XML field extraction.
   - Manifest V3 browser clipper (`POST /api/v1/clip` with `X-Bibliography-Local-Token`).

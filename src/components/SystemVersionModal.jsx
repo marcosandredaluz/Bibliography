@@ -492,6 +492,7 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
               <ul style={{ margin: '6px 0 0 18px', padding: 0, fontSize: 12, lineHeight: 1.6, color: 'var(--texto)' }}>
                 <li><strong>Retratações no Crossref:</strong> leitura correta de <code>updated-by</code> (o artigo retratado) e de <code>update-to</code> (o aviso de retratação), com origem Retraction Watch ou editora; expressões de preocupação e correções aparecem como alerta, sem marcar o artigo como retratado.</li>
                 <li><strong>Fluxograma PRISMA 2020:</strong> caixas de relatórios buscados, não recuperados e avaliados quanto à elegibilidade; duplicatas contadas por registro; estudos incluídos separados das referências citadas no manuscrito.</li>
+                <li><strong>Triagem com rigor metodológico:</strong> modo com dois revisores independentes (decisões cegas na interface, conflitos, resolução registrada e kappa de Cohen), desduplicação aproximada com revisão par a par e confirmação na mescla em lote, e priorização local da fila por aprendizado ativo, sem decisões automáticas.</li>
                 <li><strong>Versão única:</strong> package.json, README, CITATION.cff, pyproject.toml e backend declaram 1.2.1.</li>
               </ul>
             </div>
