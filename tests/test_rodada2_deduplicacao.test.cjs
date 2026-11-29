@@ -13,12 +13,13 @@ const assert = require('assert');
   const ano = (y) => ({ 'date-parts': [[y]] });
 
   const a = r('a', { title: 'Telemonitoring in breast cancer care: a systematic review', author: autor('Silva'), issued: ano(2021), page: '101-110', 'container-title': 'Journal of Telemedicine' });
-  const b = r('b', { title: 'Telemonitoring in breast-cancer care - a systematic review.', author: autor('Silva'), issued: ano(2021), page: '101', 'container-title': 'J Telemed' });
+  // Mesmo estudo com erro de digitação vindo de outra base: escapa da regra exata do nível 1
+  const b = r('b', { title: 'Telemonitoring in breast-cancer care - a sytematic review.', author: autor('Silva'), issued: ano(2021), page: '101', 'container-title': 'J Telemed' });
   const c = r('c', { title: 'Telemonitoring in heart failure care: a randomized trial', author: autor('Souza'), issued: ano(2015), 'container-title': 'Cardiology Today' });
   const e = r('e', { title: 'Mammography screening uptake in rural Brazil', author: autor('Lima'), issued: ano(2020) });
 
   // 1. Similaridade de título robusta a pontuação, hífen e caixa
-  assert.ok(d.similaridadeTitulo(a.csl.title, b.csl.title) > 0.95);
+  assert.ok(d.similaridadeTitulo(a.csl.title, b.csl.title) > 0.9);
   assert.ok(d.similaridadeTitulo(a.csl.title, e.csl.title) < 0.4);
   assert.strictEqual(d.similaridadeTitulo('', 'x'), 0);
   console.log('✓ 1. Similaridade de título normalizada.');
