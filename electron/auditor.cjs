@@ -466,6 +466,14 @@ function extrairAutorETituloDeReferencia(linha) {
     }
   }
 
+  // APA: o título começa depois de "(2010)." quando o trecho anterior tem forma de lista de autores
+  const mApa = semNum.match(/^(.{3,300}?)\s\((?:19|20)\d\d[a-z]?(?:,[^)]{0,30})?\)\.\s+(.+)$/);
+  if (mApa && /(?:,\s*[A-ZÀ-Ú]\.|\s[A-Z]{1,4}(?:,|$)|\bet\s+al\.?$)/.test(mApa[1])) {
+    restoAposAutores = mApa[2].trim();
+  }
+  // Autor e data (eLife, Harvard): "Augusto LA, Chaby R. 2003. Título." deixa o ano no início do resto
+  restoAposAutores = restoAposAutores.replace(/^\(?(?:19|20)\d\d[a-z]?\)?\s*[.,:]\s+(?=\S)/, '');
+
   // O título vai até o primeiro ponto final seguido de espaço e Maiúscula
   const partesTitulo = restoAposAutores.split(/\.\s+(?=[A-ZÀ-Ú0-9])/);
   const tituloExtraido = (partesTitulo[0] || restoAposAutores)
@@ -756,6 +764,13 @@ function ehInicioSecaoPosReferencias(texto) {
   return false;
 }
 
+// Autor e data sem numeracao em caixa mista (Vancouver/eLife): "Bielecki J,", "De Lucca AJ,", "van der Waals JD,", "Smith J. 2010."
+const RE_INICIO_AUTOR_INICIAIS =
+  /^(?:(?:de|da|do|dos|das|del|della|di|du|van|von|der|den|le|la)\s+){0,3}[A-ZÀ-Ú][A-Za-zÀ-ÿ'’-]+(?:[\s-](?:(?:de|da|do|dos|das|del|van|von|der|den|le|la)\s+)?[A-ZÀ-Ú][a-zà-ÿ'’-]+){0,3}\s+[A-Z]{1,4}(?:,\s|\s+et\s+al\b|\.\s+(?:\(?(?:19|20)\d\d))/;
+// APA em caixa mista: "Smith, J. A., & Doe, B. (2010).", "Silva, M. R. (2019)."
+const RE_INICIO_AUTOR_APA =
+  /^(?:(?:de|da|do|dos|das|del|van|von|der|den|le|la)\s+){0,3}[A-ZÀ-Ú][A-Za-zÀ-ÿ'’-]+(?:\s[A-ZÀ-Ú][a-zà-ÿ'’-]+){0,2},\s+(?:[A-ZÀ-Ú]\.\s*(?:-\s*)?){1,3}(?:,|\(|&|$|\s)/;
+
 function ehInicioNovaReferencia(linha, bufferAnterior) {
   const s = sanitizarCamposGerenciadorBibliografia(String(linha || '')).trim();
   const buf = String(bufferAnterior || '').trim();
@@ -791,6 +806,7 @@ function ehInicioNovaReferencia(linha, bufferAnterior) {
 
   // Início de nova referência ABNT / Vancouver
   if (/^[A-ZÀ-Ú][A-Za-zÀ-ÿ0-9'.-]+(?:(?:\s+(?:de|da|do|dos|das)\s+|\s+)[A-ZÀ-Ú][A-Za-zÀ-ÿ0-9'.-]+)*,\s+[A-ZÀ-Ú](?:\.|[a-zA-ZÀ-ÿ])/.test(s)) return true;
+  if (RE_INICIO_AUTOR_INICIAIS.test(s) || RE_INICIO_AUTOR_APA.test(s)) return true;
   if (/^(?:BRASIL|MINIST[EÉ]RIO DA SA[UÚ]DE|SECRETARIA MUNICIPAL|SECRETARIA DE ESTADO|INSTITUTO NACIONAL|INSTITUTO FEDERAL|ORGANIZA[CÇ][AÃ]O MUNDIAL|CONASS|CONASEMS|WORLD HEALTH|HL7 INTERNATIONAL|IHE INTERNATIONAL|CURITIBA|GOI[AÁ]S|WHO|S[AÃ]O PAULO|PARAN[AÁ]|SANTA CATARINA|CONSELHO NACIONAL|NATIONAL LIBRARY|VIRGINIA-MARYLAND|SNOMED INTERNATIONAL|INTERNATIONAL ORGANIZATION)\b/i.test(s)) return true;
   // ABNT NBR 6023: entrada pelo título quando a linha anterior terminou uma referência com ano (PRIMEIRA palavra em CAIXA ALTA + resto do título)
   if (
@@ -832,7 +848,10 @@ function ehLinhaReferenciaValida(linha) {
   }
 
   // Deve começar com numeração Vancouver ([1], 1.) seguida de autor (inclusive partículas como "da Silva") ou SOBRENOME/INSTITUIÇÃO em maiúsculas
-  const comecaComAutor = /^(?:\[\d+\]\s*|\d+\.\s*)[A-Za-zÀ-ÿ0-9“"']{2,}|^[A-ZÀ-Ú0-9]{2,}/.test(s);
+  const comecaComAutor =
+    /^(?:\[\d+\]\s*|\d+\.\s*)[A-Za-zÀ-ÿ0-9“"']{2,}|^[A-ZÀ-Ú0-9]{2,}/.test(s) ||
+    RE_INICIO_AUTOR_INICIAIS.test(s) ||
+    RE_INICIO_AUTOR_APA.test(s);
   return comecaComAutor;
 }
 
@@ -3407,7 +3426,7 @@ async function auditarManuscrito({
                   secao: oc.secao,
                   autorCitado: `${rm.primeiroSobrenome} (${rm.ano})`,
                   fraseWord: oc.fraseContexto,
-                  trechoArtigoResumo: resNli.melhorBloco.texto.slice(0, 260),
+                  trechoArtigoResumo: (resNli.melhorBloco.trechoNli || resNli.melhorBloco.texto).slice(0, 260),
                   probabilidadesNli: resNli.melhorBloco.probabilidades,
                   mensagem: `🧠 Contradição Lógica NLI (${rm.primeiroSobrenome}, ${rm.ano} · §${oc.numParagrafo}): o Cross-Encoder NLI detectou contradição lógica (${pctContra}%) entre a afirmação do manuscrito e o trecho mais aderente da fonte.`,
                 };
@@ -3985,6 +4004,8 @@ module.exports = {
   extrairCitacoesDoCorpo,
   analisarLinhasReferencias,
   extrairAutorETituloDeReferencia,
+  ehLinhaReferenciaValida,
+  ehInicioNovaReferencia,
   extrairAnoPublicacaoReferencia,
   classificarNaturezaReferencia,
   verificarHandleRepositorio,
