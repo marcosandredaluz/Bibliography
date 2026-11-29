@@ -67,9 +67,10 @@ Os instaladores prontos ficam publicados em [GitHub Releases](https://github.com
 # Bateria de calibração e regressão
 npm run test:calibracao
 
-# Testes unitários dos módulos e auditores
+# Testes unitários dos módulos, auditores e estabilização
 node tests/test_novos_modulos_clean_room.test.cjs
 node tests/test_novos_auditores_forenses.test.cjs
+node tests/test_fase1_estabilizacao_auditoria.test.cjs
 ```
 
 ---

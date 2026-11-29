@@ -1,0 +1,32 @@
+# Changelog
+
+Todas as mudanças relevantes do projeto Bibliography são documentadas neste arquivo.
+
+## [1.2.1] - Em desenvolvimento (`feat/fase1-estabilizacao-auditoria`)
+
+### Fase 1: Estabilização de Desempenho e Precisão da Auditoria
+- **Extração paralela e rápida de PDFs (`electron/pythonBridge.cjs`, `electron/audit/pdf_snapshot.cjs`, `electron/auditor.cjs`):**
+  - Adicionado cache de indisponibilidade do healthcheck Python e opção `apenasServidorAtivo` para evitar subprocessos `python -c` repetidos por PDF quando o servidor FastAPI está offline.
+  - Adicionado `modoRapido` em `extrairTextoPdfNoNode` com fallback imediato para `PDF.js` e extração paralela de PDFs locais na Etapa 2A da auditoria, eliminando o gargalo sequencial da Etapa 2B.
+- **Inferência ONNX em lote (`electron/semantic_onnx_worker.cjs`, `electron/semantic_onnx.cjs`):**
+  - Adicionado handler `nliBatch` no worker thread ONNX e função `avaliarParesNliBatch`, reduzindo round-trips IPC em `avaliarSustentacaoNliTop3` sem alterar os resultados do benchmark SciFact.
+  - Adicionados parâmetros configuráveis (`topN`, `maxBlocosRefino`, `pularRefinoSeBlocoAlto`) em `calcularSimilaridadeSemanticaOnnx`.
+- **Redução de falsos positivos (`electron/intra_doc_reconciler.cjs`, `electron/auditor.cjs`):**
+  - Reconhecimento de siglas compostas hifenizadas cujos componentes já foram definidos (ex.: `SISCAN-API`, `HL7-FHIR`) e definições por aposto explicativo.
+  - Pareamento de citações ABNT de entrada pelo título com reticências (ex.: `Descritores..., 2026`) sem gerar conflito D-E.
+
+### Rodadas 1 a 4 (base `fix/rodada-4`)
+- **Retratações Crossref (`electron/metadata.cjs`):** leitura de `updated-by`, distinção entre retratação, expressão de preocupação e correção, registro de `source` e `record-id`, e proteção contra falso positivo ao citar o próprio aviso de retratação.
+- **Revisão sistemática (`src/lib/`, `src/components/WordAndPrismaView.jsx`):** fluxograma e contagens PRISMA 2020, triagem por dois revisores independentes com resolução de conflitos e kappa de Cohen, desduplicação em dois níveis com revisão par a par e priorização local TF-IDF + Naive Bayes.
+- **Benchmarks (`benchmarks/`):** benchmark SciFact para o Cross-Encoder NLI ONNX (janelas de 2 frases elevando macro-F1 de 0,239 para 0,460 no `dev` modo resumo) e benchmark de extração de referências de PDF contra GROBID no corpus eLife.
+- **Extração e referências (`electron/audit/pdf_snapshot.cjs`, `electron/auditor.cjs`):** reserva `PDF.js` quando o backend Python falha e reconhecimento de referências autor-data sem numeração.
+- **Metadados:** unificação da versão `1.2.1` em `package.json`, `pyproject.toml`, `README.md`, `README_pt.md`, `CITATION.cff`, `backend/app/main.py` e `SystemVersionModal.jsx`.
+
+## [1.2.0] - 2026-11-18
+- Auditoria simbólica (`symbolic_guardian.cjs`), Cross-Encoder NLI multidomínio, reconciliação intra-documento, benchmark ouro e pacote de submissão.
+
+## [1.0.2] - 2026-11-14
+- Captura de citações pós-pontuação e layout PDF em 2 colunas com texto rotacionado.
+
+## [1.0.1] - 2026-11-10
+- Empacotamento inicial, avisos de terceiros (`THIRD_PARTY_NOTICES.md`) e integração Word `.dotm`.

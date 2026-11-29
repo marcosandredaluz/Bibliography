@@ -1,4 +1,4 @@
-# Manual de Uso — Bibliografia Científica (v1.1.0)
+# Manual de Uso: Bibliografia Científica (v1.2.1)
 
 Este manual explica o fluxo de trabalho completo dentro do aplicativo, do cadastro de referências à conferência final de manuscritos em `.docx` ou `.pdf`.
 
@@ -85,7 +85,7 @@ A aba **Auditoria** confere trabalhos prontos antes da submissão ou defesa:
 2. Execute a auditoria completa (ou um nível específico) para verificar:
    - **Chamadas × Referências:** identifica citações autor-data e numéricas/Vancouver no corpo (inclusive sobrescritos pós-pontuação) e cruza com a lista final.
    - **Autenticidade nas bases:** consulta Crossref, PubMed e OpenAlex por DOI, PMID/PMCID ou título para detectar referências inexistentes, DOIs trocados e artigos retratados.
-   - **Conferência de PDFs e semântica PT↔EN:** localiza citações diretas e valida a compatibilidade temática entre a afirmação no texto e o artigo citado usando comparação lexical e o modelo neural ONNX offline embarcado (`custom-forensic-minilm`).
+   - **Conferência de PDFs e semântica PT↔EN:** localiza citações diretas e valida a compatibilidade temática entre a afirmação no texto e o artigo citado usando comparação lexical, extração paralela de PDFs locais e os modelos neurais ONNX offline embarcados (`custom-forensic-minilm` e `custom-forensic-nli-int8` em worker dedicado).
    - **Consistência adicional:** verificação estatística (statcheck), similaridade literal e normas ABNT NBR 6023 / Vancouver.
 3. No caso de PDFs publicados em 2 colunas ou com figuras rotacionadas, a segmentação geométrica preserva a ordem correta das referências sem misturar colunas.
 

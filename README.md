@@ -67,9 +67,10 @@ Prebuilt installers are published under [GitHub Releases](https://github.com/mar
 # Forensic calibration and red-team suites
 npm run test:calibracao
 
-# Clean-room & auditor unit tests
+# Clean-room, auditor & stabilization unit tests
 node tests/test_novos_modulos_clean_room.test.cjs
 node tests/test_novos_auditores_forenses.test.cjs
+node tests/test_fase1_estabilizacao_auditoria.test.cjs
 ```
 
 ---
