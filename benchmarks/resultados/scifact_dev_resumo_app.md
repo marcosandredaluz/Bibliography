@@ -18,35 +18,35 @@ Mede o Cross-Encoder NLI usado na conferência de afirmações contra o conjunto
 
 ## Resultado
 
-- Acurácia: 0,416 (IC 95% de Wilson: 0,365 a 0,469)
-- macro-F1: 0,239
+- Acurácia: 0,546 (IC 95% de Wilson: 0,493 a 0,598)
+- macro-F1: 0,460
 
 | Classe | Precisão | Revocação | F1 | Suporte |
 |---|---|---|---|---|
-| SUPPORTS | 0,416 | 0,964 | 0,581 | 138 |
-| REFUTES | 0,667 | 0,028 | 0,054 | 71 |
-| NEI | 0,375 | 0,046 | 0,082 | 130 |
+| SUPPORTS | 0,577 | 0,573 | 0,575 | 138 |
+| REFUTES | 0,533 | 0,113 | 0,186 | 71 |
+| NEI | 0,524 | 0,754 | 0,618 | 130 |
 
 ### Matriz de confusão (linhas: gabarito; colunas: previsto)
 
 | | SUPPORTS | REFUTES | NEI |
 |---|---|---|---|
-| SUPPORTS | 133 | 0 | 5 |
-| REFUTES | 64 | 2 | 5 |
-| NEI | 123 | 1 | 6 |
+| SUPPORTS | 79 | 6 | 53 |
+| REFUTES | 27 | 8 | 36 |
+| NEI | 31 | 1 | 98 |
 
 ## Alerta de contradição
 
-O aplicativo marca contradição quando a probabilidade de contradição é de pelo menos 0,72. Tratando REFUTES como classe positiva, esse alerta teve precisão 0,667, revocação 0,028 e F1 0,054 (3 alertas).
+O aplicativo marca contradição quando a probabilidade de contradição é de pelo menos 0,72. Tratando REFUTES como classe positiva, esse alerta teve precisão 0,500, revocação 0,085 e F1 0,145 (12 alertas).
 
 | Limiar | Alertas | Precisão | Revocação | F1 |
 |---|---|---|---|---|
-| 0,50 | 3 | 0,667 | 0,028 | 0,054 |
-| 0,60 | 3 | 0,667 | 0,028 | 0,054 |
-| 0,70 | 3 | 0,667 | 0,028 | 0,054 |
-| 0,72 | 3 | 0,667 | 0,028 | 0,054 |
-| 0,80 | 3 | 0,667 | 0,028 | 0,054 |
-| 0,90 | 1 | 1,000 | 0,014 | 0,028 |
+| 0,50 | 14 | 0,500 | 0,099 | 0,165 |
+| 0,60 | 13 | 0,462 | 0,085 | 0,143 |
+| 0,70 | 12 | 0,500 | 0,085 | 0,145 |
+| 0,72 | 12 | 0,500 | 0,085 | 0,145 |
+| 0,80 | 8 | 0,625 | 0,070 | 0,127 |
+| 0,90 | 6 | 0,667 | 0,056 | 0,104 |
 
 ## Limitações
 

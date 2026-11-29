@@ -18,21 +18,21 @@ Mede o Cross-Encoder NLI usado na conferência de afirmações contra o conjunto
 
 ## Resultado
 
-- Acurácia: 0,593 (IC 95% de Wilson: 0,540 a 0,644)
-- macro-F1: 0,483
+- Acurácia: 0,587 (IC 95% de Wilson: 0,534 a 0,638)
+- macro-F1: 0,485
 
 | Classe | Precisão | Revocação | F1 | Suporte |
 |---|---|---|---|---|
-| SUPPORTS | 0,702 | 0,580 | 0,635 | 138 |
-| REFUTES | 0,857 | 0,085 | 0,154 | 71 |
-| NEI | 0,528 | 0,885 | 0,661 | 130 |
+| SUPPORTS | 0,700 | 0,558 | 0,621 | 138 |
+| REFUTES | 0,875 | 0,099 | 0,177 | 71 |
+| NEI | 0,520 | 0,885 | 0,655 | 130 |
 
 ### Matriz de confusão (linhas: gabarito; colunas: previsto)
 
 | | SUPPORTS | REFUTES | NEI |
 |---|---|---|---|
-| SUPPORTS | 80 | 0 | 58 |
-| REFUTES | 20 | 6 | 45 |
+| SUPPORTS | 77 | 0 | 61 |
+| REFUTES | 19 | 7 | 45 |
 | NEI | 14 | 1 | 115 |
 
 ## Alerta de contradição
@@ -41,12 +41,12 @@ O aplicativo marca contradição quando a probabilidade de contradição é de p
 
 | Limiar | Alertas | Precisão | Revocação | F1 |
 |---|---|---|---|---|
-| 0,50 | 7 | 0,857 | 0,085 | 0,154 |
+| 0,50 | 8 | 0,875 | 0,099 | 0,177 |
 | 0,60 | 6 | 0,833 | 0,070 | 0,130 |
 | 0,70 | 5 | 1,000 | 0,070 | 0,132 |
 | 0,72 | 5 | 1,000 | 0,070 | 0,132 |
-| 0,80 | 4 | 1,000 | 0,056 | 0,107 |
-| 0,90 | 4 | 1,000 | 0,056 | 0,107 |
+| 0,80 | 5 | 1,000 | 0,070 | 0,132 |
+| 0,90 | 5 | 1,000 | 0,070 | 0,132 |
 
 ## Limitações
 

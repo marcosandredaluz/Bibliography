@@ -19,49 +19,49 @@
       ],
       "versao": null,
       "extratoresTexto": {
-        "pdfjs_reserva": 58
+        "aplicativo": 58
       },
       "metricas": {
         "segmentacao": {
-          "precisao": 0.7813,
-          "revocacao": 0.0089,
-          "f1": 0.0176,
-          "tp": 25,
-          "fp": 7,
-          "fn": 2780
+          "precisao": 0.8213,
+          "revocacao": 0.8128,
+          "f1": 0.8171,
+          "tp": 2280,
+          "fp": 496,
+          "fn": 525
         },
         "campos": {
           "primeiroAutor": {
-            "precisao": 0,
-            "revocacao": 0,
-            "f1": 0,
-            "tp": 0,
-            "fp": 32,
-            "fn": 2805
+            "precisao": 0.7327,
+            "revocacao": 0.7251,
+            "f1": 0.7289,
+            "tp": 2034,
+            "fp": 742,
+            "fn": 771
           },
           "ano": {
-            "precisao": 0.3333,
-            "revocacao": 0.0036,
-            "f1": 0.0071,
-            "tp": 10,
-            "fp": 20,
-            "fn": 2793
+            "precisao": 0.8123,
+            "revocacao": 0.8031,
+            "f1": 0.8077,
+            "tp": 2251,
+            "fp": 520,
+            "fn": 552
           },
           "titulo": {
-            "precisao": 0.0313,
-            "revocacao": 0.0004,
-            "f1": 0.0007,
-            "tp": 1,
-            "fp": 31,
-            "fn": 2802
+            "precisao": 0.7284,
+            "revocacao": 0.7214,
+            "f1": 0.7249,
+            "tp": 2022,
+            "fp": 754,
+            "fn": 781
           },
           "doi": {
-            "precisao": 1,
-            "revocacao": 0.0287,
-            "f1": 0.0559,
-            "tp": 24,
-            "fp": 0,
-            "fn": 811
+            "precisao": 0.9781,
+            "revocacao": 0.9641,
+            "f1": 0.971,
+            "tp": 805,
+            "fp": 18,
+            "fn": 30
           }
         }
       }
@@ -76,638 +76,638 @@
       "id": "elife-00003_limpo",
       "referenciasOuro": 44,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 44
+        "extratorTexto": "aplicativo",
+        "extraidas": 43,
+        "tp": 32,
+        "fp": 11,
+        "fn": 12
       }
     },
     {
       "id": "elife-00005_limpo",
       "referenciasOuro": 46,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 46
+        "extratorTexto": "aplicativo",
+        "extraidas": 44,
+        "tp": 28,
+        "fp": 16,
+        "fn": 18
       }
     },
     {
       "id": "elife-00007_limpo",
       "referenciasOuro": 62,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 62
+        "extratorTexto": "aplicativo",
+        "extraidas": 58,
+        "tp": 52,
+        "fp": 6,
+        "fn": 10
       }
     },
     {
       "id": "elife-00011_limpo",
       "referenciasOuro": 49,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 49
+        "extratorTexto": "aplicativo",
+        "extraidas": 48,
+        "tp": 35,
+        "fp": 13,
+        "fn": 14
       }
     },
     {
       "id": "elife-00012_limpo",
       "referenciasOuro": 71,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 71
+        "extratorTexto": "aplicativo",
+        "extraidas": 71,
+        "tp": 68,
+        "fp": 3,
+        "fn": 3
       }
     },
     {
       "id": "elife-00013_limpo",
       "referenciasOuro": 105,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 105
+        "extratorTexto": "aplicativo",
+        "extraidas": 94,
+        "tp": 86,
+        "fp": 8,
+        "fn": 19
       }
     },
     {
       "id": "elife-00031_limpo",
       "referenciasOuro": 30,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 30
+        "extratorTexto": "aplicativo",
+        "extraidas": 30,
+        "tp": 29,
+        "fp": 1,
+        "fn": 1
       }
     },
     {
       "id": "elife-00036_limpo",
       "referenciasOuro": 86,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 5,
-        "tp": 5,
-        "fp": 0,
-        "fn": 81
+        "extratorTexto": "aplicativo",
+        "extraidas": 90,
+        "tp": 84,
+        "fp": 6,
+        "fn": 2
       }
     },
     {
       "id": "elife-00047_limpo",
       "referenciasOuro": 60,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 60
+        "extratorTexto": "aplicativo",
+        "extraidas": 60,
+        "tp": 33,
+        "fp": 27,
+        "fn": 27
       }
     },
     {
       "id": "elife-00048_limpo",
       "referenciasOuro": 53,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 53
+        "extratorTexto": "aplicativo",
+        "extraidas": 53,
+        "tp": 39,
+        "fp": 14,
+        "fn": 14
       }
     },
     {
       "id": "elife-00049_limpo",
       "referenciasOuro": 56,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 56
+        "extratorTexto": "aplicativo",
+        "extraidas": 56,
+        "tp": 42,
+        "fp": 14,
+        "fn": 14
       }
     },
     {
       "id": "elife-00051_limpo",
       "referenciasOuro": 46,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 1,
-        "tp": 0,
-        "fp": 1,
-        "fn": 46
+        "extratorTexto": "aplicativo",
+        "extraidas": 41,
+        "tp": 30,
+        "fp": 11,
+        "fn": 16
       }
     },
     {
       "id": "elife-00065_limpo",
       "referenciasOuro": 38,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 1,
-        "tp": 0,
-        "fp": 1,
-        "fn": 38
+        "extratorTexto": "aplicativo",
+        "extraidas": 38,
+        "tp": 23,
+        "fp": 15,
+        "fn": 15
       }
     },
     {
       "id": "elife-00067_limpo",
       "referenciasOuro": 36,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 36
+        "extratorTexto": "aplicativo",
+        "extraidas": 36,
+        "tp": 29,
+        "fp": 7,
+        "fn": 7
       }
     },
     {
       "id": "elife-00068_limpo",
       "referenciasOuro": 50,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 1,
-        "tp": 0,
-        "fp": 1,
-        "fn": 50
+        "extratorTexto": "aplicativo",
+        "extraidas": 49,
+        "tp": 39,
+        "fp": 10,
+        "fn": 11
       }
     },
     {
       "id": "elife-00070_limpo",
       "referenciasOuro": 66,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 66
+        "extratorTexto": "aplicativo",
+        "extraidas": 66,
+        "tp": 52,
+        "fp": 14,
+        "fn": 14
       }
     },
     {
       "id": "elife-00078_limpo",
       "referenciasOuro": 40,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 2,
-        "tp": 1,
-        "fp": 1,
-        "fn": 39
+        "extratorTexto": "aplicativo",
+        "extraidas": 40,
+        "tp": 29,
+        "fp": 11,
+        "fn": 11
       }
     },
     {
       "id": "elife-00090_limpo",
       "referenciasOuro": 36,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 1,
-        "tp": 0,
-        "fp": 1,
-        "fn": 36
+        "extratorTexto": "aplicativo",
+        "extraidas": 36,
+        "tp": 26,
+        "fp": 10,
+        "fn": 10
       }
     },
     {
       "id": "elife-00093_limpo",
       "referenciasOuro": 54,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 54
+        "extratorTexto": "aplicativo",
+        "extraidas": 54,
+        "tp": 35,
+        "fp": 19,
+        "fn": 19
       }
     },
     {
       "id": "elife-00102_limpo",
       "referenciasOuro": 15,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 15
+        "extratorTexto": "aplicativo",
+        "extraidas": 15,
+        "tp": 9,
+        "fp": 6,
+        "fn": 6
       }
     },
     {
       "id": "elife-00105_limpo",
       "referenciasOuro": 31,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 31
+        "extratorTexto": "aplicativo",
+        "extraidas": 30,
+        "tp": 18,
+        "fp": 12,
+        "fn": 13
       }
     },
     {
       "id": "elife-00109_limpo",
       "referenciasOuro": 70,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 70
+        "extratorTexto": "aplicativo",
+        "extraidas": 67,
+        "tp": 50,
+        "fp": 17,
+        "fn": 20
       }
     },
     {
       "id": "elife-00116_limpo",
       "referenciasOuro": 42,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 1,
-        "tp": 1,
-        "fp": 0,
-        "fn": 41
+        "extratorTexto": "aplicativo",
+        "extraidas": 42,
+        "tp": 41,
+        "fp": 1,
+        "fn": 1
       }
     },
     {
       "id": "elife-00117_limpo",
       "referenciasOuro": 61,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 2,
-        "tp": 2,
-        "fp": 0,
-        "fn": 59
+        "extratorTexto": "aplicativo",
+        "extraidas": 63,
+        "tp": 61,
+        "fp": 2,
+        "fn": 0
       }
     },
     {
       "id": "elife-00133_limpo",
       "referenciasOuro": 53,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 1,
-        "tp": 1,
-        "fp": 0,
-        "fn": 52
+        "extratorTexto": "aplicativo",
+        "extraidas": 54,
+        "tp": 52,
+        "fp": 2,
+        "fn": 1
       }
     },
     {
       "id": "elife-00160_limpo",
       "referenciasOuro": 62,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 62
+        "extratorTexto": "aplicativo",
+        "extraidas": 60,
+        "tp": 41,
+        "fp": 19,
+        "fn": 21
       }
     },
     {
       "id": "elife-00170_limpo",
       "referenciasOuro": 65,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 65
+        "extratorTexto": "aplicativo",
+        "extraidas": 64,
+        "tp": 43,
+        "fp": 21,
+        "fn": 22
       }
     },
     {
       "id": "elife-00171_limpo",
       "referenciasOuro": 48,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 48
+        "extratorTexto": "aplicativo",
+        "extraidas": 48,
+        "tp": 37,
+        "fp": 11,
+        "fn": 11
       }
     },
     {
       "id": "elife-00173_limpo",
       "referenciasOuro": 47,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 1,
-        "tp": 0,
-        "fp": 1,
-        "fn": 47
+        "extratorTexto": "aplicativo",
+        "extraidas": 47,
+        "tp": 35,
+        "fp": 12,
+        "fn": 12
       }
     },
     {
       "id": "elife-00178_limpo",
       "referenciasOuro": 91,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 1,
-        "tp": 1,
-        "fp": 0,
-        "fn": 90
+        "extratorTexto": "aplicativo",
+        "extraidas": 91,
+        "tp": 68,
+        "fp": 23,
+        "fn": 23
       }
     },
     {
       "id": "elife-00181_limpo",
       "referenciasOuro": 48,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 48
+        "extratorTexto": "aplicativo",
+        "extraidas": 48,
+        "tp": 45,
+        "fp": 3,
+        "fn": 3
       }
     },
     {
       "id": "elife-00183_limpo",
       "referenciasOuro": 39,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 1,
-        "tp": 1,
-        "fp": 0,
-        "fn": 38
+        "extratorTexto": "aplicativo",
+        "extraidas": 37,
+        "tp": 36,
+        "fp": 1,
+        "fn": 3
       }
     },
     {
       "id": "elife-00184_limpo",
       "referenciasOuro": 46,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 46
+        "extratorTexto": "aplicativo",
+        "extraidas": 45,
+        "tp": 40,
+        "fp": 5,
+        "fn": 6
       }
     },
     {
       "id": "elife-00190_limpo",
       "referenciasOuro": 59,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 1,
-        "tp": 0,
-        "fp": 1,
-        "fn": 59
+        "extratorTexto": "aplicativo",
+        "extraidas": 59,
+        "tp": 35,
+        "fp": 24,
+        "fn": 24
       }
     },
     {
       "id": "elife-00205_limpo",
       "referenciasOuro": 85,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 85
+        "extratorTexto": "aplicativo",
+        "extraidas": 84,
+        "tp": 53,
+        "fp": 31,
+        "fn": 32
       }
     },
     {
       "id": "elife-00218_limpo",
       "referenciasOuro": 58,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 1,
-        "tp": 1,
-        "fp": 0,
-        "fn": 57
+        "extratorTexto": "aplicativo",
+        "extraidas": 58,
+        "tp": 57,
+        "fp": 1,
+        "fn": 1
       }
     },
     {
       "id": "elife-00220_limpo",
       "referenciasOuro": 71,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 3,
-        "tp": 3,
-        "fp": 0,
-        "fn": 68
+        "extratorTexto": "aplicativo",
+        "extraidas": 74,
+        "tp": 71,
+        "fp": 3,
+        "fn": 0
       }
     },
     {
       "id": "elife-00230_limpo",
       "referenciasOuro": 56,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 56
+        "extratorTexto": "aplicativo",
+        "extraidas": 55,
+        "tp": 53,
+        "fp": 2,
+        "fn": 3
       }
     },
     {
       "id": "elife-00231_limpo",
       "referenciasOuro": 63,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 63
+        "extratorTexto": "aplicativo",
+        "extraidas": 63,
+        "tp": 60,
+        "fp": 3,
+        "fn": 3
       }
     },
     {
       "id": "elife-00240_limpo",
       "referenciasOuro": 7,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 7
+        "extratorTexto": "aplicativo",
+        "extraidas": 6,
+        "tp": 5,
+        "fp": 1,
+        "fn": 2
       }
     },
     {
       "id": "elife-00242_limpo",
       "referenciasOuro": 8,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 8
+        "extratorTexto": "aplicativo",
+        "extraidas": 8,
+        "tp": 4,
+        "fp": 4,
+        "fn": 4
       }
     },
     {
       "id": "elife-00243_limpo",
       "referenciasOuro": 10,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 10
+        "extratorTexto": "aplicativo",
+        "extraidas": 10,
+        "tp": 5,
+        "fp": 5,
+        "fn": 5
       }
     },
     {
       "id": "elife-00247_limpo",
       "referenciasOuro": 44,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
+        "extratorTexto": "aplicativo",
+        "extraidas": 43,
+        "tp": 43,
         "fp": 0,
-        "fn": 44
+        "fn": 1
       }
     },
     {
       "id": "elife-00248_limpo",
       "referenciasOuro": 37,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 37
+        "extratorTexto": "aplicativo",
+        "extraidas": 37,
+        "tp": 27,
+        "fp": 10,
+        "fn": 10
       }
     },
     {
       "id": "elife-00260_limpo",
       "referenciasOuro": 59,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 59
+        "extratorTexto": "aplicativo",
+        "extraidas": 58,
+        "tp": 55,
+        "fp": 3,
+        "fn": 4
       }
     },
     {
       "id": "elife-00269_limpo",
       "referenciasOuro": 48,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 1,
-        "tp": 1,
-        "fp": 0,
-        "fn": 47
+        "extratorTexto": "aplicativo",
+        "extraidas": 49,
+        "tp": 45,
+        "fp": 4,
+        "fn": 3
       }
     },
     {
       "id": "elife-00278_limpo",
       "referenciasOuro": 53,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 2,
-        "tp": 2,
-        "fp": 0,
-        "fn": 51
+        "extratorTexto": "aplicativo",
+        "extraidas": 54,
+        "tp": 52,
+        "fp": 2,
+        "fn": 1
       }
     },
     {
       "id": "elife-00286_limpo",
       "referenciasOuro": 8,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 8
+        "extratorTexto": "aplicativo",
+        "extraidas": 8,
+        "tp": 3,
+        "fp": 5,
+        "fn": 5
       }
     },
     {
       "id": "elife-00288_limpo",
       "referenciasOuro": 41,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
+        "extratorTexto": "aplicativo",
+        "extraidas": 41,
+        "tp": 41,
         "fp": 0,
-        "fn": 41
+        "fn": 0
       }
     },
     {
       "id": "elife-00290_limpo",
       "referenciasOuro": 37,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 37
+        "extratorTexto": "aplicativo",
+        "extraidas": 37,
+        "tp": 34,
+        "fp": 3,
+        "fn": 3
       }
     },
     {
       "id": "elife-00291_limpo",
       "referenciasOuro": 65,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 3,
-        "tp": 3,
-        "fp": 0,
-        "fn": 62
+        "extratorTexto": "aplicativo",
+        "extraidas": 68,
+        "tp": 56,
+        "fp": 12,
+        "fn": 9
       }
     },
     {
       "id": "elife-00299_limpo",
       "referenciasOuro": 32,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
+        "extratorTexto": "aplicativo",
+        "extraidas": 30,
+        "tp": 30,
         "fp": 0,
-        "fn": 32
+        "fn": 2
       }
     },
     {
       "id": "elife-00301_limpo",
       "referenciasOuro": 8,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 8
+        "extratorTexto": "aplicativo",
+        "extraidas": 8,
+        "tp": 6,
+        "fp": 2,
+        "fn": 2
       }
     },
     {
       "id": "elife-00302_limpo",
       "referenciasOuro": 6,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 6
+        "extratorTexto": "aplicativo",
+        "extraidas": 6,
+        "tp": 3,
+        "fp": 3,
+        "fn": 3
       }
     },
     {
       "id": "elife-00306_limpo",
       "referenciasOuro": 45,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 1,
-        "tp": 1,
-        "fp": 0,
-        "fn": 44
+        "extratorTexto": "aplicativo",
+        "extraidas": 46,
+        "tp": 40,
+        "fp": 6,
+        "fn": 5
       }
     },
     {
       "id": "elife-00308_limpo",
       "referenciasOuro": 58,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 58
+        "extratorTexto": "aplicativo",
+        "extraidas": 57,
+        "tp": 41,
+        "fp": 16,
+        "fn": 17
       }
     },
     {
       "id": "elife-00311_limpo",
       "referenciasOuro": 59,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 0,
-        "tp": 0,
-        "fp": 0,
-        "fn": 59
+        "extratorTexto": "aplicativo",
+        "extraidas": 55,
+        "tp": 52,
+        "fp": 3,
+        "fn": 7
       }
     },
     {
       "id": "elife-00312_limpo",
       "referenciasOuro": 42,
       "atual": {
-        "extratorTexto": "pdfjs_reserva",
-        "extraidas": 2,
-        "tp": 2,
-        "fp": 0,
-        "fn": 40
+        "extratorTexto": "aplicativo",
+        "extraidas": 44,
+        "tp": 42,
+        "fp": 2,
+        "fn": 0
       }
     }
   ]

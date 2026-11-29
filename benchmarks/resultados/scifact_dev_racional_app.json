@@ -21,41 +21,41 @@
     "nPares": 339,
     "avaliados": 339,
     "falhas": 0,
-    "acuracia": 0.5929,
+    "acuracia": 0.587,
     "ic95Acuracia": [
-      0.5399,
-      0.6439
+      0.5339,
+      0.6382
     ],
-    "macroF1": 0.4832,
+    "macroF1": 0.4845,
     "porClasse": {
       "SUPPORTS": {
-        "precisao": 0.7018,
-        "revocacao": 0.5797,
-        "f1": 0.6349,
+        "precisao": 0.7,
+        "revocacao": 0.558,
+        "f1": 0.621,
         "suporte": 138
       },
       "REFUTES": {
-        "precisao": 0.8571,
-        "revocacao": 0.0845,
-        "f1": 0.1538,
+        "precisao": 0.875,
+        "revocacao": 0.0986,
+        "f1": 0.1772,
         "suporte": 71
       },
       "NEI": {
-        "precisao": 0.5275,
+        "precisao": 0.5204,
         "revocacao": 0.8846,
-        "f1": 0.6609,
+        "f1": 0.6553,
         "suporte": 130
       }
     },
     "matriz": {
       "SUPPORTS": {
-        "SUPPORTS": 80,
+        "SUPPORTS": 77,
         "REFUTES": 0,
-        "NEI": 58
+        "NEI": 61
       },
       "REFUTES": {
-        "SUPPORTS": 20,
-        "REFUTES": 6,
+        "SUPPORTS": 19,
+        "REFUTES": 7,
         "NEI": 45
       },
       "NEI": {
@@ -74,10 +74,10 @@
     "curvaContradicao": [
       {
         "limiar": 0.5,
-        "precisao": 0.8571,
-        "revocacao": 0.0845,
-        "f1": 0.1538,
-        "alertas": 7
+        "precisao": 0.875,
+        "revocacao": 0.0986,
+        "f1": 0.1772,
+        "alertas": 8
       },
       {
         "limiar": 0.6,
@@ -103,16 +103,16 @@
       {
         "limiar": 0.8,
         "precisao": 1,
-        "revocacao": 0.0563,
-        "f1": 0.1067,
-        "alertas": 4
+        "revocacao": 0.0704,
+        "f1": 0.1316,
+        "alertas": 5
       },
       {
         "limiar": 0.9,
         "precisao": 1,
-        "revocacao": 0.0563,
-        "f1": 0.1067,
-        "alertas": 4
+        "revocacao": 0.0704,
+        "f1": 0.1316,
+        "alertas": 5
       }
     ]
   },
@@ -134,9 +134,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "NEI",
       "probs": {
-        "entailment": 0.107088,
-        "neutral": 0.877571,
-        "contradiction": 0.015341
+        "entailment": 0.047521,
+        "neutral": 0.938194,
+        "contradiction": 0.014285
       }
     },
     {
@@ -187,11 +187,11 @@
       "claimId": 42,
       "docId": 18174210,
       "rotulo": "REFUTES",
-      "previsto": "NEI",
+      "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.321653,
-        "neutral": 0.65408,
-        "contradiction": 0.024268
+        "entailment": 0.718434,
+        "neutral": 0.267303,
+        "contradiction": 0.014263
       }
     },
     {
@@ -255,9 +255,9 @@
       "rotulo": "REFUTES",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.982453,
-        "neutral": 0.011558,
-        "contradiction": 0.005989
+        "entailment": 0.9588,
+        "neutral": 0.028891,
+        "contradiction": 0.012309
       }
     },
     {
@@ -429,22 +429,22 @@
       "claimId": 129,
       "docId": 27768226,
       "rotulo": "REFUTES",
-      "previsto": "SUPPORTS",
+      "previsto": "NEI",
       "probs": {
-        "entailment": 0.728204,
-        "neutral": 0.251747,
-        "contradiction": 0.020049
+        "entailment": 0.058503,
+        "neutral": 0.930475,
+        "contradiction": 0.011021
       }
     },
     {
       "claimId": 130,
       "docId": 27768226,
       "rotulo": "SUPPORTS",
-      "previsto": "SUPPORTS",
+      "previsto": "NEI",
       "probs": {
-        "entailment": 0.499739,
-        "neutral": 0.487658,
-        "contradiction": 0.012603
+        "entailment": 0.064617,
+        "neutral": 0.93169,
+        "contradiction": 0.003693
       }
     },
     {
@@ -541,9 +541,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.993838,
-        "neutral": 0.002985,
-        "contradiction": 0.003177
+        "entailment": 0.826537,
+        "neutral": 0.068169,
+        "contradiction": 0.105294
       }
     },
     {
@@ -607,9 +607,9 @@
       "rotulo": "REFUTES",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.997001,
-        "neutral": 0.001888,
-        "contradiction": 0.001111
+        "entailment": 0.994047,
+        "neutral": 0.003745,
+        "contradiction": 0.002209
       }
     },
     {
@@ -618,9 +618,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.99753,
-        "neutral": 0.001466,
-        "contradiction": 0.001004
+        "entailment": 0.998309,
+        "neutral": 0.000864,
+        "contradiction": 0.000827
       }
     },
     {
@@ -629,9 +629,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.982347,
-        "neutral": 0.008532,
-        "contradiction": 0.009121
+        "entailment": 0.967463,
+        "neutral": 0.014385,
+        "contradiction": 0.018152
       }
     },
     {
@@ -717,9 +717,9 @@
       "rotulo": "REFUTES",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.939419,
-        "neutral": 0.043561,
-        "contradiction": 0.01702
+        "entailment": 0.755374,
+        "neutral": 0.178858,
+        "contradiction": 0.065767
       }
     },
     {
@@ -761,9 +761,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.889897,
-        "neutral": 0.066493,
-        "contradiction": 0.04361
+        "entailment": 0.86608,
+        "neutral": 0.085723,
+        "contradiction": 0.048197
       }
     },
     {
@@ -803,11 +803,11 @@
       "claimId": 233,
       "docId": 4388470,
       "rotulo": "REFUTES",
-      "previsto": "SUPPORTS",
+      "previsto": "NEI",
       "probs": {
-        "entailment": 0.953698,
-        "neutral": 0.032712,
-        "contradiction": 0.01359
+        "entailment": 0.09191,
+        "neutral": 0.885086,
+        "contradiction": 0.023004
       }
     },
     {
@@ -816,9 +816,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.943116,
-        "neutral": 0.046388,
-        "contradiction": 0.010497
+        "entailment": 0.498977,
+        "neutral": 0.458429,
+        "contradiction": 0.042593
       }
     },
     {
@@ -860,9 +860,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "NEI",
       "probs": {
-        "entailment": 0.42527,
-        "neutral": 0.545076,
-        "contradiction": 0.029655
+        "entailment": 0.074715,
+        "neutral": 0.902518,
+        "contradiction": 0.022767
       }
     },
     {
@@ -871,9 +871,9 @@
       "rotulo": "REFUTES",
       "previsto": "NEI",
       "probs": {
-        "entailment": 0.035502,
-        "neutral": 0.948017,
-        "contradiction": 0.01648
+        "entailment": 0.040541,
+        "neutral": 0.946999,
+        "contradiction": 0.01246
       }
     },
     {
@@ -992,9 +992,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.995256,
-        "neutral": 0.003459,
-        "contradiction": 0.001285
+        "entailment": 0.990046,
+        "neutral": 0.007072,
+        "contradiction": 0.002882
       }
     },
     {
@@ -1080,9 +1080,9 @@
       "rotulo": "REFUTES",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.933334,
-        "neutral": 0.04887,
-        "contradiction": 0.017797
+        "entailment": 0.972599,
+        "neutral": 0.017223,
+        "contradiction": 0.010177
       }
     },
     {
@@ -1322,9 +1322,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.873991,
-        "neutral": 0.099761,
-        "contradiction": 0.026248
+        "entailment": 0.897749,
+        "neutral": 0.08459,
+        "contradiction": 0.017661
       }
     },
     {
@@ -1520,9 +1520,9 @@
       "rotulo": "REFUTES",
       "previsto": "NEI",
       "probs": {
-        "entailment": 0.109011,
-        "neutral": 0.875332,
-        "contradiction": 0.015656
+        "entailment": 0.096746,
+        "neutral": 0.880689,
+        "contradiction": 0.022566
       }
     },
     {
@@ -1531,9 +1531,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "NEI",
       "probs": {
-        "entailment": 0.072467,
-        "neutral": 0.917792,
-        "contradiction": 0.009741
+        "entailment": 0.140916,
+        "neutral": 0.837116,
+        "contradiction": 0.021968
       }
     },
     {
@@ -1696,9 +1696,9 @@
       "rotulo": "REFUTES",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.845408,
-        "neutral": 0.1413,
-        "contradiction": 0.013293
+        "entailment": 0.727263,
+        "neutral": 0.238624,
+        "contradiction": 0.034113
       }
     },
     {
@@ -1718,9 +1718,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.99311,
-        "neutral": 0.004582,
-        "contradiction": 0.002309
+        "entailment": 0.993452,
+        "neutral": 0.004252,
+        "contradiction": 0.002296
       }
     },
     {
@@ -1861,9 +1861,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "NEI",
       "probs": {
-        "entailment": 0.129623,
-        "neutral": 0.864544,
-        "contradiction": 0.005833
+        "entailment": 0.005678,
+        "neutral": 0.992865,
+        "contradiction": 0.001457
       }
     },
     {
@@ -1971,9 +1971,9 @@
       "rotulo": "REFUTES",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.550944,
-        "neutral": 0.389782,
-        "contradiction": 0.059274
+        "entailment": 0.600761,
+        "neutral": 0.349647,
+        "contradiction": 0.049591
       }
     },
     {
@@ -1982,9 +1982,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.920909,
-        "neutral": 0.061348,
-        "contradiction": 0.017743
+        "entailment": 0.659051,
+        "neutral": 0.318061,
+        "contradiction": 0.022888
       }
     },
     {
@@ -2191,9 +2191,9 @@
       "rotulo": "NEI",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.93422,
-        "neutral": 0.051668,
-        "contradiction": 0.014113
+        "entailment": 0.86411,
+        "neutral": 0.08121,
+        "contradiction": 0.05468
       }
     },
     {
@@ -2202,9 +2202,9 @@
       "rotulo": "REFUTES",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.988782,
-        "neutral": 0.008815,
-        "contradiction": 0.002403
+        "entailment": 0.8381,
+        "neutral": 0.148322,
+        "contradiction": 0.013579
       }
     },
     {
@@ -2367,9 +2367,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.988121,
-        "neutral": 0.007425,
-        "contradiction": 0.004454
+        "entailment": 0.952989,
+        "neutral": 0.031484,
+        "contradiction": 0.015527
       }
     },
     {
@@ -2464,11 +2464,11 @@
       "claimId": 873,
       "docId": 1180972,
       "rotulo": "REFUTES",
-      "previsto": "NEI",
+      "previsto": "REFUTES",
       "probs": {
-        "entailment": 0.097406,
-        "neutral": 0.605924,
-        "contradiction": 0.29667
+        "entailment": 0.032787,
+        "neutral": 0.40262,
+        "contradiction": 0.564592
       }
     },
     {
@@ -2510,9 +2510,9 @@
       "rotulo": "REFUTES",
       "previsto": "NEI",
       "probs": {
-        "entailment": 0.032297,
-        "neutral": 0.836075,
-        "contradiction": 0.131627
+        "entailment": 0.013418,
+        "neutral": 0.92312,
+        "contradiction": 0.063462
       }
     },
     {
@@ -2631,9 +2631,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.975006,
-        "neutral": 0.020837,
-        "contradiction": 0.004157
+        "entailment": 0.895755,
+        "neutral": 0.096224,
+        "contradiction": 0.008021
       }
     },
     {
@@ -2730,9 +2730,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.989676,
-        "neutral": 0.005838,
-        "contradiction": 0.004486
+        "entailment": 0.98912,
+        "neutral": 0.006878,
+        "contradiction": 0.004002
       }
     },
     {
@@ -2950,9 +2950,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.997189,
-        "neutral": 0.002066,
-        "contradiction": 0.000745
+        "entailment": 0.998434,
+        "neutral": 0.001065,
+        "contradiction": 0.000501
       }
     },
     {
@@ -3005,9 +3005,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.825251,
-        "neutral": 0.147108,
-        "contradiction": 0.027641
+        "entailment": 0.869652,
+        "neutral": 0.109081,
+        "contradiction": 0.021268
       }
     },
     {
@@ -3104,31 +3104,31 @@
       "rotulo": "REFUTES",
       "previsto": "NEI",
       "probs": {
-        "entailment": 0.339978,
-        "neutral": 0.601118,
-        "contradiction": 0.058903
+        "entailment": 0.123054,
+        "neutral": 0.733222,
+        "contradiction": 0.143725
       }
     },
     {
       "claimId": 1146,
       "docId": 13906581,
       "rotulo": "SUPPORTS",
-      "previsto": "SUPPORTS",
+      "previsto": "NEI",
       "probs": {
-        "entailment": 0.814754,
-        "neutral": 0.163126,
-        "contradiction": 0.02212
+        "entailment": 0.376938,
+        "neutral": 0.590106,
+        "contradiction": 0.032956
       }
     },
     {
       "claimId": 1150,
       "docId": 11369420,
       "rotulo": "SUPPORTS",
-      "previsto": "SUPPORTS",
+      "previsto": "NEI",
       "probs": {
-        "entailment": 0.53865,
-        "neutral": 0.423694,
-        "contradiction": 0.037656
+        "entailment": 0.292845,
+        "neutral": 0.647658,
+        "contradiction": 0.059497
       }
     },
     {
@@ -3368,9 +3368,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.98744,
-        "neutral": 0.006972,
-        "contradiction": 0.005587
+        "entailment": 0.988164,
+        "neutral": 0.006408,
+        "contradiction": 0.005428
       }
     },
     {
@@ -3390,9 +3390,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.969466,
-        "neutral": 0.019035,
-        "contradiction": 0.011499
+        "entailment": 0.9774,
+        "neutral": 0.016631,
+        "contradiction": 0.00597
       }
     },
     {
@@ -3467,9 +3467,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.971655,
-        "neutral": 0.02215,
-        "contradiction": 0.006195
+        "entailment": 0.839314,
+        "neutral": 0.143143,
+        "contradiction": 0.017544
       }
     },
     {
@@ -3555,9 +3555,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.907308,
-        "neutral": 0.060699,
-        "contradiction": 0.031994
+        "entailment": 0.734321,
+        "neutral": 0.173578,
+        "contradiction": 0.092101
       }
     },
     {
@@ -3676,9 +3676,9 @@
       "rotulo": "REFUTES",
       "previsto": "REFUTES",
       "probs": {
-        "entailment": 0.237477,
-        "neutral": 0.034484,
-        "contradiction": 0.728039
+        "entailment": 0.003084,
+        "neutral": 0.00349,
+        "contradiction": 0.993427
       }
     },
     {
@@ -3742,9 +3742,9 @@
       "rotulo": "SUPPORTS",
       "previsto": "SUPPORTS",
       "probs": {
-        "entailment": 0.99065,
-        "neutral": 0.005663,
-        "contradiction": 0.003687
+        "entailment": 0.53989,
+        "neutral": 0.409287,
+        "contradiction": 0.050823
       }
     },
     {

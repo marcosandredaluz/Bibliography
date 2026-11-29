@@ -13,22 +13,22 @@ Compara o pipeline atual do aplicativo com o GROBID nos PDFs da eLife da bancada
 
 | Extrator | Documentos | Falhas | Precisão | Revocação | F1 | TP | FP | FN |
 |---|---|---|---|---|---|---|---|---|
-| Pipeline atual do aplicativo | 58 | 0 | 0,781 | 0,009 | 0,018 | 25 | 7 | 2780 |
+| Pipeline atual do aplicativo | 58 | 0 | 0,821 | 0,813 | 0,817 | 2280 | 496 | 525 |
 | GROBID | não executado | | | | | | | |
 
 ## Por campo (F1, com precisão e revocação entre parênteses)
 
 | Campo | Pipeline atual do aplicativo |
 |---|---|
-| primeiroAutor | 0,000 (0,000 / 0,000) |
-| ano | 0,007 (0,333 / 0,004) |
-| titulo | 0,001 (0,031 / 0,000) |
+| primeiroAutor | 0,729 (0,733 / 0,725) |
+| ano | 0,808 (0,812 / 0,803) |
+| titulo | 0,725 (0,728 / 0,721) |
 | periodico | não extrai |
 | volume | não extrai |
 | paginaInicial | não extrai |
-| doi | 0,056 (1,000 / 0,029) |
+| doi | 0,971 (0,978 / 0,964) |
 
-- Pipeline atual do aplicativo, extrator de texto usado por documento: pdfjs (reserva do benchmark, porque o caminho do aplicativo devolveu texto vazio): 58.
+- Pipeline atual do aplicativo, extrator de texto usado por documento: caminho do aplicativo: 58.
 - GROBID: não executado (nenhum serviço informado (--grobid) nem pasta de TEI (--tei-dir)).
 
 ## Como reproduzir

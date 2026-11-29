@@ -33,9 +33,10 @@ Tudo roda localmente com Node, sem rede, exceto o download único do SciFact e o
 
    Opções:
    - `--modo racional`: premissa com as sentenças anotadas, ou seja, um racional oráculo. As premissas NEI recebem 2 sentenças sorteadas com a semente.
-   - `--modo resumo`: premissa com o resumo inteiro, cortado em 1200 caracteres como no aplicativo.
+   - `--modo resumo`: premissa com o resumo inteiro, cortado em 1200 caracteres como no aplicativo. No formato `app`, o aplicativo divide o bloco em janelas de 2 frases e avalia as 3 mais próximas da afirmação (`montarJanelasNli`).
    - `--formato app`: mesma entrada do aplicativo (`premissa [SEP] hipótese`, via `avaliarSustentacaoNliTop3`).
-   - `--formato par`: par de sentenças pelo tokenizador.
+   - `--formato par`: par de sentenças pelo tokenizador, com o bloco inteiro como premissa. Serve de linha de base para as janelas.
+   - `--split dev` (padrão) ou `--split train`. O `train` não foi usado em nenhuma escolha de parâmetro e serve de validação.
    - `--semente`, `--limite`, `--modelo` (padrão `calibration_gate/custom-forensic-nli-int8`) e `--saida`.
 
 O modelo não está no repositório (pasta no `.gitignore`); o relatório registra o SHA-256 dele.
@@ -57,18 +58,32 @@ Se o caminho de texto do aplicativo (`extrairTextoPdfNoNode`) devolver texto vaz
 
 ## Resultados desta versão
 
-Modelo `custom-forensic-nli-int8` (SHA-256 90f49214...e062), SciFact dev, 339 pares (138 SUPPORTS, 71 REFUTES, 130 NEI), semente 13.
+Modelo `custom-forensic-nli-int8` (SHA-256 90f49214...e062), semente 13. SciFact dev: 339 pares (138 SUPPORTS, 71 REFUTES, 130 NEI). SciFact train: 919 pares (370 SUPPORTS, 194 REFUTES, 355 NEI).
 
-| Modo | Acurácia (IC 95%) | macro-F1 | F1 SUPPORTS | F1 REFUTES | F1 NEI | Alerta de contradição (P / R) |
-|---|---|---|---|---|---|---|
-| racional | 0,593 (0,540 a 0,644) | 0,483 | 0,635 | 0,154 | 0,661 | 1,000 / 0,070 |
-| resumo | 0,416 (0,365 a 0,469) | 0,239 | 0,581 | 0,054 | 0,082 | 0,667 / 0,028 |
+| Split e modo | Entrada | Acurácia (IC 95%) | macro-F1 | F1 SUPPORTS | F1 REFUTES | F1 NEI | Alerta de contradição (P / R) |
+|---|---|---|---|---|---|---|---|
+| dev, racional | `app` (janelas) | 0,587 (0,534 a 0,638) | 0,485 | 0,621 | 0,177 | 0,655 | 1,000 / 0,070 |
+| dev, resumo | `par` (bloco inteiro) | 0,416 (0,365 a 0,469) | 0,239 | 0,581 | 0,054 | 0,082 | 0,667 / 0,028 |
+| dev, resumo | `app` (janelas) | 0,546 (0,493 a 0,598) | 0,460 | 0,575 | 0,186 | 0,618 | 0,500 / 0,085 |
+| train, resumo | `par` (bloco inteiro) | 0,418 (0,386 a 0,450) | 0,241 | 0,577 | 0,030 | 0,115 | 0,500 / 0,005 |
+| train, resumo | `app` (janelas) | 0,560 (0,528 a 0,592) | 0,455 | 0,610 | 0,132 | 0,623 | 0,667 / 0,041 |
 
-- Os formatos `app` e `par` deram as mesmas previsões nos 339 pares (diferença máxima de probabilidade de 1e-6). O `[SEP]` literal do aplicativo vira o token separador, então não atrapalha.
-- O modelo quase não detecta contradição: só 6 dos 71 REFUTES no modo racional. Com o resumo inteiro, ele marca SUPPORTS em 320 dos 339 pares, inclusive em 123 dos 130 NEI.
-- O modo racional foi rodado no Windows (Node 24). O modo resumo passou de 120 s por execução nesse ambiente e foi rodado no Linux (Node 20, mesmas versões de transformers 4.3.2 e onnxruntime-node 1.30.0); o campo `meta.ambiente` do JSON registra isso. No modo racional, os dois ambientes diferiram em 0,006 de acurácia (0,593 contra 0,599), pela aritmética int8 de cada CPU.
+- Com o resumo inteiro, o modelo marcava SUPPORTS em quase tudo (320 dos 339 pares no dev). Avaliar janelas de 2 frases resolve a maior parte disso, porque o modelo foi treinado com pares curtos.
+- O tamanho da janela (2 frases) e o número de janelas (3) foram escolhidos no dev. O train, que não participou da escolha, confirma o ganho (macro-F1 de 0,241 para 0,455).
+- O custo sobe cerca de 3 vezes: até 9 inferências por citação em vez de 3. Para voltar ao comportamento anterior, use `granularidade: 'bloco'` em `avaliarSustentacaoNliTop3`.
+- O limiar de contradição continua em 0,72. Baixá-lo quase não aumenta a revocação (na rodada anterior, 0,5 dava só 7 alertas no modo racional) e piora a precisão. O alerta segue raro e precisa de revisão humana.
+- O modo racional foi rodado no Windows (Node 24); os modos resumo, no Linux (Node 20, mesmas versões de transformers 4.3.2 e onnxruntime-node 1.30.0), porque passam de 120 s por execução no Windows. O campo `meta.ambiente` do JSON registra isso. No modo racional, os dois ambientes diferem em cerca de 0,006 de acurácia (0,587 contra 0,593), pela aritmética int8 de cada CPU.
 
-Extração de referências, 58 PDFs e 2805 referências: o pipeline atual teve segmentação com P 0,781, R 0,009 e F1 0,018, e DOI com F1 0,056. A causa principal é `ehLinhaReferenciaValida` (`electron/auditor.cjs`), que só aceita linhas numeradas ou que começam com SOBRENOME em caixa alta (ABNT); referências como "Augusto LA, ..." são descartadas. O GROBID não foi executado nesta rodada.
+Extração de referências, 58 PDFs e 2805 referências:
+
+| Versão | Segmentação P / R / F1 | primeiroAutor F1 | ano F1 | título F1 | DOI F1 |
+|---|---|---|---|---|---|
+| anterior | 0,781 / 0,009 / 0,018 | | | | 0,056 |
+| atual | 0,821 / 0,813 / 0,817 | 0,729 | 0,808 | 0,725 | 0,971 |
+
+- A causa da falha anterior era `ehLinhaReferenciaValida` (`electron/auditor.cjs`), que só aceitava linhas numeradas ou iniciadas por SOBRENOME em caixa alta (ABNT). Agora ela também reconhece autor e data no estilo Vancouver sem número ("Augusto LA, ...", "De Lucca AJ, ...") e no estilo APA ("Smith, J. A., & ...").
+- A leitura de PDF tenta o pdfjs quando o backend Python falha; os 58 documentos passaram pelo caminho do aplicativo.
+- O GROBID não foi executado nesta rodada.
 
 ## Limitações
 
