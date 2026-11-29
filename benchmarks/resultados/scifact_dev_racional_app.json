@@ -1,0 +1,3850 @@
+{
+  "benchmark": "SciFact (rotulagem com racional oraculo ou resumo) para o Cross-Encoder NLI",
+  "meta": {
+    "modelo": "custom-forensic-nli-int8",
+    "sha256Modelo": "90f49214d39ff0a460c35987c20d957483c88b9b2b4f2c707a0e17001d3ae062",
+    "split": "dev",
+    "modo": "racional",
+    "formato": "app",
+    "semente": 13,
+    "limite": null,
+    "arquivos": {
+      "claims_dev.jsonl": "86f0435d08fdb65d1aa41d1472684f57e6e71930626497bdf4d7a9ec1a632217",
+      "corpus.jsonl": "b8d6c89624cb2ed74dee8938effc4f5d8bd2086887880af8110d64be4ceade62"
+    },
+    "ambiente": {
+      "node": "v24.21.0",
+      "transformers": "4.3.2"
+    }
+  },
+  "resultado": {
+    "nPares": 339,
+    "avaliados": 339,
+    "falhas": 0,
+    "acuracia": 0.5929,
+    "ic95Acuracia": [
+      0.5399,
+      0.6439
+    ],
+    "macroF1": 0.4832,
+    "porClasse": {
+      "SUPPORTS": {
+        "precisao": 0.7018,
+        "revocacao": 0.5797,
+        "f1": 0.6349,
+        "suporte": 138
+      },
+      "REFUTES": {
+        "precisao": 0.8571,
+        "revocacao": 0.0845,
+        "f1": 0.1538,
+        "suporte": 71
+      },
+      "NEI": {
+        "precisao": 0.5275,
+        "revocacao": 0.8846,
+        "f1": 0.6609,
+        "suporte": 130
+      }
+    },
+    "matriz": {
+      "SUPPORTS": {
+        "SUPPORTS": 80,
+        "REFUTES": 0,
+        "NEI": 58
+      },
+      "REFUTES": {
+        "SUPPORTS": 20,
+        "REFUTES": 6,
+        "NEI": 45
+      },
+      "NEI": {
+        "SUPPORTS": 14,
+        "REFUTES": 1,
+        "NEI": 115
+      }
+    },
+    "alertaContradicao": {
+      "limiar": 0.72,
+      "precisao": 1,
+      "revocacao": 0.0704,
+      "f1": 0.1316,
+      "alertas": 5
+    },
+    "curvaContradicao": [
+      {
+        "limiar": 0.5,
+        "precisao": 0.8571,
+        "revocacao": 0.0845,
+        "f1": 0.1538,
+        "alertas": 7
+      },
+      {
+        "limiar": 0.6,
+        "precisao": 0.8333,
+        "revocacao": 0.0704,
+        "f1": 0.1299,
+        "alertas": 6
+      },
+      {
+        "limiar": 0.7,
+        "precisao": 1,
+        "revocacao": 0.0704,
+        "f1": 0.1316,
+        "alertas": 5
+      },
+      {
+        "limiar": 0.72,
+        "precisao": 1,
+        "revocacao": 0.0704,
+        "f1": 0.1316,
+        "alertas": 5
+      },
+      {
+        "limiar": 0.8,
+        "precisao": 1,
+        "revocacao": 0.0563,
+        "f1": 0.1067,
+        "alertas": 4
+      },
+      {
+        "limiar": 0.9,
+        "precisao": 1,
+        "revocacao": 0.0563,
+        "f1": 0.1067,
+        "alertas": 4
+      }
+    ]
+  },
+  "previsoes": [
+    {
+      "claimId": 1,
+      "docId": 31715818,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.006816,
+        "neutral": 0.983869,
+        "contradiction": 0.009316
+      }
+    },
+    {
+      "claimId": 3,
+      "docId": 14717500,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.107088,
+        "neutral": 0.877571,
+        "contradiction": 0.015341
+      }
+    },
+    {
+      "claimId": 5,
+      "docId": 13734012,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.007655,
+        "neutral": 0.973886,
+        "contradiction": 0.018459
+      }
+    },
+    {
+      "claimId": 13,
+      "docId": 1606628,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.036251,
+        "neutral": 0.935215,
+        "contradiction": 0.028534
+      }
+    },
+    {
+      "claimId": 36,
+      "docId": 5152028,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.007188,
+        "neutral": 0.989627,
+        "contradiction": 0.003185
+      }
+    },
+    {
+      "claimId": 36,
+      "docId": 11705328,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.011103,
+        "neutral": 0.981577,
+        "contradiction": 0.00732
+      }
+    },
+    {
+      "claimId": 42,
+      "docId": 18174210,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.321653,
+        "neutral": 0.65408,
+        "contradiction": 0.024268
+      }
+    },
+    {
+      "claimId": 48,
+      "docId": 13734012,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.00479,
+        "neutral": 0.986998,
+        "contradiction": 0.008212
+      }
+    },
+    {
+      "claimId": 49,
+      "docId": 5953485,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.880808,
+        "neutral": 0.078916,
+        "contradiction": 0.040276
+      }
+    },
+    {
+      "claimId": 50,
+      "docId": 12580014,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.909368,
+        "neutral": 0.072128,
+        "contradiction": 0.018504
+      }
+    },
+    {
+      "claimId": 51,
+      "docId": 45638119,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.020224,
+        "neutral": 0.935142,
+        "contradiction": 0.044633
+      }
+    },
+    {
+      "claimId": 53,
+      "docId": 45638119,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.978046,
+        "neutral": 0.019079,
+        "contradiction": 0.002875
+      }
+    },
+    {
+      "claimId": 54,
+      "docId": 49556906,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.982453,
+        "neutral": 0.011558,
+        "contradiction": 0.005989
+      }
+    },
+    {
+      "claimId": 56,
+      "docId": 4709641,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.990438,
+        "neutral": 0.005648,
+        "contradiction": 0.003915
+      }
+    },
+    {
+      "claimId": 57,
+      "docId": 4709641,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.968481,
+        "neutral": 0.016076,
+        "contradiction": 0.015443
+      }
+    },
+    {
+      "claimId": 70,
+      "docId": 4414547,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.706504,
+        "neutral": 0.256429,
+        "contradiction": 0.037067
+      }
+    },
+    {
+      "claimId": 70,
+      "docId": 5956380,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.794652,
+        "neutral": 0.155201,
+        "contradiction": 0.050147
+      }
+    },
+    {
+      "claimId": 72,
+      "docId": 6076903,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.022947,
+        "neutral": 0.925289,
+        "contradiction": 0.051763
+      }
+    },
+    {
+      "claimId": 75,
+      "docId": 4387784,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.2515,
+        "neutral": 0.716887,
+        "contradiction": 0.031613
+      }
+    },
+    {
+      "claimId": 94,
+      "docId": 1215116,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.004313,
+        "neutral": 0.986086,
+        "contradiction": 0.009601
+      }
+    },
+    {
+      "claimId": 99,
+      "docId": 18810195,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.311021,
+        "neutral": 0.639036,
+        "contradiction": 0.049943
+      }
+    },
+    {
+      "claimId": 100,
+      "docId": 4381486,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.871773,
+        "neutral": 0.122417,
+        "contradiction": 0.00581
+      }
+    },
+    {
+      "claimId": 113,
+      "docId": 6157837,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.930294,
+        "neutral": 0.058591,
+        "contradiction": 0.011115
+      }
+    },
+    {
+      "claimId": 115,
+      "docId": 33872649,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.002443,
+        "neutral": 0.993074,
+        "contradiction": 0.004483
+      }
+    },
+    {
+      "claimId": 118,
+      "docId": 6372244,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.997915,
+        "neutral": 0.001289,
+        "contradiction": 0.000796
+      }
+    },
+    {
+      "claimId": 124,
+      "docId": 4883040,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.995974,
+        "neutral": 0.003149,
+        "contradiction": 0.000877
+      }
+    },
+    {
+      "claimId": 127,
+      "docId": 21598000,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.004354,
+        "neutral": 0.992243,
+        "contradiction": 0.003403
+      }
+    },
+    {
+      "claimId": 128,
+      "docId": 8290953,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.002538,
+        "neutral": 0.996335,
+        "contradiction": 0.001127
+      }
+    },
+    {
+      "claimId": 129,
+      "docId": 27768226,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.728204,
+        "neutral": 0.251747,
+        "contradiction": 0.020049
+      }
+    },
+    {
+      "claimId": 130,
+      "docId": 27768226,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.499739,
+        "neutral": 0.487658,
+        "contradiction": 0.012603
+      }
+    },
+    {
+      "claimId": 132,
+      "docId": 7975937,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.015489,
+        "neutral": 0.967806,
+        "contradiction": 0.016705
+      }
+    },
+    {
+      "claimId": 133,
+      "docId": 6969753,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.036235,
+        "neutral": 0.943354,
+        "contradiction": 0.020411
+      }
+    },
+    {
+      "claimId": 133,
+      "docId": 12640810,
+      "rotulo": "NEI",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.748539,
+        "neutral": 0.209078,
+        "contradiction": 0.042383
+      }
+    },
+    {
+      "claimId": 133,
+      "docId": 16280642,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.956178,
+        "neutral": 0.033156,
+        "contradiction": 0.010665
+      }
+    },
+    {
+      "claimId": 133,
+      "docId": 17934082,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.314433,
+        "neutral": 0.641391,
+        "contradiction": 0.044176
+      }
+    },
+    {
+      "claimId": 133,
+      "docId": 38485364,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.02996,
+        "neutral": 0.948747,
+        "contradiction": 0.021293
+      }
+    },
+    {
+      "claimId": 137,
+      "docId": 26016929,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.91632,
+        "neutral": 0.079523,
+        "contradiction": 0.004156
+      }
+    },
+    {
+      "claimId": 141,
+      "docId": 6955746,
+      "rotulo": "NEI",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.551183,
+        "neutral": 0.400701,
+        "contradiction": 0.048116
+      }
+    },
+    {
+      "claimId": 141,
+      "docId": 14437255,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.993838,
+        "neutral": 0.002985,
+        "contradiction": 0.003177
+      }
+    },
+    {
+      "claimId": 142,
+      "docId": 10582939,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.677424,
+        "neutral": 0.171312,
+        "contradiction": 0.151264
+      }
+    },
+    {
+      "claimId": 143,
+      "docId": 10582939,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.951609,
+        "neutral": 0.043154,
+        "contradiction": 0.005237
+      }
+    },
+    {
+      "claimId": 146,
+      "docId": 10582939,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.983014,
+        "neutral": 0.013426,
+        "contradiction": 0.00356
+      }
+    },
+    {
+      "claimId": 148,
+      "docId": 1084345,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.063815,
+        "neutral": 0.891145,
+        "contradiction": 0.045039
+      }
+    },
+    {
+      "claimId": 163,
+      "docId": 18872233,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.011424,
+        "neutral": 0.987791,
+        "contradiction": 0.000785
+      }
+    },
+    {
+      "claimId": 171,
+      "docId": 12670680,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.997001,
+        "neutral": 0.001888,
+        "contradiction": 0.001111
+      }
+    },
+    {
+      "claimId": 179,
+      "docId": 16322674,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.99753,
+        "neutral": 0.001466,
+        "contradiction": 0.001004
+      }
+    },
+    {
+      "claimId": 179,
+      "docId": 17450673,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.982347,
+        "neutral": 0.008532,
+        "contradiction": 0.009121
+      }
+    },
+    {
+      "claimId": 179,
+      "docId": 23557241,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.973366,
+        "neutral": 0.022415,
+        "contradiction": 0.00422
+      }
+    },
+    {
+      "claimId": 179,
+      "docId": 27123743,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.976522,
+        "neutral": 0.018274,
+        "contradiction": 0.005204
+      }
+    },
+    {
+      "claimId": 180,
+      "docId": 16966326,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.166349,
+        "neutral": 0.66743,
+        "contradiction": 0.166221
+      }
+    },
+    {
+      "claimId": 183,
+      "docId": 12827098,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.046429,
+        "neutral": 0.931344,
+        "contradiction": 0.022227
+      }
+    },
+    {
+      "claimId": 185,
+      "docId": 18340282,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.580664,
+        "neutral": 0.266066,
+        "contradiction": 0.15327
+      }
+    },
+    {
+      "claimId": 198,
+      "docId": 2177022,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.033546,
+        "neutral": 0.923741,
+        "contradiction": 0.042712
+      }
+    },
+    {
+      "claimId": 208,
+      "docId": 13519661,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.062221,
+        "neutral": 0.701239,
+        "contradiction": 0.23654
+      }
+    },
+    {
+      "claimId": 212,
+      "docId": 22038539,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.939419,
+        "neutral": 0.043561,
+        "contradiction": 0.01702
+      }
+    },
+    {
+      "claimId": 213,
+      "docId": 13625993,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.018849,
+        "neutral": 0.969735,
+        "contradiction": 0.011416
+      }
+    },
+    {
+      "claimId": 216,
+      "docId": 21366394,
+      "rotulo": "REFUTES",
+      "previsto": "REFUTES",
+      "probs": {
+        "entailment": 0.010991,
+        "neutral": 0.061847,
+        "contradiction": 0.927162
+      }
+    },
+    {
+      "claimId": 217,
+      "docId": 21366394,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.871729,
+        "neutral": 0.095638,
+        "contradiction": 0.032634
+      }
+    },
+    {
+      "claimId": 218,
+      "docId": 21366394,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.889897,
+        "neutral": 0.066493,
+        "contradiction": 0.04361
+      }
+    },
+    {
+      "claimId": 219,
+      "docId": 21366394,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.771774,
+        "neutral": 0.170617,
+        "contradiction": 0.057609
+      }
+    },
+    {
+      "claimId": 230,
+      "docId": 3067015,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.084992,
+        "neutral": 0.900943,
+        "contradiction": 0.014065
+      }
+    },
+    {
+      "claimId": 232,
+      "docId": 10536636,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.00371,
+        "neutral": 0.99261,
+        "contradiction": 0.00368
+      }
+    },
+    {
+      "claimId": 233,
+      "docId": 4388470,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.953698,
+        "neutral": 0.032712,
+        "contradiction": 0.01359
+      }
+    },
+    {
+      "claimId": 236,
+      "docId": 4388470,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.943116,
+        "neutral": 0.046388,
+        "contradiction": 0.010497
+      }
+    },
+    {
+      "claimId": 237,
+      "docId": 4942718,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.124093,
+        "neutral": 0.84966,
+        "contradiction": 0.026247
+      }
+    },
+    {
+      "claimId": 238,
+      "docId": 2251426,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.01885,
+        "neutral": 0.975817,
+        "contradiction": 0.005333
+      }
+    },
+    {
+      "claimId": 239,
+      "docId": 14079881,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.729741,
+        "neutral": 0.245447,
+        "contradiction": 0.024812
+      }
+    },
+    {
+      "claimId": 248,
+      "docId": 1568684,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.42527,
+        "neutral": 0.545076,
+        "contradiction": 0.029655
+      }
+    },
+    {
+      "claimId": 249,
+      "docId": 1568684,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.035502,
+        "neutral": 0.948017,
+        "contradiction": 0.01648
+      }
+    },
+    {
+      "claimId": 261,
+      "docId": 1122279,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.986002,
+        "neutral": 0.010231,
+        "contradiction": 0.003766
+      }
+    },
+    {
+      "claimId": 261,
+      "docId": 10697096,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.941716,
+        "neutral": 0.052149,
+        "contradiction": 0.006135
+      }
+    },
+    {
+      "claimId": 268,
+      "docId": 970012,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.147491,
+        "neutral": 0.825706,
+        "contradiction": 0.026803
+      }
+    },
+    {
+      "claimId": 269,
+      "docId": 970012,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.192716,
+        "neutral": 0.726018,
+        "contradiction": 0.081266
+      }
+    },
+    {
+      "claimId": 274,
+      "docId": 11614737,
+      "rotulo": "REFUTES",
+      "previsto": "REFUTES",
+      "probs": {
+        "entailment": 0.08709,
+        "neutral": 0.362632,
+        "contradiction": 0.550278
+      }
+    },
+    {
+      "claimId": 275,
+      "docId": 4961038,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.968363,
+        "neutral": 0.027869,
+        "contradiction": 0.003768
+      }
+    },
+    {
+      "claimId": 275,
+      "docId": 14241418,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.025657,
+        "neutral": 0.970407,
+        "contradiction": 0.003936
+      }
+    },
+    {
+      "claimId": 275,
+      "docId": 14819804,
+      "rotulo": "NEI",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.766328,
+        "neutral": 0.217124,
+        "contradiction": 0.016547
+      }
+    },
+    {
+      "claimId": 279,
+      "docId": 14376683,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.10593,
+        "neutral": 0.880489,
+        "contradiction": 0.01358
+      }
+    },
+    {
+      "claimId": 294,
+      "docId": 10874408,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.021333,
+        "neutral": 0.938721,
+        "contradiction": 0.039946
+      }
+    },
+    {
+      "claimId": 295,
+      "docId": 20310709,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.995256,
+        "neutral": 0.003459,
+        "contradiction": 0.001285
+      }
+    },
+    {
+      "claimId": 298,
+      "docId": 39381118,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.222854,
+        "neutral": 0.767545,
+        "contradiction": 0.009601
+      }
+    },
+    {
+      "claimId": 300,
+      "docId": 3553087,
+      "rotulo": "NEI",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.982728,
+        "neutral": 0.010368,
+        "contradiction": 0.006903
+      }
+    },
+    {
+      "claimId": 303,
+      "docId": 4388470,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.013023,
+        "neutral": 0.975655,
+        "contradiction": 0.011322
+      }
+    },
+    {
+      "claimId": 312,
+      "docId": 6173523,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.003179,
+        "neutral": 0.994388,
+        "contradiction": 0.002432
+      }
+    },
+    {
+      "claimId": 314,
+      "docId": 4347374,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.85683,
+        "neutral": 0.127315,
+        "contradiction": 0.015855
+      }
+    },
+    {
+      "claimId": 324,
+      "docId": 2014909,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.177879,
+        "neutral": 0.761301,
+        "contradiction": 0.060821
+      }
+    },
+    {
+      "claimId": 327,
+      "docId": 17997584,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.993493,
+        "neutral": 0.005061,
+        "contradiction": 0.001446
+      }
+    },
+    {
+      "claimId": 338,
+      "docId": 23349986,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.933334,
+        "neutral": 0.04887,
+        "contradiction": 0.017797
+      }
+    },
+    {
+      "claimId": 343,
+      "docId": 5884524,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.030823,
+        "neutral": 0.960209,
+        "contradiction": 0.008968
+      }
+    },
+    {
+      "claimId": 343,
+      "docId": 7873737,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.010252,
+        "neutral": 0.985356,
+        "contradiction": 0.004392
+      }
+    },
+    {
+      "claimId": 350,
+      "docId": 16927286,
+      "rotulo": "NEI",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.887035,
+        "neutral": 0.090567,
+        "contradiction": 0.022399
+      }
+    },
+    {
+      "claimId": 354,
+      "docId": 8774475,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.116237,
+        "neutral": 0.757936,
+        "contradiction": 0.125827
+      }
+    },
+    {
+      "claimId": 362,
+      "docId": 38587347,
+      "rotulo": "NEI",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.969,
+        "neutral": 0.020796,
+        "contradiction": 0.010204
+      }
+    },
+    {
+      "claimId": 380,
+      "docId": 19005293,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.988229,
+        "neutral": 0.009805,
+        "contradiction": 0.001966
+      }
+    },
+    {
+      "claimId": 384,
+      "docId": 13770184,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.022327,
+        "neutral": 0.970455,
+        "contradiction": 0.007218
+      }
+    },
+    {
+      "claimId": 385,
+      "docId": 9767444,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.055396,
+        "neutral": 0.907558,
+        "contradiction": 0.037046
+      }
+    },
+    {
+      "claimId": 385,
+      "docId": 9955779,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.290467,
+        "neutral": 0.690477,
+        "contradiction": 0.019056
+      }
+    },
+    {
+      "claimId": 386,
+      "docId": 16495649,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.040294,
+        "neutral": 0.952857,
+        "contradiction": 0.006849
+      }
+    },
+    {
+      "claimId": 388,
+      "docId": 1148122,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.087168,
+        "neutral": 0.887072,
+        "contradiction": 0.025759
+      }
+    },
+    {
+      "claimId": 399,
+      "docId": 791050,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.930986,
+        "neutral": 0.058321,
+        "contradiction": 0.010693
+      }
+    },
+    {
+      "claimId": 410,
+      "docId": 14924526,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.07448,
+        "neutral": 0.904663,
+        "contradiction": 0.020857
+      }
+    },
+    {
+      "claimId": 411,
+      "docId": 14924526,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.084784,
+        "neutral": 0.851136,
+        "contradiction": 0.06408
+      }
+    },
+    {
+      "claimId": 415,
+      "docId": 6309659,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.921019,
+        "neutral": 0.073619,
+        "contradiction": 0.005362
+      }
+    },
+    {
+      "claimId": 421,
+      "docId": 11172205,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.004544,
+        "neutral": 0.990801,
+        "contradiction": 0.004655
+      }
+    },
+    {
+      "claimId": 431,
+      "docId": 28937856,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.048681,
+        "neutral": 0.936176,
+        "contradiction": 0.015143
+      }
+    },
+    {
+      "claimId": 436,
+      "docId": 14637235,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.369992,
+        "neutral": 0.591716,
+        "contradiction": 0.038292
+      }
+    },
+    {
+      "claimId": 437,
+      "docId": 18399038,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.007136,
+        "neutral": 0.989287,
+        "contradiction": 0.003577
+      }
+    },
+    {
+      "claimId": 439,
+      "docId": 4423559,
+      "rotulo": "NEI",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.475904,
+        "neutral": 0.474161,
+        "contradiction": 0.049935
+      }
+    },
+    {
+      "claimId": 440,
+      "docId": 4423559,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.329791,
+        "neutral": 0.608883,
+        "contradiction": 0.061326
+      }
+    },
+    {
+      "claimId": 443,
+      "docId": 10165258,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.873991,
+        "neutral": 0.099761,
+        "contradiction": 0.026248
+      }
+    },
+    {
+      "claimId": 452,
+      "docId": 464511,
+      "rotulo": "REFUTES",
+      "previsto": "REFUTES",
+      "probs": {
+        "entailment": 0.001867,
+        "neutral": 0.040356,
+        "contradiction": 0.957777
+      }
+    },
+    {
+      "claimId": 452,
+      "docId": 12804937,
+      "rotulo": "REFUTES",
+      "previsto": "REFUTES",
+      "probs": {
+        "entailment": 0.002218,
+        "neutral": 0.016976,
+        "contradiction": 0.980806
+      }
+    },
+    {
+      "claimId": 475,
+      "docId": 18678095,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.004152,
+        "neutral": 0.9945,
+        "contradiction": 0.001348
+      }
+    },
+    {
+      "claimId": 478,
+      "docId": 14767844,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.009504,
+        "neutral": 0.986474,
+        "contradiction": 0.004022
+      }
+    },
+    {
+      "claimId": 491,
+      "docId": 56893404,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.085411,
+        "neutral": 0.9066,
+        "contradiction": 0.007989
+      }
+    },
+    {
+      "claimId": 501,
+      "docId": 17930286,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.049931,
+        "neutral": 0.902487,
+        "contradiction": 0.047581
+      }
+    },
+    {
+      "claimId": 502,
+      "docId": 13071728,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.010036,
+        "neutral": 0.980982,
+        "contradiction": 0.008982
+      }
+    },
+    {
+      "claimId": 507,
+      "docId": 30774694,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.363088,
+        "neutral": 0.590126,
+        "contradiction": 0.046786
+      }
+    },
+    {
+      "claimId": 508,
+      "docId": 13980338,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.021352,
+        "neutral": 0.975608,
+        "contradiction": 0.00304
+      }
+    },
+    {
+      "claimId": 513,
+      "docId": 13230773,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.004894,
+        "neutral": 0.984241,
+        "contradiction": 0.010865
+      }
+    },
+    {
+      "claimId": 514,
+      "docId": 16256507,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.091818,
+        "neutral": 0.893949,
+        "contradiction": 0.014233
+      }
+    },
+    {
+      "claimId": 516,
+      "docId": 29564505,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.918855,
+        "neutral": 0.063789,
+        "contradiction": 0.017355
+      }
+    },
+    {
+      "claimId": 517,
+      "docId": 15663829,
+      "rotulo": "NEI",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.812285,
+        "neutral": 0.117839,
+        "contradiction": 0.069877
+      }
+    },
+    {
+      "claimId": 521,
+      "docId": 34873974,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.020294,
+        "neutral": 0.977648,
+        "contradiction": 0.002058
+      }
+    },
+    {
+      "claimId": 525,
+      "docId": 13639330,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.27841,
+        "neutral": 0.69456,
+        "contradiction": 0.027031
+      }
+    },
+    {
+      "claimId": 527,
+      "docId": 3863543,
+      "rotulo": "NEI",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.876719,
+        "neutral": 0.097542,
+        "contradiction": 0.02574
+      }
+    },
+    {
+      "claimId": 528,
+      "docId": 5476778,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.883641,
+        "neutral": 0.103103,
+        "contradiction": 0.013256
+      }
+    },
+    {
+      "claimId": 532,
+      "docId": 12991445,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.109011,
+        "neutral": 0.875332,
+        "contradiction": 0.015656
+      }
+    },
+    {
+      "claimId": 533,
+      "docId": 12991445,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.072467,
+        "neutral": 0.917792,
+        "contradiction": 0.009741
+      }
+    },
+    {
+      "claimId": 535,
+      "docId": 39368721,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.001318,
+        "neutral": 0.995838,
+        "contradiction": 0.002844
+      }
+    },
+    {
+      "claimId": 536,
+      "docId": 16056514,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.907328,
+        "neutral": 0.067331,
+        "contradiction": 0.025341
+      }
+    },
+    {
+      "claimId": 539,
+      "docId": 13282296,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.655789,
+        "neutral": 0.297725,
+        "contradiction": 0.046486
+      }
+    },
+    {
+      "claimId": 540,
+      "docId": 11886686,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.019842,
+        "neutral": 0.97394,
+        "contradiction": 0.006218
+      }
+    },
+    {
+      "claimId": 540,
+      "docId": 25007443,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.011271,
+        "neutral": 0.983455,
+        "contradiction": 0.005274
+      }
+    },
+    {
+      "claimId": 544,
+      "docId": 24221369,
+      "rotulo": "NEI",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.569807,
+        "neutral": 0.282866,
+        "contradiction": 0.147327
+      }
+    },
+    {
+      "claimId": 549,
+      "docId": 9433958,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.971982,
+        "neutral": 0.020398,
+        "contradiction": 0.007619
+      }
+    },
+    {
+      "claimId": 551,
+      "docId": 33499189,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.038723,
+        "neutral": 0.929018,
+        "contradiction": 0.032259
+      }
+    },
+    {
+      "claimId": 552,
+      "docId": 1471041,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.030092,
+        "neutral": 0.94721,
+        "contradiction": 0.022699
+      }
+    },
+    {
+      "claimId": 554,
+      "docId": 1049501,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.029842,
+        "neutral": 0.959135,
+        "contradiction": 0.011023
+      }
+    },
+    {
+      "claimId": 560,
+      "docId": 40096222,
+      "rotulo": "NEI",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.69615,
+        "neutral": 0.228151,
+        "contradiction": 0.075698
+      }
+    },
+    {
+      "claimId": 569,
+      "docId": 23460562,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.845876,
+        "neutral": 0.110729,
+        "contradiction": 0.043395
+      }
+    },
+    {
+      "claimId": 575,
+      "docId": 10300888,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.011257,
+        "neutral": 0.985654,
+        "contradiction": 0.00309
+      }
+    },
+    {
+      "claimId": 577,
+      "docId": 5289038,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.418655,
+        "neutral": 0.546571,
+        "contradiction": 0.034773
+      }
+    },
+    {
+      "claimId": 578,
+      "docId": 8764879,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.845408,
+        "neutral": 0.1413,
+        "contradiction": 0.013293
+      }
+    },
+    {
+      "claimId": 587,
+      "docId": 16999023,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.041973,
+        "neutral": 0.949243,
+        "contradiction": 0.008784
+      }
+    },
+    {
+      "claimId": 589,
+      "docId": 10984005,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.99311,
+        "neutral": 0.004582,
+        "contradiction": 0.002309
+      }
+    },
+    {
+      "claimId": 593,
+      "docId": 19675911,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.000753,
+        "neutral": 0.995724,
+        "contradiction": 0.003523
+      }
+    },
+    {
+      "claimId": 597,
+      "docId": 12779444,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.776193,
+        "neutral": 0.201346,
+        "contradiction": 0.02246
+      }
+    },
+    {
+      "claimId": 597,
+      "docId": 25742130,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.002072,
+        "neutral": 0.99684,
+        "contradiction": 0.001088
+      }
+    },
+    {
+      "claimId": 597,
+      "docId": 36355784,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.005705,
+        "neutral": 0.991168,
+        "contradiction": 0.003127
+      }
+    },
+    {
+      "claimId": 598,
+      "docId": 25742130,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.003854,
+        "neutral": 0.994125,
+        "contradiction": 0.002021
+      }
+    },
+    {
+      "claimId": 613,
+      "docId": 9638032,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.609381,
+        "neutral": 0.351784,
+        "contradiction": 0.038835
+      }
+    },
+    {
+      "claimId": 619,
+      "docId": 2565138,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.129937,
+        "neutral": 0.858905,
+        "contradiction": 0.011157
+      }
+    },
+    {
+      "claimId": 619,
+      "docId": 20888849,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.394681,
+        "neutral": 0.590224,
+        "contradiction": 0.015094
+      }
+    },
+    {
+      "claimId": 623,
+      "docId": 17000834,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.022352,
+        "neutral": 0.962336,
+        "contradiction": 0.015312
+      }
+    },
+    {
+      "claimId": 628,
+      "docId": 24512064,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.001206,
+        "neutral": 0.998362,
+        "contradiction": 0.000432
+      }
+    },
+    {
+      "claimId": 636,
+      "docId": 24294572,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.128313,
+        "neutral": 0.85629,
+        "contradiction": 0.015397
+      }
+    },
+    {
+      "claimId": 637,
+      "docId": 25649714,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.002173,
+        "neutral": 0.994131,
+        "contradiction": 0.003696
+      }
+    },
+    {
+      "claimId": 641,
+      "docId": 5912283,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.129623,
+        "neutral": 0.864544,
+        "contradiction": 0.005833
+      }
+    },
+    {
+      "claimId": 641,
+      "docId": 31554917,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.008281,
+        "neutral": 0.987298,
+        "contradiction": 0.004422
+      }
+    },
+    {
+      "claimId": 644,
+      "docId": 13619127,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.452721,
+        "neutral": 0.498404,
+        "contradiction": 0.048875
+      }
+    },
+    {
+      "claimId": 649,
+      "docId": 12789595,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.002273,
+        "neutral": 0.996009,
+        "contradiction": 0.001718
+      }
+    },
+    {
+      "claimId": 659,
+      "docId": 1215116,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.005259,
+        "neutral": 0.978962,
+        "contradiction": 0.015779
+      }
+    },
+    {
+      "claimId": 660,
+      "docId": 1215116,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.029129,
+        "neutral": 0.961928,
+        "contradiction": 0.008943
+      }
+    },
+    {
+      "claimId": 674,
+      "docId": 2095573,
+      "rotulo": "REFUTES",
+      "previsto": "REFUTES",
+      "probs": {
+        "entailment": 0.000151,
+        "neutral": 0.000573,
+        "contradiction": 0.999277
+      }
+    },
+    {
+      "claimId": 684,
+      "docId": 4942718,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.015589,
+        "neutral": 0.921647,
+        "contradiction": 0.062764
+      }
+    },
+    {
+      "claimId": 690,
+      "docId": 18750453,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.005644,
+        "neutral": 0.990331,
+        "contradiction": 0.004025
+      }
+    },
+    {
+      "claimId": 691,
+      "docId": 10991183,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.029744,
+        "neutral": 0.955132,
+        "contradiction": 0.015124
+      }
+    },
+    {
+      "claimId": 692,
+      "docId": 24088502,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.550944,
+        "neutral": 0.389782,
+        "contradiction": 0.059274
+      }
+    },
+    {
+      "claimId": 693,
+      "docId": 24088502,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.920909,
+        "neutral": 0.061348,
+        "contradiction": 0.017743
+      }
+    },
+    {
+      "claimId": 700,
+      "docId": 4350400,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.040856,
+        "neutral": 0.925632,
+        "contradiction": 0.033512
+      }
+    },
+    {
+      "claimId": 702,
+      "docId": 4350400,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.010896,
+        "neutral": 0.97772,
+        "contradiction": 0.011384
+      }
+    },
+    {
+      "claimId": 715,
+      "docId": 18421962,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.082222,
+        "neutral": 0.901573,
+        "contradiction": 0.016205
+      }
+    },
+    {
+      "claimId": 716,
+      "docId": 18421962,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.290897,
+        "neutral": 0.615204,
+        "contradiction": 0.093899
+      }
+    },
+    {
+      "claimId": 718,
+      "docId": 17587795,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.663797,
+        "neutral": 0.289309,
+        "contradiction": 0.046894
+      }
+    },
+    {
+      "claimId": 721,
+      "docId": 1834762,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.948054,
+        "neutral": 0.046487,
+        "contradiction": 0.00546
+      }
+    },
+    {
+      "claimId": 723,
+      "docId": 5531479,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.859467,
+        "neutral": 0.126406,
+        "contradiction": 0.014126
+      }
+    },
+    {
+      "claimId": 727,
+      "docId": 7521113,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.036799,
+        "neutral": 0.943367,
+        "contradiction": 0.019834
+      }
+    },
+    {
+      "claimId": 728,
+      "docId": 7521113,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.003965,
+        "neutral": 0.993924,
+        "contradiction": 0.002111
+      }
+    },
+    {
+      "claimId": 728,
+      "docId": 36444198,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.400088,
+        "neutral": 0.545839,
+        "contradiction": 0.054073
+      }
+    },
+    {
+      "claimId": 729,
+      "docId": 26851674,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.050365,
+        "neutral": 0.930915,
+        "contradiction": 0.01872
+      }
+    },
+    {
+      "claimId": 742,
+      "docId": 32159283,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.003289,
+        "neutral": 0.995172,
+        "contradiction": 0.001539
+      }
+    },
+    {
+      "claimId": 743,
+      "docId": 32159283,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.003507,
+        "neutral": 0.989396,
+        "contradiction": 0.007096
+      }
+    },
+    {
+      "claimId": 744,
+      "docId": 8460275,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.069909,
+        "neutral": 0.918285,
+        "contradiction": 0.011806
+      }
+    },
+    {
+      "claimId": 756,
+      "docId": 2831620,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.25215,
+        "neutral": 0.745203,
+        "contradiction": 0.002647
+      }
+    },
+    {
+      "claimId": 759,
+      "docId": 1805641,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.005292,
+        "neutral": 0.99397,
+        "contradiction": 0.000738
+      }
+    },
+    {
+      "claimId": 768,
+      "docId": 6421792,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.204166,
+        "neutral": 0.691704,
+        "contradiction": 0.10413
+      }
+    },
+    {
+      "claimId": 770,
+      "docId": 15476777,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.002023,
+        "neutral": 0.99694,
+        "contradiction": 0.001037
+      }
+    },
+    {
+      "claimId": 775,
+      "docId": 32275758,
+      "rotulo": "NEI",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.93422,
+        "neutral": 0.051668,
+        "contradiction": 0.014113
+      }
+    },
+    {
+      "claimId": 781,
+      "docId": 24338780,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.988782,
+        "neutral": 0.008815,
+        "contradiction": 0.002403
+      }
+    },
+    {
+      "claimId": 783,
+      "docId": 40632104,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.250399,
+        "neutral": 0.709899,
+        "contradiction": 0.039702
+      }
+    },
+    {
+      "claimId": 784,
+      "docId": 2356950,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.134649,
+        "neutral": 0.837817,
+        "contradiction": 0.027533
+      }
+    },
+    {
+      "claimId": 785,
+      "docId": 12471115,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.016459,
+        "neutral": 0.970768,
+        "contradiction": 0.012774
+      }
+    },
+    {
+      "claimId": 793,
+      "docId": 8551160,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.000909,
+        "neutral": 0.998226,
+        "contradiction": 0.000865
+      }
+    },
+    {
+      "claimId": 800,
+      "docId": 22543403,
+      "rotulo": "NEI",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.966357,
+        "neutral": 0.025843,
+        "contradiction": 0.007801
+      }
+    },
+    {
+      "claimId": 805,
+      "docId": 22180793,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.007314,
+        "neutral": 0.990804,
+        "contradiction": 0.001881
+      }
+    },
+    {
+      "claimId": 808,
+      "docId": 36606083,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.00398,
+        "neutral": 0.99386,
+        "contradiction": 0.002159
+      }
+    },
+    {
+      "claimId": 811,
+      "docId": 19799455,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.035217,
+        "neutral": 0.829081,
+        "contradiction": 0.135702
+      }
+    },
+    {
+      "claimId": 814,
+      "docId": 33387953,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.31267,
+        "neutral": 0.625157,
+        "contradiction": 0.062173
+      }
+    },
+    {
+      "claimId": 820,
+      "docId": 8646760,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.015366,
+        "neutral": 0.968286,
+        "contradiction": 0.016348
+      }
+    },
+    {
+      "claimId": 821,
+      "docId": 8646760,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.06064,
+        "neutral": 0.915204,
+        "contradiction": 0.024156
+      }
+    },
+    {
+      "claimId": 823,
+      "docId": 15319019,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.067092,
+        "neutral": 0.914587,
+        "contradiction": 0.018321
+      }
+    },
+    {
+      "claimId": 830,
+      "docId": 1897324,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.036306,
+        "neutral": 0.933707,
+        "contradiction": 0.029987
+      }
+    },
+    {
+      "claimId": 831,
+      "docId": 1897324,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.065833,
+        "neutral": 0.896736,
+        "contradiction": 0.037431
+      }
+    },
+    {
+      "claimId": 832,
+      "docId": 30303335,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.988121,
+        "neutral": 0.007425,
+        "contradiction": 0.004454
+      }
+    },
+    {
+      "claimId": 834,
+      "docId": 5483793,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.060638,
+        "neutral": 0.901151,
+        "contradiction": 0.038212
+      }
+    },
+    {
+      "claimId": 837,
+      "docId": 15928989,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.871735,
+        "neutral": 0.107592,
+        "contradiction": 0.020673
+      }
+    },
+    {
+      "claimId": 839,
+      "docId": 1469751,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.990968,
+        "neutral": 0.00673,
+        "contradiction": 0.002302
+      }
+    },
+    {
+      "claimId": 845,
+      "docId": 17741440,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.999083,
+        "neutral": 0.000479,
+        "contradiction": 0.000438
+      }
+    },
+    {
+      "claimId": 847,
+      "docId": 16787954,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.004594,
+        "neutral": 0.991121,
+        "contradiction": 0.004285
+      }
+    },
+    {
+      "claimId": 852,
+      "docId": 13843341,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.002072,
+        "neutral": 0.996094,
+        "contradiction": 0.001834
+      }
+    },
+    {
+      "claimId": 859,
+      "docId": 1982286,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.10815,
+        "neutral": 0.87759,
+        "contradiction": 0.014261
+      }
+    },
+    {
+      "claimId": 870,
+      "docId": 195689316,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.193014,
+        "neutral": 0.721726,
+        "contradiction": 0.08526
+      }
+    },
+    {
+      "claimId": 873,
+      "docId": 1180972,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.097406,
+        "neutral": 0.605924,
+        "contradiction": 0.29667
+      }
+    },
+    {
+      "claimId": 873,
+      "docId": 3315558,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.001746,
+        "neutral": 0.992024,
+        "contradiction": 0.00623
+      }
+    },
+    {
+      "claimId": 873,
+      "docId": 19307912,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.00406,
+        "neutral": 0.912491,
+        "contradiction": 0.083449
+      }
+    },
+    {
+      "claimId": 873,
+      "docId": 27393799,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.003563,
+        "neutral": 0.967391,
+        "contradiction": 0.029046
+      }
+    },
+    {
+      "claimId": 873,
+      "docId": 29025270,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.032297,
+        "neutral": 0.836075,
+        "contradiction": 0.131627
+      }
+    },
+    {
+      "claimId": 879,
+      "docId": 8426046,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.010526,
+        "neutral": 0.982714,
+        "contradiction": 0.00676
+      }
+    },
+    {
+      "claimId": 880,
+      "docId": 8426046,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.74224,
+        "neutral": 0.199919,
+        "contradiction": 0.05784
+      }
+    },
+    {
+      "claimId": 882,
+      "docId": 14803797,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.121999,
+        "neutral": 0.83134,
+        "contradiction": 0.046661
+      }
+    },
+    {
+      "claimId": 887,
+      "docId": 18855191,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.008048,
+        "neutral": 0.9773,
+        "contradiction": 0.014652
+      }
+    },
+    {
+      "claimId": 903,
+      "docId": 10648422,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.978513,
+        "neutral": 0.012641,
+        "contradiction": 0.008846
+      }
+    },
+    {
+      "claimId": 904,
+      "docId": 7370282,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.920875,
+        "neutral": 0.069958,
+        "contradiction": 0.009167
+      }
+    },
+    {
+      "claimId": 907,
+      "docId": 6923961,
+      "rotulo": "NEI",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.610699,
+        "neutral": 0.353307,
+        "contradiction": 0.035993
+      }
+    },
+    {
+      "claimId": 911,
+      "docId": 11254556,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.877805,
+        "neutral": 0.103107,
+        "contradiction": 0.019089
+      }
+    },
+    {
+      "claimId": 913,
+      "docId": 3203590,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.007044,
+        "neutral": 0.977955,
+        "contradiction": 0.015001
+      }
+    },
+    {
+      "claimId": 914,
+      "docId": 3203590,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.011819,
+        "neutral": 0.980689,
+        "contradiction": 0.007493
+      }
+    },
+    {
+      "claimId": 921,
+      "docId": 1642727,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.975006,
+        "neutral": 0.020837,
+        "contradiction": 0.004157
+      }
+    },
+    {
+      "claimId": 922,
+      "docId": 17077004,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.69622,
+        "neutral": 0.135557,
+        "contradiction": 0.168223
+      }
+    },
+    {
+      "claimId": 936,
+      "docId": 5483793,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.876917,
+        "neutral": 0.101809,
+        "contradiction": 0.021274
+      }
+    },
+    {
+      "claimId": 956,
+      "docId": 12956194,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.242027,
+        "neutral": 0.733337,
+        "contradiction": 0.024637
+      }
+    },
+    {
+      "claimId": 957,
+      "docId": 123859,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.346371,
+        "neutral": 0.379129,
+        "contradiction": 0.2745
+      }
+    },
+    {
+      "claimId": 960,
+      "docId": 8780599,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.20079,
+        "neutral": 0.717352,
+        "contradiction": 0.081857
+      }
+    },
+    {
+      "claimId": 967,
+      "docId": 2119889,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.088645,
+        "neutral": 0.877898,
+        "contradiction": 0.033457
+      }
+    },
+    {
+      "claimId": 967,
+      "docId": 8997410,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.972882,
+        "neutral": 0.01704,
+        "contradiction": 0.010078
+      }
+    },
+    {
+      "claimId": 971,
+      "docId": 9764256,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.025213,
+        "neutral": 0.970605,
+        "contradiction": 0.004182
+      }
+    },
+    {
+      "claimId": 971,
+      "docId": 27873158,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.989676,
+        "neutral": 0.005838,
+        "contradiction": 0.004486
+      }
+    },
+    {
+      "claimId": 971,
+      "docId": 28617573,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.150608,
+        "neutral": 0.838238,
+        "contradiction": 0.011153
+      }
+    },
+    {
+      "claimId": 971,
+      "docId": 46695481,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.992557,
+        "neutral": 0.005427,
+        "contradiction": 0.002017
+      }
+    },
+    {
+      "claimId": 975,
+      "docId": 5304891,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.075778,
+        "neutral": 0.904198,
+        "contradiction": 0.020024
+      }
+    },
+    {
+      "claimId": 982,
+      "docId": 2988714,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.034755,
+        "neutral": 0.958598,
+        "contradiction": 0.006647
+      }
+    },
+    {
+      "claimId": 985,
+      "docId": 6828370,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.040579,
+        "neutral": 0.938435,
+        "contradiction": 0.020986
+      }
+    },
+    {
+      "claimId": 993,
+      "docId": 16472469,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.109625,
+        "neutral": 0.762311,
+        "contradiction": 0.128064
+      }
+    },
+    {
+      "claimId": 1012,
+      "docId": 9745001,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.95706,
+        "neutral": 0.030951,
+        "contradiction": 0.011989
+      }
+    },
+    {
+      "claimId": 1014,
+      "docId": 6277638,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.005208,
+        "neutral": 0.983322,
+        "contradiction": 0.01147
+      }
+    },
+    {
+      "claimId": 1019,
+      "docId": 11603066,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.011874,
+        "neutral": 0.979845,
+        "contradiction": 0.008281
+      }
+    },
+    {
+      "claimId": 1020,
+      "docId": 9433958,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.158086,
+        "neutral": 0.835618,
+        "contradiction": 0.006297
+      }
+    },
+    {
+      "claimId": 1021,
+      "docId": 9433958,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.012224,
+        "neutral": 0.984849,
+        "contradiction": 0.002927
+      }
+    },
+    {
+      "claimId": 1024,
+      "docId": 5373138,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.878961,
+        "neutral": 0.109854,
+        "contradiction": 0.011185
+      }
+    },
+    {
+      "claimId": 1029,
+      "docId": 11899391,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.08592,
+        "neutral": 0.906578,
+        "contradiction": 0.007502
+      }
+    },
+    {
+      "claimId": 1029,
+      "docId": 13923140,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.929467,
+        "neutral": 0.058677,
+        "contradiction": 0.011856
+      }
+    },
+    {
+      "claimId": 1029,
+      "docId": 13940200,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.032723,
+        "neutral": 0.957549,
+        "contradiction": 0.009728
+      }
+    },
+    {
+      "claimId": 1041,
+      "docId": 16626264,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.022543,
+        "neutral": 0.96521,
+        "contradiction": 0.012248
+      }
+    },
+    {
+      "claimId": 1041,
+      "docId": 25254425,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.017609,
+        "neutral": 0.977883,
+        "contradiction": 0.004508
+      }
+    },
+    {
+      "claimId": 1049,
+      "docId": 12486491,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.027788,
+        "neutral": 0.957016,
+        "contradiction": 0.015197
+      }
+    },
+    {
+      "claimId": 1062,
+      "docId": 20381484,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.993938,
+        "neutral": 0.003551,
+        "contradiction": 0.002511
+      }
+    },
+    {
+      "claimId": 1086,
+      "docId": 39281140,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.997189,
+        "neutral": 0.002066,
+        "contradiction": 0.000745
+      }
+    },
+    {
+      "claimId": 1088,
+      "docId": 37549932,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.0494,
+        "neutral": 0.873448,
+        "contradiction": 0.077152
+      }
+    },
+    {
+      "claimId": 1089,
+      "docId": 17628888,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.049052,
+        "neutral": 0.944516,
+        "contradiction": 0.006432
+      }
+    },
+    {
+      "claimId": 1099,
+      "docId": 7662206,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.016107,
+        "neutral": 0.97061,
+        "contradiction": 0.013283
+      }
+    },
+    {
+      "claimId": 1100,
+      "docId": 7662206,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.008599,
+        "neutral": 0.986605,
+        "contradiction": 0.004795
+      }
+    },
+    {
+      "claimId": 1104,
+      "docId": 3898784,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.825251,
+        "neutral": 0.147108,
+        "contradiction": 0.027641
+      }
+    },
+    {
+      "claimId": 1107,
+      "docId": 20532591,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.844554,
+        "neutral": 0.145633,
+        "contradiction": 0.009812
+      }
+    },
+    {
+      "claimId": 1110,
+      "docId": 13770184,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.146318,
+        "neutral": 0.767514,
+        "contradiction": 0.086167
+      }
+    },
+    {
+      "claimId": 1121,
+      "docId": 4456756,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.890867,
+        "neutral": 0.08812,
+        "contradiction": 0.021013
+      }
+    },
+    {
+      "claimId": 1130,
+      "docId": 17997584,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.084441,
+        "neutral": 0.818352,
+        "contradiction": 0.097207
+      }
+    },
+    {
+      "claimId": 1132,
+      "docId": 9283422,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.417084,
+        "neutral": 0.445125,
+        "contradiction": 0.13779
+      }
+    },
+    {
+      "claimId": 1132,
+      "docId": 33499189,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.120717,
+        "neutral": 0.723335,
+        "contradiction": 0.155949
+      }
+    },
+    {
+      "claimId": 1137,
+      "docId": 33370,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.064665,
+        "neutral": 0.930195,
+        "contradiction": 0.00514
+      }
+    },
+    {
+      "claimId": 1140,
+      "docId": 12009265,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.011623,
+        "neutral": 0.983326,
+        "contradiction": 0.005051
+      }
+    },
+    {
+      "claimId": 1144,
+      "docId": 10071552,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.339978,
+        "neutral": 0.601118,
+        "contradiction": 0.058903
+      }
+    },
+    {
+      "claimId": 1146,
+      "docId": 13906581,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.814754,
+        "neutral": 0.163126,
+        "contradiction": 0.02212
+      }
+    },
+    {
+      "claimId": 1150,
+      "docId": 11369420,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.53865,
+        "neutral": 0.423694,
+        "contradiction": 0.037656
+      }
+    },
+    {
+      "claimId": 1163,
+      "docId": 15305881,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.001393,
+        "neutral": 0.997298,
+        "contradiction": 0.001309
+      }
+    },
+    {
+      "claimId": 1175,
+      "docId": 31272411,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.009048,
+        "neutral": 0.983908,
+        "contradiction": 0.007045
+      }
+    },
+    {
+      "claimId": 1179,
+      "docId": 31272411,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.016998,
+        "neutral": 0.971122,
+        "contradiction": 0.01188
+      }
+    },
+    {
+      "claimId": 1180,
+      "docId": 31272411,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.765514,
+        "neutral": 0.183056,
+        "contradiction": 0.051429
+      }
+    },
+    {
+      "claimId": 1185,
+      "docId": 16737210,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.763332,
+        "neutral": 0.232752,
+        "contradiction": 0.003916
+      }
+    },
+    {
+      "claimId": 1187,
+      "docId": 52873726,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.154926,
+        "neutral": 0.828215,
+        "contradiction": 0.016859
+      }
+    },
+    {
+      "claimId": 1191,
+      "docId": 30655442,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.001443,
+        "neutral": 0.994589,
+        "contradiction": 0.003968
+      }
+    },
+    {
+      "claimId": 1194,
+      "docId": 11419230,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.071624,
+        "neutral": 0.908348,
+        "contradiction": 0.020028
+      }
+    },
+    {
+      "claimId": 1196,
+      "docId": 25649714,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.002019,
+        "neutral": 0.995357,
+        "contradiction": 0.002624
+      }
+    },
+    {
+      "claimId": 1197,
+      "docId": 25649714,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.001573,
+        "neutral": 0.985655,
+        "contradiction": 0.012772
+      }
+    },
+    {
+      "claimId": 1199,
+      "docId": 16760369,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.125028,
+        "neutral": 0.82615,
+        "contradiction": 0.048822
+      }
+    },
+    {
+      "claimId": 1200,
+      "docId": 3441524,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.11673,
+        "neutral": 0.863142,
+        "contradiction": 0.020128
+      }
+    },
+    {
+      "claimId": 1202,
+      "docId": 3475317,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.033682,
+        "neutral": 0.956891,
+        "contradiction": 0.009427
+      }
+    },
+    {
+      "claimId": 1204,
+      "docId": 31141365,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.037757,
+        "neutral": 0.92465,
+        "contradiction": 0.037593
+      }
+    },
+    {
+      "claimId": 1207,
+      "docId": 18909530,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.014417,
+        "neutral": 0.978588,
+        "contradiction": 0.006995
+      }
+    },
+    {
+      "claimId": 1213,
+      "docId": 14407673,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.020056,
+        "neutral": 0.974817,
+        "contradiction": 0.005127
+      }
+    },
+    {
+      "claimId": 1216,
+      "docId": 24142891,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.808059,
+        "neutral": 0.17051,
+        "contradiction": 0.021431
+      }
+    },
+    {
+      "claimId": 1221,
+      "docId": 19736671,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.056102,
+        "neutral": 0.913136,
+        "contradiction": 0.030762
+      }
+    },
+    {
+      "claimId": 1225,
+      "docId": 9650982,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.002101,
+        "neutral": 0.996469,
+        "contradiction": 0.00143
+      }
+    },
+    {
+      "claimId": 1226,
+      "docId": 13777138,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.021877,
+        "neutral": 0.974813,
+        "contradiction": 0.00331
+      }
+    },
+    {
+      "claimId": 1232,
+      "docId": 13905670,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.97046,
+        "neutral": 0.014034,
+        "contradiction": 0.015506
+      }
+    },
+    {
+      "claimId": 1241,
+      "docId": 4427392,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.98744,
+        "neutral": 0.006972,
+        "contradiction": 0.005587
+      }
+    },
+    {
+      "claimId": 1245,
+      "docId": 7662395,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.001792,
+        "neutral": 0.99542,
+        "contradiction": 0.002787
+      }
+    },
+    {
+      "claimId": 1259,
+      "docId": 24341590,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.969466,
+        "neutral": 0.019035,
+        "contradiction": 0.011499
+      }
+    },
+    {
+      "claimId": 1262,
+      "docId": 44172171,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.006965,
+        "neutral": 0.989568,
+        "contradiction": 0.003466
+      }
+    },
+    {
+      "claimId": 1266,
+      "docId": 37480103,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.990645,
+        "neutral": 0.006265,
+        "contradiction": 0.00309
+      }
+    },
+    {
+      "claimId": 1270,
+      "docId": 13900610,
+      "rotulo": "REFUTES",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.511389,
+        "neutral": 0.433146,
+        "contradiction": 0.055466
+      }
+    },
+    {
+      "claimId": 1271,
+      "docId": 13768432,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.849348,
+        "neutral": 0.1249,
+        "contradiction": 0.025752
+      }
+    },
+    {
+      "claimId": 1272,
+      "docId": 17081238,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.032787,
+        "neutral": 0.937809,
+        "contradiction": 0.029404
+      }
+    },
+    {
+      "claimId": 1273,
+      "docId": 11041152,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.979404,
+        "neutral": 0.015197,
+        "contradiction": 0.005399
+      }
+    },
+    {
+      "claimId": 1274,
+      "docId": 4406819,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.971655,
+        "neutral": 0.02215,
+        "contradiction": 0.006195
+      }
+    },
+    {
+      "claimId": 1274,
+      "docId": 12428814,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.065928,
+        "neutral": 0.924143,
+        "contradiction": 0.009929
+      }
+    },
+    {
+      "claimId": 1274,
+      "docId": 27731651,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.222876,
+        "neutral": 0.748633,
+        "contradiction": 0.028491
+      }
+    },
+    {
+      "claimId": 1278,
+      "docId": 11335781,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.001484,
+        "neutral": 0.992757,
+        "contradiction": 0.00576
+      }
+    },
+    {
+      "claimId": 1279,
+      "docId": 11335781,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.001696,
+        "neutral": 0.997335,
+        "contradiction": 0.000969
+      }
+    },
+    {
+      "claimId": 1280,
+      "docId": 4387784,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.032238,
+        "neutral": 0.941013,
+        "contradiction": 0.02675
+      }
+    },
+    {
+      "claimId": 1281,
+      "docId": 4387784,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.021596,
+        "neutral": 0.955519,
+        "contradiction": 0.022885
+      }
+    },
+    {
+      "claimId": 1282,
+      "docId": 23649163,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.002368,
+        "neutral": 0.995137,
+        "contradiction": 0.002494
+      }
+    },
+    {
+      "claimId": 1290,
+      "docId": 4687948,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.907308,
+        "neutral": 0.060699,
+        "contradiction": 0.031994
+      }
+    },
+    {
+      "claimId": 1292,
+      "docId": 56893404,
+      "rotulo": "NEI",
+      "previsto": "REFUTES",
+      "probs": {
+        "entailment": 0.024842,
+        "neutral": 0.29953,
+        "contradiction": 0.675628
+      }
+    },
+    {
+      "claimId": 1298,
+      "docId": 11718220,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.019695,
+        "neutral": 0.973655,
+        "contradiction": 0.00665
+      }
+    },
+    {
+      "claimId": 1303,
+      "docId": 12631697,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.014406,
+        "neutral": 0.871508,
+        "contradiction": 0.114086
+      }
+    },
+    {
+      "claimId": 1316,
+      "docId": 27910499,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.203945,
+        "neutral": 0.774321,
+        "contradiction": 0.021734
+      }
+    },
+    {
+      "claimId": 1319,
+      "docId": 16284655,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.006395,
+        "neutral": 0.99,
+        "contradiction": 0.003605
+      }
+    },
+    {
+      "claimId": 1320,
+      "docId": 16284655,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.012729,
+        "neutral": 0.956092,
+        "contradiction": 0.031179
+      }
+    },
+    {
+      "claimId": 1332,
+      "docId": 5304891,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.283363,
+        "neutral": 0.692012,
+        "contradiction": 0.024625
+      }
+    },
+    {
+      "claimId": 1335,
+      "docId": 27910499,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.029416,
+        "neutral": 0.951608,
+        "contradiction": 0.018976
+      }
+    },
+    {
+      "claimId": 1336,
+      "docId": 27910499,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.018467,
+        "neutral": 0.959519,
+        "contradiction": 0.022014
+      }
+    },
+    {
+      "claimId": 1337,
+      "docId": 20231138,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.017937,
+        "neutral": 0.963639,
+        "contradiction": 0.018424
+      }
+    },
+    {
+      "claimId": 1339,
+      "docId": 15482274,
+      "rotulo": "REFUTES",
+      "previsto": "REFUTES",
+      "probs": {
+        "entailment": 0.237477,
+        "neutral": 0.034484,
+        "contradiction": 0.728039
+      }
+    },
+    {
+      "claimId": 1344,
+      "docId": 9559146,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.195143,
+        "neutral": 0.791348,
+        "contradiction": 0.013509
+      }
+    },
+    {
+      "claimId": 1352,
+      "docId": 12885341,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.258848,
+        "neutral": 0.711282,
+        "contradiction": 0.02987
+      }
+    },
+    {
+      "claimId": 1359,
+      "docId": 11614737,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.062786,
+        "neutral": 0.932334,
+        "contradiction": 0.00488
+      }
+    },
+    {
+      "claimId": 1362,
+      "docId": 8290953,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.004418,
+        "neutral": 0.993166,
+        "contradiction": 0.002415
+      }
+    },
+    {
+      "claimId": 1363,
+      "docId": 8290953,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.010615,
+        "neutral": 0.977526,
+        "contradiction": 0.011859
+      }
+    },
+    {
+      "claimId": 1368,
+      "docId": 2425364,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.99065,
+        "neutral": 0.005663,
+        "contradiction": 0.003687
+      }
+    },
+    {
+      "claimId": 1370,
+      "docId": 2425364,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.008115,
+        "neutral": 0.989569,
+        "contradiction": 0.002317
+      }
+    },
+    {
+      "claimId": 1379,
+      "docId": 16322674,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.799835,
+        "neutral": 0.158113,
+        "contradiction": 0.042052
+      }
+    },
+    {
+      "claimId": 1379,
+      "docId": 17450673,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.632537,
+        "neutral": 0.311188,
+        "contradiction": 0.056275
+      }
+    },
+    {
+      "claimId": 1379,
+      "docId": 23557241,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.04518,
+        "neutral": 0.947543,
+        "contradiction": 0.007277
+      }
+    },
+    {
+      "claimId": 1379,
+      "docId": 27123743,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.025908,
+        "neutral": 0.963354,
+        "contradiction": 0.010738
+      }
+    },
+    {
+      "claimId": 1382,
+      "docId": 17755060,
+      "rotulo": "REFUTES",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.179903,
+        "neutral": 0.78552,
+        "contradiction": 0.034577
+      }
+    },
+    {
+      "claimId": 1385,
+      "docId": 306006,
+      "rotulo": "SUPPORTS",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.170118,
+        "neutral": 0.68846,
+        "contradiction": 0.141422
+      }
+    },
+    {
+      "claimId": 1389,
+      "docId": 23895668,
+      "rotulo": "SUPPORTS",
+      "previsto": "SUPPORTS",
+      "probs": {
+        "entailment": 0.956686,
+        "neutral": 0.02732,
+        "contradiction": 0.015994
+      }
+    },
+    {
+      "claimId": 1395,
+      "docId": 17717391,
+      "rotulo": "NEI",
+      "previsto": "NEI",
+      "probs": {
+        "entailment": 0.089621,
+        "neutral": 0.809164,
+        "contradiction": 0.101215
+      }
+    }
+  ]
+}

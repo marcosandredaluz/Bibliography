@@ -87,3 +87,6 @@ secrets.json
 Thumbs.db
 desktop.ini
 boot.log
+
+# Dados de benchmark baixados localmente (licencas proprias, nao versionar)
+benchmarks/dados/

@@ -54,6 +54,10 @@ The modules listed below were cleanly designed and implemented in JavaScript/Nod
 - **ASySD** (GPL-3.0): Only the published idea of combining several bibliographic fields to detect duplicates was used (Hair K et al., BMC Biology 2023). No ASySD code was consulted or copied; the scoring in `src/lib/deduplicacao.mjs` is a clean-room implementation.
 - **Cohen's kappa** (Cohen J, Educ Psychol Meas 1960;20:37-46) and the Landis & Koch (1977) interpretation scale, for inter-rater agreement between two independent reviewers (`src/lib/triagemDupla.mjs`).
 
+### Benchmarks (datasets and external services, not bundled)
+- **SciFact** (`allenai/scifact`; claims CC BY 4.0, corpus ODC-By 1.0, code Apache-2.0): Used only as an external evaluation dataset for the NLI model (`benchmarks/scifact/`). The data are downloaded by the user into `benchmarks/dados/` (git-ignored) and are not redistributed; no SciFact code was copied. Ref.: Wadden D et al., Fact or Fiction: Verifying Scientific Claims, EMNLP 2020, https://aclanthology.org/2020.emnlp-main.609/
+- **GROBID** (`kermitt2/grobid`, Apache-2.0): Optional external HTTP service (`/api/processReferences`) used as a comparison baseline in `benchmarks/extracao_referencias/`. Nothing is bundled or copied; the benchmark only reads the TEI XML returned by a service the user runs. https://github.com/kermitt2/grobid
+
 ## 3. Open Scientific Metadata Providers & Standards
 
 - **APIs & Open Registries:** PubMed / NCBI E-utilities, Europe PMC, Crossref, OpenAlex (+ Retraction Watch metadata), Unpaywall, ClinicalTrials.gov, SciELO, and BVS/LILACS.
