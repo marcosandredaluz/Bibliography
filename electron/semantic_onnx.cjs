@@ -449,10 +449,15 @@ async function prewarmOnnx() {
  * Percorre TODO o artigo via triagem léxica BM25 (blocos de 900 chars com overlap de 150) e aplica
  * o modelo ONNX INT8 nos Top-12 blocos candidatos, retornando a maior similaridade encontrada (0..1).
  */
-async function calcularSimilaridadeSemanticaOnnx(fraseWord, textoArtigo, timeoutMs = 8000) {
+async function calcularSimilaridadeSemanticaOnnx(fraseWord, textoArtigo, timeoutMs = 8000, opcoes = {}) {
   try {
+    const topN = Number.isInteger(opcoes?.topN) && opcoes.topN > 0 ? opcoes.topN : 8;
+    const maxBlocosRefino =
+      Number.isInteger(opcoes?.maxBlocosRefino) && opcoes.maxBlocosRefino >= 0 ? opcoes.maxBlocosRefino : 2;
+    const limiarPularRefino = opcoes?.pularRefinoSeBlocoAlto ? 0.48 : 0.65;
+
     const tarefa = (async () => {
-      const candidatos = selecionarTopCandidatosLexicos(fraseWord, textoArtigo, 12);
+      const candidatos = selecionarTopCandidatosLexicos(fraseWord, textoArtigo, topN);
       if (!candidatos.length) return null;
       const vetores = await gerarVetoresBatch([fraseWord, ...candidatos], timeoutMs);
       const vFrase = vetores[0];
@@ -469,10 +474,13 @@ async function calcularSimilaridadeSemanticaOnnx(fraseWord, textoArtigo, timeout
           if (sim > melhorScore) melhorScore = sim;
         }
       }
-      // Refina nos melhores blocos candidatos comparando sentenças/sub-janelas para evitar diluição em parágrafos longos
+      if (maxBlocosRefino === 0 || melhorScore >= limiarPularRefino) {
+        return melhorScore;
+      }
+      // Refine on top candidate blocks by comparing sentences to avoid dilution in long paragraphs
       scoresBloco.sort((a, b) => b.sim - a.sim);
       const sentencasRefino = [];
-      for (const cand of scoresBloco.slice(0, 3)) {
+      for (const cand of scoresBloco.slice(0, maxBlocosRefino)) {
         const sentencas = cand.janela
           .split(/(?<=[.!?])\s+/)
           .map((s) => s.trim())
@@ -706,6 +714,49 @@ function montarJanelasNli(hipotese, bloco, maxJanelas = NLI_JANELAS_POR_BLOCO) {
     .map(({ inicio, texto: t }) => ({ inicio, texto: t }));
 }
 
+async function avaliarParesNliBatch(paresEntrada = [], timeoutMs = 45000, opcoes = {}) {
+  const lista = Array.isArray(paresEntrada) ? paresEntrada.map((p) => String(p || '')) : [];
+  if (!lista.length) return [];
+
+  const usarWorker =
+    typeof opcoes.classificadorCustom !== 'function' &&
+    !opcoes.raizesBusca &&
+    Boolean(obterWorkerOnnx()) &&
+    Boolean(localizarModeloNliNosCaminhos());
+
+  if (usarWorker) {
+    try {
+      const resW = await chamarWorkerOnnx('nliBatch', { paresEntrada: lista }, timeoutMs);
+      if (resW?.modeloNliAtivoId) modeloNliAtivoId = resW.modeloNliAtivoId;
+      if (Array.isArray(resW?.outs)) {
+        return resW.outs.map((out) => (out ? extrairProbabilidadesNli(out) : null));
+      }
+    } catch {
+      /* fallback below */
+    }
+  }
+
+  const pipe =
+    typeof opcoes.classificadorCustom === 'function'
+      ? opcoes.classificadorCustom
+      : await obterClassificadorNli({
+          raizesBusca: opcoes.raizesBusca || null,
+          ignorarSingleton: Boolean(opcoes.raizesBusca),
+        });
+  if (!pipe) return lista.map(() => null);
+
+  const resultados = [];
+  for (const parEntrada of lista) {
+    try {
+      const out = await pipe(parEntrada, { top_k: null });
+      resultados.push(out ? extrairProbabilidadesNli(out) : null);
+    } catch {
+      resultados.push(null);
+    }
+  }
+  return resultados;
+}
+
 /**
  * 2o estagio em cascata (Cross-Encoder NLI):
  * Recebe a frase do manuscrito (hypothesis) e os Top-3 blocos filtrados pelo Bi-Encoder (premises),
@@ -759,43 +810,54 @@ async function avaliarSustentacaoNliTop3(fraseManuscrito, top3BlocosCandidatos =
   const janelasPorBloco =
     Number.isInteger(opcoes.janelasPorBloco) && opcoes.janelasPorBloco > 0 ? opcoes.janelasPorBloco : NLI_JANELAS_POR_BLOCO;
 
-  async function inferirPar(premissa) {
-    const chaveCache = `${premissa}|||${hypothesis}`;
-    if (!opcoes.classificadorCustom && cacheNliPares.has(chaveCache)) return cacheNliPares.get(chaveCache);
-    try {
-      // DeBERTa-v2 Cross-Encoder NLI em @huggingface/transformers v4: par premise [SEP] hypothesis
-      const parEntrada = `${premissa} [SEP] ${hypothesis}`;
-      let out = null;
-      if (usarWorker) {
-        const resW = await chamarWorkerOnnx('nli', { parEntrada }, 25000);
-        if (resW?.modeloNliAtivoId) modeloNliAtivoId = resW.modeloNliAtivoId;
-        out = resW?.out || null;
-        if (!out) return null;
-      } else {
-        out = await pipe(parEntrada, { top_k: null });
+  // Prepare all windows across blocks and batch uncached pairs in a single worker round-trip
+  const janelasPorBlocoLista = blocosLimpos.map((bloco) =>
+    granularidade === 'bloco'
+      ? [{ inicio: 0, texto: bloco.texto }]
+      : montarJanelasNli(hypothesis, bloco.texto, janelasPorBloco)
+  );
+
+  const probsPorChave = new Map();
+  const faltantes = [];
+  const faltantesVistos = new Set();
+
+  for (const janelas of janelasPorBlocoLista) {
+    for (const janela of janelas) {
+      const chaveCache = `${janela.texto}|||${hypothesis}`;
+      if (!opcoes.classificadorCustom && cacheNliPares.has(chaveCache)) {
+        probsPorChave.set(chaveCache, cacheNliPares.get(chaveCache));
+      } else if (!faltantesVistos.has(chaveCache)) {
+        faltantesVistos.add(chaveCache);
+        faltantes.push({ chaveCache, parEntrada: `${janela.texto} [SEP] ${hypothesis}` });
       }
-      const probs = extrairProbabilidadesNli(out);
+    }
+  }
+
+  if (faltantes.length > 0) {
+    const batchProbs = await avaliarParesNliBatch(
+      faltantes.map((f) => f.parEntrada),
+      45000,
+      { classificadorCustom: opcoes.classificadorCustom, raizesBusca: opcoes.raizesBusca }
+    );
+    for (let k = 0; k < faltantes.length; k++) {
+      const probs = batchProbs[k];
+      if (!probs) continue;
+      probsPorChave.set(faltantes[k].chaveCache, probs);
       if (!opcoes.classificadorCustom) {
         if (cacheNliPares.size > 2000) cacheNliPares.clear();
-        cacheNliPares.set(chaveCache, probs);
+        cacheNliPares.set(faltantes[k].chaveCache, probs);
       }
-      return probs;
-    } catch {
-      return null;
     }
   }
 
   const avaliacoes = [];
-  for (const bloco of blocosLimpos) {
-    // Rodada 4: com o bloco inteiro (ate 1200 caracteres) o modelo tende a dizer "sustenta" (SciFact, modo resumo).
-    // Cada bloco e avaliado em janelas de 2 frases e recebe as probabilidades da janela mais decisiva.
-    const janelas =
-      granularidade === 'bloco'
-        ? [{ inicio: 0, texto: bloco.texto }]
-        : montarJanelasNli(hypothesis, bloco.texto, janelasPorBloco);
+  for (let bIdx = 0; bIdx < blocosLimpos.length; bIdx++) {
+    const bloco = blocosLimpos[bIdx];
+    const janelas = janelasPorBlocoLista[bIdx];
     let melhorJanela = null;
     for (const janela of janelas) {
-      const probs = await inferirPar(janela.texto);
+      const chaveCache = `${janela.texto}|||${hypothesis}`;
+      const probs = probsPorChave.get(chaveCache) || null;
       if (!probs) continue;
       const forca = Math.max(probs.entailment, probs.contradiction);
       if (
@@ -869,6 +931,7 @@ module.exports = {
   obterClassificadorNli,
   prewarmNli,
   selecionarTop3BlocosParaNli,
+  avaliarParesNliBatch,
   avaliarSustentacaoNliTop3,
   separarFrasesNli,
   montarJanelasNli,

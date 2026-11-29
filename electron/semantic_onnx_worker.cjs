@@ -183,6 +183,19 @@ async function tratarMensagem(msg) {
       const out = await pipe(String(payload?.parEntrada || ''), { top_k: null });
       return parentPort.postMessage({ id, ok: true, dados: { out, modeloNliAtivoId } });
     }
+    if (tipo === 'nliBatch') {
+      const pipe = await obterClassificadorNli();
+      const pares = Array.isArray(payload?.paresEntrada) ? payload.paresEntrada : [];
+      if (!pipe || !pares.length) {
+        return parentPort.postMessage({ id, ok: true, dados: { outs: pares.map(() => null), modeloNliAtivoId } });
+      }
+      const outs = [];
+      for (const par of pares) {
+        const out = await pipe(String(par || ''), { top_k: null });
+        outs.push(out);
+      }
+      return parentPort.postMessage({ id, ok: true, dados: { outs, modeloNliAtivoId } });
+    }
     parentPort.postMessage({ id, ok: false, erro: `Tipo desconhecido: ${tipo}` });
   } catch (err) {
     parentPort.postMessage({ id, ok: false, erro: err?.message || String(err) });
