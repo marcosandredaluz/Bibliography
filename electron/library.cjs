@@ -342,6 +342,8 @@ class Biblioteca {
     let melhorStatus = principal.status;
     // PRISMA 2020: registros removidos antes da triagem precisam ser contados.
     let duplicatasMescladas = Number(principal.duplicatasMescladas) || 0;
+    // Decisões "não são duplicatas" das cópias passam para o registro mantido
+    const naoDuplicatas = new Set(principal.naoDuplicatas || []);
 
     for (const dupId of idsDuplicados) {
       if (dupId === idPrincipal) continue;
@@ -363,6 +365,7 @@ class Biblioteca {
         pdf = this.refs.get(idPrincipal).pdf;
       }
       duplicatasMescladas += 1 + (Number(dup.duplicatasMescladas) || 0);
+      for (const nd of dup.naoDuplicatas || []) naoDuplicatas.add(nd);
       await this.excluir(dupId);
     }
 
@@ -373,6 +376,7 @@ class Biblioteca {
       notas,
       status: melhorStatus,
       duplicatasMescladas,
+      naoDuplicatas: [...naoDuplicatas].filter((x) => x !== idPrincipal && !idsDuplicados.includes(x)).sort(),
     });
   }
 
