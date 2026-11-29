@@ -10,6 +10,36 @@ import {
   gerarTabelaPrismaMarkdown,
   metricasParaSvg,
 } from '../lib/prisma2020.mjs';
+import {
+  normalizarRevisor,
+  registrarDecisao,
+  filaDoRevisor,
+  situacaoConsenso,
+  aplicarConsenso,
+  listarConflitos,
+  resolverConflito,
+  revisoresDaBiblioteca,
+  kappaCohen,
+} from '../lib/triagemDupla.mjs';
+import { encontrarCandidatosAproximados, marcarNaoDuplicatas, planejarMesclaEmLote } from '../lib/deduplicacao.mjs';
+import { priorizarFila, avaliarParada } from '../lib/priorizacao.mjs';
+
+const lerPreferencia = (chave, padrao) => {
+  try {
+    const v = window.localStorage.getItem(chave);
+    return v == null ? padrao : JSON.parse(v);
+  } catch {
+    return padrao;
+  }
+};
+const gravarPreferencia = (chave, valor) => {
+  try {
+    window.localStorage.setItem(chave, JSON.stringify(valor));
+  } catch {
+    /* ignora */
+  }
+};
+const ROTULO_DECISAO = { incluir: 'Incluir', excluir: 'Excluir', talvez: 'Talvez' };
 
 
 const MOTIVOS_EXCLUSAO = [
@@ -645,6 +675,22 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
   const [processandoMescla, setProcessandoMescla] = useState(false);
   const [resumosAbertos, setResumosAbertos] = useState(new Set());
   const [mostrarExplicacaoSeguranca, setMostrarExplicacaoSeguranca] = useState(false);
+  // Triagem por dois revisores e priorização (rodada 2)
+  const [modoTriagem, setModoTriagemEstado] = useState(() => lerPreferencia('bibliografia.triagem.modo', 'individual'));
+  const [revisorAtual, setRevisorAtualEstado] = useState(() => lerPreferencia('bibliografia.triagem.revisor', ''));
+  const [priorizar, setPriorizarEstado] = useState(() => lerPreferencia('bibliografia.triagem.priorizar', true));
+  const setModoTriagem = (v) => {
+    setModoTriagemEstado(v);
+    gravarPreferencia('bibliografia.triagem.modo', v);
+  };
+  const setRevisorAtual = (v) => {
+    setRevisorAtualEstado(v);
+    gravarPreferencia('bibliografia.triagem.revisor', v);
+  };
+  const setPriorizar = (v) => {
+    setPriorizarEstado(v);
+    gravarPreferencia('bibliografia.triagem.priorizar', v);
+  };
 
   useEffect(() => {
     window.api.busc.historico().then(setHistoricoBuscas).catch(() => {});
@@ -672,6 +718,8 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
 
   const mesclarTodasDuplicatas = async () => {
     if (!gruposDuplicados.length) return;
+    const plano = planejarMesclaEmLote(gruposDuplicados);
+    if (!window.confirm(plano.mensagemConfirmacao)) return;
     setProcessandoMescla(true);
     try {
       let totalMescladas = 0;
@@ -711,6 +759,109 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
         return texto.includes(q);
       });
   }, [refs, buscaTriagem]);
+
+  const revisorId = useMemo(() => {
+    try {
+      return normalizarRevisor(revisorAtual);
+    } catch {
+      return null;
+    }
+  }, [revisorAtual]);
+  const modoDuplo = modoTriagem === 'dupla';
+
+  // Fila do revisor: no modo duplo, esconde registros que ele já decidiu (cegamento)
+  const filaTriagem = useMemo(() => {
+    if (!modoDuplo) return pendentesTriagem.filter((r) => !r.triagem?.resolucao);
+    if (!revisorId) return [];
+    const minha = new Set(filaDoRevisor(refs, revisorId).map((r) => r.id));
+    return pendentesTriagem.filter((r) => minha.has(r.id));
+  }, [modoDuplo, revisorId, refs, pendentesTriagem]);
+
+  const priorizacao = useMemo(
+    () => priorizarFila({ refs, revisor: modoDuplo ? revisorId : null, fila: filaTriagem }),
+    [refs, modoDuplo, revisorId, filaTriagem]
+  );
+  const filaOrdenada = priorizar && priorizacao.modeloAtivo
+    ? priorizacao.ordenados
+    : filaTriagem.map((ref) => ({ ref, pontuacao: null, termos: [] }));
+  const parada = useMemo(() => avaliarParada({ refs }), [refs]);
+  const conflitos = useMemo(() => listarConflitos(refs), [refs]);
+  const revisores = useMemo(() => revisoresDaBiblioteca(refs), [refs]);
+  const concordancia = useMemo(
+    () => (revisores.length >= 2 ? { a: revisores[0], b: revisores[1], ...kappaCohen(refs, revisores[0], revisores[1]) } : null),
+    [refs, revisores]
+  );
+  const aguardandoSegundo = useMemo(
+    () => refs.filter((r) => r.status === 'a_ler' && situacaoConsenso(r) === 'aguardando_segundo').length,
+    [refs]
+  );
+  const candidatosAproximados = useMemo(() => encontrarCandidatosAproximados(refs), [refs]);
+
+  const decidirTriagem = async (r, decisao, { citar = false } = {}) => {
+    const agora = new Date().toISOString();
+    const motivo = decisao === 'excluir' ? motivoPadrao : undefined;
+    let triagem;
+    try {
+      if (modoDuplo && !revisorId) throw new Error('Informe o nome do revisor antes de triar.');
+      triagem = registrarDecisao(r.triagem, { revisor: revisorId || 'revisor-principal', decisao, motivo, em: agora });
+    } catch (e) {
+      avisar(e.message, 'erro');
+      return;
+    }
+    if (!modoDuplo) {
+      const patch = { triagem, triadoEm: agora };
+      if (decisao === 'incluir') patch.status = citar ? 'citada' : 'consultada';
+      if (decisao === 'excluir') Object.assign(patch, { status: 'descartada', motivoExclusao: motivo, faseExclusao: 'triagem' });
+      await onAtualizarRef(r.id, patch);
+      if (decisao === 'excluir') avisar(`${tr('Artigo excluído:', 'Article excluded:')} "${motivo}"`, 'info');
+      else avisar(citar ? tr('Artigo marcado para citação direta!', 'Article marked for direct citation!') : tr('Artigo incluído para leitura do texto completo.', 'Article included for full-text reading.'), 'ok');
+      return;
+    }
+    const consenso = aplicarConsenso({ ...r, triagem });
+    await onAtualizarRef(r.id, { triagem, ...(consenso || {}) });
+    const situacao = situacaoConsenso({ ...r, triagem });
+    if (situacao === 'aguardando_segundo') avisar(tr('Decisão registrada. Aguardando o segundo revisor.', 'Decision recorded. Waiting for the second reviewer.'), 'ok');
+    else if (situacao === 'conflito') avisar(tr('Decisões divergentes: o registro foi para a lista de conflitos.', 'Diverging decisions: the record moved to the conflict list.'), 'info');
+    else avisar(tr('Os revisores concordaram; a decisão foi aplicada.', 'Reviewers agreed; the decision was applied.'), 'ok');
+  };
+
+  const resolverConflitoUi = async (r, decisao) => {
+    const justificativa = window.prompt(tr('Justificativa da resolução (consenso ou terceiro revisor):', 'Resolution rationale (consensus or third reviewer):'), '');
+    if (justificativa === null) return;
+    try {
+      const patch = resolverConflito(r, {
+        decisao,
+        motivo: decisao === 'excluir' ? motivoPadrao : undefined,
+        por: revisorId || 'revisor-principal',
+        justificativa,
+      });
+      await onAtualizarRef(r.id, patch);
+      avisar(tr('Conflito resolvido e registrado.', 'Conflict resolved and recorded.'), 'ok');
+    } catch (e) {
+      avisar(e.message, 'erro');
+    }
+  };
+
+  const mesclarPar = async (principal, copia) => {
+    try {
+      await window.api.bib.mesclar(principal.id, [copia.id]);
+      await onRecarregar();
+      avisar(tr('Par mesclado no registro escolhido.', 'Pair merged into the chosen record.'), 'ok');
+    } catch (e) {
+      avisar(`Falha ao mesclar: ${e.message}`, 'erro');
+    }
+  };
+
+  const marcarParDistinto = async (a, b) => {
+    try {
+      const patches = marcarNaoDuplicatas(a, b);
+      await onAtualizarRef(a.id, patches[a.id]);
+      await onAtualizarRef(b.id, patches[b.id]);
+      avisar(tr('Registrado: estes dois registros não são duplicatas.', 'Recorded: these two records are not duplicates.'), 'ok');
+    } catch (e) {
+      avisar(e.message, 'erro');
+    }
+  };
 
   // Números do PRISMA 2020 (Page et al., 2021), calculados em src/lib/prisma2020.mjs
   const totalIdentificadosBases = historicoBuscas.reduce(
@@ -812,7 +963,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
               color: gruposDuplicados.length > 0 ? '#92400e' : '#166534',
             }}
           >
-            {gruposDuplicados.length > 0 ? `${gruposDuplicados.length} ${tr('grupos duplicados', 'duplicate groups')}` : tr('✓ 0 duplicatas', '✓ 0 duplicates')}
+            {gruposDuplicados.length > 0 ? `${gruposDuplicados.length} ${tr('grupos duplicados', 'duplicate groups')}` : tr('✓ 0 duplicatas exatas', '✓ 0 exact duplicates')}{candidatosAproximados.length ? ` · ${candidatosAproximados.length} ${tr('semelhantes', 'similar')}` : ''}
           </div>
         </div>
 
@@ -820,8 +971,8 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
           className={`prisma-passo-card ${aba === 'triagem' ? 'ativo' : ''}`}
           onClick={() => setAba('triagem')}
         >
-          <strong>2. {tr('Triagem de Títulos e Resumos (Duplo-Cego)', 'Title & Abstract Screening (Double-Blind)')}</strong>
-          <span>{tr('Avalie títulos e resumos: inclua ou exclua com motivo', 'Evaluate titles and abstracts: include or exclude with reason')}</span>
+          <strong>2. {tr('Triagem de Títulos e Resumos', 'Title & Abstract Screening')}</strong>
+          <span>{modoDuplo ? tr('Dois revisores independentes, decisões cegas e kappa de Cohen', 'Two independent reviewers, blinded decisions and Cohen\'s kappa') : tr('Revisor único: inclua ou exclua com motivo', 'Single reviewer: include or exclude with reason')}</span>
           <div
             className="prisma-passo-badge"
             style={{
@@ -829,7 +980,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
               color: pendentesTriagem.length > 0 ? '#1e40af' : '#64748b',
             }}
           >
-            {pendentesTriagem.length} {tr('pendentes na fila', 'pending in queue')}
+            {pendentesTriagem.length} {tr('pendentes na fila', 'pending in queue')}{conflitos.length ? ` · ${conflitos.length} ${tr('conflitos', 'conflicts')}` : ''}
           </div>
         </div>
 
@@ -941,7 +1092,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
                   onClick={mesclarTodasDuplicatas}
                   disabled={processandoMescla}
                 >
-                  ⚡ {processandoMescla ? tr('Mesclando...', 'Merging...') : `${tr('Mesclar Todos os', 'Safely Merge All')} ${gruposDuplicados.length} ${tr('Grupos com Segurança', 'Groups')}`}
+                  ⚡ {processandoMescla ? tr('Mesclando...', 'Merging...') : `${tr('Mesclar os', 'Merge all')} ${gruposDuplicados.length} ${tr('grupos exatos (pede confirmação)', 'exact groups (asks for confirmation)')}`}
                 </button>
               </div>
 
@@ -1043,21 +1194,123 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
               })}
             </div>
           )}
+
+          {/* Nível 2: possíveis duplicatas por similaridade, sempre com revisão humana */}
+          <div className="bloco-painel" style={{ marginTop: 18 }}>
+            <h4 style={{ margin: '0 0 4px' }}>
+              {tr('Possíveis duplicatas por similaridade', 'Possible duplicates by similarity')} ({candidatosAproximados.length})
+            </h4>
+            <p style={{ margin: '0 0 10px', fontSize: 12.5, color: 'var(--texto-suave)' }}>
+              {tr(
+                'Pares sem DOI, PMID ou título idênticos, mas com título, primeiro autor, ano, páginas e periódico parecidos. Nada é mesclado sem a sua decisão, e estes pares nunca entram na mescla em lote.',
+                'Pairs without identical DOI, PMID or title, but with similar title, first author, year, pages and journal. Nothing is merged without your decision, and these pairs never enter the batch merge.'
+              )}
+            </p>
+            {candidatosAproximados.length === 0 ? (
+              <div style={{ fontSize: 12.5, color: '#166534' }}>✓ {tr('Nenhum par semelhante encontrado.', 'No similar pairs found.')}</div>
+            ) : (
+              candidatosAproximados.slice(0, 50).map((par) => (
+                <div key={`${par.a.id}|${par.b.id}`} className="card-duplicata-grupo">
+                  <div className="card-duplicata-cabecalho">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span className="badge-criterio">
+                        {tr('Similaridade', 'Similarity')} {Math.round(par.score * 100)}%
+                      </span>
+                      <span style={{ fontSize: 11.5, color: 'var(--texto-suave)' }}>
+                        {Object.entries(par.componentes)
+                          .map(([k, v]) => `${k} ${Math.round(v * 100)}%`)
+                          .join(' · ')}
+                        {par.alertas.length ? ` · ${tr('alertas', 'warnings')}: ${par.alertas.join(', ')}` : ''}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="card-duplicata-lista">
+                    {[par.a, par.b].map((r) => (
+                      <div key={r.id} className="card-duplicata-item">
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontSize: 13, fontWeight: 600 }}>{semHtml(r.csl?.title)}</div>
+                          <div style={{ fontSize: 11.5, color: 'var(--texto-suave)', marginTop: 2 }}>
+                            {[autoresResumo(r.csl), ano(r.csl), r.csl?.['container-title'], r.csl?.page ? `p. ${r.csl.page}` : '', r.csl?.DOI ? `DOI: ${r.csl.DOI}` : '', r.pdf ? 'PDF' : '']
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+                    <button className="btn pequeno primario" onClick={() => mesclarPar(par.a, par.b)}>
+                      {tr('Mesclar mantendo o 1º', 'Merge keeping 1st')}
+                    </button>
+                    <button className="btn pequeno secundario" onClick={() => mesclarPar(par.b, par.a)}>
+                      {tr('Mesclar mantendo o 2º', 'Merge keeping 2nd')}
+                    </button>
+                    <button className="btn pequeno fantasma" onClick={() => marcarParDistinto(par.a, par.b)}>
+                      {tr('Não são duplicatas', 'Not duplicates')}
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       )}
 
-      {/* ABA 2: TRIAGEM RÁPIDA (RAYYAN STYLE) */}
+      {/* ABA 2: TRIAGEM DE TÍTULOS E RESUMOS */}
       {aba === 'triagem' && (
         <div>
           <div className="banner-didatico-prisma">
-            <h4 style={{ margin: '0 0 4px' }}>📋 {tr('Como operar a Triagem Rápida de Título e Resumo', 'How to operate Rapid Title & Abstract Screening')}</h4>
+            <h4 style={{ margin: '0 0 4px' }}>📋 {tr('Triagem de título e resumo', 'Title and abstract screening')}</h4>
             <p style={{ margin: 0 }}>
-              {tr(
-                'Avalie cada estudo importado. Clique em "✓ Incluir (Consultada)" para aprovar para leitura integral, "★ Incluir e Citar" se já for usar diretamente na escrita, ou "✕ Excluir" selecionando o motivo para o diagrama PRISMA.',
-                'Evaluate each imported study. Click "✓ Include (Consulted)" to approve for full-text reading, "★ Include & Cite" if ready to cite directly, or "✕ Exclude" choosing the reason for the PRISMA flowchart.'
-              )}
+              {modoDuplo
+                ? tr(
+                    'Modo com dois revisores: cada pessoa informa o próprio nome e decide sem ver a decisão da outra. Quando as duas concordam, a decisão é aplicada; divergências e "Talvez" vão para a lista de conflitos, resolvida por consenso ou por um terceiro revisor. O cegamento vale na interface: quem abre os arquivos da biblioteca consegue ler as decisões gravadas.',
+                    'Two-reviewer mode: each person enters their own name and decides without seeing the other decision. When both agree, the decision is applied; disagreements and "Maybe" go to the conflict list, resolved by consensus or a third reviewer. Blinding applies in the interface: anyone opening the library files can read the stored decisions.'
+                  )
+                : tr(
+                    'Modo de revisor único. Clique em "Incluir" para aprovar para leitura do texto completo, "Incluir e citar" se já for usar na escrita, ou "Excluir" com o motivo selecionado. Para uma revisão sistemática com dois revisores independentes, ative o modo com dois revisores abaixo.',
+                    'Single-reviewer mode. Click "Include" to approve for full-text reading, "Include & cite" if you will cite it, or "Exclude" with the selected reason. For a systematic review with two independent reviewers, enable two-reviewer mode below.'
+                  )}
             </p>
           </div>
+
+          <div className="bloco-painel" style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
+            <label className="campo-inline" style={{ margin: 0 }}>
+              <span style={{ fontSize: 12, fontWeight: 600 }}>{tr('Modo:', 'Mode:')}</span>
+              <select value={modoTriagem} onChange={(e) => setModoTriagem(e.target.value)} style={{ padding: '4px 8px', borderRadius: 6, border: '1px solid var(--borda)' }}>
+                <option value="individual">{tr('Revisor único', 'Single reviewer')}</option>
+                <option value="dupla">{tr('Dois revisores independentes', 'Two independent reviewers')}</option>
+              </select>
+            </label>
+            <label className="campo-inline" style={{ margin: 0 }}>
+              <span style={{ fontSize: 12, fontWeight: 600 }}>{tr('Revisor:', 'Reviewer:')}</span>
+              <input
+                value={revisorAtual}
+                onChange={(e) => setRevisorAtual(e.target.value)}
+                placeholder={tr('Seu nome', 'Your name')}
+                style={{ width: 160, padding: '4px 8px', borderRadius: 6, border: `1px solid ${modoDuplo && !revisorId ? '#dc2626' : 'var(--borda)'}` }}
+              />
+            </label>
+            <label className="campo-inline" style={{ margin: 0, cursor: 'pointer' }}>
+              <input type="checkbox" checked={priorizar} onChange={(e) => setPriorizar(e.target.checked)} />
+              <span style={{ fontSize: 12 }}>{tr('Ordenar por relevância provável (aprendizado ativo local)', 'Sort by likely relevance (local active learning)')}</span>
+            </label>
+            <span style={{ fontSize: 11.5, color: 'var(--texto-suave)', flexBasis: '100%' }}>
+              {priorizar ? priorizacao.motivo : tr('Ordem original da biblioteca.', 'Original library order.')}{' '}
+              {tr('A ordenação nunca inclui nem exclui registros sozinha.', 'Sorting never includes or excludes records by itself.')}
+            </span>
+            {modoDuplo && aguardandoSegundo > 0 && (
+              <span style={{ fontSize: 11.5, color: '#1e40af', flexBasis: '100%' }}>
+                {aguardandoSegundo} {tr('registro(s) aguardando o segundo revisor.', 'record(s) waiting for the second reviewer.')}
+              </span>
+            )}
+          </div>
+
+          {parada.atingido && (
+            <div className="bloco-painel" style={{ borderLeft: '4px solid #d97706', marginBottom: 12, fontSize: 12.5 }}>
+              <strong>{tr('Critério de parada sugerido', 'Suggested stopping criterion')}:</strong> {parada.mensagem}
+            </div>
+          )}
 
           <div
             style={{
@@ -1097,20 +1350,25 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
             </label>
           </div>
 
-          {pendentesTriagem.length === 0 ? (
+          {modoDuplo && !revisorId ? (
+            <div className="bloco-painel" style={{ textAlign: 'center', padding: '28px 20px', color: '#b91c1c', fontSize: 13 }}>
+              {tr('Informe o nome do revisor para abrir a sua fila de triagem.', 'Enter the reviewer name to open your screening queue.')}
+            </div>
+          ) : filaOrdenada.length === 0 ? (
             <div className="bloco-painel" style={{ textAlign: 'center', padding: '36px 20px' }}>
               <div style={{ fontSize: 32, marginBottom: 8 }}>✅</div>
-              <h3 style={{ margin: '0 0 6px', color: '#166534' }}>{tr('Fila de Triagem Vazia!', 'Screening Queue Empty!')}</h3>
+              <h3 style={{ margin: '0 0 6px', color: '#166534' }}>{tr('Fila de triagem vazia', 'Screening queue empty')}</h3>
               <p style={{ color: 'var(--texto-suave)', maxWidth: 500, margin: '0 auto', fontSize: 13 }}>
-                {tr('Todos os artigos da biblioteca já foram triados (como Consultados, Citados ou Descartados com justificativa).', 'All library articles have already been screened (as Consulted, Cited, or Excluded with reason).')}
+                {modoDuplo
+                  ? tr('Você já decidiu todos os registros pendentes. Confira abaixo os conflitos e a concordância entre revisores.', 'You have decided all pending records. Check conflicts and inter-rater agreement below.')
+                  : tr('Todos os registros da biblioteca já foram triados.', 'All library records have been screened.')}
               </p>
             </div>
           ) : (
             <div className="lista-artigos-inline">
-              {pendentesTriagem.map((r) => {
+              {filaOrdenada.map(({ ref: r, pontuacao, termos }) => {
                 const temResumo = Boolean(r.csl?.abstract);
                 const aberto = resumosAbertos.has(r.id);
-
                 return (
                   <div key={r.id} className="card-historico">
                     <div className="card-historico-topo">
@@ -1121,40 +1379,35 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
                             .filter(Boolean)
                             .join(' · ')}
                         </div>
+                        {pontuacao != null && (
+                          <div style={{ fontSize: 11, color: '#1e40af', marginTop: 3 }} title={tr('Estimativa do modelo local; não é decisão.', 'Local model estimate; not a decision.')}>
+                            {tr('Relevância estimada', 'Estimated relevance')}: {Math.round(pontuacao * 100)}%
+                            {termos.length ? ` · ${tr('termos', 'terms')}: ${termos.join(', ')}` : ''}
+                          </div>
+                        )}
                       </div>
-
-                      <div className="item-artigo-acoes" style={{ display: 'flex', gap: 6 }}>
-                        <button
-                          className="btn pequeno primario"
-                          onClick={() => {
-                            onAtualizarRef(r.id, { status: 'consultada' });
-                            avisar(tr('Artigo incluído como "Consultada" (para leitura integral)!', 'Article included as "Consulted" (for full-text reading)!'), 'ok');
-                          }}
-                        >
-                          ✓ {tr('Incluir (Consultada)', 'Include (Consulted)')}
+                      <div className="item-artigo-acoes" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        <button className="btn pequeno primario" onClick={() => decidirTriagem(r, 'incluir')}>
+                          ✓ {tr('Incluir', 'Include')}
                         </button>
-                        <button
-                          className="btn pequeno secundario"
-                          onClick={() => {
-                            onAtualizarRef(r.id, { status: 'citada' });
-                            avisar(tr('Artigo marcado para citação direta!', 'Article marked for direct citation!'), 'ok');
-                          }}
-                        >
-                          ★ {tr('Incluir e Citar', 'Include & Cite')}
-                        </button>
+                        {modoDuplo ? (
+                          <button className="btn pequeno secundario" onClick={() => decidirTriagem(r, 'talvez')}>
+                            ? {tr('Talvez', 'Maybe')}
+                          </button>
+                        ) : (
+                          <button className="btn pequeno secundario" onClick={() => decidirTriagem(r, 'incluir', { citar: true })}>
+                            ★ {tr('Incluir e citar', 'Include & cite')}
+                          </button>
+                        )}
                         <button
                           className="btn pequeno perigo"
-                          onClick={() => {
-                            onAtualizarRef(r.id, { status: 'descartada', motivoExclusao: motivoPadrao, faseExclusao: 'triagem' });
-                            avisar(`${tr('Artigo excluído:', 'Article excluded:')} "${motivoPadrao}"`, 'info');
-                          }}
+                          onClick={() => decidirTriagem(r, 'excluir')}
                           title={`${tr('Exclui registrando o motivo:', 'Exclude recording reason:')} "${motivoPadrao}"`}
                         >
                           ✕ {tr('Excluir', 'Exclude')} ({motivoPadrao.split(' ')[0]}…)
                         </button>
                       </div>
                     </div>
-
                     {temResumo && (
                       <div style={{ marginTop: 8 }}>
                         <p
@@ -1183,6 +1436,56 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {/* Conflitos entre revisores e concordância (kappa de Cohen) */}
+          {(modoDuplo || conflitos.length > 0 || concordancia) && (
+            <div className="bloco-painel" style={{ marginTop: 18 }}>
+              <h4 style={{ margin: '0 0 4px' }}>
+                {tr('Conflitos entre revisores', 'Reviewer conflicts')} ({conflitos.length})
+              </h4>
+              {concordancia && (
+                <p style={{ margin: '0 0 10px', fontSize: 12.5 }}>
+                  {tr('Concordância', 'Agreement')} {concordancia.a} × {concordancia.b}: n = {concordancia.n}
+                  {concordancia.n > 0 && (
+                    <>
+                      {' · '}
+                      {tr('observada', 'observed')} {Math.round(concordancia.concordanciaObservada * 100)}%
+                      {' · '}kappa de Cohen = {concordancia.kappa == null ? tr('indefinido', 'undefined') : concordancia.kappa.toFixed(2)} ({concordancia.interpretacao})
+                    </>
+                  )}
+                  {revisores.length > 2 ? ` · ${tr('mostrando os dois primeiros revisores', 'showing the first two reviewers')}` : ''}
+                </p>
+              )}
+              {conflitos.length === 0 ? (
+                <div style={{ fontSize: 12.5, color: '#166534' }}>✓ {tr('Nenhum conflito pendente.', 'No pending conflicts.')}</div>
+              ) : (
+                <div className="lista-artigos-inline">
+                  {conflitos.map((r) => (
+                    <div key={r.id} className="card-historico">
+                      <div className="card-historico-topo">
+                        <div style={{ flex: 1, paddingRight: 10 }}>
+                          <h4 style={{ margin: '0 0 4px 0', fontSize: 14 }}>{semHtml(r.csl?.title)}</h4>
+                          <div className="sub-meta">
+                            {Object.entries(r.triagem?.decisoes || {})
+                              .map(([rev, d]) => `${rev}: ${ROTULO_DECISAO[d.decisao] || d.decisao}${d.motivo ? ` (${d.motivo})` : ''}`)
+                              .join(' · ')}
+                          </div>
+                        </div>
+                        <div className="item-artigo-acoes" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          <button className="btn pequeno primario" onClick={() => resolverConflitoUi(r, 'incluir')}>
+                            {tr('Resolver: incluir', 'Resolve: include')}
+                          </button>
+                          <button className="btn pequeno perigo" onClick={() => resolverConflitoUi(r, 'excluir')}>
+                            {tr('Resolver: excluir', 'Resolve: exclude')} ({motivoPadrao.split(' ')[0]}…)
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
