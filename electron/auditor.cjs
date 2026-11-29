@@ -379,10 +379,21 @@ function extrairAutorETituloDeReferencia(linha) {
   let aliasesBase;
   if (ehEntradaPeloTitulo) {
     const palavrasTit = primeiroSegmento.split(/\s+/).filter(Boolean);
+    const k1 = palavrasTit.length >= 1 ? normalizarChave(palavrasTit[0]) : '';
     const k2 = palavrasTit.length >= 2 ? normalizarChave(`${palavrasTit[0]} ${palavrasTit[1]}`) : chaveInteira;
     const k3 = palavrasTit.length >= 3 ? normalizarChave(`${palavrasTit[0]} ${palavrasTit[1]} ${palavrasTit[2]}`) : '';
     chavePrincipal = k2.length >= 4 ? k2 : chaveInteira;
-    aliasesBase = [chavePrincipal, k2, k3, chaveInteira].filter((k) => k && k.length >= 4);
+    // Allow ABNT ellipsis citations using the first substantive title word (e.g. "Descritores..., 2026")
+    const ehPalavraGenericaEntrada = /^(?:brasil|curitiba|parana|saopaulo|ministerio|secretaria|instituto|fundacao|conselho|prefeitura|universidade|organizacao|world|national|international)$/.test(
+      k1
+    );
+    aliasesBase = [
+      chavePrincipal,
+      k2,
+      k3,
+      chaveInteira,
+      k1.length >= 5 && !ehPalavraGenericaEntrada ? k1 : '',
+    ].filter((k) => k && k.length >= 4);
     if (palavrasTit.length >= 2) {
       primeiroSegmento = `${palavrasTit[0]} ${palavrasTit[1]}...`;
     }
@@ -2627,28 +2638,48 @@ async function auditarManuscrito({
         statusAutenticidade
       );
 
-      // Pré-download paralelo do PDF aberto se ainda ausente localmente (respeitando cancelamento)
-      if (!signal?.aborted && buscarEBaixar && !ehFonteInexistenteOuFalsa && !refBibRes?.pdf) {
-        const arqLocal = refBibRes
-          ? localizarPdfNoAcervoLocal({ refBib: refBibRes, refDoc, bibliotecaRaiz: biblioteca.raiz })
-          : null;
-        if (!arqLocal) {
+      // Parallel local PDF lookup and fast text extraction in Stage 2A to avoid sequential bottlenecks in Stage 2B
+      let arqLocalPre = null;
+      let textoPdfPre = null;
+      if (!signal?.aborted && !ehFonteInexistenteOuFalsa) {
+        if (refBibRes?.pdf && !refBibRes?.textoExtraido) {
           try {
-            const urlNaRef = refDoc.textoOriginal?.match(/https?:\/\/[^\s)>]+/i)?.[0] || refDoc.infoRepositorio?.url;
-            const achado = await localizarUrlPdfAberto({
-              doi: csl?.DOI || refBibRes?.csl?.DOI || refDoc.doi,
-              pmid: csl?.PMID || refBibRes?.csl?.PMID,
-              url: urlNaRef,
-              titulo: refDoc.tituloBuscado,
-              autor: refDoc.primeiroSobrenome,
-              ano: refDoc.anoBase,
-            });
-            if (achado?.urlPdf && !signal?.aborted) {
-              const temp = path.join(os.tmpdir(), `audit-${i}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.pdf`);
-              await baixarPdfParaArquivo(achado.urlPdf, temp);
-              pdfTempPath = temp;
+            const camPdf =
+              typeof biblioteca.caminhoPdf === 'function'
+                ? biblioteca.caminhoPdf(refBibRes.id)
+                : biblioteca.p('pdfs', refBibRes.pdf);
+            if (camPdf && fs.existsSync(camPdf)) {
+              textoPdfPre = await extrairTextoPdfNoNode(camPdf, { maxChars: 150000, modoRapido: true });
             }
           } catch {}
+        } else if (!refBibRes?.pdf) {
+          const arqLocal = refBibRes
+            ? localizarPdfNoAcervoLocal({ refBib: refBibRes, refDoc, bibliotecaRaiz: biblioteca.raiz })
+            : null;
+          if (arqLocal) {
+            arqLocalPre = arqLocal;
+            try {
+              textoPdfPre = await extrairTextoPdfNoNode(arqLocal, { maxChars: 150000, modoRapido: true });
+            } catch {}
+          } else if (buscarEBaixar) {
+            try {
+              const urlNaRef = refDoc.textoOriginal?.match(/https?:\/\/[^\s)>]+/i)?.[0] || refDoc.infoRepositorio?.url;
+              const achado = await localizarUrlPdfAberto({
+                doi: csl?.DOI || refBibRes?.csl?.DOI || refDoc.doi,
+                pmid: csl?.PMID || refBibRes?.csl?.PMID,
+                url: urlNaRef,
+                titulo: refDoc.tituloBuscado,
+                autor: refDoc.primeiroSobrenome,
+                ano: refDoc.anoBase,
+              });
+              if (achado?.urlPdf && !signal?.aborted) {
+                const temp = path.join(os.tmpdir(), `audit-${i}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.pdf`);
+                await baixarPdfParaArquivo(achado.urlPdf, temp);
+                pdfTempPath = temp;
+                textoPdfPre = await extrairTextoPdfNoNode(temp, { maxChars: 150000, modoRapido: true });
+              }
+            } catch {}
+          }
         }
       }
 
@@ -2664,6 +2695,8 @@ async function auditarManuscrito({
         alertaRetratacaoMsg,
         alertaDivDoi,
         pdfTempPath,
+        arqLocalPre,
+        textoPdfPre,
       };
 
       concluidasPrefetch++;
@@ -2719,6 +2752,8 @@ async function auditarManuscrito({
       alertaRetratacaoMsg,
       alertaDivDoi,
       pdfTempPath,
+      arqLocalPre,
+      textoPdfPre,
     } = pre;
 
     if (refDoc.defeitoPreposicaoEntrada) {
@@ -2797,9 +2832,12 @@ async function auditarManuscrito({
     if (refBib && !ehFonteInexistenteOuFalsa) {
       if (!refBib.pdf) {
         try {
-          const arqLocal = localizarPdfNoAcervoLocal({ refBib, refDoc, bibliotecaRaiz: biblioteca.raiz });
+          const arqLocal = arqLocalPre || localizarPdfNoAcervoLocal({ refBib, refDoc, bibliotecaRaiz: biblioteca.raiz });
           if (arqLocal) {
-            const txtCandLocal = await extrairTextoPdfNoNode(arqLocal);
+            const txtCandLocal =
+              arqLocal === arqLocalPre && typeof textoPdfPre === 'string'
+                ? textoPdfPre
+                : await extrairTextoPdfNoNode(arqLocal, { maxChars: 150000, modoRapido: true });
             const valCandLocal = validarConteudoPdfPertenceAReferencia(txtCandLocal, { refDoc, refBib, csl });
             if (valCandLocal.valido) {
               refBib = await biblioteca.anexarPdf(refBib.id, arqLocal, txtCandLocal);
@@ -2813,7 +2851,10 @@ async function auditarManuscrito({
 
       if (!refBib.pdf && pdfTempPath && fs.existsSync(pdfTempPath)) {
         try {
-          const txtCandTemp = await extrairTextoPdfNoNode(pdfTempPath);
+          const txtCandTemp =
+            typeof textoPdfPre === 'string' && textoPdfPre.length > 0
+              ? textoPdfPre
+              : await extrairTextoPdfNoNode(pdfTempPath, { maxChars: 150000, modoRapido: true });
           const valCandTemp = validarConteudoPdfPertenceAReferencia(txtCandTemp, { refDoc, refBib, csl });
           if (valCandTemp.valido) {
             refBib = await biblioteca.anexarPdf(refBib.id, pdfTempPath, txtCandTemp);
@@ -2835,17 +2876,20 @@ async function auditarManuscrito({
         await fs.promises.rm(pdfTempPath, { force: true }).catch(() => {});
       }
 
-      // Garante consistência de ciclo único: extrai o texto integral do PDF ainda na Etapa 2 se ausente
+      // Reuse pre-extracted PDF text from Stage 2A when available, avoiding redundant extraction
       if (refBib.pdf && !refBib.textoExtraido) {
         try {
-          const camPdf = typeof biblioteca.caminhoPdf === 'function'
-            ? biblioteca.caminhoPdf(refBib.id)
-            : biblioteca.p('pdfs', refBib.pdf);
-          if (camPdf && fs.existsSync(camPdf)) {
-            const textoExtraidoCiclo = await extrairTextoPdfNoNode(camPdf);
-            if (textoExtraidoCiclo) {
-              refBib = await biblioteca.atualizar(refBib.id, { textoExtraido: textoExtraidoCiclo });
+          let textoExtraidoCiclo = typeof textoPdfPre === 'string' && textoPdfPre.length > 0 ? textoPdfPre : '';
+          if (!textoExtraidoCiclo) {
+            const camPdf = typeof biblioteca.caminhoPdf === 'function'
+              ? biblioteca.caminhoPdf(refBib.id)
+              : biblioteca.p('pdfs', refBib.pdf);
+            if (camPdf && fs.existsSync(camPdf)) {
+              textoExtraidoCiclo = await extrairTextoPdfNoNode(camPdf, { maxChars: 150000, modoRapido: true });
             }
+          }
+          if (textoExtraidoCiclo) {
+            refBib = await biblioteca.atualizar(refBib.id, { textoExtraido: textoExtraidoCiclo });
           }
         } catch {}
       }
@@ -3278,7 +3322,11 @@ async function auditarManuscrito({
           const verProp = verificarCompatibilidadeBilingue(prop, textoAlvoArtigo);
           let scorePropOnnx = null;
           if (!verProp.compativel && scoreProp < 0.12) {
-            scorePropOnnx = await calcularSimilaridadeSemanticaOnnx(prop, textoAlvoArtigo, 4000);
+            scorePropOnnx = await calcularSimilaridadeSemanticaOnnx(prop, textoAlvoArtigo, 4000, {
+              topN: 5,
+              maxBlocosRefino: 1,
+              pularRefinoSeBlocoAlto: true,
+            });
           }
           const scorePropEfetivo = scorePropOnnx !== null ? Math.max(scoreProp, scorePropOnnx) : scoreProp;
           const sustentada = verProp.compativel || scoreProp >= 0.12 || (scorePropOnnx !== null && scorePropOnnx >= 0.42);

@@ -260,6 +260,11 @@ function verificarSiglasSemDefinicao(paragrafos = []) {
     while ((mDef = reDefTraco.exec(txtOriginal)) !== null) {
       definicoesVistas.add(mDef[1]);
     }
+    // Capture inline apposition definitions such as "o SISCAN-API, interface de programacao..."
+    const reDefAposto = /\b([A-ZÀ-Ú]{2,10}(?:-[A-ZÀ-Ú0-9]{2,10})+|[A-ZÀ-Ú]{3,10}),\s+(?:interface|sistema|m[oó]dulo|plataforma|protocolo|ferramenta|modelo|padr[aã]o|servi[cç]o|programa|aplicativo|banco|base|rede|indicador|exame|teste|m[eé]todo)\b/gi;
+    while ((mDef = reDefAposto.exec(txtOriginal)) !== null) {
+      definicoesVistas.add(mDef[1].toUpperCase());
+    }
 
     // 2. Varre siglas restantes no texto livre (sem sobrenomes de citacoes)
     const textoSemCits = limparCitacoesParaSiglas(txtOriginal);
@@ -270,6 +275,14 @@ function verificarSiglasSemDefinicao(paragrafos = []) {
       if (SIGLAS_UNIVERSAIS.has(sigla)) continue;
       if (definicoesVistas.has(sigla)) continue;
       if (siglasAlertadas.has(sigla)) continue;
+      // Treat hyphenated compound acronyms (e.g. SISCAN-API, HL7-FHIR) as defined when all alphabetic parts are known
+      if (sigla.includes('-')) {
+        const partes = sigla.split('-').filter((p) => /[A-Z]{2,}/.test(p));
+        if (partes.length >= 2 && partes.every((p) => SIGLAS_UNIVERSAIS.has(p) || definicoesVistas.has(p))) {
+          definicoesVistas.add(sigla);
+          continue;
+        }
+      }
 
       // Ignora titulos inteiros em CAIXA ALTA (paragrafo/janela sem palavras comuns em minusculas)
       if (txtOriginal === txtOriginal.toUpperCase() && txtOriginal.trim().split(/\s+/).length >= 1) continue;
