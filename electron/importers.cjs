@@ -208,7 +208,7 @@ function exportarBibtex(refs) {
     .map((r) => {
       const c = r.csl || {};
       const tipo = c.type === 'book' ? 'book' : c.type === 'chapter' ? 'incollection' : 'article';
-      const chave = (r.id || 'ref').replace(/[^a-zA-Z0-9_-]/g, '');
+      const chave = (r.citekey || r.id || 'ref').replace(/[^a-zA-Z0-9_:-]/g, '');
       const campos = [];
       if (c.title) campos.push(`  title = {${c.title}}`);
       if (c.author?.length) {

@@ -24,7 +24,7 @@ function escaparBibtex(str) {
 function cslParaBibtexEntry(ref) {
   const csl = ref.csl || {};
   const tipo = MAPEAMENTO_TIPOS[csl.type] || 'misc';
-  const id = (ref.id || 'ref').replace(/\s+/g, '_');
+  const id = (ref.citekey || ref.id || 'ref').replace(/\s+/g, '_');
   const campos = [];
 
   if (csl.title) campos.push(`  title = {${escaparBibtex(csl.title)}}`);

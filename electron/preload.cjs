@@ -42,6 +42,8 @@ contextBridge.exposeInMainWorld('api', {
     sincronizarWord: (d) => chamar('bib:sincronizarWord', d),
     padronizarNomesPdfs: () => chamar('bib:padronizarNomesPdfs'),
     verificarIntegridade: () => chamar('bib:verificarIntegridade'),
+    definirCitekey: (id, citekey, fixa = true) => chamar('bib:definirCitekey', { id, citekey, fixa }),
+    regenerarCitekeys: (opts) => chamar('bib:regenerarCitekeys', opts),
     robSugerir: (opts) => chamar('bib:robSugerir', opts),
     robConfirmar: (opts) => chamar('bib:robConfirmar', opts),
     robHistorico: () => chamar('bib:robHistorico'),

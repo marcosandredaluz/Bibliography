@@ -398,6 +398,10 @@ function registrarIpc() {
   h('bib:sincronizarWord', async (dados) => exigirBiblioteca().sincronizarDocumentoWord(dados));
   h('bib:padronizarNomesPdfs', async () => exigirBiblioteca().padronizarNomesPdfs());
   h('bib:verificarIntegridade', async () => exigirBiblioteca().verificarIntegridade());
+  h('bib:definirCitekey', async ({ id, citekey, fixa = true }) =>
+    exigirBiblioteca().definirCitekey(id, citekey, { fixa })
+  );
+  h('bib:regenerarCitekeys', async (opts) => exigirBiblioteca().regenerarCitekeys(opts || {}));
 
   // Fase 2 & 4: RIS/BibTeX, Unpaywall PDF aberto, Retratação e Rede de Citações
   h('imp:escolherEImportar', async (statusInicial = 'a_ler') => {

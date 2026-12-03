@@ -1036,8 +1036,25 @@ export default function ReferenceDetail({
               />
             ))}
 
-            <div className="rodape-id">
-              <span>Arquivo: <code>{refItem.id}.json</code></span>
+            <div className="rodape-id" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
+              <span>
+                {tr('Chave de citação:', 'Citekey:')}{' '}
+                <code>@{refItem.citekey || refItem.id}</code>
+                {refItem.citekeyFixa && <span style={{ marginLeft: 4, fontSize: 11, opacity: 0.8 }}>({tr('fixa', 'pinned')})</span>}
+                <button
+                  type="button"
+                  className="btn pequeno fantasma"
+                  style={{ marginLeft: 6, padding: '1px 6px', fontSize: 11 }}
+                  onClick={() => {
+                    window.api.sistema.copiarTexto(`@${refItem.citekey || refItem.id}`);
+                    avisar(tr('Chave de citação copiada!', 'Citekey copied!'), 'ok');
+                  }}
+                  title={tr('Copiar @citekey para Pandoc / Quarto / LaTeX', 'Copy @citekey for Pandoc / Quarto / LaTeX')}
+                >
+                  <Icone nome="copy" tam={11} />
+                </button>
+              </span>
+              <span>{tr('Arquivo:', 'File:')} <code>{refItem.id}.json</code></span>
             </div>
           </div>
         )}

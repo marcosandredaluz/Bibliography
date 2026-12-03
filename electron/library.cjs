@@ -8,6 +8,12 @@ const path = require('path');
 const { gerarInsightsCompletos } = require('./insights.cjs');
 const { sincronizarLibraryBib } = require('./bibtexSync.cjs');
 const { escreverJsonAtomico, copiarArquivoAtomico } = require('./atomicWrite.cjs');
+const {
+  sanitizarCitekey,
+  gerarCitekeyBase,
+  garantirCitekeyUnica,
+  atribuirCitekeysBiblioteca,
+} = require('./citekey.cjs');
 
 const PASTAS = ['referencias', 'pdfs', 'grifos', 'documentos', 'estilos', 'lixeira'];
 
@@ -61,8 +67,9 @@ function gerarIdBase(csl) {
 }
 
 class Biblioteca {
-  constructor(raiz) {
+  constructor(raiz, opcoes = {}) {
     this.raiz = raiz;
+    this.padraoCitekey = opcoes.padraoCitekey || 'auth_year_title';
     this.refs = new Map();
     this.conflitos = [];
   }
@@ -107,6 +114,14 @@ class Biblioteca {
         }
       })
     );
+    const mapaCitekeys = atribuirCitekeysBiblioteca([...this.refs.values()], {
+      padrao: this.padraoCitekey,
+      preservarExistentes: true,
+    });
+    for (const [refId, ck] of mapaCitekeys.entries()) {
+      const refObj = this.refs.get(refId);
+      if (refObj && !refObj.citekey) refObj.citekey = ck;
+    }
     sincronizarLibraryBib(this.raiz, [...this.refs.values()]).catch(() => {});
     return this.estado();
   }
@@ -172,6 +187,15 @@ class Biblioteca {
     } catch {
       /* fallback silencioso */
     }
+    const usadasLower = new Set(
+      [...this.refs.values()].map((r) => String(r.citekey || '').toLowerCase()).filter(Boolean)
+    );
+    if (ref.citekey && ref.citekeyFixa) {
+      ref.citekey = sanitizarCitekey(ref.citekey);
+    } else {
+      const baseCk = ref.citekey ? sanitizarCitekey(ref.citekey) : gerarCitekeyBase(ref.csl, this.padraoCitekey);
+      ref.citekey = garantirCitekeyUnica(baseCk, usadasLower);
+    }
     return this.salvar(ref);
   }
 
@@ -180,6 +204,17 @@ class Biblioteca {
     if (!atual) throw new Error('Referência não encontrada');
     const ref = { ...atual, ...patch, id };
     ref.csl = { ...(patch.csl ? patch.csl : atual.csl), id };
+    if (patch.citekey !== undefined) {
+      ref.citekey = sanitizarCitekey(patch.citekey);
+    } else if (!ref.citekey) {
+      const usadasLower = new Set(
+        [...this.refs.values()]
+          .filter((r) => r.id !== id)
+          .map((r) => String(r.citekey || '').toLowerCase())
+          .filter(Boolean)
+      );
+      ref.citekey = garantirCitekeyUnica(gerarCitekeyBase(ref.csl, this.padraoCitekey), usadasLower);
+    }
     if (patch.status === 'consultada' && atual.status !== 'consultada' && !atual.lidoEm) ref.lidoEm = new Date().toISOString();
     // Se acabou de receber textoExtraido do PDF ou novo abstract/DOI, atualiza PICO e Notas automaticamente
     if ((patch.textoExtraido && !atual.textoExtraido) || (patch.csl && (!ref.pico?.p || !ref.notas || !ref.insights))) {
@@ -193,6 +228,31 @@ class Biblioteca {
       } catch { /* ignora */ }
     }
     return this.salvar(ref);
+  }
+
+  async definirCitekey(id, novaCitekey, { fixa = true } = {}) {
+    const atual = this.refs.get(id);
+    if (!atual) throw new Error('Referência não encontrada');
+    const limpa = sanitizarCitekey(novaCitekey);
+    return this.atualizar(id, { citekey: limpa, citekeyFixa: Boolean(fixa) });
+  }
+
+  async regenerarCitekeys({ padrao = this.padraoCitekey, apenasNaoFixas = true } = {}) {
+    const mapa = atribuirCitekeysBiblioteca([...this.refs.values()], {
+      padrao,
+      preservarExistentes: false,
+    });
+    let atualizadas = 0;
+    for (const [refId, ck] of mapa.entries()) {
+      const atual = this.refs.get(refId);
+      if (!atual) continue;
+      if (apenasNaoFixas && atual.citekeyFixa) continue;
+      if (atual.citekey !== ck) {
+        await this.atualizar(refId, { citekey: ck });
+        atualizadas++;
+      }
+    }
+    return { atualizadas, total: this.refs.size };
   }
 
   async enriquecerInsights(id, { consultarOnline = true, forcarReescrita = false } = {}) {

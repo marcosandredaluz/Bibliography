@@ -27,18 +27,30 @@ function localizarReferenciasPorChaves(bib, chaves = []) {
     const key = normalizarChaveCitacao(rawKey);
     if (!key) continue;
 
-    // 1. Match exato por ref.id (chave canônica do library.bib)
+    // 1. Exact match by ref.id (canonical file key)
     const matchId = bib.refs.get(key);
     if (matchId) {
       resolved[key] = matchId;
       continue;
     }
 
-    // 2. Match secundário por DOI exato ou alias normalizado (detectando ambiguidade/duplicidade)
+    // 2. Exact match by ref.citekey (Better BibTeX stable key)
+    const exactCitekeys = todasRefs.filter((r) => r.citekey && r.citekey === key);
+    if (exactCitekeys.length === 1) {
+      resolved[key] = exactCitekeys[0];
+      continue;
+    }
+    if (exactCitekeys.length > 1) {
+      duplicate_keys.push(key);
+      continue;
+    }
+
+    // 3. Secondary case-insensitive match by id, citekey, or DOI (detecting ambiguity)
     const keyLower = key.toLowerCase();
     const candidatos = todasRefs.filter(
       (r) =>
         r.id?.toLowerCase() === keyLower ||
+        (r.citekey && r.citekey.toLowerCase() === keyLower) ||
         (r.csl?.DOI && r.csl.DOI.toLowerCase() === keyLower)
     );
 
@@ -106,6 +118,7 @@ function resolverChavesPandoc({ keys = [], page = '', estiloId, idioma, bib, cit
 
     out[key] = {
       id: ref.id,
+      citekey: ref.citekey || ref.id,
       csl: ref.csl,
       bibtex: cslParaBibtexEntry(ref),
       formatted_citation: formattedCitation,
