@@ -62,6 +62,7 @@ contextBridge.exposeInMainWorld('api', {
     pmid: (pmid) => chamar('meta:pmid', pmid),
     isbn: (isbn) => chamar('meta:isbn', isbn),
     buscar: (q) => chamar('meta:buscar', q),
+    resolverIds: (opts) => chamar('meta:resolverIds', opts),
     buscarPdfAberto: (id) => chamar('meta:buscarPdfAberto', id),
     redeCitacoes: (id) => chamar('meta:redeCitacoes', id),
     gerarInsights: (opts) => chamar('meta:gerarInsights', opts),

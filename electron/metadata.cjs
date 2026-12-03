@@ -12,7 +12,75 @@ const {
   parsearDoajBibjson,
 } = require('./scielo_bvs_parser.cjs');
 
-const UA = 'Bibliografia/1.1.0 (https://github.com/marcosandredaluz/Bibliography; mailto:pesquisa@bibliografia.local)';
+function obterMailtoPolite(opcoes = {}) {
+  return (
+    opcoes.mailto ||
+    process.env.OPENALEX_MAILTO ||
+    process.env.BIBLIOGRAFIA_MAILTO ||
+    process.env.NCBI_EMAIL ||
+    'pesquisa@bibliografia.local'
+  );
+}
+
+function obterConfigNcbi(opcoes = {}) {
+  return {
+    tool: opcoes.tool || process.env.NCBI_TOOL || 'Bibliografia',
+    email: opcoes.email || process.env.NCBI_EMAIL || obterMailtoPolite(opcoes),
+    apiKey: opcoes.apiKey || process.env.NCBI_API_KEY || process.env.PUBMED_API_KEY || '',
+  };
+}
+
+function obterSemanticScholarKey(opcoes = {}) {
+  return opcoes.apiKey || process.env.SEMANTIC_SCHOLAR_API_KEY || '';
+}
+
+function construirUserAgent(mailto = obterMailtoPolite()) {
+  return `Bibliografia/1.2.1 (https://github.com/marcosandredaluz/Bibliography; mailto:${mailto})`;
+}
+
+const UA = construirUserAgent();
+
+/**
+ * Creates a sequential rate limiter enforcing a minimum interval between task starts.
+ * Inspired by metapub / Biopython Bio.Entrez rate limits (3 req/s without key, 10 req/s with NCBI_API_KEY).
+ */
+function criarLimitadorTaxa(intervaloMs = 340) {
+  let ultimoInicio = 0;
+  let fila = Promise.resolve();
+  return function executarComLimite(fn) {
+    const tarefa = fila.then(async () => {
+      const agora = Date.now();
+      const espera = Math.max(0, ultimoInicio + intervaloMs - agora);
+      if (espera > 0) {
+        await new Promise((r) => setTimeout(r, espera));
+      }
+      ultimoInicio = Date.now();
+      return fn();
+    });
+    fila = tarefa.catch(() => {});
+    return tarefa;
+  };
+}
+
+const limitadorNcbiSemChave = criarLimitadorTaxa(340);
+const limitadorNcbiComChave = criarLimitadorTaxa(110);
+
+function ehUrlNcbi(url) {
+  return /^https:\/\/(?:eutils|pmc|api)\.ncbi\.nlm\.nih\.gov\//i.test(String(url || ''));
+}
+
+function enriquecerUrlNcbi(url, opcoes = {}) {
+  const { tool, email, apiKey } = obterConfigNcbi(opcoes);
+  try {
+    const u = new URL(url);
+    if (!u.searchParams.has('tool') && tool) u.searchParams.set('tool', tool);
+    if (!u.searchParams.has('email') && email) u.searchParams.set('email', email);
+    if (apiKey && !u.searchParams.has('api_key')) u.searchParams.set('api_key', apiKey);
+    return { urlFinal: u.toString(), temChave: Boolean(apiKey) };
+  } catch {
+    return { urlFinal: url, temChave: Boolean(apiKey) };
+  }
+}
 
 const CACHE_TTL_OK_MS = 7 * 24 * 60 * 60 * 1000;
 const CACHE_TTL_404_MS = 24 * 60 * 60 * 1000;
@@ -136,41 +204,61 @@ function normalizarDoi(texto) {
 }
 
 async function buscarJson(url, headers = {}, retries = 3) {
-  for (let tentativa = 1; tentativa <= retries; tentativa++) {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 15000);
-    try {
-      const res = await fetch(url, { headers: { 'User-Agent': UA, ...headers }, signal: ctrl.signal, redirect: 'follow' });
-      if (res.status === 429 || (res.status >= 502 && res.status <= 504)) {
-        if (tentativa === retries) {
+  const ehNcbi = ehUrlNcbi(url);
+  const ncbiInfo = ehNcbi ? enriquecerUrlNcbi(url) : { urlFinal: url, temChave: false };
+  const urlAlvo = ncbiInfo.urlFinal;
+  const cabecalhos = { 'User-Agent': construirUserAgent(), ...headers };
+
+  if (/^https:\/\/api\.semanticscholar\.org\//i.test(urlAlvo)) {
+    const s2Key = obterSemanticScholarKey();
+    if (s2Key && !cabecalhos['x-api-key'] && !cabecalhos['X-API-Key']) {
+      cabecalhos['x-api-key'] = s2Key;
+    }
+  }
+
+  const executarFetch = async () => {
+    for (let tentativa = 1; tentativa <= retries; tentativa++) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 15000);
+      try {
+        const res = await fetch(urlAlvo, { headers: cabecalhos, signal: ctrl.signal, redirect: 'follow' });
+        if (res.status === 429 || (res.status >= 502 && res.status <= 504)) {
+          if (tentativa === retries) {
+            const err = new Error(`HTTP ${res.status}`);
+            err.status = res.status;
+            throw err;
+          }
+          const delay = 600 * Math.pow(2, tentativa - 1) + Math.random() * 200;
+          await new Promise((r) => setTimeout(r, delay));
+          continue;
+        }
+        if (!res.ok) {
           const err = new Error(`HTTP ${res.status}`);
           err.status = res.status;
           throw err;
         }
-        const delay = 600 * Math.pow(2, tentativa - 1) + Math.random() * 200;
-        await new Promise((r) => setTimeout(r, delay));
-        continue;
-      }
-      if (!res.ok) {
-        const err = new Error(`HTTP ${res.status}`);
-        err.status = res.status;
-        throw err;
-      }
-      return await res.json();
-    } catch (e) {
-      if (tentativa === retries) {
-        if (e.name === 'AbortError') {
-          const err = new Error('Tempo esgotado ao consultar o servidor.');
-          err.status = 408;
-          throw err;
+        return await res.json();
+      } catch (e) {
+        if (tentativa === retries) {
+          if (e.name === 'AbortError') {
+            const err = new Error('Tempo esgotado ao consultar o servidor.');
+            err.status = 408;
+            throw err;
+          }
+          throw e;
         }
-        throw e;
+        await new Promise((r) => setTimeout(r, 400 * tentativa));
+      } finally {
+        clearTimeout(t);
       }
-      await new Promise((r) => setTimeout(r, 400 * tentativa));
-    } finally {
-      clearTimeout(t);
     }
+  };
+
+  if (ehNcbi) {
+    const limitador = ncbiInfo.temChave ? limitadorNcbiComChave : limitadorNcbiSemChave;
+    return limitador(executarFetch);
   }
+  return executarFetch();
 }
 
 // Versão da regra de retratação. Invalida caches gravados com a leitura antiga de `update-to`.
@@ -971,6 +1059,144 @@ async function porUrlRegional(url) {
   return null;
 }
 
+/**
+ * Unified PMID <-> DOI <-> PMCID resolver via NCBI PMC ID Converter API
+ * with E-utilities fallback and rate limiting (inspired by metapub / Biopython Entrez).
+ */
+async function resolverIdentificadoresNcbi({
+  doi = null,
+  pmid = null,
+  pmcid = null,
+  tool,
+  email,
+  apiKey,
+  usarCache = true,
+  fetcher = null,
+} = {}) {
+  const doiNorm = doi ? normalizarDoi(doi) : null;
+  const pmidNorm = pmid ? String(pmid).replace(/\D/g, '') : null;
+  const pmcidNum = pmcid ? String(pmcid).replace(/\D/g, '') : null;
+  const pmcidNorm = pmcidNum ? `PMC${pmcidNum}` : null;
+
+  const idConsulta = pmcidNorm || pmidNorm || doiNorm;
+  if (!idConsulta) {
+    throw new Error('Informe ao menos um identificador (DOI, PMID ou PMCID).');
+  }
+
+  const chave = `idconv:${pmcidNorm ? `pmc:${pmcidNorm}` : pmidNorm ? `pmid:${pmidNorm}` : `doi:${doiNorm.toLowerCase()}`}`;
+  if (usarCache) {
+    const emCache = obterDoCache(chave);
+    if (emCache && (emCache.doi || emCache.pmid || emCache.pmcid)) {
+      return {
+        doi: emCache.doi || null,
+        pmid: emCache.pmid || null,
+        pmcid: emCache.pmcid || null,
+        fonte: emCache.fonte || 'cache',
+        cached: true,
+      };
+    }
+  }
+
+  const ncbiCfg = obterConfigNcbi({ tool, email, apiKey });
+  const chamarJson = fetcher
+    ? (u) => fetcher(u, { headers: { 'User-Agent': construirUserAgent(ncbiCfg.email) } })
+    : (u) => buscarJson(u, {}, 2);
+
+  let doiRes = doiNorm || null;
+  let pmidRes = pmidNorm || null;
+  let pmcidRes = pmcidNorm || null;
+  let fonte = 'nao_encontrado';
+
+  // 1. Primary lookup: NCBI PMC ID Converter API
+  try {
+    const params = new URLSearchParams({
+      ids: idConsulta,
+      format: 'json',
+      tool: ncbiCfg.tool,
+      email: ncbiCfg.email,
+    });
+    if (ncbiCfg.apiKey) params.set('api_key', ncbiCfg.apiKey);
+    const urlIdConv = `https://pmc.ncbi.nlm.nih.gov/tools/idconv/api/v1/articles/?${params.toString()}`;
+    const dadosConv = await chamarJson(urlIdConv);
+    const rec = (dadosConv?.records || []).find((r) => r && r.status !== 'error');
+    if (rec) {
+      if (rec.doi) doiRes = normalizarDoi(rec.doi) || rec.doi;
+      if (rec.pmid != null) pmidRes = String(rec.pmid).replace(/\D/g, '') || pmidRes;
+      if (rec.pmcid) {
+        const num = String(rec.pmcid).replace(/\D/g, '');
+        if (num) pmcidRes = `PMC${num}`;
+      }
+      fonte = 'ncbi_id_converter';
+    }
+  } catch {
+    /* fallback to E-utilities below */
+  }
+
+  // 2. Fallback to E-utilities (for PubMed-only articles without PMCID)
+  const construirParamsEutils = (extra) => {
+    const p = new URLSearchParams({
+      retmode: 'json',
+      tool: ncbiCfg.tool,
+      email: ncbiCfg.email,
+      ...extra,
+    });
+    if (ncbiCfg.apiKey) p.set('api_key', ncbiCfg.apiKey);
+    return p.toString();
+  };
+
+  if (doiRes && !pmidRes) {
+    try {
+      const qSearch = construirParamsEutils({ db: 'pubmed', retmax: '2', term: `${doiRes}[DOI]` });
+      const resSearch = await chamarJson(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?${qSearch}`);
+      const encontrado = resSearch?.esearchresult?.idlist?.[0];
+      if (encontrado) {
+        pmidRes = String(encontrado).replace(/\D/g, '');
+        fonte = fonte === 'ncbi_id_converter' ? fonte : 'ncbi_eutilities';
+      }
+    } catch { /* ignore */ }
+  }
+
+  if (pmidRes && (!doiRes || !pmcidRes)) {
+    try {
+      const qSum = construirParamsEutils({ db: 'pubmed', id: pmidRes });
+      const resSum = await chamarJson(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?${qSum}`);
+      const doc = resSum?.result?.[pmidRes];
+      if (doc?.articleids?.length) {
+        const dObj = doc.articleids.find((a) => a.idtype === 'doi');
+        const pObj = doc.articleids.find((a) => a.idtype === 'pmc' || a.idtype === 'pmcid');
+        if (!doiRes && dObj?.value) doiRes = normalizarDoi(dObj.value) || dObj.value;
+        if (!pmcidRes && pObj?.value) {
+          const num = String(pObj.value).replace(/\D/g, '');
+          if (num) pmcidRes = `PMC${num}`;
+        }
+        fonte = fonte === 'ncbi_id_converter' ? fonte : 'ncbi_eutilities';
+      }
+    } catch { /* ignore */ }
+  }
+
+  if (pmcidRes && (!doiRes || !pmidRes)) {
+    try {
+      const numPmc = pmcidRes.replace(/\D/g, '');
+      const qSum = construirParamsEutils({ db: 'pmc', id: numPmc });
+      const resSum = await chamarJson(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?${qSum}`);
+      const doc = resSum?.result?.[numPmc];
+      if (doc?.articleids?.length) {
+        const dObj = doc.articleids.find((a) => a.idtype === 'doi');
+        const mObj = doc.articleids.find((a) => a.idtype === 'pmid');
+        if (!doiRes && dObj?.value) doiRes = normalizarDoi(dObj.value) || dObj.value;
+        if (!pmidRes && mObj?.value) pmidRes = String(mObj.value).replace(/\D/g, '');
+        fonte = fonte === 'ncbi_id_converter' ? fonte : 'ncbi_eutilities';
+      }
+    } catch { /* ignore */ }
+  }
+
+  const out = { doi: doiRes, pmid: pmidRes, pmcid: pmcidRes, fonte, cached: false };
+  if (usarCache && (doiRes || pmidRes || pmcidRes)) {
+    salvarNoCache(chave, out, CACHE_TTL_OK_MS);
+  }
+  return out;
+}
+
 module.exports = {
   porDoi,
   porPmid,
@@ -982,6 +1208,10 @@ module.exports = {
   buscarTitulo,
   verificarRetratacaoArtigo,
   extrairRetratacaoCrossref,
+  resolverIdentificadoresNcbi,
+  criarLimitadorTaxa,
+  obterMailtoPolite,
+  obterConfigNcbi,
   normalizarDoi,
   separarNome,
   limparCsl,

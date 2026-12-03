@@ -1450,6 +1450,7 @@ function registrarIpc() {
   h('meta:pmid', async (pmid) => metadados.porPmid(pmid));
   h('meta:isbn', async (isbn) => metadados.porIsbn(isbn));
   h('meta:buscar', async (q) => metadados.buscarTitulo(q));
+  h('meta:resolverIds', async (opts) => metadados.resolverIdentificadoresNcbi(opts));
 
   // Central de Buscadores
   h('busc:catalogo', async () => buscadores.lerCatalogo(exigirBiblioteca().raiz));
