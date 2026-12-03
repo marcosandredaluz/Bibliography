@@ -18,7 +18,9 @@
     "start": "vite build && electron .",
     "dist": "vite build && electron-builder --win nsis",
     "test:calibracao": "node test-calibracao-massiva.mjs && node test-redteam-bateria-03.mjs && node test-licao-01.mjs",
-    "test:benchmark": "node tests/run_golden_benchmark.cjs"
+    "test:benchmark": "node tests/run_golden_benchmark.cjs",
+    "csl:check": "node scripts/sync_csl.cjs --check",
+    "csl:sync": "node scripts/sync_csl.cjs"
   },
   "dependencies": {
     "@citation-js/core": "^0.9.0",

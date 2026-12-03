@@ -97,8 +97,17 @@ function lerXml(arquivo) {
   return xml;
 }
 
+const ALIAS_LOCALE = {
+  pt: 'pt-BR',
+  en: 'en-US',
+  es: 'es-ES',
+  fr: 'fr-FR',
+};
+
 function lerLocale(lang) {
-  const tentar = [lang, lang?.split('-')[0] === 'pt' ? 'pt-BR' : null, 'en-US'].filter(Boolean);
+  const bruto = String(lang || '').trim();
+  const base = bruto.split('-')[0].toLowerCase();
+  const tentar = [bruto, ALIAS_LOCALE[base] || null, 'en-US'].filter(Boolean);
   for (const l of tentar) {
     const f = path.join(RECURSOS, 'locales', `locales-${l}.xml`);
     if (fs.existsSync(f)) return lerXml(f);

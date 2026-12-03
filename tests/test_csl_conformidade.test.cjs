@@ -161,11 +161,20 @@ caso('3. Conformidade CSL: Vancouver e APA 7a edicao e suporte a pt-BR, en-US, e
     assert.ok(res.bibliografiaTexto.length > 20, `Locale ${loc} deve formatar sem erros`);
   }
   const apaFr = citacoes.formatar({
-    itens: [{ ...itens[0], URL: 'https://example.org', accessed: { 'date-parts': [[2024, 5, 1]] } }],
+    itens: [
+      {
+        id: 'web-fr',
+        type: 'webpage',
+        title: 'Sante publique',
+        author: itens[0].author,
+        URL: 'https://example.org',
+        accessed: { 'date-parts': [[2024, 5, 1]] },
+      },
+    ],
     estiloId: 'apa',
     idioma: 'fr-FR',
   });
-  assert.ok(/mai|Consulté/i.test(apaFr.bibliografiaTexto), `Locale fr-FR deve aplicar termos franceses: ${apaFr.bibliografiaTexto}`);
+  assert.ok(/Consulté.*mai/i.test(apaFr.bibliografiaTexto), `Locale fr-FR deve aplicar termos franceses: ${apaFr.bibliografiaTexto}`);
 });
 
 (async () => {
