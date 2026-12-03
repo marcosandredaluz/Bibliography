@@ -11,7 +11,7 @@ Desktop, offline-first reference manager, systematic review screening workbench,
 
 ## Core Capabilities
 
-- **Reference Library & Federated Search:** Local library backed by atomic JSON records + synchronized `library.bib`, with federated queries across PubMed, Europe PMC, Crossref, OpenAlex, and ClinicalTrials.gov.
+- **Reference Library & Federated Search:** Local library backed by atomic JSON records, stable Better BibTeX-style citation keys (`electron/citekey.cjs`), and synchronized `library.bib`, with federated search and cursor pagination across PubMed, Europe PMC, Crossref, OpenAlex (polite pool), ClinicalTrials.gov, and Semantic Scholar (with `TLDR`), plus unified `PMID <-> DOI <-> PMCID` NCBI ID resolution with rate limiting.
 - **Forensic Manuscript Auditing (`.docx` & `.pdf`):**
   - Cross-checks in-text citations (ABNT NBR 10520 / NBR 6023 and Vancouver superscript/numeric) against the reference list and Crossref/PubMed/SciELO metadata.
   - Detects fabricated references, swapped/hijacked DOIs, and figure/table numbering gaps.
@@ -67,10 +67,13 @@ Prebuilt installers are published under [GitHub Releases](https://github.com/mar
 # Forensic calibration and red-team suites
 npm run test:calibracao
 
-# Clean-room, auditor & stabilization unit tests
+# Clean-room, auditor, stabilization & metadata/citekey/CSL unit tests
 node tests/test_novos_modulos_clean_room.test.cjs
 node tests/test_novos_auditores_forenses.test.cjs
 node tests/test_fase1_estabilizacao_auditoria.test.cjs
+node tests/test_fase2_metadados_citekeys_csl.test.cjs
+node tests/test_csl_conformidade.test.cjs
+npm run csl:check
 ```
 
 ---

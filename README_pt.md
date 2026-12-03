@@ -11,7 +11,7 @@ Gerenciador de referências desktop (*offline-first*), bancada de triagem para r
 
 ## Funcionalidades Principais
 
-- **Biblioteca Local e Busca Federada:** Armazenamento local em arquivos JSON individuais com sincronização automática de `library.bib`, além de busca paralela em PubMed, Europe PMC, Crossref, OpenAlex e ClinicalTrials.gov.
+- **Biblioteca Local e Busca Federada:** Armazenamento local em arquivos JSON individuais, chaves de citação estáveis estilo Better BibTeX (`electron/citekey.cjs`) e sincronização automática de `library.bib`, além de busca paralela com paginação por cursor em PubMed, Europe PMC, Crossref, OpenAlex (polite pool), ClinicalTrials.gov e Semantic Scholar (com `TLDR`), e resolução unificada `PMID <-> DOI <-> PMCID` via NCBI com controle de taxa.
 - **Auditoria Reversa de Manuscritos (`.docx` e `.pdf`):**
   - Confronto entre citações no corpo do texto (ABNT NBR 10520 / NBR 6023 e Vancouver numérico/sobrescrito) e a lista de referências via Crossref, PubMed e SciELO.
   - Detecção de referências inexistentes, DOIs trocados e inconsistências em figuras e tabelas.
@@ -67,10 +67,13 @@ Os instaladores prontos ficam publicados em [GitHub Releases](https://github.com
 # Bateria de calibração e regressão
 npm run test:calibracao
 
-# Testes unitários dos módulos, auditores e estabilização
+# Testes unitários dos módulos, auditores, estabilização e metadados/citekeys/CSL
 node tests/test_novos_modulos_clean_room.test.cjs
 node tests/test_novos_auditores_forenses.test.cjs
 node tests/test_fase1_estabilizacao_auditoria.test.cjs
+node tests/test_fase2_metadados_citekeys_csl.test.cjs
+node tests/test_csl_conformidade.test.cjs
+npm run csl:check
 ```
 
 ---

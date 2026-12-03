@@ -41,5 +41,11 @@
     "institutional": "CAPES / CAFe / Instituição",
     "subscription": "Assinatura"
   },
+  "citekey": {
+    "label": "Chave de citação:",
+    "pinned": "fixa",
+    "copied": "Chave de citação copiada!",
+    "loadMore": "Carregar mais resultados"
+  },
   "phrases": {}
 }

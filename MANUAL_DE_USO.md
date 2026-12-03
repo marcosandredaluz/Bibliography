@@ -11,7 +11,7 @@ Este manual explica o fluxo de trabalho completo dentro do aplicativo, do cadast
 A navegação principal fica fixa na barra lateral esquerda (*Activity Rail*):
 
 - **Biblioteca:** Painel central com coleções e filtros à esquerda, tabela de artigos ao centro (status *A ler*, *Consultada*, *Citada*) e inspetor de metadados, notas PICO e trechos citados à direita.
-- **Buscadores:** Pesquisa simultânea em bases científicas abertas (PubMed, Europe PMC, Crossref, OpenAlex, ClinicalTrials.gov) e acesso às bases institucionais.
+- **Buscadores:** Pesquisa simultânea e importação direta em bases científicas abertas (PubMed, Europe PMC, Crossref, OpenAlex, ClinicalTrials.gov e Semantic Scholar com resumo TLDR e paginação por cursor) e acesso às bases institucionais.
 - **Manuscrito:** Gerenciamento de obras *Consultadas* vs. *Citadas*, vinculação de arquivos `.docx`, seletor rápido (`Ctrl+Shift+B`) e instalação do suplemento `.dotm` para Microsoft Word.
 - **Auditoria:** Auditoria reversa de manuscritos `.docx` e `.pdf` (cruzamento de chamadas e referências, verificação em bases científicas, detecção de retratações, plágio e validação semântica offline).
 - **PRISMA:** Remoção de duplicatas, triagem de títulos e resumos, diagramação PRISMA 2020 e painel de Risco de Viés (Cochrane RoB 2 / ROBINS-I).
@@ -71,9 +71,11 @@ Na coluna de marcação rápida, você pode alternar entre não lido e lido, fav
 2. Clique em **Citar** para copiar a chamada no texto ou em **Criar Bibliografia** para copiar a lista final já formatada (com itálico e recuo).
 3. Na tela **Manuscrito**, você pode instalar o suplemento `.dotm` na pasta `STARTUP` do Microsoft Word, usar o seletor rápido `Ctrl+Shift+B` e atualizar campos dinâmicos diretamente pela porta local `23119`.
 
-### Web Clipper e Pandoc / Quarto
+### Web Clipper, Citekeys (`@chave`) e Pandoc / Quarto
+- Cada referência recebe automaticamente uma **chave de citação estável** (ex.: `@silva2024rastreamento`), visível no rodapé do painel **Metadados**, sincronizada em `library.bib` e suportada nos endpoints `/api/v1/citations/resolve` e `/api/v1/citations/bibliography` (mantendo compatibilidade com o `id` legado).
 - Na janela de **Versão e Diagnóstico**, copie o **Token Local** caso utilize a extensão Web Clipper (`POST /api/v1/clip`) no navegador.
 - Para fluxos em Markdown acadêmico, utilize o filtro em `resources/pandoc/bibliografia_filter.py` com Pandoc ou Quarto (`>= 1.4.0`).
+- Para auditar ou atualizar estilos e locales CSL (inclusive `locales-fr-FR.xml`) preservando a licença CC-BY-SA-3.0, utilize `npm run csl:check` ou `npm run csl:sync`.
 
 ---
 

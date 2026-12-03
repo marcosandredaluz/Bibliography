@@ -41,6 +41,12 @@
     "institutional": "Institutional / Federated Login",
     "subscription": "Subscription"
   },
+  "citekey": {
+    "label": "Citekey:",
+    "pinned": "pinned",
+    "copied": "Citekey copied!",
+    "loadMore": "Load more results"
+  },
   "phrases": {
     "PROJETO ATIVO": "ACTIVE PROJECT",
     "MINHA BIBLIOTECA": "MY LIBRARY",

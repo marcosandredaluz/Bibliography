@@ -29,5 +29,11 @@
     "openAccess": "Acceso abierto",
     "institutional": "Acceso Institucional",
     "subscription": "Suscripción"
+  },
+  "citekey": {
+    "label": "Clave de cita:",
+    "pinned": "fija",
+    "copied": "¡Clave de cita copiada!",
+    "loadMore": "Cargar más resultados"
   }
 }

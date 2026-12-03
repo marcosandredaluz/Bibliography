@@ -2,9 +2,23 @@
 
 Todas as mudanças relevantes do projeto Bibliography são documentadas neste arquivo.
 
-## [1.2.1] - Em desenvolvimento (`feat/fase1-estabilizacao-auditoria`)
+## [1.2.1] - Em desenvolvimento (`feat/fase2-metadados-citekeys-csl`)
 
-### Fase 1: Estabilização de Desempenho e Precisão da Auditoria
+### Fase 2: Busca Federada, Metadados, Citekeys e CSL
+- **Busca federada e paginação (`electron/searchers.cjs`, `src/components/SearchHub.jsx`):**
+  - Adicionada listagem de resultados importáveis para Crossref, ClinicalTrials.gov (API v2) e Semantic Scholar (com `TLDR` e suporte opcional a `SEMANTIC_SCHOLAR_API_KEY`).
+  - Adicionados paginação por cursor (`resultadosPaginados`, botão "Carregar mais resultados" na UI), `mailto` configurável para polite pool no OpenAlex e Crossref, seleção explícita de campos (`select=`) e reconstrução de resumo invertido no OpenAlex.
+- **Resolução de identificadores e controle de taxa NCBI (`electron/metadata.cjs`, `.env.example`):**
+  - Implementado `resolverIdentificadoresNcbi` (`PMID <-> DOI <-> PMCID`) via NCBI PMC ID Converter API com reserva em E-utilities e cache local.
+  - Adicionado limitador sequencial de taxa NCBI (3 req/s sem chave, 10 req/s com `NCBI_API_KEY`), parâmetros `tool`/`email` e variáveis documentadas em `.env.example`.
+- **Chaves de citação estáveis (`electron/citekey.cjs`, `electron/library.cjs`, `electron/bibtexSync.cjs`, `electron/importers.cjs`, `electron/citationsApiRoute.cjs`, `src/components/ReferenceDetail.jsx`):**
+  - Gerador determinístico de citekeys estilo Better BibTeX (`auth_year_title`, desambiguação alfabética `a`/`b`/`c`, chaves fixas `citekeyFixa`), preservando compatibilidade com `ref.id`.
+  - Integração em `library.bib`, exportação `.bib` e API Pandoc/Quarto (`/api/v1/citations/resolve`, `/api/v1/citations/bibliography`).
+- **Estilos e locales CSL (`scripts/sync_csl.cjs`, `resources/locales/locales-fr-FR.xml`, `electron/citations.cjs`):**
+  - Adicionado `locales-fr-FR.xml` oficial (CC-BY-SA-3.0) e mapeamento de códigos curtos de idioma (`pt`, `en`, `es`, `fr`).
+  - Criado script de sincronização e auditoria `scripts/sync_csl.cjs` (`npm run csl:check`, `npm run csl:sync`) com preservação obrigatória de `<info>` e `<rights>` CC-BY-SA-3.0, além de testes de conformidade CSL para ABNT, Vancouver e APA.
+
+### Fase 1: Estabilização de Desempenho e Precisão da Auditoria (`feat/fase1-estabilizacao-auditoria`)
 - **Extração paralela e rápida de PDFs (`electron/pythonBridge.cjs`, `electron/audit/pdf_snapshot.cjs`, `electron/auditor.cjs`):**
   - Adicionado cache de indisponibilidade do healthcheck Python e opção `apenasServidorAtivo` para evitar subprocessos `python -c` repetidos por PDF quando o servidor FastAPI está offline.
   - Adicionado `modoRapido` em `extrairTextoPdfNoNode` com fallback imediato para `PDF.js` e extração paralela de PDFs locais na Etapa 2A da auditoria, eliminando o gargalo sequencial da Etapa 2B.
