@@ -120,8 +120,9 @@ contextBridge.exposeInMainWorld('api', {
   busc: {
     catalogo: () => chamar('busc:catalogo'),
     salvarCatalogo: (d) => chamar('busc:salvarCatalogo', d),
-    contar: (contador, q) => chamar('busc:contar', contador, q),
-    resultados: (fonte, q) => chamar('busc:resultados', fonte, q),
+    contar: (contador, q, opcoes) => chamar('busc:contar', contador, q, opcoes),
+    resultados: (fonte, q, opcoes) => chamar('busc:resultados', fonte, q, opcoes),
+    resultadosPaginados: (fonte, q, opcoes) => chamar('busc:resultadosPaginados', fonte, q, opcoes),
     historico: () => chamar('busc:historico'),
     salvarBusca: (b) => chamar('busc:salvarBusca', b),
     excluirBusca: (id) => chamar('busc:excluirBusca', id),

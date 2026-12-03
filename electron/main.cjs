@@ -1455,8 +1455,9 @@ function registrarIpc() {
   // Central de Buscadores
   h('busc:catalogo', async () => buscadores.lerCatalogo(exigirBiblioteca().raiz));
   h('busc:salvarCatalogo', async (dados) => buscadores.salvarCatalogo(exigirBiblioteca().raiz, dados));
-  h('busc:contar', async (contador, q) => buscadores.contar(contador, q));
-  h('busc:resultados', async (fonte, q) => buscadores.resultados(fonte, q));
+  h('busc:contar', async (contador, q, opcoes) => buscadores.contar(contador, q, opcoes));
+  h('busc:resultados', async (fonte, q, opcoes) => buscadores.resultados(fonte, q, opcoes));
+  h('busc:resultadosPaginados', async (fonte, q, opcoes) => buscadores.resultadosPaginados(fonte, q, opcoes));
   h('busc:historico', async () => buscadores.listarBuscas(exigirBiblioteca().raiz));
   h('busc:salvarBusca', async (busca) => buscadores.salvarBusca(exigirBiblioteca().raiz, busca));
   h('busc:excluirBusca', async (id) => buscadores.excluirBusca(exigirBiblioteca().raiz, id));

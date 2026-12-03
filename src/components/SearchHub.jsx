@@ -31,7 +31,10 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
   const [aba, setAba] = useState('painel'); // 'painel' | 'resultados' | 'historico' | 'contas'
   const [fonteResultados, setFonteResultados] = useState('pubmed');
   const [listaResultados, setListaResultados] = useState([]);
+  const [proximoCursor, setProximoCursor] = useState(null);
+  const [totalResultadosFonte, setTotalResultadosFonte] = useState(null);
   const [carregandoRes, setCarregandoRes] = useState(false);
+  const [carregandoMais, setCarregandoMais] = useState(false);
   const [modalConta, setModalConta] = useState(null); // buscador selecionado para editar login/senha
   const [modalNovoBuscador, setModalNovoBuscador] = useState(null); // null ou objeto do buscador
   const [filtroCategoria, setFiltroCategoria] = useState('todas');
@@ -79,7 +82,7 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
     );
   };
 
-  const buscarResultadosInline = async (fonte = fonteResultados, termo = consulta) => {
+  const buscarResultadosInline = async (fonte = fonteResultados, termo = consulta, cursor = null) => {
     const q = String(termo || '').trim();
     if (!q) {
       avisar('Digite os termos de busca no campo superior.', 'info');
@@ -87,14 +90,31 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
     }
     setFonteResultados(fonte);
     setAba('resultados');
-    setCarregandoRes(true);
+    if (cursor) {
+      setCarregandoMais(true);
+    } else {
+      setCarregandoRes(true);
+      setProximoCursor(null);
+      setTotalResultadosFonte(null);
+    }
     try {
-      const r = await window.api.busc.resultados(fonte, q);
-      setListaResultados(r);
+      const fnPaginado = window.api.busc.resultadosPaginados;
+      if (typeof fnPaginado === 'function') {
+        const res = await fnPaginado(fonte, q, cursor ? { cursor } : {});
+        const itens = Array.isArray(res?.itens) ? res.itens : [];
+        setListaResultados((ant) => (cursor ? [...ant, ...itens] : itens));
+        setProximoCursor(res?.nextCursor || null);
+        setTotalResultadosFonte(res?.total ?? null);
+      } else {
+        const r = await window.api.busc.resultados(fonte, q);
+        setListaResultados(r || []);
+        setProximoCursor(null);
+      }
     } catch (e) {
       avisar(e.message, 'erro');
     } finally {
       setCarregandoRes(false);
+      setCarregandoMais(false);
     }
   };
 
@@ -150,10 +170,12 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
   const jaNaBiblioteca = (item) => {
     const doi = (item.doi || '').toLowerCase();
     const pmid = String(item.pmid || '');
+    const nct = String(item.nctId || '').toUpperCase();
     return refs.some(
       (r) =>
         (doi && (r.csl?.DOI || '').toLowerCase() === doi) ||
-        (pmid && String(r.csl?.PMID || '') === pmid)
+        (pmid && String(r.csl?.PMID || '') === pmid) ||
+        (nct && String(r.csl?.number || '').toUpperCase() === nct)
     );
   };
 
@@ -164,17 +186,25 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
         try {
           csl = await window.api.meta.pmid(item.pmid);
         } catch {
-          /* fallback para DOI */
+          /* fallback to DOI */
         }
       }
       if (!csl && item.doi) csl = await window.api.meta.doi(item.doi);
       if (!csl) {
         csl = {
-          type: 'article-journal',
+          type: item.tipo === 'trial' ? 'report' : 'article-journal',
           title: item.titulo,
           'container-title': item.fonte,
           issued: item.ano ? { 'date-parts': [[Number(item.ano)]] } : undefined,
+          DOI: item.doi || undefined,
+          PMID: item.pmid || undefined,
+          URL: item.url || undefined,
+          number: item.nctId || undefined,
+          abstract: item.tldr || item.resumo || undefined,
+          author: item.autores ? [{ literal: item.autores }] : undefined,
         };
+      } else if (item.tldr && !csl.abstract) {
+        csl.abstract = item.tldr;
       }
       const criada = await onImportarCsl(csl, status);
       if (tentarBaixarPdf && criada?.id) {
@@ -356,7 +386,7 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                     const temConsulta = Boolean(consulta.trim());
                     const semResultados = cont?.status === 'ok' && Number(cont.valor) === 0;
                     const temResultadosApi = cont?.status === 'ok' && Number(cont.valor) > 0;
-                    const podeImportarAqui = ['pubmed', 'europepmc', 'openalex'].includes(b.contagem) && !semResultados;
+                    const podeImportarAqui = ['pubmed', 'europepmc', 'openalex', 'crossref', 'ctgov', 'semanticscholar'].includes(b.contagem) && !semResultados;
                     return (
                       <tr key={b.id} title={`${b.categoria} — ${b.descricao}`}>
                         <td>
@@ -564,6 +594,9 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
               { id: 'pubmed', nome: 'PubMed / MEDLINE' },
               { id: 'europepmc', nome: tr('Europe PMC (texto aberto)', 'Europe PMC (Open Access)') },
               { id: 'openalex', nome: tr('OpenAlex (citações)', 'OpenAlex (Citations)') },
+              { id: 'crossref', nome: 'Crossref (DOI)' },
+              { id: 'ctgov', nome: 'ClinicalTrials.gov' },
+              { id: 'semanticscholar', nome: 'Semantic Scholar (TLDR)' },
             ].map((f) => (
               <button
                 key={f.id}
@@ -573,6 +606,12 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                 {f.nome}
               </button>
             ))}
+            {totalResultadosFonte != null && (
+              <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--texto-suave)' }}>
+                {tr('Total estimado:', 'Estimated total:')}{' '}
+                <strong>{Number(totalResultadosFonte).toLocaleString(ehEn ? 'en-US' : 'pt-BR')}</strong>
+              </span>
+            )}
           </div>
 
           {carregandoRes ? (
@@ -582,62 +621,88 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
               Digite sua busca acima e clique em uma das fontes para listar os artigos e importar com 1 clique.
             </p>
           ) : (
-            <div className="lista-artigos-inline">
-              {listaResultados.map((it, idx) => {
-                const existe = jaNaBiblioteca(it);
-                return (
-                  <div key={it.pmid || it.doi || idx} className="item-artigo-inline">
-                    <div className="item-artigo-info">
-                      <h4>{it.titulo}</h4>
-                      <div className="sub-meta">
-                        {[
-                          it.autores,
-                          it.ano,
-                          it.fonte,
-                          it.pmid && `PMID: ${it.pmid}`,
-                          it.doi && `DOI: ${it.doi}`,
-                          it.citacoes != null && `${it.citacoes} citações`,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
+            <>
+              <div className="lista-artigos-inline">
+                {listaResultados.map((it, idx) => {
+                  const existe = jaNaBiblioteca(it);
+                  return (
+                    <div key={it.pmid || it.doi || it.nctId || it.s2Id || idx} className="item-artigo-inline">
+                      <div className="item-artigo-info">
+                        <h4>{it.titulo}</h4>
+                        <div className="sub-meta">
+                          {[
+                            it.autores,
+                            it.ano,
+                            it.fonte,
+                            it.nctId && `NCT: ${it.nctId}`,
+                            it.statusEnsaio,
+                            it.pmid && `PMID: ${it.pmid}`,
+                            it.doi && `DOI: ${it.doi}`,
+                            it.citacoes != null && `${it.citacoes} citações`,
+                            it.acessoAberto && tr('Acesso aberto', 'Open Access'),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </div>
+                        {it.tldr && (
+                          <div style={{ fontSize: 12, marginTop: 4, color: 'var(--texto-suave)' }}>
+                            <strong>TLDR:</strong> {it.tldr}
+                          </div>
+                        )}
+                      </div>
+                      <div className="item-artigo-acoes">
+                        {existe ? (
+                          <span className="badge-ja-existe">
+                            <Icone nome="check" tam={13} /> Na biblioteca
+                          </span>
+                        ) : (
+                          <>
+                            <button
+                              className="btn pequeno secundario"
+                              onClick={() => importarItemResultado(it, 'a_ler', false)}
+                            >
+                              + A ler
+                            </button>
+                            {it.tipo !== 'trial' && (
+                              <button
+                                className="btn pequeno primario"
+                                onClick={() => importarItemResultado(it, 'a_ler', true)}
+                                title="Importa a referência e já tenta baixar o PDF gratuito (Open Access) direto para o OneDrive"
+                              >
+                                ⬇ Importar + PDF
+                              </button>
+                            )}
+                          </>
+                        )}
+                        {it.url && (
+                          <button
+                            className="btn-icone"
+                            onClick={() => window.api.sistema.abrirLink(it.url)}
+                            title="Abrir no navegador"
+                          >
+                            <Icone nome="external" tam={14} />
+                          </button>
+                        )}
                       </div>
                     </div>
-                    <div className="item-artigo-acoes">
-                      {existe ? (
-                        <span className="badge-ja-existe">
-                          <Icone nome="check" tam={13} /> Na biblioteca
-                        </span>
-                      ) : (
-                        <>
-                          <button
-                            className="btn pequeno secundario"
-                            onClick={() => importarItemResultado(it, 'a_ler', false)}
-                          >
-                            + A ler
-                          </button>
-                          <button
-                            className="btn pequeno primario"
-                            onClick={() => importarItemResultado(it, 'a_ler', true)}
-                            title="Importa a referência e já tenta baixar o PDF gratuito (Open Access) direto para o OneDrive"
-                          >
-                            ⬇ Importar + PDF
-                          </button>
-                        </>
-                      )}
-                      {it.url && (
-                        <button
-                          className="btn-icone"
-                          onClick={() => window.api.sistema.abrirLink(it.url)}
-                          title="Abrir no navegador"
-                        >
-                          <Icone nome="external" tam={14} />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+              {proximoCursor && (
+                <div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}>
+                  <button
+                    type="button"
+                    className="btn secundario"
+                    disabled={carregandoMais}
+                    onClick={() => buscarResultadosInline(fonteResultados, consulta, proximoCursor)}
+                  >
+                    {carregandoMais
+                      ? tr('Carregando próxima página...', 'Loading next page...')
+                      : tr('Carregar mais resultados', 'Load more results')}
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}
