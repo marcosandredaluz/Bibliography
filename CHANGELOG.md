@@ -2,7 +2,20 @@
 
 Todas as mudanças relevantes do projeto Bibliography são documentadas neste arquivo.
 
-## [1.2.1] - Em desenvolvimento (`feat/fase4-editorial-submissao-word-com`)
+## [1.2.1] - Em desenvolvimento (`feat/fase5-bibliometria-local`)
+
+### Fase 5: Bibliometria Local (`feat/fase5-bibliometria-local`)
+- **Grafo de coautoria, cocitacao e acoplamento bibliografico (`electron/bibliometric_network.cjs`):**
+  - Modulo puro (apenas Node.js stdlib) de analise bibliometrica da biblioteca local.
+  - Grafo de coautoria: nos = autores (sobrenome normalizado), arestas = coautoria em mesma referencia com peso por ocorrencia e grau de conectividade.
+  - Grafo de cocitacao: nos = referencias, arestas = citadas juntas em mesmo grupo de citacao com peso por co-ocorrencia.
+  - Grafo de acoplamento bibliografico: referencias que compartilham citacoes, com peso por numero de citacoes compartilhadas.
+- **Evolucao temporal de termos/descritores:**
+  - Contagem de ocorrencias de termos extraidos de titulos, abstracts e keywords por ano de publicacao, ordenado decrescente.
+- **Exportacao JSON, CSV e GraphML:**
+  - `exportarJson` com grafos, evolucao temporal e metricas (densidade, grau medio, componentes conectados, grau maximo, autor mais conectado).
+  - `exportarCsv` com secoes de nos, arestas e evolucao temporal para analise externa.
+  - `exportarGraphMl` no formato padronizado (Gephi, VOSviewer, bibliometrix) com nos, arestas e atributos de peso.
 
 ### Fase 4: Memória de Decisão Editorial, Pre-Flight e Pacote de Submissão (`feat/fase4-editorial-submissao-word-com`)
 - **Memória de Decisão Editorial (`electron/audit/decision_memory.cjs`):**

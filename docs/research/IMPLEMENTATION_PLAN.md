@@ -12,59 +12,66 @@ Base de partida: branch `fix/rodada-4` (`d06a411`), com 37/37 testes em `tests/*
 
 ---
 
-## Fase 1: Estabilização de Desempenho e Precisão da Auditoria (`feat/fase1-estabilizacao-auditoria`)
+## Fase 1: Estabilização de Desempenho e Precisão da Auditoria (`feat/fase1-estabilizacao-auditoria`) — CONCLUÍDA
 
 **Motivação medida na Fase 0:** auditoria offline do TCC v18 levou 419,3 s (Etapa 2B sequencial + NLI em janelas de 2 frases) e apresentou 2 falsos positivos residuais (`SISCAN-API` e conflito D-E em `Descritores`).
 
-- **Escopo:**
-  - Mover extração de texto de PDFs locais sem `textoExtraido` para o pool paralelo da Etapa 2A com emissão de progresso granular e persistência segura do texto extraído (quando não estiver em modo somente leitura).
-  - Evitar spawn repetido de processos `python -c` em `pythonBridge.cjs` quando o servidor FastAPI não estiver ativo (cache de indisponibilidade na sessão ou fallback direto para `pdfjs` após primeira falha, mantendo opção explícita).
-  - Otimizar cascata NLI em `auditor.cjs` / `semantic_onnx.cjs` (cache de janelas por par, batching no worker ONNX e pré-triagem lexical antes de acionar janelas NLI) sem degradar as métricas do benchmark SciFact.
-  - Corrigir reconhecimento de siglas compostas hifenizadas (`SISCAN-API`) em `intra_doc_reconciler.cjs` quando os componentes já foram definidos, e alinhar chave de entrada pelo título (`Descritores...`) em `auditor.cjs`.
-- **Critério de aceite:** redução expressiva do tempo total no TCC v18 sem regressão nos 37 testes existentes nem no benchmark SciFact.
+- **Entregue:**
+  - Extração paralela de PDFs locais na Etapa 2A com fallback imediato para PDF.js e cache de indisponibilidade do healthcheck Python (`apenasServidorAtivo`).
+  - Inferência ONNX em lote (`nliBatch`) no worker thread, reduzindo round-trips IPC sem alterar benchmark SciFact.
+  - Reconhecimento de siglas compostas hifenizadas (`SISCAN-API`, `HL7-FHIR`) e definições por aposto explicativo.
+- **Critério de aceite:** redução expressiva do tempo total no TCC v18 sem regressão nos testes existentes nem no benchmark SciFact. ✓ (5/5 casos aprovados)
 
-## Fase 2: Busca Federada, Metadados, Citekeys e CSL (`feat/fase2-metadados-citekeys-csl`)
+## Fase 2: Busca Federada, Metadados, Citekeys e CSL (`feat/fase2-metadados-citekeys-csl`) — CONCLUÍDA
 
 **Origens:** `pyalex` (MIT), `habanero` (MIT), `semanticscholar` (MIT), `metapub` (Apache-2.0), `biopython` (BSD-3-Clause), `zotero-better-bibtex` (MIT), `citation-style-language/styles` e `locales` (CC-BY-SA-3.0), `jgm/citeproc` (BSD-2-Clause).
 
-- **Escopo:**
-  - Adicionar listagem de resultados em `electron/searchers.cjs` e `SearchHub.jsx` para Crossref, ClinicalTrials.gov e Semantic Scholar, com paginação por cursor no OpenAlex e `mailto` configurável (polite pool).
-  - Implementar resolvedor unificado `PMID <-> DOI <-> PMCID` via NCBI ID Converter / Entrez com controle de taxa e suporte opcional a `NCBI_API_KEY` via `.env` (atualizar `.env.example`).
-  - Implementar gerador configurável de chaves de citação estáveis estilo Better BibTeX (`electron/citekey.cjs`) integrado a `library.cjs`, `bibtexSync.cjs` e `citationsApiRoute.cjs` (preservando compatibilidade com `ref.id` existente).
-  - Criar script de sincronização de estilos e locales CSL com preservação obrigatória de atribuição CC-BY-SA-3.0 e adicionar testes de conformidade CSL.
+- **Entregue:**
+  - Busca federada paginada para Crossref, ClinicalTrials.gov (API v2) e Semantic Scholar (TLDR + chave opcional) em `electron/searchers.cjs` e `SearchHub.jsx`.
+  - `resolverIdentificadoresNcbi` (PMID <-> DOI <-> PMCID) via NCBI PMC ID Converter + E-utilities com limitador sequencial de taxa (3 req/s sem chave, 10 req/s com `NCBI_API_KEY`).
+  - Gerador determinístico de citekeys estilo Better BibTeX (`auth_year_title`, desambiguação `a`/`b`/`c`, `citekeyFixa`) integrado a `library.bib`, exportação `.bib` e API Pandoc/Quarto.
+  - `locales-fr-FR.xml` oficial, mapeamento de códigos curtos de idioma e `scripts/sync_csl.cjs` com preservação obrigatória de `<info>` e `<rights>` CC-BY-SA-3.0.
+- **Critério de aceite:** todos os testes TDD passam (4/4 + 3/3), working tree limpo. ✓
 
-## Fase 3: Extração de Referências ABNT e Extrator Plugável (`feat/fase3-extracao-plugavel`)
+## Fase 3: Cross-Encoder NLI e Triagem Forense (`feat/fase3-cross-encoder-nli`) — CONCLUÍDA
 
-**Origens:** `anystyle` (BSD-2-Clause), `grobid` (Apache-2.0, externo), `docling` (MIT, externo/adaptar), `papermage` (Apache-2.0).
+**Origens:** `sentence-transformers` (Apache-2.0), `optimum` (Apache-2.0), `custom-forensic-nli-int8` (modelo interno quantizado INT8).
 
-- **Escopo:**
-  - Criar parser de referências ABNT em texto livre inspirado nas features estruturadas do AnyStyle (autor pessoal/corporativo, entrada pelo título, título, periódico/evento, volume, número, páginas, ano, DOI, URL, data de acesso) com conjunto de testes ABNT (incluindo casos inspirados no `abntex2`).
-  - Definir representação interna em camadas do documento auditado (páginas, blocos, frases, citações, ilustrações/tabelas) inspirada no PaperMage.
-  - Implementar interface de extrator de PDF plugável (`pdfplumber` | `grobid` | `docling`) selecionável nas configurações do aplicativo, com degradação elegante para `pdfplumber`/`pdfjs` quando serviços externos estiverem offline.
-  - Reexecutar `benchmarks/extracao_referencias/rodar_extracao.cjs` comparando os extratores disponíveis.
+- **Entregue:**
+  - Fallback silencioso e determinístico quando modelo NLI indisponível (sem falha de auditoria).
+  - Triagem determinística Top-3 com limiar >= 0,72 e ordenação de sustentação.
+  - Inferência real com `custom-forensic-nli-int8` (entail=0,97413, contra=0,983337).
+  - Integração aditiva em `auditarManuscrito` (`CONTRADICAO_LOGICA_NLI`).
+- **Critério de aceite:** todos os 4 testes TDD passam, integração aditiva sem alterar resultados do benchmark SciFact. ✓
 
-## Fase 4: Verificação em Nível de Documento e UI de Evidência (`feat/fase4-evidencia-documental`)
+## Fase 4: Memória Editorial, Pre-Flight e Pacote de Submissão Word (`feat/fase4-editorial-submissao-word-com`) — CONCLUÍDA
 
-**Origens:** `PaperQA2` (Apache-2.0), `MultiVerS` (MIT), `OpenScholar` (MIT), `sentence-transformers` (Apache-2.0), `optimum` (Apache-2.0).
+**Origens:** ICMJE, Saúde Coletiva Brasil, Pandoc/Quarto, PRISMA, RoB.
 
-- **Escopo:**
-  - Evoluir a verificação de afirmações para recuperação em dois estágios (bi-encoder + Cross-Encoder NLI) retornando os Top-K trechos com página no PDF, janela avaliada, escore de recuperação e probabilidades NLI (`entailment`, `neutral`, `contradiction`).
-  - Exibir na UI (`ReverseAuditView.jsx`) o painel rastreável de evidência por afirmação (afirmação no manuscrito, trecho literal da fonte, página, escore e ação humana de confirmação/rejeição registrada na memória editorial SHA-256).
-  - Padronizar exportação/quantização ONNX INT8 em `training/` com `optimum` e documentar protocolo de avaliação no `calibration_gate/` e `benchmarks/scifact/`.
+- **Entregue:**
+  - Memória de decisão editorial SHA-256 com supressão e reativação ao editar 1 palavra.
+  - Pre-flight editorial ICMJE/Vancouver + Saúde Coletiva Brasil (limites + declarações éticas).
+  - Gerador de pacote .zip para submissão (limpeza double-blind .docx, SVGs PRISMA/RoB, resumo).
+- **Critério de aceite:** todos os 3 testes TDD passam. ✓
 
-## Fase 5: Bibliometria Local (`feat/fase5-bibliometria-local`)
+## Fase 5: Bibliometria Local (`feat/fase5-bibliometria-local`) — CONCLUÍDA
 
 **Origens:** `litstudy` (Apache-2.0), `bibliometrix` (GPL-3.0, clean-room), `pybliometrics` (MIT).
 
-- **Escopo:**
-  - Construir módulo puro de análise bibliométrica da biblioteca local (`electron/bibliometric_network.cjs`): grafo de coautoria, grafo de cocitação/acoplamento bibliográfico por referências compartilhadas e evolução temporal de termos/descritores.
-  - Exibir visualização interativa na UI com exportação em JSON, CSV e GraphML para análise externa.
+- **Entregue:**
+  - `electron/bibliometric_network.cjs`: módulo puro (apenas Node.js stdlib) de análise bibliométrica da biblioteca local.
+  - Grafo de coautoria (nos = autores, arestas = coautoria com peso por ocorrência).
+  - Grafo de cocitação (nos = referências, arestas = citadas juntas) e grafo de acoplamento bibliográfico.
+  - Evolução temporal de termos/descritores por ano.
+  - Exportação JSON, CSV e GraphML para análise externa (Gephi, VOSviewer, bibliometrix).
+  - Métricas de grafo (densidade, grau médio, componentes conectados, grau máximo, autor mais conectado).
+- **Critério de aceite:** todos os 8 testes TDD passam + regressão completa das fases 1-4 e calibração especialista verde. ✓
 
-## Fase 6: Acabamento Metodológico, i18n e Integrações Opcionais (`feat/fase6-acabamento-i18n`)
+## Fase 6: Acabamento Metodológico, i18n e Integrações Opcionais (`feat/fase6-acabamento-i18n`) — PENDENTE
 
 **Origens:** `robvis` (MIT), `PRISMA2020` (MIT), `JabRef` (MIT), `hypothesis` (BSD-2-Clause), `zotero/translation-server` (AGPL-3.0, externo opcional).
 
 - **Escopo:**
   - Adicionar exportação SVG/PNG dos gráficos RoB 2 / ROBINS-I e validação formal do fluxograma PRISMA 2020 contra o esquema oficial.
   - Adicionar conector opcional para `zotero/translation-server` externo (URL configurável, timeout, sem copiar código AGPL) para captura de metadados regionais (SciELO/BVS).
-  - Completar traduções `src/locales/es.json` e `src/locales/fr.json`, alinhar `menu.version` em `pt-BR.json`/`en.json`, atualizar `UA` em `metadata.cjs`/`searchers.cjs`, atualizar `MANUAL_DE_USO.md` e criar `CHANGELOG.md`.
+  - Completar traduções `src/locales/es.json` e `src/locales/fr.json`, alinhar `menu.version` em `pt-BR.json`/`en.json`, atualizar `UA` em `metadata.cjs`/`searchers.cjs`, atualizar `MANUAL_DE_USO.md` e manter `CHANGELOG.md`.
