@@ -2,7 +2,19 @@
 
 Todas as mudanças relevantes do projeto Bibliography são documentadas neste arquivo.
 
-## [1.2.1] - Em desenvolvimento (`feat/fase2-metadados-citekeys-csl`)
+## [1.2.1] - Em desenvolvimento (`feat/fase3-cross-encoder-nli`)
+
+### Fase 3: Cross-Encoder NLI (2o Estagio em Cascata)
+- **Classificador NLI quantizado (`electron/semantic_onnx.cjs`, `electron/semantic_onnx_worker.cjs`):**
+  - Carregamento singleton pre-warmed do modelo `custom-forensic-nli-int8` via worker thread dedicado, com fallback silencioso quando o modelo opcional nao esta presente.
+  - `avaliarSustentacaoNliTop3` recebe a frase do manuscrito (hipotese) e os Top-3 blocos filtrados pelo Bi-Encoder (premissas), avalia cada par com `top_k: null` e retorna veredito ordenado (`entailment` / `neutral` / `contradiction`) com `maxEntailment`, `maxContradiction` e `contradicaoDetectada` (limiar 0,72).
+  - `avaliarParesNliBatch` avalia pares em lote no worker, reduzindo round-trips IPC sem alterar o benchmark SciFact.
+  - Cache de pares NLI em memória e janelas de 2 frases com sobreposicao controlada por abreviaturas (et al., Fig., etc.).
+- **Integracao aditiva na auditoria (`electron/auditor.cjs`):**
+  - Emissao de alerta `CONTRADICAO_LOGICA_NLI` em `alertasNliContradicao` e `alertasPrecisao` quando o NLI detecta contradicao entre afirmacao do manuscrito e bloco do artigo de referencia.
+  - Operacao deterministica: mesmas entradas produzem exatamente as mesmas saidas.
+
+### Fase 2: Busca Federada, Metadados, Citekeys e CSL (`feat/fase2-metadados-citekeys-csl`)
 
 ### Fase 2: Busca Federada, Metadados, Citekeys e CSL
 - **Busca federada e paginação (`electron/searchers.cjs`, `src/components/SearchHub.jsx`):**
