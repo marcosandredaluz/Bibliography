@@ -2,7 +2,22 @@
 
 Todas as mudanças relevantes do projeto Bibliography são documentadas neste arquivo.
 
-## [1.2.1] - Em desenvolvimento (`feat/fase3-cross-encoder-nli`)
+## [1.2.1] - Em desenvolvimento (`feat/fase4-editorial-submissao-word-com`)
+
+### Fase 4: Memória de Decisão Editorial, Pre-Flight e Pacote de Submissão (`feat/fase4-editorial-submissao-word-com`)
+- **Memória de Decisão Editorial (`electron/audit/decision_memory.cjs`):**
+  - Assinatura SHA-256 determinística (frase normalizada + ID da referência + código do alerta) persistida em `auditoria_decisoes.json` na pasta do projeto.
+  - Supressão automática de alertas já justificados; qualquer alteração de 1 palavra na frase invalida o hash e reativa o alerta imediatamente.
+  - Operação atômica com `escreverJsonAtomicoSync` e recarga do disco em `carregarDecisoesEditoriais`.
+- **Pre-Flight Editorial (`electron/editorial_preflight.cjs`):**
+  - Perfis configuráveis: ICMJE/Vancouver, Saúde Coletiva Brasil (CSP/RSP/C&SC) e Personalizado.
+  - Verifica contagem de palavras do Resumo e do corpo, limite máximo de referências e de tabelas/figuras, e presença de declarações éticas (CEP/CAAE, conflito de interesses, financiamento, disponibilidade de dados) reutilizando `auditor_metodologico_clinico.cjs`.
+  - Retorna status `ok`/`excedido`/`alerta` por item e resumo geral `aprovado`/`nao aprovado`.
+- **Gerador de Pacote de Submissão (.zip) (`electron/submission_packager.cjs`):**
+  - Cópia limpa do `.docx` para revisão cega double-blind: remove `<w:fldChar>`/`<w:instrText>`/`<w:fldSimple>`, anonimiza `docProps/core.xml` e `docProps/app.xml`, remove `word/comments.xml`.
+  - Diagramas vetoriais SVG: PRISMA 2020 (fluxograma de identificação de estudos) e Risco de Viés (RoB 2 / ROBINS-I).
+  - Resumo técnico de conformidade em Markdown (`Resumo_Conformidade_Auditoria.md`).
+  - Escrita atômica do `.zip` via `escreverArquivoAtomicoSync`.
 
 ### Fase 3: Cross-Encoder NLI (2o Estagio em Cascata)
 - **Classificador NLI quantizado (`electron/semantic_onnx.cjs`, `electron/semantic_onnx_worker.cjs`):**
