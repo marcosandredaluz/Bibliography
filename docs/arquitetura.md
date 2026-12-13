@@ -18,5 +18,6 @@ Diferente de gerenciadores baseados em arquivo único SQLite (sujeitos a conflit
 
 1. **Isolamento por registro:** alterações em um artigo modificam apenas seu respectivo `.json`.
 2. **Escrita atômica:** gravações utilizam arquivo temporário seguido de substituição atômica.
-3. **Sincronização BibTeX:** o arquivo `library.bib` na raiz da biblioteca é regenerado automaticamente após alterações para uso em LaTeX e Overleaf.
+3. **Chaves de citação e sincronização BibTeX:** o módulo `electron/citekey.cjs` gera chaves estáveis (estilo Better BibTeX, com desambiguação `a`/`b`/`c` e suporte a chaves fixas), preservando `ref.id`, e regenera automaticamente o arquivo `library.bib` na raiz da biblioteca para uso em LaTeX, Overleaf e Pandoc/Quarto.
 4. **Logs seguros:** dados bibliográficos e respostas de API não registram conteúdo integral de manuscritos em texto claro nos logs do servidor.
+5. **Sincronização e auditoria CSL:** o utilitário `scripts/sync_csl.cjs` valida e sincroniza estilos e locales CSL em `resources/`, preservando integralmente os metadados de autoria e a licença CC-BY-SA-3.0.

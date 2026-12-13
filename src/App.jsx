@@ -12,7 +12,7 @@ import {
   textoDeBusca,
 } from './lib/csl.js';
 import { analisarPdf } from './lib/pdf.js';
-import { I18nProvider, useI18n } from './i18n.jsx';
+import { I18nProvider, useI18n, IDIOMAS_INTERFACE } from './i18n.jsx';
 import { Icone, ProvedorAvisos, Modal, Vazio, useAviso } from './components/ui.jsx';
 import ReferenceDetail from './components/ReferenceDetail.jsx';
 import QuickAddModal from './components/QuickAddModal.jsx';
@@ -54,10 +54,14 @@ export default function App() {
     try {
       localStorage.setItem('bib_idioma_ui', val);
       document.documentElement.lang = val;
-    } catch {}
+    } catch {
+      /* ignorado propositalmente */
+    }
     try {
       await window.api?.config?.definir?.({ idiomaInterface: val });
-    } catch {}
+    } catch {
+      /* ignorado propositalmente */
+    }
   };
 
   return (
@@ -120,6 +124,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
   const [menuProjetosAberto, setMenuProjetosAberto] = useState(false);
   const [modalNovoProjeto, setModalNovoProjeto] = useState(false);
   const [nomeNovoProjeto, setNomeNovoProjeto] = useState('');
+  const [pastaBaseNovoProjeto, setPastaBaseNovoProjeto] = useState('');
   const [menuAcoesRapidas, setMenuAcoesRapidas] = useState(false);
   const barraAbasRef = useRef(null);
 
@@ -147,7 +152,11 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
   const alternarCockpit = () => {
     setMostrarCockpit((v) => {
       const novo = !v;
-      try { localStorage.setItem('bib_mostrar_cockpit', novo ? '1' : '0'); } catch {}
+      try {
+        localStorage.setItem('bib_mostrar_cockpit', novo ? '1' : '0');
+      } catch {
+        /* ignorado propositalmente */
+      }
       return novo;
     });
   };
@@ -167,7 +176,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     if (!raiz) return 'bib_auditoria_sessao_temp';
     let hash = 0;
     for (let i = 0; i < raiz.length; i++) {
-      hash = ((hash << 5) - hash) + raiz.charCodeAt(i);
+      hash = (hash << 5) - hash + raiz.charCodeAt(i);
       hash |= 0;
     }
     return `bib_auditoria_proj_${Math.abs(hash)}`;
@@ -185,11 +194,14 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
   };
 
   // Estado da Auditoria Reversa: isolado por projeto (ao criar novo projeto, nasce 100% limpo!)
-  const [estadoAuditoria, setEstadoAuditoriaState] = useState(() => ({ ...ESTADO_AUDITORIA_LIMPO }));
+  const [estadoAuditoria, setEstadoAuditoriaState] = useState(() => ({
+    ...ESTADO_AUDITORIA_LIMPO,
+  }));
 
   const setEstadoAuditoria = (atualizador) => {
     setEstadoAuditoriaState((ant) => {
-      const prox = typeof atualizador === 'function' ? atualizador(ant) : { ...ant, ...atualizador };
+      const prox =
+        typeof atualizador === 'function' ? atualizador(ant) : { ...ant, ...atualizador };
       try {
         if (bib?.raiz) {
           const chave = obterChaveAuditoriaProjeto(bib.raiz);
@@ -244,7 +256,9 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
       const novo = typeof forcarEstado === 'boolean' ? forcarEstado : !ant;
       try {
         localStorage.setItem('bib_painel_direito_aberto', JSON.stringify(novo));
-      } catch {}
+      } catch {
+        /* ignorado propositalmente */
+      }
       return novo;
     });
   };
@@ -254,7 +268,9 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     e.stopPropagation();
     const xInicial = e.clientX;
     const thEl = e.currentTarget.parentElement;
-    const largInicial = thEl ? thEl.getBoundingClientRect().width : Number(largurasColunas[colKey]) || 120;
+    const largInicial = thEl
+      ? thEl.getBoundingClientRect().width
+      : Number(largurasColunas[colKey]) || 120;
     const aoMover = (ev) => {
       const delta = ev.clientX - xInicial;
       const nova = Math.max(42, Math.min(900, Math.round(largInicial + delta)));
@@ -262,7 +278,9 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
         const prox = { ...ant, [colKey]: nova };
         try {
           localStorage.setItem('bib_larguras_colunas_v3', JSON.stringify(prox));
-        } catch {}
+        } catch {
+          /* ignorado propositalmente */
+        }
         return prox;
       });
     };
@@ -289,7 +307,9 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
         const prox = { ...ant, [qual]: nova };
         try {
           localStorage.setItem('bib_larguras_paineis_v2', JSON.stringify(prox));
-        } catch {}
+        } catch {
+          /* ignorado propositalmente */
+        }
         return prox;
       });
     };
@@ -307,7 +327,9 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     try {
       localStorage.removeItem('bib_larguras_colunas_v3');
       localStorage.removeItem('bib_larguras_paineis_v2');
-    } catch {}
+    } catch {
+      /* ignorado propositalmente */
+    }
     avisar('Tabela comprimida novamente para caber inteira na tela!', 'info');
   };
 
@@ -320,7 +342,9 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     try {
       const lista = await window.api.config.projetosRecentes();
       setProjetosRecentes(lista || []);
-    } catch {}
+    } catch {
+      /* ignorado propositalmente */
+    }
   };
 
   const alternarParaProjeto = async (caminho, nome) => {
@@ -341,7 +365,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
       setEstadoAuditoriaState(aud);
       setAbaSuperior('biblioteca');
       await atualizarProjetosRecentes();
-      avisar(`Projeto "${nome || caminho.split(/[\\/]/).pop()}" carregado!`, 'ok');
+      avisar(`Projeto "${nome || caminho.split(/[\\/]/).pop()}&quot; carregado!`, 'ok');
     } catch (e) {
       avisar(`Erro ao alternar projeto: ${e.message}`, 'erro');
     }
@@ -351,7 +375,10 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     if (!nomeNovoProjeto.trim()) return;
     if (!confirmarSePodeTrocarProjeto()) return;
     try {
-      const estado = await window.api.config.criarNovoProjeto(nomeNovoProjeto.trim());
+      const estado = await window.api.config.criarNovoProjeto(
+        nomeNovoProjeto.trim(),
+        pastaBaseNovoProjeto.trim() || undefined
+      );
       setBib(estado);
       setCfg(await window.api.config.obter());
       setAbasPdf([]);
@@ -363,13 +390,18 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
       // Projeto novo: Zera completamente todas as telas e a auditoria reversa!
       try {
         localStorage.removeItem(obterChaveAuditoriaProjeto(estado?.raiz));
-      } catch {}
+      } catch {
+        /* ignorado propositalmente */
+      }
       setEstadoAuditoriaState({ ...ESTADO_AUDITORIA_LIMPO });
       setModalNovoProjeto(false);
       setNomeNovoProjeto('');
       setAbaSuperior('biblioteca');
       await atualizarProjetosRecentes();
-      avisar(`Novo projeto "${nomeNovoProjeto}" criado com sucesso! Telas limpas e prontas.`, 'ok');
+      avisar(
+        `Novo projeto "${nomeNovoProjeto}&quot; criado com sucesso! Telas limpas e prontas.`,
+        'ok'
+      );
     } catch (e) {
       avisar(`Erro ao criar projeto: ${e.message}`, 'erro');
     }
@@ -402,10 +434,23 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
   const carregarInicial = async () => {
     try {
       const c = await window.api.config.obter();
-      setCfg(c || { libraryPath: null, recentes: [], tema: 'escuro', estilo: 'abnt', idioma: 'pt-BR', idiomaInterface: 'pt-BR' });
+      setCfg(
+        c || {
+          libraryPath: null,
+          recentes: [],
+          tema: 'escuro',
+          estilo: 'abnt',
+          idioma: 'pt-BR',
+          idiomaInterface: 'pt-BR',
+        }
+      );
       if (c?.idiomaInterface) {
         aoSincronizarIdiomaCfg?.(c.idiomaInterface);
-        try { localStorage.setItem('bib_idioma_ui', c.idiomaInterface === 'en' ? 'en' : 'pt-BR'); } catch {}
+        try {
+          localStorage.setItem('bib_idioma_ui', c.idiomaInterface === 'en' ? 'en' : 'pt-BR');
+        } catch {
+          /* ignorado propositalmente */
+        }
       }
       if (c?.libraryPath) {
         try {
@@ -418,7 +463,9 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
           try {
             localStorage.removeItem('bib_ultima_auditoria_v2');
             localStorage.removeItem('bib_ultima_auditoria');
-          } catch {}
+          } catch {
+            /* ignorado propositalmente */
+          }
           const ests = await window.api.cit.estilos();
           setEstilos(ests || []);
           await atualizarProjetosRecentes();
@@ -461,7 +508,11 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
         if (splash) {
           splash.classList.add('splash-oculto');
           setTimeout(() => {
-            try { splash.remove(); } catch {}
+            try {
+              splash.remove();
+            } catch {
+              /* ignorado propositalmente */
+            }
           }, 500);
         }
       }
@@ -632,9 +683,15 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
         if (info.doi) {
           try {
             csl = await window.api.meta.doi(info.doi);
-          } catch { /* fallback */ }
+          } catch {
+            /* fallback */
+          }
         }
-        const nomeBase = caminho.split(/[\\/]/).pop().replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ');
+        const nomeBase = caminho
+          .split(/[\\/]/)
+          .pop()
+          .replace(/\.pdf$/i, '')
+          .replace(/[_-]+/g, ' ');
         if (!csl) {
           csl = {
             type: 'article-journal',
@@ -670,7 +727,11 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
 
   const baixarPdfDeUmaRef = async (r) => {
     try {
-      avisar(`Buscando PDF gratuito (Unpaywall/OpenAlex) para: ${semHtml(r.csl?.title).slice(0, 45)}…`, 'info', 2500);
+      avisar(
+        `Buscando PDF gratuito (Unpaywall/OpenAlex) para: ${semHtml(r.csl?.title).slice(0, 45)}…`,
+        'info',
+        2500
+      );
       const res = await window.api.meta.buscarPdfAberto(r.id);
       await recarregarBiblioteca();
       if (res.baixado) avisar('PDF gratuito baixado e anexado ao item!', 'ok');
@@ -692,7 +753,9 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
       try {
         const res = await window.api.meta.buscarPdfAberto(r.id);
         if (res.baixado) baixados++;
-      } catch { /* próximo */ }
+      } catch {
+        /* próximo */
+      }
     }
     await recarregarBiblioteca();
     setBaixandoLote(false);
@@ -724,15 +787,24 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     const q = csl.DOI
       ? csl.DOI
       : `${semHtml(csl.title) || ''} ${autoresResumo(csl) || ''} ${ano(csl) || ''} filetype:pdf`.trim();
-    window.api.sistema.abrirLink(`https://scholar.google.com.br/scholar?q=${encodeURIComponent(q)}`);
-    avisar('Google Acadêmico aberto! Baixe o PDF no navegador e depois clique em "📎" para anexar.', 'info');
+    window.api.sistema.abrirLink(
+      `https://scholar.google.com.br/scholar?q=${encodeURIComponent(q)}`
+    );
+    avisar(
+      'Google Acadêmico aberto! Baixe o PDF no navegador e depois clique em "📎" para anexar.',
+      'info'
+    );
   };
 
   const gerarInsightsPicosEmLote = async () => {
     if (!refsFiltradas.length) return;
     setGerandoInsightsLote(true);
     try {
-      avisar('Consultando Fator de Impacto das revistas, citações e gerando Notas & PICO de todas as referências…', 'info', 4000);
+      avisar(
+        'Consultando Fator de Impacto das revistas, citações e gerando Notas & PICO de todas as referências…',
+        'info',
+        4000
+      );
       const ids = refsFiltradas.map((r) => r.id);
       const res = await window.api.meta.gerarInsightsLote({ ids, consultarOnline: true });
       await recarregarBiblioteca();
@@ -832,16 +904,27 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
       if (visao === 'favoritos' && !r.favorito) return false;
       if (visao === 'sem_pdf' && r.pdf) return false;
       if (visao === 'sem_colecao' && r.colecoes?.length > 0) return false;
-      if (visao === 'revisao' && !(r.metadadosIncompletos || !r.csl?.author?.length || !ano(r.csl))) return false;
+      if (visao === 'revisao' && !(r.metadadosIncompletos || !r.csl?.author?.length || !ano(r.csl)))
+        return false;
       if (visao === 'lidos_recentes' && !(r.ultimoAbertoEm || r.lido)) return false;
-      if (visao.startsWith('autor:') && !(r.csl?.author || []).some((a) => (a.family || a.literal) === visao.slice(6))) return false;
-      if (visao.startsWith('per:') && semHtml(r.csl?.['container-title'] || '').trim() !== visao.slice(4)) return false;
+      if (
+        visao.startsWith('autor:') &&
+        !(r.csl?.author || []).some((a) => (a.family || a.literal) === visao.slice(6))
+      )
+        return false;
+      if (
+        visao.startsWith('per:') &&
+        semHtml(r.csl?.['container-title'] || '').trim() !== visao.slice(4)
+      )
+        return false;
       if (visao.startsWith('status:') && r.status !== visao.slice(7)) return false;
       if (visao.startsWith('col:') && !(r.colecoes || []).includes(visao.slice(4))) return false;
       if (visao.startsWith('tag:') && !(r.tags || []).includes(visao.slice(4))) return false;
       if (q) {
         if (escopoBusca === 'basico') {
-          const bas = normalizar(`${r.csl?.title || ''} ${autoresResumo(r.csl)} ${ano(r.csl)} ${r.csl?.['container-title'] || ''}`);
+          const bas = normalizar(
+            `${r.csl?.title || ''} ${autoresResumo(r.csl)} ${ano(r.csl)} ${r.csl?.['container-title'] || ''}`
+          );
           if (!bas.includes(q)) return false;
         } else if (escopoBusca === 'pdf') {
           if (!normalizar(r.textoExtraido || '').includes(q)) return false;
@@ -855,10 +938,17 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     const mult = direcaoOrdem === 'asc' ? 1 : -1;
     return lista.sort((a, b) => {
       if (colunaOrdem === 'ano') return mult * String(ano(a.csl)).localeCompare(String(ano(b.csl)));
-      if (colunaOrdem === 'autor') return mult * autoresResumo(a.csl).localeCompare(autoresResumo(b.csl));
-      if (colunaOrdem === 'titulo') return mult * semHtml(a.csl?.title).localeCompare(semHtml(b.csl?.title));
+      if (colunaOrdem === 'autor')
+        return mult * autoresResumo(a.csl).localeCompare(autoresResumo(b.csl));
+      if (colunaOrdem === 'titulo')
+        return mult * semHtml(a.csl?.title).localeCompare(semHtml(b.csl?.title));
       if (colunaOrdem === 'periodico') {
-        return mult * String(a.csl?.['container-title'] || '').localeCompare(String(b.csl?.['container-title'] || ''));
+        return (
+          mult *
+          String(a.csl?.['container-title'] || '').localeCompare(
+            String(b.csl?.['container-title'] || '')
+          )
+        );
       }
       if (colunaOrdem === 'status') return mult * String(a.status).localeCompare(String(b.status));
       return mult * String(a.adicionadoEm || '').localeCompare(String(b.adicionadoEm || ''));
@@ -880,7 +970,8 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
   }, [refs, refsFiltradas, selecionadas]);
 
   const copiarSelecionadas = async (tipo, idsEspecificos = null) => {
-    const ids = idsEspecificos || (selecionadas.length ? selecionadas : refAtiva ? [refAtiva.id] : []);
+    const ids =
+      idsEspecificos || (selecionadas.length ? selecionadas : refAtiva ? [refAtiva.id] : []);
     if (!ids.length) {
       avisar('Selecione pelo menos um item na tabela.', 'info');
       return;
@@ -931,7 +1022,15 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                   <stop offset="100%" stopColor="#6366f1" />
                 </linearGradient>
               </defs>
-              <circle cx="60" cy="60" r="54" stroke="url(#logo-grad-react)" strokeWidth="3" opacity="0.4" strokeDasharray="6 6" />
+              <circle
+                cx="60"
+                cy="60"
+                r="54"
+                stroke="url(#logo-grad-react)"
+                strokeWidth="3"
+                opacity="0.4"
+                strokeDasharray="6 6"
+              />
               <path d="M60 28 L94 44 L94 82 L60 66 Z" fill="url(#logo-grad-react)" opacity="0.85" />
               <path d="M60 28 L26 44 L26 82 L60 66 Z" fill="url(#logo-grad-react)" opacity="0.65" />
               <path d="M60 66 L60 102" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" />
@@ -950,8 +1049,13 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
           >
             {tr('BIBLIOGRAFIA', 'BIBLIOGRAPHY')}
           </h1>
-          <p style={{ margin: '0 0 24px', fontSize: '13px', color: '#94a3b8', letterSpacing: '1px' }}>
-            {tr('Gerenciador Científico & Citações CSL', 'Scientific Reference Manager & CSL Citations')}
+          <p
+            style={{ margin: '0 0 24px', fontSize: '13px', color: '#94a3b8', letterSpacing: '1px' }}
+          >
+            {tr(
+              'Gerenciador Científico & Citações CSL',
+              'Scientific Reference Manager & CSL Citations'
+            )}
           </p>
           <div
             style={{
@@ -973,7 +1077,9 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
               }}
             />
           </div>
-          <div style={{ fontSize: '12px', color: '#64748b' }}>{tr('Carregando sua biblioteca…', 'Loading your library…')}</div>
+          <div style={{ fontSize: '12px', color: '#64748b' }}>
+            {tr('Carregando sua biblioteca…', 'Loading your library…')}
+          </div>
         </div>
       </div>
     );
@@ -1020,7 +1126,9 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
               >
                 <Icone nome="folder" tam={22} />
                 <div>
-                  <strong>{s.nome} {idx === 0 ? tr('(Recomendado)', '(Recommended)') : ''}</strong>
+                  <strong>
+                    {s.nome} {idx === 0 ? tr('(Recomendado)', '(Recommended)') : ''}
+                  </strong>
                   <span>{s.caminho}</span>
                 </div>
               </button>
@@ -1032,7 +1140,8 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                 if (p) escolherPastaBiblioteca(p);
               }}
             >
-              <Icone nome="folder" tam={18} /> {tr('Escolher outra pasta no computador…', 'Choose another folder on computer…')}
+              <Icone nome="folder" tam={18} />{' '}
+              {tr('Escolher outra pasta no computador…', 'Choose another folder on computer…')}
             </button>
           </div>
         </div>
@@ -1071,12 +1180,21 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
         <div className="overlay-drop">
           <div className="caixa-drop">
             <Icone nome="upload" tam={42} />
-            <h3>{tr('Solte os PDFs para adicionar à Minha Biblioteca', 'Drop PDFs to add them to My Library')}</h3>
-            <p>{tr('O DOI é lido automaticamente e os metadados vêm do Crossref/PubMed.', 'DOI is read automatically and metadata is fetched from Crossref/PubMed.')}</p>
+            <h3>
+              {tr(
+                'Solte os PDFs para adicionar à Minha Biblioteca',
+                'Drop PDFs to add them to My Library'
+              )}
+            </h3>
+            <p>
+              {tr(
+                'O DOI é lido automaticamente e os metadados vêm do Crossref/PubMed.',
+                'DOI is read automatically and metadata is fetched from Crossref/PubMed.'
+              )}
+            </p>
           </div>
         </div>
       )}
-
       {/* 1. BARRA LATERAL VERTICAL PERMANENTE ESTILO MENDELEY / ACTIVITY RAIL */}
       <aside className="rail-vertical-zotero">
         <div className="rail-topo-marca" title={t('app.subtitle')}>
@@ -1091,7 +1209,9 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
             onClick={() => setAbaSuperior('biblioteca')}
             title={tr('Minha Biblioteca de Referências', 'My Reference Library')}
           >
-            <span className="rail-icone"><Icone nome="library" tam={20} /></span>
+            <span className="rail-icone">
+              <Icone nome="library" tam={20} />
+            </span>
             <span className="rail-rotulo">{t('menu.library')}</span>
             <span className="rail-badge">{refs.length}</span>
           </button>
@@ -1101,16 +1221,23 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
             onClick={() => setAbaSuperior('buscadores')}
             title={tr('Buscadores Científicos e Credenciais', 'Scientific Search Hub & Accounts')}
           >
-            <span className="rail-icone"><Icone nome="search" tam={20} /></span>
+            <span className="rail-icone">
+              <Icone nome="search" tam={20} />
+            </span>
             <span className="rail-rotulo">{t('menu.searchers')}</span>
           </button>
 
           <button
             className={`rail-item ${abaSuperior === 'word' ? 'ativo' : ''}`}
             onClick={() => setAbaSuperior('word')}
-            title={tr('Manuscrito (.DOCX - Consultadas × Citadas)', 'Manuscript (.DOCX - Consulted vs. Cited)')}
+            title={tr(
+              'Manuscrito (.DOCX - Consultadas × Citadas)',
+              'Manuscript (.DOCX - Consulted vs. Cited)'
+            )}
           >
-            <span className="rail-icone"><Icone nome="edit" tam={20} /></span>
+            <span className="rail-icone">
+              <Icone nome="edit" tam={20} />
+            </span>
             <span className="rail-rotulo">{t('menu.manuscript')}</span>
           </button>
 
@@ -1119,25 +1246,37 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
             onClick={() => setAbaSuperior('auditoria')}
             title={tr('Auditoria Reversa (.DOCX/PDF)', 'Reverse Audit (.DOCX/PDF)')}
           >
-            <span className="rail-icone"><Icone nome="audit" tam={20} /></span>
+            <span className="rail-icone">
+              <Icone nome="audit" tam={20} />
+            </span>
             <span className="rail-rotulo">{t('menu.auditing')}</span>
           </button>
 
           <button
             className={`rail-item ${abaSuperior === 'prisma' ? 'ativo' : ''}`}
             onClick={() => setAbaSuperior('prisma')}
-            title={tr('Triagem Sistemática & Fluxograma PRISMA 2020', 'Systematic Screening & PRISMA 2020 Flowchart')}
+            title={tr(
+              'Triagem Sistemática & Fluxograma PRISMA 2020',
+              'Systematic Screening & PRISMA 2020 Flowchart'
+            )}
           >
-            <span className="rail-icone"><Icone nome="chart" tam={20} /></span>
+            <span className="rail-icone">
+              <Icone nome="chart" tam={20} />
+            </span>
             <span className="rail-rotulo">{t('menu.prisma')}</span>
           </button>
 
           <button
             className={`rail-item ${abaSuperior === 'mendeley' ? 'ativo' : ''}`}
             onClick={() => setAbaSuperior('mendeley')}
-            title={tr('Grafo de Citações & Caderno de Síntese', 'Citation Graph & Research Notebook')}
+            title={tr(
+              'Grafo de Citações & Caderno de Síntese',
+              'Citation Graph & Research Notebook'
+            )}
           >
-            <span className="rail-icone"><Icone nome="link" tam={20} /></span>
+            <span className="rail-icone">
+              <Icone nome="link" tam={20} />
+            </span>
             <span className="rail-rotulo">{t('menu.graph')}</span>
           </button>
 
@@ -1146,20 +1285,36 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
             onClick={() => setAbaSuperior('ajuda')}
             title={tr('Manual & Roteiro Passo a Passo', 'User Guide & Walkthrough')}
           >
-            <span className="rail-icone"><Icone nome="help" tam={20} /></span>
+            <span className="rail-icone">
+              <Icone nome="help" tam={20} />
+            </span>
             <span className="rail-rotulo">{t('menu.tutorial')}</span>
           </button>
         </div>
 
         <div className="rail-rodape">
-          <button
+          <select
             className="rail-item-rodape"
-            onClick={alternarIdioma}
-            title={tr('Idioma da interface: Português (Brasil) — clique para mudar para English', 'Interface language: English — click to switch to Português (Brasil)')}
-            style={{ fontWeight: 800, fontSize: '11px', letterSpacing: '0.2px' }}
+            value={idioma}
+            onChange={(e) => mudarIdioma(e.target.value)}
+            title={tr('Idioma da interface', 'Interface language')}
+            style={{
+              fontWeight: 800,
+              fontSize: '11px',
+              letterSpacing: '0.2px',
+              padding: '2px 6px',
+              borderRadius: 4,
+              border: '1px solid var(--borda)',
+              background: 'var(--painel)',
+              color: 'var(--texto)',
+            }}
           >
-            {ehEn ? 'EN' : 'PT'}
-          </button>
+            {IDIOMAS_INTERFACE.map((idiomaOpcao) => (
+              <option key={idiomaOpcao.id} value={idiomaOpcao.id}>
+                {idiomaOpcao.bandeira} {idiomaOpcao.sigla}
+              </option>
+            ))}
+          </select>
           <button
             className="rail-item-rodape"
             onClick={() => setModalVersaoAberto(true)}
@@ -1171,1190 +1326,1650 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
           <button
             className="rail-item-rodape"
             onClick={alternarTema}
-            title={cfg.tema === 'escuro' ? tr('Mudar para Modo Claro', 'Switch to Light Mode') : tr('Mudar para Modo Escuro', 'Switch to Dark Mode')}
+            title={
+              cfg.tema === 'escuro'
+                ? tr('Mudar para Modo Claro', 'Switch to Light Mode')
+                : tr('Mudar para Modo Escuro', 'Switch to Dark Mode')
+            }
           >
             <Icone nome={cfg.tema === 'escuro' ? 'sun' : 'moon'} tam={20} />
           </button>
         </div>
       </aside>
-
       {/* 2. ÁREA PRINCIPAL DA APLICAÇÃO */}
       <div className="conteudo-principal-com-rail">
         {/* BARRA SUPERIOR: SELETOR DE PROJETO + ABAS DE PDFS ABERTOS + STATUS DA NUVEM */}
         <div className="barra-superior-limpa">
-        {/* Seletor de Projetos com Exibição em Destaque do Projeto Ativo */}
-        <div className="seletor-projeto-topo" onClick={(e) => e.stopPropagation()}>
-          <button
-            className="btn-projeto-atual"
-            onClick={() => {
-              atualizarProjetosRecentes();
-              setMenuProjetosAberto((v) => !v);
-            }}
-            title={`${tr('Projeto ativo', 'Active project')}: ${bib?.raiz || tr('Pasta de trabalho', 'Workspace folder')}\n${tr('Clique para alternar entre pastas de projetos ou abrir outro diretório.', 'Click to switch between project folders or open another directory.')}`}
-          >
-            <span className="icone-pasta-proj"><Icone nome="folder" tam={15} /></span>
-            <div className="badge-projeto-meta">
-              <span className="rotulo-proj-topo">{tr('PROJETO ATIVO')}</span>
-              <span className="nome-proj-atual">
-                {bib?.raiz ? bib.raiz.split(/[\\/]/).pop() : tr('Minha Biblioteca', 'My Library')}
+          {/* Seletor de Projetos com Exibição em Destaque do Projeto Ativo */}
+          <div className="seletor-projeto-topo" onClick={(e) => e.stopPropagation()}>
+            <button
+              className="btn-projeto-atual"
+              onClick={() => {
+                atualizarProjetosRecentes();
+                setMenuProjetosAberto((v) => !v);
+              }}
+              title={`${tr('Projeto ativo', 'Active project')}: ${bib?.raiz || tr('Pasta de trabalho', 'Workspace folder')}\n${tr('Clique para alternar entre pastas de projetos ou abrir outro diretório.', 'Click to switch between project folders or open another directory.')}`}
+            >
+              <span className="icone-pasta-proj">
+                <Icone nome="folder" tam={15} />
               </span>
-            </div>
-            <span className="badge-contador-obras-proj" title={`${refs.length} ${tr('obras cadastradas neste projeto', 'items in this project')}`}>
-              {refs.length} {refs.length === 1 ? tr('obra', 'item') : tr('obras', 'items')}
-            </span>
-            <span className="caret-proj-topo">▾ {tr('Alternar', 'Switch')}</span>
-          </button>
-          {menuProjetosAberto && (
-            <div className="menu-dropdown-projetos">
-              <div className="cabecalho-dropdown-proj">
-                <div className="cabecalho-dropdown-titulo">
-                  <span>{tr('Projetos & Bibliotecas', 'Projects & Libraries')}</span>
-                  <span className="badge-total-proj">{Math.min(10, projetosRecentes.length)} {tr('recentes', 'recent')}</span>
+              <div className="badge-projeto-meta">
+                <span className="rotulo-proj-topo">{tr('PROJETO ATIVO')}</span>
+                <span className="nome-proj-atual">
+                  {bib?.raiz ? bib.raiz.split(/[\\/]/).pop() : tr('Minha Biblioteca', 'My Library')}
+                </span>
+              </div>
+              <span
+                className="badge-contador-obras-proj"
+                title={`${refs.length} ${tr('obras cadastradas neste projeto', 'items in this project')}`}
+              >
+                {refs.length} {refs.length === 1 ? tr('obra', 'item') : tr('obras', 'items')}
+              </span>
+              <span className="caret-proj-topo">▾ {tr('Alternar', 'Switch')}</span>
+            </button>
+            {menuProjetosAberto && (
+              <div className="menu-dropdown-projetos">
+                <div className="cabecalho-dropdown-proj">
+                  <div className="cabecalho-dropdown-titulo">
+                    <span>{tr('Projetos & Bibliotecas', 'Projects & Libraries')}</span>
+                    <span className="badge-total-proj">
+                      {Math.min(10, projetosRecentes.length)} {tr('recentes', 'recent')}
+                    </span>
+                  </div>
+                  <div className="subtitulo-dropdown-proj">
+                    {tr('Selecione para alternar imediatamente:', 'Select to switch immediately:')}
+                  </div>
                 </div>
-                <div className="subtitulo-dropdown-proj">{tr('Selecione para alternar imediatamente:', 'Select to switch immediately:')}</div>
-              </div>
-              <div className="lista-projetos-recentes">
-                {projetosRecentes.slice(0, 10).map((p, idx) => {
-                  const ehAtivo = p.caminho === bib?.raiz;
-                  const nomeExibicao = p.nome || p.caminho.split(/[\\/]/).pop();
-                  return (
-                    <div
-                      key={p.caminho}
-                      className={`item-proj-recente ${ehAtivo ? 'ativo' : ''}`}
-                      onClick={() => alternarParaProjeto(p.caminho, p.nome)}
-                    >
-                      <span className="item-proj-indice">#{idx + 1}</span>
-                      <div className="item-proj-info">
-                        <div className="item-proj-linha-superior">
-                          <span className="item-proj-nome">{nomeExibicao}</span>
-                          {ehAtivo && <span className="item-proj-badge-ativo">✓ {tr('Ativo', 'Active')}</span>}
+                <div className="lista-projetos-recentes">
+                  {projetosRecentes.slice(0, 10).map((p, idx) => {
+                    const ehAtivo = p.caminho === bib?.raiz;
+                    const nomeExibicao = p.nome || p.caminho.split(/[\\/]/).pop();
+                    return (
+                      <div
+                        key={p.caminho}
+                        className={`item-proj-recente ${ehAtivo ? 'ativo' : ''}`}
+                        onClick={() => alternarParaProjeto(p.caminho, p.nome)}
+                      >
+                        <span className="item-proj-indice">#{idx + 1}</span>
+                        <div className="item-proj-info">
+                          <div className="item-proj-linha-superior">
+                            <span className="item-proj-nome">{nomeExibicao}</span>
+                            {ehAtivo && (
+                              <span className="item-proj-badge-ativo">
+                                ✓ {tr('Ativo', 'Active')}
+                              </span>
+                            )}
+                          </div>
+                          <span className="item-proj-caminho" title={p.caminho}>
+                            {p.caminho}
+                          </span>
                         </div>
-                        <span className="item-proj-caminho" title={p.caminho}>{p.caminho}</span>
+                        {ehAtivo ? (
+                          <span className="item-proj-check">●</span>
+                        ) : (
+                          <span className="item-proj-seta">→</span>
+                        )}
                       </div>
-                      {ehAtivo ? <span className="item-proj-check">●</span> : <span className="item-proj-seta">→</span>}
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="divisor-dropdown-proj" />
-              <button className="btn-acao-proj" onClick={escolherOutroProjeto}>
-                {tr('Abrir outra pasta no computador ou nuvem…', 'Open another folder on PC or cloud…')}
-              </button>
-              <button
-                className="btn-acao-proj destaque"
-                onClick={() => {
-                  setMenuProjetosAberto(false);
-                  setModalNovoProjeto(true);
-                }}
-              >
-                + {tr('Criar nova pasta de projeto…', 'Create new project folder…')}
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Abas de PDFs abertos exclusivamente no topo */}
-        <div className="container-abas-pdf-topo">
-          {abasPdf.map((idPdf) => {
-            const r = refs.find((x) => x.id === idPdf);
-            if (!r) return null;
-            const rotulo = `${autoresResumo(r.csl) || 'PDF'} (${ano(r.csl) || 'n.d.'}) — ${semHtml(r.csl?.title).slice(0, 30)}`;
-            return (
-              <button
-                key={idPdf}
-                className={`aba-zotero aba-pdf ${abaSuperior === `pdf:${idPdf}` ? 'ativa' : ''}`}
-                onClick={() => setAbaSuperior(`pdf:${idPdf}`)}
-                title={semHtml(r.csl?.title)}
-              >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Icone nome="file" tam={12} /> {rotulo}</span>
-                <span className="fechar-aba-zotero" onClick={(e) => fecharAbaPdf(idPdf, e)}>
-                  ×
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="abas-direita-zotero">
-          <span
-            className="pill-nuvem-topo"
-            onClick={() => window.api.bib.abrirPasta()}
-            title={`${tr('Abrir pasta sincronizada', 'Open synced folder')}: ${bib.raiz}`}
-          >
-            {tr('Pasta sincronizada', 'Folder synced')}
-          </span>
-        </div>
-      </div>
-
-      {/* 2. BARRA DE FERRAMENTAS (Exibida apenas na Biblioteca) */}
-      {!refPdfAba && abaSuperior === 'biblioteca' && (
-        <div className="toolbar-zotero">
-        <div className="grupo-toolbar-esq">
-          {/* Menu Consolidado: "+ Adicionar" */}
-          <div style={{ position: 'relative' }} onClick={(e) => e.stopPropagation()}>
-            <button
-              className="btn-toolbar-zotero destaque"
-              onClick={() => setMenuNovoItem((v) => !v)}
-              title={tr('Adicionar referências ou arquivos', 'Add references or files')}
-            >
-              <span style={{ color: '#16a34a', fontWeight: 900 }}>＋</span> {t('actions.add')} ▾
-            </button>
-            {menuNovoItem && (
-              <div className="menu-flutuante-zotero">
-                <button onClick={() => { setMenuNovoItem(false); setVarinhaAberta(true); }}>
-                  <strong>{tr('Adicionar por DOI / PMID / ISBN…', 'Add by DOI / PMID / ISBN…')}</strong>
+                    );
+                  })}
+                </div>
+                <div className="divisor-dropdown-proj" />
+                <button className="btn-acao-proj" onClick={escolherOutroProjeto}>
+                  {tr(
+                    'Abrir outra pasta no computador ou nuvem…',
+                    'Open another folder on PC or cloud…'
+                  )}
                 </button>
-                <button onClick={async () => { setMenuNovoItem(false); const c = await window.api.dialogo.escolherPdfs(); if (c?.length) await importarPdfs(c, 'a_ler'); }}>
-                  {tr('Anexar arquivos PDF…', 'Attach PDF files…')}
-                </button>
-                <button onClick={() => { setMenuNovoItem(false); importarPastaDePdfsDireto(); }}>
-                  {tr('Importar pasta de PDFs…', 'Import PDF folder…')}
-                </button>
-                <button onClick={() => { setMenuNovoItem(false); importarArquivoRisBib(); }}>
-                  {tr('Importar RIS / BibTeX (.ris, .bib)…', 'Import RIS / BibTeX (.ris, .bib)…')}
-                </button>
-                <button onClick={() => { setMenuNovoItem(false); importarMendeley(); }}>
-                  {tr('Importar do Mendeley (SQLite)…', 'Import from Mendeley (SQLite)…')}
-                </button>
-                <div className="divisor-menu" />
-                <button onClick={() => { setMenuNovoItem(false); setModalAdicionar(true); }}>
-                  {tr('Busca online / cadastro manual…', 'Online search / manual entry…')}
+                <button
+                  className="btn-acao-proj destaque"
+                  onClick={() => {
+                    setMenuProjetosAberto(false);
+                    setModalNovoProjeto(true);
+                  }}
+                >
+                  + {tr('Criar nova pasta de projeto…', 'Create new project folder…')}
                 </button>
               </div>
             )}
           </div>
 
-          {varinhaAberta && (
-            <form onSubmit={executarVarinhaMagica} className="form-varinha-zotero">
-              <input
-                autoFocus
-                value={textoVarinha}
-                onChange={(e) => setTextoVarinha(e.target.value)}
-                placeholder={tr('Cole o DOI, PMID ou ISBN e tecle Enter…', 'Paste DOI, PMID, or ISBN and press Enter…')}
-              />
-              <button type="submit" className="btn pequeno primario" disabled={carregandoVarinha}>
-                {carregandoVarinha ? '…' : 'OK'}
-              </button>
-            </form>
-          )}
+          {/* Abas de PDFs abertos exclusivamente no topo */}
+          <div className="container-abas-pdf-topo">
+            {abasPdf.map((idPdf) => {
+              const r = refs.find((x) => x.id === idPdf);
+              if (!r) return null;
+              const rotulo = `${autoresResumo(r.csl) || 'PDF'} (${ano(r.csl) || 'n.d.'}) — ${semHtml(r.csl?.title).slice(0, 30)}`;
+              return (
+                <button
+                  key={idPdf}
+                  className={`aba-zotero aba-pdf ${abaSuperior === `pdf:${idPdf}` ? 'ativa' : ''}`}
+                  onClick={() => setAbaSuperior(`pdf:${idPdf}`)}
+                  title={semHtml(r.csl?.title)}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <Icone nome="file" tam={12} /> {rotulo}
+                  </span>
+                  <span className="fechar-aba-zotero" onClick={(e) => fecharAbaPdf(idPdf, e)}>
+                    ×
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-          {/* Menu de Ações */}
-          <div style={{ position: 'relative' }} onClick={(e) => e.stopPropagation()}>
-            <button
-              className="btn-toolbar-zotero"
-              onClick={() => setMenuAcoesRapidas((v) => !v)}
-              title={tr('Ações em lote', 'Batch actions')}
+          <div className="abas-direita-zotero">
+            <span
+              className="pill-nuvem-topo"
+              onClick={() => window.api.bib.abrirPasta()}
+              title={`${tr('Abrir pasta sincronizada', 'Open synced folder')}: ${bib.raiz}`}
             >
-              {t('actions.quickActions')} ▾
-            </button>
-            {menuAcoesRapidas && (
-              <div className="menu-flutuante-zotero">
-                <button onClick={() => { setMenuAcoesRapidas(false); baixarPdfsEmLote(); }} disabled={baixandoLote}>
-                  {tr('Buscar PDFs em acesso aberto (Unpaywall)', 'Fetch open-access PDFs (Unpaywall)')}
-                </button>
-                <button onClick={() => { setMenuAcoesRapidas(false); gerarInsightsPicosEmLote(); }} disabled={gerandoInsightsLote}>
-                  {tr('Extrair resumo PICO e fichamento', 'Extract PICO summary & reading notes')}
-                </button>
-                <button onClick={() => { setMenuAcoesRapidas(false); setAbaSuperior('word'); }}>
-                  {tr('Sincronizar citações com Word', 'Sync citations with Word')}
-                </button>
-              </div>
-            )}
+              {tr('Pasta sincronizada', 'Folder synced')}
+            </span>
           </div>
         </div>
 
-        <div className="grupo-toolbar-centro">
-          <label className="seletor-estilo">
-            <span>{tr('Estilo:')}</span>
-            <select value={cfg.estilo} onChange={(e) => mudarEstilo(e.target.value)}>
-              {estilos.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.nome}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button className="btn-toolbar-zotero" onClick={() => setModalEstilos(true)} title={tr('Instalar estilos CSL', 'Install CSL citation styles')}>
-            {tr('+ Estilos')}
-          </button>
-          <button className="btn-toolbar-zotero" onClick={() => copiarSelecionadas('citacao')} title={t('actions.copyCitation')}>
-            📋 {t('actions.cite')}
-          </button>
-          <button className="btn-toolbar-zotero destaque-azul" onClick={() => setModalExportarWord(true)} title={t('actions.createBibliography')}>
-            📄 {t('actions.bibliography')}
-          </button>
-          <button
-            className={`btn-toolbar-zotero ${painelDireitoAberto ? 'destaque-azul' : ''}`}
-            onClick={() => alternarPainelDireito()}
-            title={painelDireitoAberto ? tr('Ocultar aba lateral de detalhes (expandir tabela)', 'Hide right inspector pane (expand table)') : tr('Abrir aba lateral de detalhes (Metadados, Notas e PICO)', 'Open right inspector pane (Metadata, Notes & PICO)')}
-          >
-            {painelDireitoAberto ? `◀ ${t('actions.hideDetails')}` : `ℹ️ ${t('actions.details')}`}
-          </button>
-        </div>
-
-        {/* Direita: Caixa de Busca Estilo Zotero com Escopo */}
-        <div className="busca-zotero">
-          <Icone nome="search" tam={14} />
-          <input
-            value={busca}
-            onChange={(e) => {
-              setBusca(e.target.value);
-              if (abaSuperior !== 'biblioteca') setAbaSuperior('biblioteca');
-            }}
-            placeholder={tr('Pesquisar título, autor, ano, tag ou dentro do PDF…', 'Search title, author, year, tag, or inside PDF…')}
-          />
-          <select
-            value={escopoBusca}
-            onChange={(e) => setEscopoBusca(e.target.value)}
-            title={tr('Escopo da busca (igual ao Zotero)', 'Search scope')}
-          >
-            <option value="basico">{tr('Título, Autor, Ano', 'Title, Author, Year')}</option>
-            <option value="tudo">{tr('Todos os Campos e Notas', 'All Fields & Notes')}</option>
-            <option value="pdf">{tr('Texto dos PDFs', 'Full-Text PDFs')}</option>
-          </select>
-          {busca && (
-            <button className="btn-icone" onClick={() => setBusca('')}>
-              ×
-            </button>
-          )}
-        </div>
-      </div>
-      )}
-
-      {/* Guia inicial limpo exibido apenas quando a biblioteca estiver vazia */}
-      {!refPdfAba && abaSuperior === 'biblioteca' && refs.length === 0 && (
-        <div className="banner-cockpit-projeto">
-          <div className="cockpit-linha-superior">
-            <div className="cockpit-bloco-identificacao">
-              <h2 className="cockpit-titulo-projeto">
-                {bib?.raiz ? bib.raiz.split(/[\\/]/).pop() : tr('Minha Biblioteca', 'My Library')}
-              </h2>
-              <span className="cockpit-caminho-projeto" title={bib?.raiz}>
-                <code>{bib?.raiz || tr('Pasta de trabalho', 'Workspace folder')}</code>
-              </span>
-            </div>
-            <div className="cockpit-bloco-metricas">
-              <button
-                type="button"
-                className="btn-cockpit-alternar"
-                onClick={() => {
-                  atualizarProjetosRecentes();
-                  setMenuProjetosAberto(true);
-                }}
-              >
-                ⇄ {t('actions.switchProject')}
-              </button>
-            </div>
-          </div>
-
-          <div className="cockpit-grid-acoes">
-            <div className="cockpit-card-acao" onClick={() => setAbaSuperior('buscadores')}>
-              <div className="cockpit-card-icone">🔍</div>
-              <div className="cockpit-card-conteudo">
-                <strong>{tr('1. Buscadores de Literatura', '1. Literature Search')}</strong>
-                <p>{tr('PubMed, Europe PMC, SciELO, OpenAlex. Importe com 1 clique.', 'PubMed, Europe PMC, SciELO, OpenAlex. One-click import.')}</p>
-              </div>
-              <span className="cockpit-card-seta">→</span>
-            </div>
-
-            <div className="cockpit-card-acao" onClick={() => setVarinhaAberta(true)}>
-              <div className="cockpit-card-icone">🪄</div>
-              <div className="cockpit-card-conteudo">
-                <strong>{tr('2. Inserir via DOI / PMID', '2. Add by DOI / PMID')}</strong>
-                <p>{tr('Cole DOI/PMID para preencher metadados e baixar PDF.', 'Paste DOI/PMID to enrich metadata and fetch PDF.')}</p>
-              </div>
-              <span className="cockpit-card-seta">→</span>
-            </div>
-
-            <div className="cockpit-card-acao" onClick={() => setAbaSuperior('prisma')}>
-              <div className="cockpit-card-icone">📊</div>
-              <div className="cockpit-card-conteudo">
-                <strong>{tr('3. Triagem PRISMA 2020', '3. PRISMA 2020 Screening')}</strong>
-                <p>{tr('Seleção de artigos, desduplicação e fluxograma.', 'Title/abstract screening, deduplication, and flowchart.')}</p>
-              </div>
-              <span className="cockpit-card-seta">→</span>
-            </div>
-
-            <div className="cockpit-card-acao" onClick={() => setModalExportarWord(true)}>
-              <div className="cockpit-card-icone">📝</div>
-              <div className="cockpit-card-conteudo">
-                <strong>{tr('4. Citar no Word', '4. Cite in Word')}</strong>
-                <p>{tr('Formate referências em ABNT, APA ou Vancouver.', 'Format references in ABNT, APA, Vancouver, or 2,800+ styles.')}</p>
-              </div>
-              <span className="cockpit-card-seta">→</span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 4. CORPO PRINCIPAL: OU UMA ABA DE PDF/FERRAMENTA, OU OS 3 PAINÉIS CLÁSSICOS DO ZOTERO/MENDELEY */}
-      {/* ReverseAuditView mantido vivo em memória para continuar executando mesmo ao trocar de aba */}
-      <div
-        style={{
-          display: !refPdfAba && abaSuperior === 'auditoria' ? 'flex' : 'none',
-          flex: 1,
-          minHeight: 0,
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
-      >
-        <ReverseAuditView
-          refs={refs}
-          bib={bib}
-          estilo={cfg.estilo}
-          idioma={cfg.idioma}
-          estadoAuditoria={estadoAuditoria}
-          setEstadoAuditoria={setEstadoAuditoria}
-          aoMudarRodando={setAuditoriaEmExecucao}
-          onImportarCsl={importarCsl}
-          onRecarregar={recarregarBiblioteca}
-          onAbrirPdfNaPagina={(r, pag) => abrirPdfEmAba(r, pag)}
-          onIrParaBiblioteca={(termoOuId) => {
-            setAbaSuperior('biblioteca');
-            if (termoOuId) {
-              setVisao('todas');
-              setBusca(termoOuId);
-              if (refs.some((x) => x.id === termoOuId)) {
-                setSelecionadas([termoOuId]);
-              }
-            }
-          }}
-        />
-      </div>
-
-      {refPdfAba ? (
-        <PdfReaderModal
-          emAba
-          refItem={refPdfAba}
-          paginaInicial={paginasPdfAba[refPdfAba.id] || 1}
-          onFechar={() => fecharAbaPdf(refPdfAba.id)}
-          onAtualizarRef={atualizarRef}
-        />
-      ) : abaSuperior === 'buscadores' ? (
-        <SearchHub refs={refs} proxy={cfg.proxy} onMudarProxy={mudarProxy} onImportarCsl={importarCsl} />
-      ) : abaSuperior === 'word' ? (
-        <WordHubView
-          refs={refs}
-          documentos={bib.documentos || []}
-          estilo={cfg.estilo}
-          estilos={estilos}
-          idioma={cfg.idioma}
-          onMudarEstilo={mudarEstilo}
-          onAtualizarRef={atualizarRef}
-          onRecarregar={recarregarBiblioteca}
-        />
-      ) : abaSuperior === 'auditoria' ? null : abaSuperior === 'prisma' ? (
-        <PrismaAndScreeningView refs={refs} onAtualizarRef={atualizarRef} onRecarregar={recarregarBiblioteca} />
-      ) : abaSuperior === 'mendeley' ? (
-        <MendeleyExtras refs={refs} onImportarCsl={importarCsl} onImportarPdfs={importarPdfs} />
-      ) : abaSuperior === 'ajuda' ? (
-        <HelpGuideView
-          irParaAba={(novaAba) => setAbaSuperior(novaAba)}
-          aoAcionarVarinha={() => setVarinhaAberta(true)}
-          aoAdicionarPdfs={async () => {
-            const p = await window.api.dialogo.escolherPdfs();
-            if (p?.length) await importarPdfs(p, 'a_ler');
-          }}
-          aoImportarPasta={importarPastaDePdfsDireto}
-          aoBuscarPdfsGratuitos={baixarPdfsEmLote}
-          aoAbrirModalEstilos={() => setModalEstilos(true)}
-          aoAbrirModalCadastro={() => setModalAdicionar(true)}
-        />
-      ) : (
-        /* OS 3 PAINÉIS CLÁSSICOS DO ZOTERO 7 + MENDELEY DESKTOP (COM DIVISORES REDIMENSIONÁVEIS) */
-        <div
-          className="grade-3-paineis-zotero"
-          style={{
-            gridTemplateColumns: painelDireitoAberto
-              ? `${largurasPaineis.esquerdo}px 5px minmax(360px, 1fr) 5px ${largurasPaineis.direito}px`
-              : `${largurasPaineis.esquerdo}px 5px 1fr`,
-          }}
-        >
-          {/* PAINEL 1 (ESQUERDA): Árvore de Coleções em cima + Seletor de Tags/Autores embaixo */}
-          <aside className="painel-esquerdo-zotero">
-            <div className="arvore-colecoes-zotero">
-              <div className="cabecalho-secao-zotero" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>{tr('MINHA BIBLIOTECA', 'MY LIBRARY')}</span>
-                <span style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--texto-suave)' }}>
-                  {refs.length}{contagens.citada > 0 ? ` · ${contagens.citada} ${tr('cit.', 'cited')}` : ''}
-                </span>
-              </div>
-
-              <button
-                className={`no-arvore ${visao === 'todas' ? 'ativo' : ''}`}
-                onClick={() => setVisao('todas')}
-              >
-                <span>📚 {tr('Todos os Itens')}</span>
-                <span className="cont-arvore">{refs.length}</span>
-              </button>
-              <button
-                className={`no-arvore ${visao === 'status:a_ler' ? 'ativo' : ''}`}
-                onClick={() => setVisao('status:a_ler')}
-              >
-                <span>📌 {tr('A Ler (Fila de Triagem)')}</span>
-                <span className="cont-arvore">{contagens.a_ler}</span>
-              </button>
-              <button
-                className={`no-arvore ${visao === 'status:consultada' ? 'ativo' : ''}`}
-                onClick={() => setVisao('status:consultada')}
-              >
-                <span>📘 {tr('Consultadas (Lidas)')}</span>
-                <span className="cont-arvore">{contagens.consultada}</span>
-              </button>
-              <button
-                className={`no-arvore ${visao === 'status:citada' ? 'ativo' : ''}`}
-                onClick={() => setVisao('status:citada')}
-              >
-                <span>✅ {tr('Citadas no Trabalho')}</span>
-                <span className="cont-arvore">{contagens.citada}</span>
-              </button>
-              <button
-                className={`no-arvore ${visao === 'favoritos' ? 'ativo' : ''}`}
-                onClick={() => setVisao('favoritos')}
-              >
-                <span>⭐ {tr('Favoritos (Mendeley)')}</span>
-                <span className="cont-arvore">{contagens.favoritos}</span>
-              </button>
-              <button
-                className={`no-arvore ${visao === 'lidos_recentes' ? 'ativo' : ''}`}
-                onClick={() => setVisao('lidos_recentes')}
-              >
-                <span>👁 {tr('Lidos Recentemente')}</span>
-                <span className="cont-arvore">{contagens.lidos_recentes}</span>
-              </button>
-              <button
-                className={`no-arvore ${visao === 'sem_colecao' ? 'ativo' : ''}`}
-                onClick={() => setVisao('sem_colecao')}
-              >
-                <span>📂 {tr('Itens Não Classificados')}</span>
-                <span className="cont-arvore">{contagens.sem_colecao}</span>
-              </button>
-              <button
-                className={`no-arvore ${visao === 'revisao' ? 'ativo' : ''}`}
-                onClick={() => setVisao('revisao')}
-              >
-                <span>⚠ {tr('Precisa de Revisão')}</span>
-                <span className="cont-arvore">{contagens.revisao}</span>
-              </button>
-              <button
-                className={`no-arvore ${visao === 'sem_pdf' ? 'ativo' : ''}`}
-                onClick={() => setVisao('sem_pdf')}
-              >
-                <span>📎 {tr('Sem PDF Anexado')}</span>
-                <span className="cont-arvore">{contagens.sem_pdf}</span>
-              </button>
-              <button
-                className={`no-arvore ${visao === 'status:descartada' ? 'ativo' : ''}`}
-                onClick={() => setVisao('status:descartada')}
-              >
-                <span>🗑 {tr('Excluídas na Triagem')}</span>
-                <span className="cont-arvore">{contagens.descartada}</span>
-              </button>
-
-              <div className="cabecalho-secao-zotero" style={{ marginTop: 10 }}>
-                <span>{tr('COLEÇÕES / CAPÍTULOS')}</span>
-              </div>
-              {(bib.colecoes || []).map((c) => {
-                const qtd = refs.filter((r) => (r.colecoes || []).includes(c.id)).length;
-                return (
-                  <div key={c.id} className="linha-no-colecao">
+        {/* 2. BARRA DE FERRAMENTAS (Exibida apenas na Biblioteca) */}
+        {!refPdfAba && abaSuperior === 'biblioteca' && (
+          <div className="toolbar-zotero">
+            <div className="grupo-toolbar-esq">
+              {/* Menu Consolidado: "+ Adicionar" */}
+              <div style={{ position: 'relative' }} onClick={(e) => e.stopPropagation()}>
+                <button
+                  className="btn-toolbar-zotero destaque"
+                  onClick={() => setMenuNovoItem((v) => !v)}
+                  title={tr('Adicionar referências ou arquivos', 'Add references or files')}
+                >
+                  <span style={{ color: '#16a34a', fontWeight: 900 }}>＋</span> {t('actions.add')} ▾
+                </button>
+                {menuNovoItem && (
+                  <div className="menu-flutuante-zotero">
                     <button
-                      className={`no-arvore ${visao === `col:${c.id}` ? 'ativo' : ''}`}
-                      onClick={() => setVisao(`col:${c.id}`)}
+                      onClick={() => {
+                        setMenuNovoItem(false);
+                        setVarinhaAberta(true);
+                      }}
                     >
-                      <span>📁 {c.nome}</span>
-                      <span className="cont-arvore">{qtd}</span>
+                      <strong>
+                        {tr('Adicionar por DOI / PMID / ISBN…', 'Add by DOI / PMID / ISBN…')}
+                      </strong>
                     </button>
                     <button
-                      className="btn-excluir-col"
-                      onClick={() => removerColecao(c.id)}
-                      title={tr('Remover coleção', 'Remove collection')}
+                      onClick={async () => {
+                        setMenuNovoItem(false);
+                        const c = await window.api.dialogo.escolherPdfs();
+                        if (c?.length) await importarPdfs(c, 'a_ler');
+                      }}
                     >
-                      ×
+                      {tr('Anexar arquivos PDF…', 'Attach PDF files…')}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setMenuNovoItem(false);
+                        importarPastaDePdfsDireto();
+                      }}
+                    >
+                      {tr('Importar pasta de PDFs…', 'Import PDF folder…')}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setMenuNovoItem(false);
+                        window.api.bib?.importarArquivoRisBib?.();
+                      }}
+                    >
+                      {tr(
+                        'Importar RIS / BibTeX (.ris, .bib)…',
+                        'Import RIS / BibTeX (.ris, .bib)…'
+                      )}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setMenuNovoItem(false);
+                        window.api.bib?.importarMendeley?.();
+                      }}
+                    >
+                      {tr('Importar do Mendeley (SQLite)…', 'Import from Mendeley (SQLite)…')}
+                    </button>
+                    <div className="divisor-menu" />
+                    <button
+                      onClick={() => {
+                        setMenuNovoItem(false);
+                        setModalAdicionar(true);
+                      }}
+                    >
+                      {tr('Busca online / cadastro manual…', 'Online search / manual entry…')}
                     </button>
                   </div>
-                );
-              })}
-              <form onSubmit={criarColecao} className="form-colecao-zotero">
-                <input
-                  value={novaColecao}
-                  onChange={(e) => setNovaColecao(e.target.value)}
-                  placeholder={tr('+ Nova coleção (Enter)…', '+ New collection (Enter)…')}
-                />
-              </form>
-            </div>
-
-            {/* Metade inferior do painel esquerdo: Seletor de Tags (Zotero) / Autores / Periódicos (Mendeley) */}
-            <div className="seletor-inferior-zotero">
-              <div className="abas-seletor-inferior">
-                <button
-                  className={abaSeletorInferior === 'tags' ? 'ativa' : ''}
-                  onClick={() => setAbaSeletorInferior('tags')}
-                >
-                  🏷 {tr('Tags', 'Tags')} ({listaTags.length})
-                </button>
-                <button
-                  className={abaSeletorInferior === 'autores' ? 'ativa' : ''}
-                  onClick={() => setAbaSeletorInferior('autores')}
-                >
-                  👤 {tr('Autores', 'Authors')} ({listaAutores.length})
-                </button>
-                <button
-                  className={abaSeletorInferior === 'periodicos' ? 'ativa' : ''}
-                  onClick={() => setAbaSeletorInferior('periodicos')}
-                >
-                  📰 {tr('Revistas', 'Journals')}
-                </button>
+                )}
               </div>
 
-              <div className="corpo-seletor-inferior">
-                {abaSeletorInferior === 'tags' &&
-                  listaTags
-                    .filter(([t]) => !buscaTagAutor || normalizar(t).includes(normalizar(buscaTagAutor)))
-                    .map(([t, n]) => (
-                      <button
-                        key={t}
-                        className={`chip-zotero ${visao === `tag:${t}` ? 'ativo' : ''}`}
-                        onClick={() => setVisao(visao === `tag:${t}` ? 'todas' : `tag:${t}`)}
-                      >
-                        #{t} <span>{n}</span>
-                      </button>
-                    ))}
-
-                {abaSeletorInferior === 'autores' &&
-                  listaAutores
-                    .filter(([a]) => !buscaTagAutor || normalizar(a).includes(normalizar(buscaTagAutor)))
-                    .map(([a, n]) => (
-                      <button
-                        key={a}
-                        className={`linha-autor-mendeley ${visao === `autor:${a}` ? 'ativo' : ''}`}
-                        onClick={() => setVisao(visao === `autor:${a}` ? 'todas' : `autor:${a}`)}
-                      >
-                        <span>{a}</span>
-                        <span className="cont-arvore">{n}</span>
-                      </button>
-                    ))}
-
-                {abaSeletorInferior === 'periodicos' &&
-                  listaPeriodicos
-                    .filter(([p]) => !buscaTagAutor || normalizar(p).includes(normalizar(buscaTagAutor)))
-                    .map(([p, n]) => (
-                      <button
-                        key={p}
-                        className={`linha-autor-mendeley ${visao === `per:${p}` ? 'ativo' : ''}`}
-                        onClick={() => setVisao(visao === `per:${p}` ? 'todas' : `per:${p}`)}
-                      >
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p}</span>
-                        <span className="cont-arvore">{n}</span>
-                      </button>
-                    ))}
-              </div>
-
-              <div className="rodape-seletor-inferior">
-                <input
-                  value={buscaTagAutor}
-                  onChange={(e) => setBuscaTagAutor(e.target.value)}
-                  placeholder={tr(`Filtrar ${abaSeletorInferior}…`, `Filter ${abaSeletorInferior === 'autores' ? 'authors' : abaSeletorInferior === 'periodicos' ? 'journals' : 'tags'}…`)}
-                />
-                {visao !== 'todas' && (
-                  <button className="btn pequeno fantasma" onClick={() => setVisao('todas')}>
-                    {tr('Limpar')}
+              {varinhaAberta && (
+                <form onSubmit={executarVarinhaMagica} className="form-varinha-zotero">
+                  <input
+                    autoFocus
+                    value={textoVarinha}
+                    onChange={(e) => setTextoVarinha(e.target.value)}
+                    placeholder={tr(
+                      'Cole o DOI, PMID ou ISBN e tecle Enter…',
+                      'Paste DOI, PMID, or ISBN and press Enter…'
+                    )}
+                  />
+                  <button
+                    type="submit"
+                    className="btn pequeno primario"
+                    disabled={carregandoVarinha}
+                  >
+                    {carregandoVarinha ? '…' : 'OK'}
                   </button>
+                </form>
+              )}
+
+              {/* Menu de Ações */}
+              <div style={{ position: 'relative' }} onClick={(e) => e.stopPropagation()}>
+                <button
+                  className="btn-toolbar-zotero"
+                  onClick={() => setMenuAcoesRapidas((v) => !v)}
+                  title={tr('Ações em lote', 'Batch actions')}
+                >
+                  {t('actions.quickActions')} ▾
+                </button>
+                {menuAcoesRapidas && (
+                  <div className="menu-flutuante-zotero">
+                    <button
+                      onClick={() => {
+                        setMenuAcoesRapidas(false);
+                        baixarPdfsEmLote();
+                      }}
+                      disabled={baixandoLote}
+                    >
+                      {tr(
+                        'Buscar PDFs em acesso aberto (Unpaywall)',
+                        'Fetch open-access PDFs (Unpaywall)'
+                      )}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setMenuAcoesRapidas(false);
+                        gerarInsightsPicosEmLote();
+                      }}
+                      disabled={gerandoInsightsLote}
+                    >
+                      {tr(
+                        'Extrair resumo PICO e fichamento',
+                        'Extract PICO summary & reading notes'
+                      )}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setMenuAcoesRapidas(false);
+                        setAbaSuperior('word');
+                      }}
+                    >
+                      {tr('Sincronizar citações com Word', 'Sync citations with Word')}
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
-          </aside>
 
-          {/* Divisor redimensionável entre Painel Esquerdo e Tabela Central */}
-          <div
-            className="divisor-painel-zotero"
-            onMouseDown={(e) => iniciarRedimPainel('esquerdo', e)}
-            onDoubleClick={restaurarLargurasPadrao}
-            title={tr('Arraste para redimensionar o painel esquerdo (2 cliques restaura o padrão)', 'Drag to resize left pane (double-click resets)')}
-          />
+            <div className="grupo-toolbar-centro">
+              <label className="seletor-estilo">
+                <span>{tr('Estilo:')}</span>
+                <select value={cfg.estilo} onChange={(e) => mudarEstilo(e.target.value)}>
+                  {estilos.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.nome}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                className="btn-toolbar-zotero"
+                onClick={() => setModalEstilos(true)}
+                title={tr('Instalar estilos CSL', 'Install CSL citation styles')}
+              >
+                {tr('+ Estilos')}
+              </button>
+              <button
+                className="btn-toolbar-zotero"
+                onClick={() => copiarSelecionadas('citacao')}
+                title={t('actions.copyCitation')}
+              >
+                📋 {t('actions.cite')}
+              </button>
+              <button
+                className="btn-toolbar-zotero destaque-azul"
+                onClick={() => setModalExportarWord(true)}
+                title={t('actions.createBibliography')}
+              >
+                📄 {t('actions.bibliography')}
+              </button>
+              <button
+                className={`btn-toolbar-zotero ${painelDireitoAberto ? 'destaque-azul' : ''}`}
+                onClick={() => alternarPainelDireito()}
+                title={
+                  painelDireitoAberto
+                    ? tr(
+                        'Ocultar aba lateral de detalhes (expandir tabela)',
+                        'Hide right inspector pane (expand table)'
+                      )
+                    : tr(
+                        'Abrir aba lateral de detalhes (Metadados, Notas e PICO)',
+                        'Open right inspector pane (Metadata, Notes & PICO)'
+                      )
+                }
+              >
+                {painelDireitoAberto
+                  ? `◀ ${t('actions.hideDetails')}`
+                  : `ℹ️ ${t('actions.details')}`}
+              </button>
+            </div>
 
-          {/* PAINEL 2 (CENTRO): TABELA MULTICOLUNAS CLÁSSICA DO ZOTERO & MENDELEY */}
-          <section className="painel-tabela-zotero">
-            {refsFiltradas.length === 0 ? (
-              refs.length === 0 ? (
-                <div className="estado-vazio-projeto-novo">
-                  <div className="icone-grande-vazio">📚</div>
-                  <h3>{tr('Esta pasta de projeto está pronta para sua pesquisa!', 'This project folder is ready for your research!')}</h3>
-                  <p className="texto-apoio-vazio">
-                    {tr('Você está trabalhando no projeto:', 'Active project:')} <strong>{bib?.raiz ? bib.raiz.split(/[\\/]/).pop() : tr('Minha Biblioteca', 'My Library')}</strong>
-                    <br />
-                    <code className="caminho-vazio-code">{bib?.raiz}</code>
-                  </p>
-                  <p className="subtexto-vazio">
-                    {tr('Escolha por onde deseja começar a adicionar artigos nesta biblioteca:', 'Choose how you would like to start adding references to this library:')}
-                  </p>
-                  <div className="botoes-acao-vazio-grid">
-                    <button className="btn-vazio-card" onClick={() => setAbaSuperior('buscadores')}>
-                      <span className="icone-vazio-card">🔍</span>
-                      <div className="info-vazio-card">
-                        <strong>{tr('Buscar nas Bases Científicas', 'Search Scientific Databases')}</strong>
-                        <span>PubMed, Europe PMC, SciELO, OpenAlex, Cochrane…</span>
-                      </div>
-                      <span className="seta-vazio-card">→</span>
-                    </button>
-                    <button className="btn-vazio-card" onClick={() => setVarinhaAberta(true)}>
-                      <span className="icone-vazio-card">🪄</span>
-                      <div className="info-vazio-card">
-                        <strong>{tr('Inserir via DOI / PMID', 'Add via DOI / PMID')}</strong>
-                        <span>{tr('Metadados automáticos e download de PDF', 'Automatic metadata and PDF retrieval')}</span>
-                      </div>
-                      <span className="seta-vazio-card">→</span>
-                    </button>
-                    <button className="btn-vazio-card" onClick={async () => {
-                      const p = await window.api.dialogo.escolherPdfs();
-                      if (p?.length) await importarPdfs(p, 'a_ler');
-                    }}>
-                      <span className="icone-vazio-card">📎</span>
-                      <div className="info-vazio-card">
-                        <strong>{tr('Adicionar PDFs do Computador', 'Add Local PDF Files')}</strong>
-                        <span>{tr('Importe arquivos PDF já salvos no seu disco', 'Import PDFs already stored on your disk')}</span>
-                      </div>
-                      <span className="seta-vazio-card">→</span>
-                    </button>
-                    <button className="btn-vazio-card" onClick={importarRisOuBib}>
-                      <span className="icone-vazio-card">📄</span>
-                      <div className="info-vazio-card">
-                        <strong>{tr('Importar RIS / BibTeX', 'Import RIS / BibTeX')}</strong>
-                        <span>{tr('Traga referências do Zotero, Mendeley ou EndNote', 'Bring references from Zotero, Mendeley, or EndNote')}</span>
-                      </div>
-                      <span className="seta-vazio-card">→</span>
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <Vazio icone="book" titulo={tr('Nenhum item nesta coleção ou filtro', 'No items in this collection or filter')}>
+            {/* Direita: Caixa de Busca Estilo Zotero com Escopo */}
+            <div className="busca-zotero">
+              <Icone nome="search" tam={14} />
+              <input
+                value={busca}
+                onChange={(e) => {
+                  setBusca(e.target.value);
+                  if (abaSuperior !== 'biblioteca') setAbaSuperior('biblioteca');
+                }}
+                placeholder={tr(
+                  'Pesquisar título, autor, ano, tag ou dentro do PDF…',
+                  'Search title, author, year, tag, or inside PDF…'
+                )}
+              />
+              <select
+                value={escopoBusca}
+                onChange={(e) => setEscopoBusca(e.target.value)}
+                title={tr('Escopo da busca (igual ao Zotero)', 'Search scope')}
+              >
+                <option value="basico">{tr('Título, Autor, Ano', 'Title, Author, Year')}</option>
+                <option value="tudo">{tr('Todos os Campos e Notas', 'All Fields & Notes')}</option>
+                <option value="pdf">{tr('Texto dos PDFs', 'Full-Text PDFs')}</option>
+              </select>
+              {busca && (
+                <button className="btn-icone" onClick={() => setBusca('')}>
+                  ×
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Guia inicial limpo exibido apenas quando a biblioteca estiver vazia */}
+        {!refPdfAba && abaSuperior === 'biblioteca' && refs.length === 0 && (
+          <div className="banner-cockpit-projeto">
+            <div className="cockpit-linha-superior">
+              <div className="cockpit-bloco-identificacao">
+                <h2 className="cockpit-titulo-projeto">
+                  {bib?.raiz ? bib.raiz.split(/[\\/]/).pop() : tr('Minha Biblioteca', 'My Library')}
+                </h2>
+                <span className="cockpit-caminho-projeto" title={bib?.raiz}>
+                  <code>{bib?.raiz || tr('Pasta de trabalho', 'Workspace folder')}</code>
+                </span>
+              </div>
+              <div className="cockpit-bloco-metricas">
+                <button
+                  type="button"
+                  className="btn-cockpit-alternar"
+                  onClick={() => {
+                    atualizarProjetosRecentes();
+                    setMenuProjetosAberto(true);
+                  }}
+                >
+                  ⇄ {t('actions.switchProject')}
+                </button>
+              </div>
+            </div>
+
+            <div className="cockpit-grid-acoes">
+              <div className="cockpit-card-acao" onClick={() => setAbaSuperior('buscadores')}>
+                <div className="cockpit-card-icone">🔍</div>
+                <div className="cockpit-card-conteudo">
+                  <strong>{tr('1. Buscadores de Literatura', '1. Literature Search')}</strong>
                   <p>
-                    {tr('Nenhuma obra corresponde aos filtros ativos nesta coleção ou busca.', 'No items match the active filters in this collection or search.')}
+                    {tr(
+                      'PubMed, Europe PMC, SciELO, OpenAlex. Importe com 1 clique.',
+                      'PubMed, Europe PMC, SciELO, OpenAlex. One-click import.'
+                    )}
                   </p>
-                  <button className="btn pequeno fantasma" onClick={() => setVisao('todas')}>
-                    {tr('Ver todas as', 'Show all')} {refs.length} {tr('obras da biblioteca', 'library items')}
-                  </button>
-                </Vazio>
-              )
-            ) : (
-              <div className="wrap-tabela-zotero">
-                <table className="tabela-itens-zotero">
-                  <thead>
-                    <tr>
-                      <th className="col-icone-fixa" style={{ width: 28 }} title={tr('Expandir anexos e notas (estilo árvore do Zotero)', 'Expand attachments and notes')} />
-                      <th className="col-icone-fixa" style={{ width: 28 }} title={tr('Lido / Não lido (bolinha verde do Mendeley)', 'Read / Unread')}>
-                        ●
-                      </th>
-                      <th className="col-icone-fixa" style={{ width: 28 }} title={tr('Favorito', 'Favorite')}>
-                        ★
-                      </th>
-                      <th
-                        className="ordenavel th-redimensionavel"
-                        style={largurasColunas.titulo ? { width: largurasColunas.titulo } : undefined}
-                        onClick={() => alternarOrdenacaoColuna('titulo')}
-                      >
-                        <span>{tr('Título')} {colunaOrdem === 'titulo' ? (direcaoOrdem === 'asc' ? '▲' : '▼') : ''}</span>
-                        <span
-                          className="alca-redim-col"
-                          onClick={(e) => e.stopPropagation()}
-                          onMouseDown={(e) => iniciarRedimColuna('titulo', e)}
-                          title={tr('Arraste para redimensionar a coluna Título', 'Drag to resize Title column')}
-                        />
-                      </th>
-                      <th
-                        className="ordenavel th-redimensionavel"
-                        style={{ width: largurasColunas.autor }}
-                        onClick={() => alternarOrdenacaoColuna('autor')}
-                      >
-                        <span>{tr('Autor / Criador')} {colunaOrdem === 'autor' ? (direcaoOrdem === 'asc' ? '▲' : '▼') : ''}</span>
-                        <span
-                          className="alca-redim-col"
-                          onClick={(e) => e.stopPropagation()}
-                          onMouseDown={(e) => iniciarRedimColuna('autor', e)}
-                          title={tr('Arraste para redimensionar a coluna Autor', 'Drag to resize Author column')}
-                        />
-                      </th>
-                      <th
-                        className="ordenavel th-redimensionavel"
-                        style={{ width: largurasColunas.ano }}
-                        onClick={() => alternarOrdenacaoColuna('ano')}
-                      >
-                        <span>{tr('Ano')} {colunaOrdem === 'ano' ? (direcaoOrdem === 'asc' ? '▲' : '▼') : ''}</span>
-                        <span
-                          className="alca-redim-col"
-                          onClick={(e) => e.stopPropagation()}
-                          onMouseDown={(e) => iniciarRedimColuna('ano', e)}
-                          title={tr('Arraste para redimensionar a coluna Ano', 'Drag to resize Year column')}
-                        />
-                      </th>
-                      <th
-                        className="ordenavel th-redimensionavel"
-                        style={{ width: largurasColunas.periodico }}
-                        onClick={() => alternarOrdenacaoColuna('periodico')}
-                      >
-                        <span>{tr('Publicação')} {colunaOrdem === 'periodico' ? (direcaoOrdem === 'asc' ? '▲' : '▼') : ''}</span>
-                        <span
-                          className="alca-redim-col"
-                          onClick={(e) => e.stopPropagation()}
-                          onMouseDown={(e) => iniciarRedimColuna('periodico', e)}
-                          title={tr('Arraste para redimensionar a coluna Publicação', 'Drag to resize Publication column')}
-                        />
-                      </th>
-                      <th
-                        className="th-redimensionavel"
-                        style={{ width: largurasColunas.nivel }}
-                        title={tr('Nível de Evidência (1A a 5), Nota da Revista (Quartil/Qualis/FI) e Nota do Artigo', 'Evidence Level (1A-5), Journal Quartile/IF, and Article Score')}
-                      >
-                        <span>{tr('Nível & Nota')}</span>
-                        <span
-                          className="alca-redim-col"
-                          onClick={(e) => e.stopPropagation()}
-                          onMouseDown={(e) => iniciarRedimColuna('nivel', e)}
-                          title={tr('Arraste para redimensionar a coluna Nível & Nota', 'Drag to resize Level & Score column')}
-                        />
-                      </th>
-                      <th
-                        className="ordenavel th-redimensionavel"
-                        style={{ width: largurasColunas.status }}
-                        onClick={() => alternarOrdenacaoColuna('status')}
-                      >
-                        <span>{tr('Uso / Status')} {colunaOrdem === 'status' ? (direcaoOrdem === 'asc' ? '▲' : '▼') : ''}</span>
-                        <span
-                          className="alca-redim-col"
-                          onClick={(e) => e.stopPropagation()}
-                          onMouseDown={(e) => iniciarRedimColuna('status', e)}
-                          title={tr('Arraste para redimensionar a coluna Uso / Status', 'Drag to resize Status column')}
-                        />
-                      </th>
-                      <th
-                        className="th-redimensionavel"
-                        style={{ width: largurasColunas.pdf, textAlign: 'center' }}
-                        title={tr('PDF (Abrir, Baixar Automático, Buscar no Google ou Anexar do PC)', 'PDF (Open, Auto-Fetch, Google Scholar, or Attach Local PDF)')}
-                      >
-                        <span>📎 PDF</span>
-                        <span
-                          className="alca-redim-col"
-                          onClick={(e) => e.stopPropagation()}
-                          onMouseDown={(e) => iniciarRedimColuna('pdf', e)}
-                          title={tr('Arraste para redimensionar a coluna PDF', 'Drag to resize PDF column')}
-                        />
-                      </th>
-                      <th
-                        style={{ width: 84, textAlign: 'center' }}
-                        title={tr('Abrir aba lateral de detalhes, metadados, notas e PICO', 'Open right inspector pane (metadata, notes, PICO)')}
-                      >
-                        <span>{tr('Detalhes')}</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {refsFiltradas.map((r) => {
-                      const sel = selecionadas.includes(r.id) || (!selecionadas.length && refAtiva?.id === r.id);
-                      const exp = !!expandidas[r.id];
-                      const st = statusPorId[r.status] || statusPorId.a_ler;
-                      const icone = ICONE_TIPO[r.csl?.type] || '📄';
-                      const temFilhos = !!(r.pdf || r.notas || r.pico?.o);
-                      const ins = r.insights || {};
-                      const nivCod = String(r.nivelEvidencia || ins.nivelId || '4').toUpperCase();
+                </div>
+                <span className="cockpit-card-seta">→</span>
+              </div>
 
-                      return (
-                        <React.Fragment key={r.id}>
-                          <tr
-                            className={`linha-tabela-zotero ${sel ? 'selecionada' : ''} ${!r.lido ? 'nao-lido' : ''}`}
-                            onClick={(e) => {
-                              if (e.ctrlKey || e.metaKey) {
-                                setSelecionadas((ant) =>
-                                  ant.includes(r.id) ? ant.filter((x) => x !== r.id) : [...ant, r.id]
-                                );
-                              } else {
-                                setSelecionadas([r.id]);
-                              }
-                            }}
-                            onDoubleClick={() => {
-                              if (r.pdf) abrirPdfEmAba(r);
-                            }}
-                            onContextMenu={(e) => {
-                              e.preventDefault();
-                              setSelecionadas([r.id]);
-                              setMenuContexto({ x: e.clientX, y: e.clientY, ref: r });
+              <div className="cockpit-card-acao" onClick={() => setVarinhaAberta(true)}>
+                <div className="cockpit-card-icone">🪄</div>
+                <div className="cockpit-card-conteudo">
+                  <strong>{tr('2. Inserir via DOI / PMID', '2. Add by DOI / PMID')}</strong>
+                  <p>
+                    {tr(
+                      'Cole DOI/PMID para preencher metadados e baixar PDF.',
+                      'Paste DOI/PMID to enrich metadata and fetch PDF.'
+                    )}
+                  </p>
+                </div>
+                <span className="cockpit-card-seta">→</span>
+              </div>
+
+              <div className="cockpit-card-acao" onClick={() => setAbaSuperior('prisma')}>
+                <div className="cockpit-card-icone">📊</div>
+                <div className="cockpit-card-conteudo">
+                  <strong>{tr('3. Triagem PRISMA 2020', '3. PRISMA 2020 Screening')}</strong>
+                  <p>
+                    {tr(
+                      'Seleção de artigos, desduplicação e fluxograma.',
+                      'Title/abstract screening, deduplication, and flowchart.'
+                    )}
+                  </p>
+                </div>
+                <span className="cockpit-card-seta">→</span>
+              </div>
+
+              <div className="cockpit-card-acao" onClick={() => setModalExportarWord(true)}>
+                <div className="cockpit-card-icone">📝</div>
+                <div className="cockpit-card-conteudo">
+                  <strong>{tr('4. Citar no Word', '4. Cite in Word')}</strong>
+                  <p>
+                    {tr(
+                      'Formate referências em ABNT, APA ou Vancouver.',
+                      'Format references in ABNT, APA, Vancouver, or 2,800+ styles.'
+                    )}
+                  </p>
+                </div>
+                <span className="cockpit-card-seta">→</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 4. CORPO PRINCIPAL: OU UMA ABA DE PDF/FERRAMENTA, OU OS 3 PAINÉIS CLÁSSICOS DO ZOTERO/MENDELEY */}
+        {/* ReverseAuditView mantido vivo em memória para continuar executando mesmo ao trocar de aba */}
+        <div
+          style={{
+            display: !refPdfAba && abaSuperior === 'auditoria' ? 'flex' : 'none',
+            flex: 1,
+            minHeight: 0,
+            flexDirection: 'column',
+            overflow: 'hidden',
+          }}
+        >
+          <ReverseAuditView
+            refs={refs}
+            bib={bib}
+            estilo={cfg.estilo}
+            idioma={cfg.idioma}
+            estadoAuditoria={estadoAuditoria}
+            setEstadoAuditoria={setEstadoAuditoria}
+            aoMudarRodando={setAuditoriaEmExecucao}
+            onImportarCsl={importarCsl}
+            onRecarregar={recarregarBiblioteca}
+            onAbrirPdfNaPagina={(r, pag) => abrirPdfEmAba(r, pag)}
+            onIrParaBiblioteca={(termoOuId) => {
+              setAbaSuperior('biblioteca');
+              if (termoOuId) {
+                setVisao('todas');
+                setBusca(termoOuId);
+                if (refs.some((x) => x.id === termoOuId)) {
+                  setSelecionadas([termoOuId]);
+                }
+              }
+            }}
+          />
+        </div>
+
+        {refPdfAba ? (
+          <PdfReaderModal
+            emAba
+            refItem={refPdfAba}
+            paginaInicial={paginasPdfAba[refPdfAba.id] || 1}
+            onFechar={() => fecharAbaPdf(refPdfAba.id)}
+            onAtualizarRef={atualizarRef}
+          />
+        ) : abaSuperior === 'buscadores' ? (
+          <SearchHub
+            refs={refs}
+            proxy={cfg.proxy}
+            onMudarProxy={mudarProxy}
+            onImportarCsl={importarCsl}
+          />
+        ) : abaSuperior === 'word' ? (
+          <WordHubView
+            refs={refs}
+            documentos={bib.documentos || []}
+            estilo={cfg.estilo}
+            estilos={estilos}
+            idioma={cfg.idioma}
+            onMudarEstilo={mudarEstilo}
+            onAtualizarRef={atualizarRef}
+            onRecarregar={recarregarBiblioteca}
+          />
+        ) : abaSuperior === 'auditoria' ? null : abaSuperior === 'prisma' ? (
+          <PrismaAndScreeningView
+            refs={refs}
+            onAtualizarRef={atualizarRef}
+            onRecarregar={recarregarBiblioteca}
+          />
+        ) : abaSuperior === 'mendeley' ? (
+          <MendeleyExtras refs={refs} onImportarCsl={importarCsl} onImportarPdfs={importarPdfs} />
+        ) : abaSuperior === 'ajuda' ? (
+          <HelpGuideView
+            irParaAba={(novaAba) => setAbaSuperior(novaAba)}
+            aoAcionarVarinha={() => setVarinhaAberta(true)}
+            aoAdicionarPdfs={async () => {
+              const p = await window.api.dialogo.escolherPdfs();
+              if (p?.length) await importarPdfs(p, 'a_ler');
+            }}
+            aoImportarPasta={importarPastaDePdfsDireto}
+            aoBuscarPdfsGratuitos={baixarPdfsEmLote}
+            aoAbrirModalEstilos={() => setModalEstilos(true)}
+            aoAbrirModalCadastro={() => setModalAdicionar(true)}
+          />
+        ) : (
+          /* OS 3 PAINÉIS CLÁSSICOS DO ZOTERO 7 + MENDELEY DESKTOP (COM DIVISORES REDIMENSIONÁVEIS) */
+          <div
+            className="grade-3-paineis-zotero"
+            style={{
+              gridTemplateColumns: painelDireitoAberto
+                ? `${largurasPaineis.esquerdo}px 5px minmax(360px, 1fr) 5px ${largurasPaineis.direito}px`
+                : `${largurasPaineis.esquerdo}px 5px 1fr`,
+            }}
+          >
+            {/* PAINEL 1 (ESQUERDA): Árvore de Coleções em cima + Seletor de Tags/Autores embaixo */}
+            <aside className="painel-esquerdo-zotero">
+              <div className="arvore-colecoes-zotero">
+                <div
+                  className="cabecalho-secao-zotero"
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                >
+                  <span>{tr('MINHA BIBLIOTECA', 'MY LIBRARY')}</span>
+                  <span style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--texto-suave)' }}>
+                    {refs.length}
+                    {contagens.citada > 0 ? ` · ${contagens.citada} ${tr('cit.', 'cited')}` : ''}
+                  </span>
+                </div>
+
+                <button
+                  className={`no-arvore ${visao === 'todas' ? 'ativo' : ''}`}
+                  onClick={() => setVisao('todas')}
+                >
+                  <span>📚 {tr('Todos os Itens')}</span>
+                  <span className="cont-arvore">{refs.length}</span>
+                </button>
+                <button
+                  className={`no-arvore ${visao === 'status:a_ler' ? 'ativo' : ''}`}
+                  onClick={() => setVisao('status:a_ler')}
+                >
+                  <span>📌 {tr('A Ler (Fila de Triagem)')}</span>
+                  <span className="cont-arvore">{contagens.a_ler}</span>
+                </button>
+                <button
+                  className={`no-arvore ${visao === 'status:consultada' ? 'ativo' : ''}`}
+                  onClick={() => setVisao('status:consultada')}
+                >
+                  <span>📘 {tr('Consultadas (Lidas)')}</span>
+                  <span className="cont-arvore">{contagens.consultada}</span>
+                </button>
+                <button
+                  className={`no-arvore ${visao === 'status:citada' ? 'ativo' : ''}`}
+                  onClick={() => setVisao('status:citada')}
+                >
+                  <span>✅ {tr('Citadas no Trabalho')}</span>
+                  <span className="cont-arvore">{contagens.citada}</span>
+                </button>
+                <button
+                  className={`no-arvore ${visao === 'favoritos' ? 'ativo' : ''}`}
+                  onClick={() => setVisao('favoritos')}
+                >
+                  <span>⭐ {tr('Favoritos (Mendeley)')}</span>
+                  <span className="cont-arvore">{contagens.favoritos}</span>
+                </button>
+                <button
+                  className={`no-arvore ${visao === 'lidos_recentes' ? 'ativo' : ''}`}
+                  onClick={() => setVisao('lidos_recentes')}
+                >
+                  <span>👁 {tr('Lidos Recentemente')}</span>
+                  <span className="cont-arvore">{contagens.lidos_recentes}</span>
+                </button>
+                <button
+                  className={`no-arvore ${visao === 'sem_colecao' ? 'ativo' : ''}`}
+                  onClick={() => setVisao('sem_colecao')}
+                >
+                  <span>📂 {tr('Itens Não Classificados')}</span>
+                  <span className="cont-arvore">{contagens.sem_colecao}</span>
+                </button>
+                <button
+                  className={`no-arvore ${visao === 'revisao' ? 'ativo' : ''}`}
+                  onClick={() => setVisao('revisao')}
+                >
+                  <span>⚠ {tr('Precisa de Revisão')}</span>
+                  <span className="cont-arvore">{contagens.revisao}</span>
+                </button>
+                <button
+                  className={`no-arvore ${visao === 'sem_pdf' ? 'ativo' : ''}`}
+                  onClick={() => setVisao('sem_pdf')}
+                >
+                  <span>📎 {tr('Sem PDF Anexado')}</span>
+                  <span className="cont-arvore">{contagens.sem_pdf}</span>
+                </button>
+                <button
+                  className={`no-arvore ${visao === 'status:descartada' ? 'ativo' : ''}`}
+                  onClick={() => setVisao('status:descartada')}
+                >
+                  <span>🗑 {tr('Excluídas na Triagem')}</span>
+                  <span className="cont-arvore">{contagens.descartada}</span>
+                </button>
+
+                <div className="cabecalho-secao-zotero" style={{ marginTop: 10 }}>
+                  <span>{tr('COLEÇÕES / CAPÍTULOS')}</span>
+                </div>
+                {(bib.colecoes || []).map((c) => {
+                  const qtd = refs.filter((r) => (r.colecoes || []).includes(c.id)).length;
+                  return (
+                    <div key={c.id} className="linha-no-colecao">
+                      <button
+                        className={`no-arvore ${visao === `col:${c.id}` ? 'ativo' : ''}`}
+                        onClick={() => setVisao(`col:${c.id}`)}
+                      >
+                        <span>📁 {c.nome}</span>
+                        <span className="cont-arvore">{qtd}</span>
+                      </button>
+                      <button
+                        className="btn-excluir-col"
+                        onClick={() => removerColecao(c.id)}
+                        title={tr('Remover coleção', 'Remove collection')}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  );
+                })}
+                <form onSubmit={criarColecao} className="form-colecao-zotero">
+                  <input
+                    value={novaColecao}
+                    onChange={(e) => setNovaColecao(e.target.value)}
+                    placeholder={tr('+ Nova coleção (Enter)…', '+ New collection (Enter)…')}
+                  />
+                </form>
+              </div>
+
+              {/* Metade inferior do painel esquerdo: Seletor de Tags (Zotero) / Autores / Periódicos (Mendeley) */}
+              <div className="seletor-inferior-zotero">
+                <div className="abas-seletor-inferior">
+                  <button
+                    className={abaSeletorInferior === 'tags' ? 'ativa' : ''}
+                    onClick={() => setAbaSeletorInferior('tags')}
+                  >
+                    🏷 {tr('Tags', 'Tags')} ({listaTags.length})
+                  </button>
+                  <button
+                    className={abaSeletorInferior === 'autores' ? 'ativa' : ''}
+                    onClick={() => setAbaSeletorInferior('autores')}
+                  >
+                    👤 {tr('Autores', 'Authors')} ({listaAutores.length})
+                  </button>
+                  <button
+                    className={abaSeletorInferior === 'periodicos' ? 'ativa' : ''}
+                    onClick={() => setAbaSeletorInferior('periodicos')}
+                  >
+                    📰 {tr('Revistas', 'Journals')}
+                  </button>
+                </div>
+
+                <div className="corpo-seletor-inferior">
+                  {abaSeletorInferior === 'tags' &&
+                    listaTags
+                      .filter(
+                        ([t]) => !buscaTagAutor || normalizar(t).includes(normalizar(buscaTagAutor))
+                      )
+                      .map(([t, n]) => (
+                        <button
+                          key={t}
+                          className={`chip-zotero ${visao === `tag:${t}` ? 'ativo' : ''}`}
+                          onClick={() => setVisao(visao === `tag:${t}` ? 'todas' : `tag:${t}`)}
+                        >
+                          #{t} <span>{n}</span>
+                        </button>
+                      ))}
+
+                  {abaSeletorInferior === 'autores' &&
+                    listaAutores
+                      .filter(
+                        ([a]) => !buscaTagAutor || normalizar(a).includes(normalizar(buscaTagAutor))
+                      )
+                      .map(([a, n]) => (
+                        <button
+                          key={a}
+                          className={`linha-autor-mendeley ${visao === `autor:${a}` ? 'ativo' : ''}`}
+                          onClick={() => setVisao(visao === `autor:${a}` ? 'todas' : `autor:${a}`)}
+                        >
+                          <span>{a}</span>
+                          <span className="cont-arvore">{n}</span>
+                        </button>
+                      ))}
+
+                  {abaSeletorInferior === 'periodicos' &&
+                    listaPeriodicos
+                      .filter(
+                        ([p]) => !buscaTagAutor || normalizar(p).includes(normalizar(buscaTagAutor))
+                      )
+                      .map(([p, n]) => (
+                        <button
+                          key={p}
+                          className={`linha-autor-mendeley ${visao === `per:${p}` ? 'ativo' : ''}`}
+                          onClick={() => setVisao(visao === `per:${p}` ? 'todas' : `per:${p}`)}
+                        >
+                          <span
+                            style={{
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
                             }}
                           >
-                            {/* Setinha de expandir filhos igual ao Zotero */}
-                            <td
-                              className="cel-expandir col-icone-fixa"
+                            {p}
+                          </span>
+                          <span className="cont-arvore">{n}</span>
+                        </button>
+                      ))}
+                </div>
+
+                <div className="rodape-seletor-inferior">
+                  <input
+                    value={buscaTagAutor}
+                    onChange={(e) => setBuscaTagAutor(e.target.value)}
+                    placeholder={tr(
+                      `Filtrar ${abaSeletorInferior}…`,
+                      `Filter ${abaSeletorInferior === 'autores' ? 'authors' : abaSeletorInferior === 'periodicos' ? 'journals' : 'tags'}…`
+                    )}
+                  />
+                  {visao !== 'todas' && (
+                    <button className="btn pequeno fantasma" onClick={() => setVisao('todas')}>
+                      {tr('Limpar')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </aside>
+
+            {/* Divisor redimensionável entre Painel Esquerdo e Tabela Central */}
+            <div
+              className="divisor-painel-zotero"
+              onMouseDown={(e) => iniciarRedimPainel('esquerdo', e)}
+              onDoubleClick={restaurarLargurasPadrao}
+              title={tr(
+                'Arraste para redimensionar o painel esquerdo (2 cliques restaura o padrão)',
+                'Drag to resize left pane (double-click resets)'
+              )}
+            />
+
+            {/* PAINEL 2 (CENTRO): TABELA MULTICOLUNAS CLÁSSICA DO ZOTERO & MENDELEY */}
+            <section className="painel-tabela-zotero">
+              {refsFiltradas.length === 0 ? (
+                refs.length === 0 ? (
+                  <div className="estado-vazio-projeto-novo">
+                    <div className="icone-grande-vazio">📚</div>
+                    <h3>
+                      {tr(
+                        'Esta pasta de projeto está pronta para sua pesquisa!',
+                        'This project folder is ready for your research!'
+                      )}
+                    </h3>
+                    <p className="texto-apoio-vazio">
+                      {tr('Você está trabalhando no projeto:', 'Active project:')}{' '}
+                      <strong>
+                        {bib?.raiz
+                          ? bib.raiz.split(/[\\/]/).pop()
+                          : tr('Minha Biblioteca', 'My Library')}
+                      </strong>
+                      <br />
+                      <code className="caminho-vazio-code">{bib?.raiz}</code>
+                    </p>
+                    <p className="subtexto-vazio">
+                      {tr(
+                        'Escolha por onde deseja começar a adicionar artigos nesta biblioteca:',
+                        'Choose how you would like to start adding references to this library:'
+                      )}
+                    </p>
+                    <div className="botoes-acao-vazio-grid">
+                      <button
+                        className="btn-vazio-card"
+                        onClick={() => setAbaSuperior('buscadores')}
+                      >
+                        <span className="icone-vazio-card">🔍</span>
+                        <div className="info-vazio-card">
+                          <strong>
+                            {tr('Buscar nas Bases Científicas', 'Search Scientific Databases')}
+                          </strong>
+                          <span>PubMed, Europe PMC, SciELO, OpenAlex, Cochrane…</span>
+                        </div>
+                        <span className="seta-vazio-card">→</span>
+                      </button>
+                      <button className="btn-vazio-card" onClick={() => setVarinhaAberta(true)}>
+                        <span className="icone-vazio-card">🪄</span>
+                        <div className="info-vazio-card">
+                          <strong>{tr('Inserir via DOI / PMID', 'Add via DOI / PMID')}</strong>
+                          <span>
+                            {tr(
+                              'Metadados automáticos e download de PDF',
+                              'Automatic metadata and PDF retrieval'
+                            )}
+                          </span>
+                        </div>
+                        <span className="seta-vazio-card">→</span>
+                      </button>
+                      <button
+                        className="btn-vazio-card"
+                        onClick={async () => {
+                          const p = await window.api.dialogo.escolherPdfs();
+                          if (p?.length) await importarPdfs(p, 'a_ler');
+                        }}
+                      >
+                        <span className="icone-vazio-card">📎</span>
+                        <div className="info-vazio-card">
+                          <strong>
+                            {tr('Adicionar PDFs do Computador', 'Add Local PDF Files')}
+                          </strong>
+                          <span>
+                            {tr(
+                              'Importe arquivos PDF já salvos no seu disco',
+                              'Import PDFs already stored on your disk'
+                            )}
+                          </span>
+                        </div>
+                        <span className="seta-vazio-card">→</span>
+                      </button>
+                      <button className="btn-vazio-card" onClick={importarRisOuBib}>
+                        <span className="icone-vazio-card">📄</span>
+                        <div className="info-vazio-card">
+                          <strong>{tr('Importar RIS / BibTeX', 'Import RIS / BibTeX')}</strong>
+                          <span>
+                            {tr(
+                              'Traga referências do Zotero, Mendeley ou EndNote',
+                              'Bring references from Zotero, Mendeley, or EndNote'
+                            )}
+                          </span>
+                        </div>
+                        <span className="seta-vazio-card">→</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <Vazio
+                    icone="book"
+                    titulo={tr(
+                      'Nenhum item nesta coleção ou filtro',
+                      'No items in this collection or filter'
+                    )}
+                  >
+                    <p>
+                      {tr(
+                        'Nenhuma obra corresponde aos filtros ativos nesta coleção ou busca.',
+                        'No items match the active filters in this collection or search.'
+                      )}
+                    </p>
+                    <button className="btn pequeno fantasma" onClick={() => setVisao('todas')}>
+                      {tr('Ver todas as', 'Show all')} {refs.length}{' '}
+                      {tr('obras da biblioteca', 'library items')}
+                    </button>
+                  </Vazio>
+                )
+              ) : (
+                <div className="wrap-tabela-zotero">
+                  <table className="tabela-itens-zotero">
+                    <thead>
+                      <tr>
+                        <th
+                          className="col-icone-fixa"
+                          style={{ width: 28 }}
+                          title={tr(
+                            'Expandir anexos e notas (estilo árvore do Zotero)',
+                            'Expand attachments and notes'
+                          )}
+                        />
+                        <th
+                          className="col-icone-fixa"
+                          style={{ width: 28 }}
+                          title={tr('Lido / Não lido (bolinha verde do Mendeley)', 'Read / Unread')}
+                        >
+                          ●
+                        </th>
+                        <th
+                          className="col-icone-fixa"
+                          style={{ width: 28 }}
+                          title={tr('Favorito', 'Favorite')}
+                        >
+                          ★
+                        </th>
+                        <th
+                          className="ordenavel th-redimensionavel"
+                          style={
+                            largurasColunas.titulo ? { width: largurasColunas.titulo } : undefined
+                          }
+                          onClick={() => alternarOrdenacaoColuna('titulo')}
+                        >
+                          <span>
+                            {tr('Título')}{' '}
+                            {colunaOrdem === 'titulo' ? (direcaoOrdem === 'asc' ? '▲' : '▼') : ''}
+                          </span>
+                          <span
+                            className="alca-redim-col"
+                            onClick={(e) => e.stopPropagation()}
+                            onMouseDown={(e) => iniciarRedimColuna('titulo', e)}
+                            title={tr(
+                              'Arraste para redimensionar a coluna Título',
+                              'Drag to resize Title column'
+                            )}
+                          />
+                        </th>
+                        <th
+                          className="ordenavel th-redimensionavel"
+                          style={{ width: largurasColunas.autor }}
+                          onClick={() => alternarOrdenacaoColuna('autor')}
+                        >
+                          <span>
+                            {tr('Autor / Criador')}{' '}
+                            {colunaOrdem === 'autor' ? (direcaoOrdem === 'asc' ? '▲' : '▼') : ''}
+                          </span>
+                          <span
+                            className="alca-redim-col"
+                            onClick={(e) => e.stopPropagation()}
+                            onMouseDown={(e) => iniciarRedimColuna('autor', e)}
+                            title={tr(
+                              'Arraste para redimensionar a coluna Autor',
+                              'Drag to resize Author column'
+                            )}
+                          />
+                        </th>
+                        <th
+                          className="ordenavel th-redimensionavel"
+                          style={{ width: largurasColunas.ano }}
+                          onClick={() => alternarOrdenacaoColuna('ano')}
+                        >
+                          <span>
+                            {tr('Ano')}{' '}
+                            {colunaOrdem === 'ano' ? (direcaoOrdem === 'asc' ? '▲' : '▼') : ''}
+                          </span>
+                          <span
+                            className="alca-redim-col"
+                            onClick={(e) => e.stopPropagation()}
+                            onMouseDown={(e) => iniciarRedimColuna('ano', e)}
+                            title={tr(
+                              'Arraste para redimensionar a coluna Ano',
+                              'Drag to resize Year column'
+                            )}
+                          />
+                        </th>
+                        <th
+                          className="ordenavel th-redimensionavel"
+                          style={{ width: largurasColunas.periodico }}
+                          onClick={() => alternarOrdenacaoColuna('periodico')}
+                        >
+                          <span>
+                            {tr('Publicação')}{' '}
+                            {colunaOrdem === 'periodico'
+                              ? direcaoOrdem === 'asc'
+                                ? '▲'
+                                : '▼'
+                              : ''}
+                          </span>
+                          <span
+                            className="alca-redim-col"
+                            onClick={(e) => e.stopPropagation()}
+                            onMouseDown={(e) => iniciarRedimColuna('periodico', e)}
+                            title={tr(
+                              'Arraste para redimensionar a coluna Publicação',
+                              'Drag to resize Publication column'
+                            )}
+                          />
+                        </th>
+                        <th
+                          className="th-redimensionavel"
+                          style={{ width: largurasColunas.nivel }}
+                          title={tr(
+                            'Nível de Evidência (1A a 5), Nota da Revista (Quartil/Qualis/FI) e Nota do Artigo',
+                            'Evidence Level (1A-5), Journal Quartile/IF, and Article Score'
+                          )}
+                        >
+                          <span>{tr('Nível & Nota')}</span>
+                          <span
+                            className="alca-redim-col"
+                            onClick={(e) => e.stopPropagation()}
+                            onMouseDown={(e) => iniciarRedimColuna('nivel', e)}
+                            title={tr(
+                              'Arraste para redimensionar a coluna Nível & Nota',
+                              'Drag to resize Level & Score column'
+                            )}
+                          />
+                        </th>
+                        <th
+                          className="ordenavel th-redimensionavel"
+                          style={{ width: largurasColunas.status }}
+                          onClick={() => alternarOrdenacaoColuna('status')}
+                        >
+                          <span>
+                            {tr('Uso / Status')}{' '}
+                            {colunaOrdem === 'status' ? (direcaoOrdem === 'asc' ? '▲' : '▼') : ''}
+                          </span>
+                          <span
+                            className="alca-redim-col"
+                            onClick={(e) => e.stopPropagation()}
+                            onMouseDown={(e) => iniciarRedimColuna('status', e)}
+                            title={tr(
+                              'Arraste para redimensionar a coluna Uso / Status',
+                              'Drag to resize Status column'
+                            )}
+                          />
+                        </th>
+                        <th
+                          className="th-redimensionavel"
+                          style={{ width: largurasColunas.pdf, textAlign: 'center' }}
+                          title={tr(
+                            'PDF (Abrir, Baixar Automático, Buscar no Google ou Anexar do PC)',
+                            'PDF (Open, Auto-Fetch, Google Scholar, or Attach Local PDF)'
+                          )}
+                        >
+                          <span>📎 PDF</span>
+                          <span
+                            className="alca-redim-col"
+                            onClick={(e) => e.stopPropagation()}
+                            onMouseDown={(e) => iniciarRedimColuna('pdf', e)}
+                            title={tr(
+                              'Arraste para redimensionar a coluna PDF',
+                              'Drag to resize PDF column'
+                            )}
+                          />
+                        </th>
+                        <th
+                          style={{ width: 84, textAlign: 'center' }}
+                          title={tr(
+                            'Abrir aba lateral de detalhes, metadados, notas e PICO',
+                            'Open right inspector pane (metadata, notes, PICO)'
+                          )}
+                        >
+                          <span>{tr('Detalhes')}</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {refsFiltradas.map((r) => {
+                        const sel =
+                          selecionadas.includes(r.id) ||
+                          (!selecionadas.length && refAtiva?.id === r.id);
+                        const exp = !!expandidas[r.id];
+                        const st = statusPorId[r.status] || statusPorId.a_ler;
+                        const icone = ICONE_TIPO[r.csl?.type] || '📄';
+                        const temFilhos = !!(r.pdf || r.notas || r.pico?.o);
+                        const ins = r.insights || {};
+                        const nivCod = String(r.nivelEvidencia || ins.nivelId || '4').toUpperCase();
+
+                        return (
+                          <React.Fragment key={r.id}>
+                            <tr
+                              className={`linha-tabela-zotero ${sel ? 'selecionada' : ''} ${!r.lido ? 'nao-lido' : ''}`}
                               onClick={(e) => {
-                                e.stopPropagation();
-                                setExpandidas((ant) => ({ ...ant, [r.id]: !ant[r.id] }));
+                                if (e.ctrlKey || e.metaKey) {
+                                  setSelecionadas((ant) =>
+                                    ant.includes(r.id)
+                                      ? ant.filter((x) => x !== r.id)
+                                      : [...ant, r.id]
+                                  );
+                                } else {
+                                  setSelecionadas([r.id]);
+                                }
+                              }}
+                              onDoubleClick={() => {
+                                if (r.pdf) abrirPdfEmAba(r);
+                              }}
+                              onContextMenu={(e) => {
+                                e.preventDefault();
+                                setSelecionadas([r.id]);
+                                setMenuContexto({ x: e.clientX, y: e.clientY, ref: r });
                               }}
                             >
-                              {temFilhos ? (exp ? '▾' : '▸') : ''}
-                            </td>
-
-                            {/* Bolinha verde Mendeley Lido/Não lido */}
-                            <td
-                              className="col-icone-fixa"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                atualizarRef(r.id, {
-                                  lido: !r.lido,
-                                  ultimoAbertoEm: !r.lido ? new Date().toISOString() : r.ultimoAbertoEm,
-                                });
-                              }}
-                              title={r.lido ? 'Lido (clique p/ marcar não lido)' : 'Não lido (clique p/ marcar lido)'}
-                            >
-                              <span className={`bolinha-mendeley ${r.lido ? 'lido' : 'nao-lido'}`} />
-                            </td>
-
-                            {/* Estrela de Favorito */}
-                            <td
-                              className="col-icone-fixa"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                atualizarRef(r.id, { favorito: !r.favorito });
-                              }}
-                              style={{ color: r.favorito ? '#f59e0b' : '#cbd5e1', cursor: 'pointer' }}
-                            >
-                              ★
-                            </td>
-
-                            {/* Título com ícone de tipo + alerta de retratação */}
-                            <td className="cel-titulo">
-                              <span className="icone-tipo-item">{icone}</span>
-                              {r.retratado && <span className="tag-retratado-mini">{tr('RETRATADO', 'RETRACTED')}</span>}
-                              <span>{semHtml(r.csl?.title) || tr('(Sem título)', '(Untitled)')}</span>
-                            </td>
-
-                            <td className="cel-truncada">{autoresResumo(r.csl) || '—'}</td>
-                            <td>{ano(r.csl) || '—'}</td>
-                            <td className="cel-truncada">{semHtml(r.csl?.['container-title'] || r.csl?.publisher || '') || '—'}</td>
-
-                            {/* Coluna Nível de Evidência + Nota da Revista & Artigo */}
-                            <td
-                              className="cel-truncada"
-                              title={`${ins.nivelNome || ''}\n${tr('Revista', 'Journal')}: ${ins.quartil || ''} (Qualis ${ins.qualisEstimado || 'N/A'}) · ${tr('FI', 'IF')}: ${ins.fi2Anos ?? 'N/A'}\n${tr('Nota do Artigo', 'Article Score')}: ${ins.notaArtigo ?? '—'}/10 (${ins.citacoes ?? 0} ${tr('citações', 'citations')})`}
-                            >
-                              <span className="badge-evidencia" style={{ marginRight: 4 }}>
-                                {nivCod === 'DIRETRIZ' ? tr('DIR', 'GL') : `${tr('Nív.', 'Lvl')} ${nivCod}`}
-                              </span>
-                              {ins.quartil && ins.quartil !== '—' && (
-                                <span className="tag-mini" style={{ fontWeight: 700, color: '#1d4ed8', marginRight: 4 }}>
-                                  {ins.quartil}
-                                </span>
-                              )}
-                              {ins.notaArtigo != null && (
-                                <span style={{ fontSize: 11, color: 'var(--texto-suave)' }}>★{ins.notaArtigo}</span>
-                              )}
-                            </td>
-
-                            {/* Status Consultada x Citada */}
-                            <td onClick={(e) => e.stopPropagation()}>
-                              <select
-                                className="select-status-zotero"
-                                style={{ borderColor: st.cor, color: st.cor }}
-                                value={r.status}
-                                onChange={(e) => atualizarRef(r.id, { status: e.target.value })}
+                              {/* Setinha de expandir filhos igual ao Zotero */}
+                              <td
+                                className="cel-expandir col-icone-fixa"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setExpandidas((ant) => ({ ...ant, [r.id]: !ant[r.id] }));
+                                }}
                               >
-                                {STATUS.map((s) => (
-                                  <option key={s.id} value={s.id}>
-                                    {rotuloStatus(s.id, idioma)}
-                                  </option>
-                                ))}
-                              </select>
-                            </td>
+                                {temFilhos ? (exp ? '▾' : '▸') : ''}
+                              </td>
 
-                            {/* Coluna de Anexo PDF com Abertura Externa e Revelar na Pasta */}
-                            <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-                              {r.pdf ? (
-                                <div className="acoes-pdf-linha">
-                                  <button
-                                    className="badge-pdf"
-                                    onClick={() => abrirPdfEmAba(r)}
-                                    title={tr('Abrir no leitor integrado (com grifos)', 'Open in built-in PDF reader')}
-                                  >
-                                    PDF
-                                  </button>
-                                  <button
-                                    className="btn-icone-pdf-externo"
-                                    onClick={() => window.api.bib.abrirPdf(r.id).catch((e) => avisar(e.message, 'erro'))}
-                                    title={tr('Abrir no Navegador Externo (Edge/Chrome) ou Leitor Padrão do Windows', 'Open in external PDF viewer')}
-                                  >
-                                    ↗
-                                  </button>
-                                  <button
-                                    className="btn-icone-pdf-pasta"
-                                    onClick={() => window.api.bib.mostrarPdf(r.id).catch((e) => avisar(e.message, 'erro'))}
-                                    title={tr('Mostrar e selecionar o arquivo PDF na pasta do Windows Explorer', 'Reveal PDF file in folder')}
-                                  >
-                                    📁
-                                  </button>
-                                </div>
-                              ) : (
-                                <div style={{ display: 'inline-flex', gap: 3, alignItems: 'center' }}>
-                                  {(r.csl?.DOI || r.csl?.PMID) && (
-                                    <button
-                                      className="badge-baixar-pdf"
-                                      onClick={() => baixarPdfDeUmaRef(r)}
-                                      title={tr('Tentar baixar PDF gratuito automaticamente (Unpaywall / OpenAlex)', 'Try auto-downloading free PDF (Unpaywall / OpenAlex)')}
-                                    >
-                                      ⬇
-                                    </button>
-                                  )}
-                                  <button
-                                    className="badge-baixar-pdf"
-                                    onClick={() => buscarPdfGoogleManual(r)}
-                                    title={tr('Buscar este PDF no Google Acadêmico no navegador para baixar manualmente', 'Search PDF on Google Scholar')}
-                                  >
-                                    🌐
-                                  </button>
-                                  <button
-                                    className="badge-baixar-pdf"
-                                    onClick={() => anexarPdfManual(r.id)}
-                                    title={tr('Anexar manualmente um arquivo PDF que você baixou no seu computador', 'Attach a local PDF file')}
-                                  >
-                                    📎
-                                  </button>
-                                </div>
-                              )}
-                            </td>
-
-                            {/* Botão de Detalhes sob demanda na linha */}
-                            <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
-                              <button
-                                type="button"
-                                className="btn pequeno secundario"
-                                onClick={() => {
-                                  if (painelDireitoAberto && refAtiva?.id === r.id) {
-                                    alternarPainelDireito(false);
-                                  } else {
-                                    setSelecionadas([r.id]);
-                                    alternarPainelDireito(true);
-                                  }
+                              {/* Bolinha verde Mendeley Lido/Não lido */}
+                              <td
+                                className="col-icone-fixa"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  atualizarRef(r.id, {
+                                    lido: !r.lido,
+                                    ultimoAbertoEm: !r.lido
+                                      ? new Date().toISOString()
+                                      : r.ultimoAbertoEm,
+                                  });
                                 }}
                                 title={
-                                  painelDireitoAberto && refAtiva?.id === r.id
-                                    ? tr('Clique novamente para fechar o painel de detalhes', 'Click again to close details pane')
-                                    : tr('Ver detalhes, metadados, notas e PICO desta obra', 'View metadata, notes, and PICO')
+                                  r.lido
+                                    ? 'Lido (clique p/ marcar não lido)'
+                                    : 'Não lido (clique p/ marcar lido)'
                                 }
+                              >
+                                <span
+                                  className={`bolinha-mendeley ${r.lido ? 'lido' : 'nao-lido'}`}
+                                />
+                              </td>
+
+                              {/* Estrela de Favorito */}
+                              <td
+                                className="col-icone-fixa"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  atualizarRef(r.id, { favorito: !r.favorito });
+                                }}
                                 style={{
-                                  padding: '2px 7px',
-                                  fontSize: 11,
-                                  borderRadius: 4,
-                                  border: painelDireitoAberto && refAtiva?.id === r.id ? '1px solid var(--primaria)' : '1px solid var(--borda)',
-                                  background: painelDireitoAberto && refAtiva?.id === r.id ? 'var(--primaria)' : 'var(--fundo)',
-                                  color: painelDireitoAberto && refAtiva?.id === r.id ? '#ffffff' : 'var(--texto)',
-                                  fontWeight: 600,
+                                  color: r.favorito ? '#f59e0b' : '#cbd5e1',
                                   cursor: 'pointer',
                                 }}
                               >
-                                ℹ️ {tr('Detalhes')}
-                              </button>
-                            </td>
-                          </tr>
+                                ★
+                              </td>
 
-                          {/* Linhas filhas expansíveis (Árvore de anexos, citações no Word e notas igual ao Zotero) */}
-                          {exp && (
-                            <>
-                              {(r.ocorrenciasWord || []).map((oc, idxOc) => (
-                                <tr key={`oc-${idxOc}`} className="linha-filha-zotero">
-                                  <td colSpan={3} />
-                                  <td colSpan={7} style={{ whiteSpace: 'normal', lineHeight: 1.4 }}>
-                                    ↳ 📍 <strong>Word ({tr('Parágrafo', 'Paragraph')} §{oc.numParagrafo || idxOc + 1} · {tr('Linha', 'Line')} {oc.numLinha || '?'}{oc.secao ? ` · ${oc.secao}` : ''}):</strong>{' '}
-                                    <em>"{oc.fraseContexto}"</em>
-                                    {(oc.trechoPdf || oc.trechoArtigoResumo) && (
-                                      <div style={{ color: 'var(--texto-suave)', marginTop: 2 }}>
-                                        📄 <strong>{tr('Trecho no Artigo', 'Source Excerpt')}{oc.paginaPdf ? ` (${tr('pág.', 'p.')} ${oc.paginaPdf})` : ''}:</strong> "{oc.trechoPdf || oc.trechoArtigoResumo}"
-                                      </div>
-                                    )}
-                                  </td>
-                                  <td style={{ textAlign: 'center' }}>
-                                    {r.pdf && oc.paginaPdf && (
+                              {/* Título com ícone de tipo + alerta de retratação */}
+                              <td className="cel-titulo">
+                                <span className="icone-tipo-item">{icone}</span>
+                                {r.retratado && (
+                                  <span className="tag-retratado-mini">
+                                    {tr('RETRATADO', 'RETRACTED')}
+                                  </span>
+                                )}
+                                <span>
+                                  {semHtml(r.csl?.title) || tr('(Sem título)', '(Untitled)')}
+                                </span>
+                              </td>
+
+                              <td className="cel-truncada">{autoresResumo(r.csl) || '—'}</td>
+                              <td>{ano(r.csl) || '—'}</td>
+                              <td className="cel-truncada">
+                                {semHtml(r.csl?.['container-title'] || r.csl?.publisher || '') ||
+                                  '—'}
+                              </td>
+
+                              {/* Coluna Nível de Evidência + Nota da Revista & Artigo */}
+                              <td
+                                className="cel-truncada"
+                                title={`${ins.nivelNome || ''}\n${tr('Revista', 'Journal')}: ${ins.quartil || ''} (Qualis ${ins.qualisEstimado || 'N/A'}) · ${tr('FI', 'IF')}: ${ins.fi2Anos ?? 'N/A'}\n${tr('Nota do Artigo', 'Article Score')}: ${ins.notaArtigo ?? '—'}/10 (${ins.citacoes ?? 0} ${tr('citações', 'citations')})`}
+                              >
+                                <span className="badge-evidencia" style={{ marginRight: 4 }}>
+                                  {nivCod === 'DIRETRIZ'
+                                    ? tr('DIR', 'GL')
+                                    : `${tr('Nív.', 'Lvl')} ${nivCod}`}
+                                </span>
+                                {ins.quartil && ins.quartil !== '—' && (
+                                  <span
+                                    className="tag-mini"
+                                    style={{ fontWeight: 700, color: '#1d4ed8', marginRight: 4 }}
+                                  >
+                                    {ins.quartil}
+                                  </span>
+                                )}
+                                {ins.notaArtigo != null && (
+                                  <span style={{ fontSize: 11, color: 'var(--texto-suave)' }}>
+                                    ★{ins.notaArtigo}
+                                  </span>
+                                )}
+                              </td>
+
+                              {/* Status Consultada x Citada */}
+                              <td onClick={(e) => e.stopPropagation()}>
+                                <select
+                                  className="select-status-zotero"
+                                  style={{ borderColor: st.cor, color: st.cor }}
+                                  value={r.status}
+                                  onChange={(e) => atualizarRef(r.id, { status: e.target.value })}
+                                >
+                                  {STATUS.map((s) => (
+                                    <option key={s.id} value={s.id}>
+                                      {rotuloStatus(s.id, idioma)}
+                                    </option>
+                                  ))}
+                                </select>
+                              </td>
+
+                              {/* Coluna de Anexo PDF com Abertura Externa e Revelar na Pasta */}
+                              <td
+                                style={{ textAlign: 'center' }}
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {r.pdf ? (
+                                  <div className="acoes-pdf-linha">
+                                    <button
+                                      className="badge-pdf"
+                                      onClick={() => abrirPdfEmAba(r)}
+                                      title={tr(
+                                        'Abrir no leitor integrado (com grifos)',
+                                        'Open in built-in PDF reader'
+                                      )}
+                                    >
+                                      PDF
+                                    </button>
+                                    <button
+                                      className="btn-icone-pdf-externo"
+                                      onClick={() =>
+                                        window.api.bib
+                                          .abrirPdf(r.id)
+                                          .catch((e) => avisar(e.message, 'erro'))
+                                      }
+                                      title={tr(
+                                        'Abrir no Navegador Externo (Edge/Chrome) ou Leitor Padrão do Windows',
+                                        'Open in external PDF viewer'
+                                      )}
+                                    >
+                                      ↗
+                                    </button>
+                                    <button
+                                      className="btn-icone-pdf-pasta"
+                                      onClick={() =>
+                                        window.api.bib
+                                          .mostrarPdf(r.id)
+                                          .catch((e) => avisar(e.message, 'erro'))
+                                      }
+                                      title={tr(
+                                        'Mostrar e selecionar o arquivo PDF na pasta do Windows Explorer',
+                                        'Reveal PDF file in folder'
+                                      )}
+                                    >
+                                      📁
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div
+                                    style={{ display: 'inline-flex', gap: 3, alignItems: 'center' }}
+                                  >
+                                    {(r.csl?.DOI || r.csl?.PMID) && (
                                       <button
-                                        className="btn pequeno primario"
-                                        onClick={() => abrirPdfEmAba(r, oc.paginaPdf)}
+                                        className="badge-baixar-pdf"
+                                        onClick={() => baixarPdfDeUmaRef(r)}
+                                        title={tr(
+                                          'Tentar baixar PDF gratuito automaticamente (Unpaywall / OpenAlex)',
+                                          'Try auto-downloading free PDF (Unpaywall / OpenAlex)'
+                                        )}
                                       >
-                                        {tr('Pág.', 'p.')} {oc.paginaPdf}
+                                        ⬇
                                       </button>
                                     )}
-                                  </td>
-                                </tr>
-                              ))}
-                              {r.pdf && (
-                                <tr className="linha-filha-zotero" onDoubleClick={() => abrirPdfEmAba(r)}>
-                                  <td colSpan={3} />
-                                  <td colSpan={7}>
-                                    ↳ 📄 <strong>{tr('Texto Completo (PDF):', 'Full-Text PDF:')}</strong> <code>{r.pdf}</code>
-                                  </td>
-                                  <td style={{ textAlign: 'center' }}>
-                                    <button className="btn pequeno primario" onClick={() => abrirPdfEmAba(r)}>
-                                      {tr('Abrir aba', 'Open tab')}
+                                    <button
+                                      className="badge-baixar-pdf"
+                                      onClick={() => buscarPdfGoogleManual(r)}
+                                      title={tr(
+                                        'Buscar este PDF no Google Acadêmico no navegador para baixar manualmente',
+                                        'Search PDF on Google Scholar'
+                                      )}
+                                    >
+                                      🌐
                                     </button>
-                                  </td>
-                                </tr>
-                              )}
-                              {r.notas && (
-                                <tr className="linha-filha-zotero">
-                                  <td colSpan={3} />
-                                  <td colSpan={8}>
-                                    ↳ 📝 <strong>{tr('Nota de Fichamento:', 'Reading Note:')}</strong> {r.notas.slice(0, 140)}
-                                    {r.notas.length > 140 ? '…' : ''}
-                                  </td>
-                                </tr>
-                              )}
-                            </>
-                          )}
-                        </React.Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                                    <button
+                                      className="badge-baixar-pdf"
+                                      onClick={() => anexarPdfManual(r.id)}
+                                      title={tr(
+                                        'Anexar manualmente um arquivo PDF que você baixou no seu computador',
+                                        'Attach a local PDF file'
+                                      )}
+                                    >
+                                      📎
+                                    </button>
+                                  </div>
+                                )}
+                              </td>
+
+                              {/* Botão de Detalhes sob demanda na linha */}
+                              <td
+                                style={{ textAlign: 'center', whiteSpace: 'nowrap' }}
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <button
+                                  type="button"
+                                  className="btn pequeno secundario"
+                                  onClick={() => {
+                                    if (painelDireitoAberto && refAtiva?.id === r.id) {
+                                      alternarPainelDireito(false);
+                                    } else {
+                                      setSelecionadas([r.id]);
+                                      alternarPainelDireito(true);
+                                    }
+                                  }}
+                                  title={
+                                    painelDireitoAberto && refAtiva?.id === r.id
+                                      ? tr(
+                                          'Clique novamente para fechar o painel de detalhes',
+                                          'Click again to close details pane'
+                                        )
+                                      : tr(
+                                          'Ver detalhes, metadados, notas e PICO desta obra',
+                                          'View metadata, notes, and PICO'
+                                        )
+                                  }
+                                  style={{
+                                    padding: '2px 7px',
+                                    fontSize: 11,
+                                    borderRadius: 4,
+                                    border:
+                                      painelDireitoAberto && refAtiva?.id === r.id
+                                        ? '1px solid var(--primaria)'
+                                        : '1px solid var(--borda)',
+                                    background:
+                                      painelDireitoAberto && refAtiva?.id === r.id
+                                        ? 'var(--primaria)'
+                                        : 'var(--fundo)',
+                                    color:
+                                      painelDireitoAberto && refAtiva?.id === r.id
+                                        ? '#ffffff'
+                                        : 'var(--texto)',
+                                    fontWeight: 600,
+                                    cursor: 'pointer',
+                                  }}
+                                >
+                                  ℹ️ {tr('Detalhes')}
+                                </button>
+                              </td>
+                            </tr>
+
+                            {/* Linhas filhas expansíveis (Árvore de anexos, citações no Word e notas igual ao Zotero) */}
+                            {exp && (
+                              <>
+                                {(r.ocorrenciasWord || []).map((oc, idxOc) => (
+                                  <tr key={`oc-${idxOc}`} className="linha-filha-zotero">
+                                    <td colSpan={3} />
+                                    <td
+                                      colSpan={7}
+                                      style={{ whiteSpace: 'normal', lineHeight: 1.4 }}
+                                    >
+                                      ↳ 📍{' '}
+                                      <strong>
+                                        Word ({tr('Parágrafo', 'Paragraph')} §
+                                        {oc.numParagrafo || idxOc + 1} · {tr('Linha', 'Line')}{' '}
+                                        {oc.numLinha || '?'}
+                                        {oc.secao ? ` · ${oc.secao}` : ''}):
+                                      </strong>{' '}
+                                      <em>&quot;{oc.fraseContexto}&quot;</em>
+                                      {(oc.trechoPdf || oc.trechoArtigoResumo) && (
+                                        <div style={{ color: 'var(--texto-suave)', marginTop: 2 }}>
+                                          📄{' '}
+                                          <strong>
+                                            {tr('Trecho no Artigo', 'Source Excerpt')}
+                                            {oc.paginaPdf
+                                              ? ` (${tr('pág.', 'p.')} ${oc.paginaPdf})`
+                                              : ''}
+                                            :
+                                          </strong>{' '}
+                                          &quot;{oc.trechoPdf || oc.trechoArtigoResumo}&quot;
+                                        </div>
+                                      )}
+                                    </td>
+                                    <td style={{ textAlign: 'center' }}>
+                                      {r.pdf && oc.paginaPdf && (
+                                        <button
+                                          className="btn pequeno primario"
+                                          onClick={() => abrirPdfEmAba(r, oc.paginaPdf)}
+                                        >
+                                          {tr('Pág.', 'p.')} {oc.paginaPdf}
+                                        </button>
+                                      )}
+                                    </td>
+                                  </tr>
+                                ))}
+                                {r.pdf && (
+                                  <tr
+                                    className="linha-filha-zotero"
+                                    onDoubleClick={() => abrirPdfEmAba(r)}
+                                  >
+                                    <td colSpan={3} />
+                                    <td colSpan={7}>
+                                      ↳ 📄{' '}
+                                      <strong>
+                                        {tr('Texto Completo (PDF):', 'Full-Text PDF:')}
+                                      </strong>{' '}
+                                      <code>{r.pdf}</code>
+                                    </td>
+                                    <td style={{ textAlign: 'center' }}>
+                                      <button
+                                        className="btn pequeno primario"
+                                        onClick={() => abrirPdfEmAba(r)}
+                                      >
+                                        {tr('Abrir aba', 'Open tab')}
+                                      </button>
+                                    </td>
+                                  </tr>
+                                )}
+                                {r.notas && (
+                                  <tr className="linha-filha-zotero">
+                                    <td colSpan={3} />
+                                    <td colSpan={8}>
+                                      ↳ 📝{' '}
+                                      <strong>{tr('Nota de Fichamento:', 'Reading Note:')}</strong>{' '}
+                                      {r.notas.slice(0, 140)}
+                                      {r.notas.length > 140 ? '…' : ''}
+                                    </td>
+                                  </tr>
+                                )}
+                              </>
+                            )}
+                          </React.Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {/* Barra de status inferior estilo Zotero */}
+              <footer className="rodape-tabela-zotero">
+                <span>
+                  {tr('Exibindo', 'Showing')} <strong>{refsFiltradas.length}</strong>{' '}
+                  {tr('de', 'of')} {refs.length} {tr('itens', 'items')} ·{' '}
+                  <strong style={{ color: '#2f80ed' }}>
+                    {contagens.consultada} {tr('Consultadas', 'Consulted')}
+                  </strong>{' '}
+                  ·{' '}
+                  <strong style={{ color: '#27ae60' }}>
+                    {contagens.citada} {tr('Citadas no Word', 'Cited in Word')}
+                  </strong>
+                </span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span>
+                    {tr(
+                      'Arraste as bordas das colunas ou painéis para redimensionar.',
+                      'Drag column or pane borders to resize.'
+                    )}
+                  </span>
+                  <button
+                    className="btn pequeno fantasma"
+                    style={{ padding: '2px 7px', fontSize: 11 }}
+                    onClick={restaurarLargurasPadrao}
+                    title={tr(
+                      'Restaurar tamanho padrão das colunas e painéis',
+                      'Reset default column & pane widths'
+                    )}
+                  >
+                    ↺ {tr('Restaurar Colunas', 'Reset Layout')}
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn pequeno ${painelDireitoAberto ? 'secundario' : 'primario'}`}
+                    onClick={() => alternarPainelDireito()}
+                    title={painelDireitoAberto ? t('actions.hideDetails') : t('actions.details')}
+                    style={{ marginLeft: 6, padding: '2px 9px', fontSize: 11, fontWeight: 600 }}
+                  >
+                    {painelDireitoAberto
+                      ? `◀ ${tr('Ocultar Painel Lateral', 'Hide Side Pane')}`
+                      : `▶ ${tr('Detalhes do Artigo', 'Item Details')}`}
+                  </button>
+                </span>
+              </footer>
+            </section>
+
+            {/* Divisor redimensionável e Painel Direito (apenas quando aberto sob demanda) */}
+            {painelDireitoAberto && (
+              <>
+                <div
+                  className="divisor-painel-zotero"
+                  onMouseDown={(e) => iniciarRedimPainel('direito', e)}
+                  onDoubleClick={restaurarLargurasPadrao}
+                  title={tr(
+                    'Arraste para redimensionar o painel direito (2 cliques restaura o padrão)',
+                    'Drag to resize right pane (double-click resets)'
+                  )}
+                />
+
+                {/* PAINEL 3 (DIREITA): INSPETOR DE METADADOS, NOTAS, PICO, CITAÇÕES E REDE */}
+                <ReferenceDetail
+                  refItem={refAtiva}
+                  estilo={cfg.estilo}
+                  idioma={cfg.idioma}
+                  colecoes={bib.colecoes || []}
+                  onAtualizar={atualizarRef}
+                  onExcluir={excluirRefs}
+                  onAnexarPdf={anexarPdfManual}
+                  onAbrirLeitorPdf={(r, pag) => abrirPdfEmAba(r, pag)}
+                  onImportarCsl={importarCsl}
+                  onRecarregar={recarregarBiblioteca}
+                  onFechar={() => alternarPainelDireito(false)}
+                />
+              </>
             )}
+          </div>
+        )}
 
-            {/* Barra de status inferior estilo Zotero */}
-            <footer className="rodape-tabela-zotero">
-              <span>
-                {tr('Exibindo', 'Showing')} <strong>{refsFiltradas.length}</strong> {tr('de', 'of')} {refs.length} {tr('itens', 'items')} ·{' '}
-                <strong style={{ color: '#2f80ed' }}>{contagens.consultada} {tr('Consultadas', 'Consulted')}</strong> ·{' '}
-                <strong style={{ color: '#27ae60' }}>{contagens.citada} {tr('Citadas no Word', 'Cited in Word')}</strong>
-              </span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span>{tr('Arraste as bordas das colunas ou painéis para redimensionar.', 'Drag column or pane borders to resize.')}</span>
-                <button
-                  className="btn pequeno fantasma"
-                  style={{ padding: '2px 7px', fontSize: 11 }}
-                  onClick={restaurarLargurasPadrao}
-                  title={tr('Restaurar tamanho padrão das colunas e painéis', 'Reset default column & pane widths')}
-                >
-                  ↺ {tr('Restaurar Colunas', 'Reset Layout')}
+        {/* Menu de Contexto do Botão Direito (estilo Zotero / Mendeley) */}
+        {menuContexto && (
+          <div
+            className="menu-flutuante-zotero"
+            style={{ position: 'fixed', top: menuContexto.y, left: menuContexto.x, zIndex: 300 }}
+          >
+            <button
+              onClick={() => {
+                setSelecionadas([menuContexto.ref.id]);
+                alternarPainelDireito(true);
+                setMenuContexto(null);
+              }}
+            >
+              ℹ️{' '}
+              {tr(
+                'Ver Detalhes do Artigo (Metadados, Notas & PICO)',
+                'View Item Details (Metadata, Notes & PICO)'
+              )}
+            </button>
+            {menuContexto.ref.pdf ? (
+              <>
+                <button onClick={() => abrirPdfEmAba(menuContexto.ref)}>
+                  📄 {tr('Abrir PDF em Aba (Leitor Integrado)', 'Open PDF in Built-in Tab')}
                 </button>
                 <button
-                  type="button"
-                  className={`btn pequeno ${painelDireitoAberto ? 'secundario' : 'primario'}`}
-                  onClick={() => alternarPainelDireito()}
-                  title={painelDireitoAberto ? t('actions.hideDetails') : t('actions.details')}
-                  style={{ marginLeft: 6, padding: '2px 9px', fontSize: 11, fontWeight: 600 }}
+                  onClick={() => {
+                    window.api.bib
+                      .abrirPdf(menuContexto.ref.id)
+                      .catch((e) => avisar(e.message, 'erro'));
+                    setMenuContexto(null);
+                  }}
                 >
-                  {painelDireitoAberto ? `◀ ${tr('Ocultar Painel Lateral', 'Hide Side Pane')}` : `▶ ${tr('Detalhes do Artigo', 'Item Details')}`}
+                  ↗{' '}
+                  {tr(
+                    'Abrir no Navegador / Leitor Externo (Windows)',
+                    'Open in External PDF Viewer'
+                  )}
                 </button>
-              </span>
-            </footer>
-          </section>
-
-          {/* Divisor redimensionável e Painel Direito (apenas quando aberto sob demanda) */}
-          {painelDireitoAberto && (
-            <>
-              <div
-                className="divisor-painel-zotero"
-                onMouseDown={(e) => iniciarRedimPainel('direito', e)}
-                onDoubleClick={restaurarLargurasPadrao}
-                title={tr('Arraste para redimensionar o painel direito (2 cliques restaura o padrão)', 'Drag to resize right pane (double-click resets)')}
-              />
-
-              {/* PAINEL 3 (DIREITA): INSPETOR DE METADADOS, NOTAS, PICO, CITAÇÕES E REDE */}
-              <ReferenceDetail
-                refItem={refAtiva}
-                estilo={cfg.estilo}
-                idioma={cfg.idioma}
-                colecoes={bib.colecoes || []}
-                onAtualizar={atualizarRef}
-                onExcluir={excluirRefs}
-                onAnexarPdf={anexarPdfManual}
-                onAbrirLeitorPdf={(r, pag) => abrirPdfEmAba(r, pag)}
-                onImportarCsl={importarCsl}
-                onRecarregar={recarregarBiblioteca}
-                onFechar={() => alternarPainelDireito(false)}
-              />
-            </>
-          )}
-        </div>
-      )}
-
-      {/* Menu de Contexto do Botão Direito (estilo Zotero / Mendeley) */}
-      {menuContexto && (
-        <div
-          className="menu-flutuante-zotero"
-          style={{ position: 'fixed', top: menuContexto.y, left: menuContexto.x, zIndex: 300 }}
-        >
-          <button
-            onClick={() => {
-              setSelecionadas([menuContexto.ref.id]);
-              alternarPainelDireito(true);
-              setMenuContexto(null);
-            }}
-          >
-            ℹ️ {tr('Ver Detalhes do Artigo (Metadados, Notas & PICO)', 'View Item Details (Metadata, Notes & PICO)')}
-          </button>
-          {menuContexto.ref.pdf ? (
-            <>
-              <button onClick={() => abrirPdfEmAba(menuContexto.ref)}>📄 {tr('Abrir PDF em Aba (Leitor Integrado)', 'Open PDF in Built-in Tab')}</button>
-              <button
-                onClick={() => {
-                  window.api.bib.abrirPdf(menuContexto.ref.id).catch((e) => avisar(e.message, 'erro'));
-                  setMenuContexto(null);
-                }}
-              >
-                ↗ {tr('Abrir no Navegador / Leitor Externo (Windows)', 'Open in External PDF Viewer')}
-              </button>
-              <button
-                onClick={() => {
-                  window.api.bib.mostrarPdf(menuContexto.ref.id).catch((e) => avisar(e.message, 'erro'));
-                  setMenuContexto(null);
-                }}
-              >
-                📁 {tr('Mostrar Arquivo na Pasta do Windows Explorer', 'Reveal File in Folder')}
-              </button>
-              <button onClick={() => anexarPdfManual(menuContexto.ref.id)}>🔄 {tr('Substituir PDF por outro do PC…', 'Replace PDF with local file…')}</button>
-            </>
-          ) : (
-            <>
-              <button onClick={() => anexarPdfManual(menuContexto.ref.id)}>
-                📎 {tr('Anexar PDF Baixado do Computador…', 'Attach Local PDF File…')}
-              </button>
-              <button onClick={() => buscarPdfGoogleManual(menuContexto.ref)}>
-                🌐 {tr('Buscar PDF no Google Acadêmico (p/ Baixar Manual)', 'Search PDF on Google Scholar')}
-              </button>
-              <button onClick={() => baixarPdfDeUmaRef(menuContexto.ref)}>
-                ⬇ {tr('Tentar Baixar PDF Gratuito Automático (Unpaywall)', 'Try Auto-Download Free PDF (Unpaywall)')}
-              </button>
-            </>
-          )}
-          <button
-            onClick={async () => {
-              await window.api.meta.gerarInsights({ id: menuContexto.ref.id, consultarOnline: true, forcarReescrita: true });
-              await recarregarBiblioteca();
-              avisar(tr('Notas, PICO, Nível do Artigo e Nota da Revista atualizados!', 'Notes, PICO, Evidence Level, and Journal Score updated!'), 'ok');
-            }}
-          >
-            ✨ {tr('Gerar / Atualizar Notas, PICO & Nota da Revista', 'Generate / Update Notes, PICO & Journal Metrics')}
-          </button>
-          <button onClick={() => copiarSelecionadas('citacao', [menuContexto.ref.id])}>
-            📋 {tr('Copiar Citação para o Word (e marcar Citada)', 'Copy In-Text Citation (and mark Cited)')}
-          </button>
-          <button onClick={() => copiarSelecionadas('bibliografia', [menuContexto.ref.id])}>
-            📄 {tr('Copiar Referência Bibliográfica Formatada', 'Copy Formatted Bibliography Entry')}
-          </button>
-          <div className="divisor-menu" />
-          <button onClick={() => atualizarRef(menuContexto.ref.id, { status: 'consultada', lido: true })}>
-            📘 {tr('Marcar como Consultada (Lida)', 'Mark as Consulted (Read)')}
-          </button>
-          <button onClick={() => atualizarRef(menuContexto.ref.id, { status: 'citada', lido: true })}>
-            ✅ {tr('Marcar como Citada no Trabalho', 'Mark as Cited in Manuscript')}
-          </button>
-          <button onClick={() => atualizarRef(menuContexto.ref.id, { status: 'a_ler' })}>
-            📌 {tr('Marcar como A Ler', 'Mark as To Read')}
-          </button>
-          <div className="divisor-menu" />
-          <button
-            style={{ color: '#dc2626' }}
-            onClick={() => excluirRefs([menuContexto.ref.id])}
-          >
-            🗑 {tr('Mover Item para a Lixeira', 'Move Item to Trash')}
-          </button>
-        </div>
-      )}
-
-      </div> {/* Fim da div.conteudo-principal-com-rail */}
-
+                <button
+                  onClick={() => {
+                    window.api.bib
+                      .mostrarPdf(menuContexto.ref.id)
+                      .catch((e) => avisar(e.message, 'erro'));
+                    setMenuContexto(null);
+                  }}
+                >
+                  📁 {tr('Mostrar Arquivo na Pasta do Windows Explorer', 'Reveal File in Folder')}
+                </button>
+                <button onClick={() => anexarPdfManual(menuContexto.ref.id)}>
+                  🔄 {tr('Substituir PDF por outro do PC…', 'Replace PDF with local file…')}
+                </button>
+              </>
+            ) : (
+              <>
+                <button onClick={() => anexarPdfManual(menuContexto.ref.id)}>
+                  📎 {tr('Anexar PDF Baixado do Computador…', 'Attach Local PDF File…')}
+                </button>
+                <button onClick={() => buscarPdfGoogleManual(menuContexto.ref)}>
+                  🌐{' '}
+                  {tr(
+                    'Buscar PDF no Google Acadêmico (p/ Baixar Manual)',
+                    'Search PDF on Google Scholar'
+                  )}
+                </button>
+                <button onClick={() => baixarPdfDeUmaRef(menuContexto.ref)}>
+                  ⬇{' '}
+                  {tr(
+                    'Tentar Baixar PDF Gratuito Automático (Unpaywall)',
+                    'Try Auto-Download Free PDF (Unpaywall)'
+                  )}
+                </button>
+              </>
+            )}
+            <button
+              onClick={async () => {
+                await window.api.meta.gerarInsights({
+                  id: menuContexto.ref.id,
+                  consultarOnline: true,
+                  forcarReescrita: true,
+                });
+                await recarregarBiblioteca();
+                avisar(
+                  tr(
+                    'Notas, PICO, Nível do Artigo e Nota da Revista atualizados!',
+                    'Notes, PICO, Evidence Level, and Journal Score updated!'
+                  ),
+                  'ok'
+                );
+              }}
+            >
+              ✨{' '}
+              {tr(
+                'Gerar / Atualizar Notas, PICO & Nota da Revista',
+                'Generate / Update Notes, PICO & Journal Metrics'
+              )}
+            </button>
+            <button onClick={() => copiarSelecionadas('citacao', [menuContexto.ref.id])}>
+              📋{' '}
+              {tr(
+                'Copiar Citação para o Word (e marcar Citada)',
+                'Copy In-Text Citation (and mark Cited)'
+              )}
+            </button>
+            <button onClick={() => copiarSelecionadas('bibliografia', [menuContexto.ref.id])}>
+              📄{' '}
+              {tr('Copiar Referência Bibliográfica Formatada', 'Copy Formatted Bibliography Entry')}
+            </button>
+            <div className="divisor-menu" />
+            <button
+              onClick={() =>
+                atualizarRef(menuContexto.ref.id, { status: 'consultada', lido: true })
+              }
+            >
+              📘 {tr('Marcar como Consultada (Lida)', 'Mark as Consulted (Read)')}
+            </button>
+            <button
+              onClick={() => atualizarRef(menuContexto.ref.id, { status: 'citada', lido: true })}
+            >
+              ✅ {tr('Marcar como Citada no Trabalho', 'Mark as Cited in Manuscript')}
+            </button>
+            <button onClick={() => atualizarRef(menuContexto.ref.id, { status: 'a_ler' })}>
+              📌 {tr('Marcar como A Ler', 'Mark as To Read')}
+            </button>
+            <div className="divisor-menu" />
+            <button style={{ color: '#dc2626' }} onClick={() => excluirRefs([menuContexto.ref.id])}>
+              🗑 {tr('Mover Item para a Lixeira', 'Move Item to Trash')}
+            </button>
+          </div>
+        )}
+      </div>{' '}
+      {/* Fim da div.conteudo-principal-com-rail */}
       {modalAdicionar && (
         <QuickAddModal
           onFechar={() => setModalAdicionar(false)}
@@ -2363,7 +2978,6 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
           onRecarregar={recarregarBiblioteca}
         />
       )}
-
       {modalVersaoAberto && (
         <SystemVersionModal
           aberto={modalVersaoAberto}
@@ -2372,7 +2986,6 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
           refs={refs}
         />
       )}
-
       {modalExportarWord && (
         <ModalBibliografiaWord
           refs={refs}
@@ -2384,7 +2997,6 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
           onFechar={() => setModalExportarWord(false)}
         />
       )}
-
       {modalEstilos && (
         <ModalGerenciarEstilos
           estilos={estilos}
@@ -2395,7 +3007,6 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
           }}
         />
       )}
-
       {seletorWordModal && (
         <WordQuickCitatorModal
           aberto={Boolean(seletorWordModal)}
@@ -2410,7 +3021,10 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
             if (res?.enviadoParaRibbon) {
               avisar('✓ Citação enviada diretamente para o cursor do Word!', 'ok');
             } else if (res?.injetadoDireto) {
-              avisar(`✓ ${res.citacaoTexto} inserida como Campo no Word (${res.documentoAtivoNome})!`, 'ok');
+              avisar(
+                `✓ ${res.citacaoTexto} inserida como Campo no Word (${res.documentoAtivoNome})!`,
+                'ok'
+              );
             } else if (res?.citacaoTexto) {
               avisar(`Copiado: ${res.citacaoTexto} — cole no Word (Ctrl+V).`, 'ok');
             }
@@ -2419,18 +3033,25 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
             const orig = seletorWordModal?.origem;
             setSeletorWordModal(null);
             if (orig === 'word_ribbon') {
-              await window.api.word.responderSeletorCitacao({ origem: orig, cancelado: true }).catch(() => {});
+              await window.api.word
+                .responderSeletorCitacao({ origem: orig, cancelado: true })
+                .catch(() => {});
             }
           }}
         />
       )}
-
       {modalNovoProjeto && (
         <div className="overlay-modal" onClick={() => setModalNovoProjeto(false)}>
-          <div className="caixa-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '440px' }}>
+          <div
+            className="caixa-modal"
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: '440px' }}
+          >
             <header className="cabecalho-modal">
               <h3>{tr('Criar Novo Projeto / Biblioteca', 'Create New Project / Library')}</h3>
-              <button className="btn-fechar" onClick={() => setModalNovoProjeto(false)}>×</button>
+              <button className="btn-fechar" onClick={() => setModalNovoProjeto(false)}>
+                ×
+              </button>
             </header>
             <form
               onSubmit={(e) => {
@@ -2446,19 +3067,67 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                 )}
               </p>
               <div className="campo">
-                <label style={{ fontSize: '12px', fontWeight: 600 }}>{tr('Nome do Projeto / Artigo / Tese:', 'Project / Paper / Thesis Name:')}</label>
+                <label style={{ fontSize: '12px', fontWeight: 600 }}>
+                  {tr('Nome do Projeto / Artigo / Tese:', 'Project / Paper / Thesis Name:')}
+                </label>
                 <input
                   autoFocus
                   type="text"
-                  placeholder={tr('Ex: Tese Doutorado, Artigo Revista X, Revisão 2024', 'e.g., Systematic Review 2026, Journal Manuscript')}
+                  placeholder={tr(
+                    'Ex: Tese Doutorado, Artigo Revista X, Revisão 2024',
+                    'e.g., Systematic Review 2026, Journal Manuscript'
+                  )}
                   value={nomeNovoProjeto}
                   onChange={(e) => setNomeNovoProjeto(e.target.value)}
                   style={{ width: '100%', marginTop: '4px' }}
                   required
                 />
               </div>
-              <footer style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '10px' }}>
-                <button type="button" className="btn secundario" onClick={() => setModalNovoProjeto(false)}>
+              <div className="campo">
+                <label style={{ fontSize: '12px', fontWeight: 600 }}>
+                  {tr('Onde salvar:', 'Save location:')}
+                </label>
+                <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
+                  <input
+                    type="text"
+                    readOnly
+                    placeholder={tr(
+                      'Pasta padrão (ex.: Documentos/Bibliografia)',
+                      'Default folder (e.g., Documents/Bibliography)'
+                    )}
+                    value={pastaBaseNovoProjeto || tr('Pasta padrão', 'Default folder')}
+                    style={{ flex: 1, color: 'var(--texto-suave)', fontSize: '13px' }}
+                    title={pastaBaseNovoProjeto || tr('Pasta padrão', 'Default folder')}
+                  />
+                  <button
+                    type="button"
+                    className="btn secundario"
+                    onClick={async () => {
+                      try {
+                        const p = await window.api.dialogo.escolherPasta();
+                        if (p) setPastaBaseNovoProjeto(p);
+                      } catch (e) {
+                        avisar(`Erro ao escolher pasta: ${e.message}`, 'erro');
+                      }
+                    }}
+                  >
+                    {tr('Escolher pasta…', 'Choose folder…')}
+                  </button>
+                </div>
+              </div>
+              <footer
+                style={{
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: '8px',
+                  marginTop: '10px',
+                }}
+              >
+                <button
+                  type="button"
+                  className="btn secundario"
+                  onClick={() => setModalNovoProjeto(false)}
+                >
                   {tr('Cancelar')}
                 </button>
                 <button type="submit" className="btn primario" disabled={!nomeNovoProjeto.trim()}>
@@ -2474,20 +3143,35 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
 }
 
 const SUGESTOES_ESTILOS = [
-  { id: 'associacao-brasileira-de-normas-tecnicas', nome: 'ABNT — Padrão Oficial (NBR 6023 / 10520)' },
+  {
+    id: 'associacao-brasileira-de-normas-tecnicas',
+    nome: 'ABNT — Padrão Oficial (NBR 6023 / 10520)',
+  },
   { id: 'associacao-brasileira-de-normas-tecnicas-numeric', nome: 'ABNT — Numérico [1], [2]' },
   { id: 'associacao-brasileira-de-normas-tecnicas-note', nome: 'ABNT — Notas de Rodapé' },
   { id: 'universidade-de-sao-paulo-escola-de-comunicacoes-e-artes-abnt', nome: 'ABNT — USP (ECA)' },
   { id: 'associacao-brasileira-de-normas-tecnicas-usp-fmvz', nome: 'ABNT — USP (FMVZ)' },
-  { id: 'universidade-de-sao-paulo-faculdade-de-saude-publica', nome: 'ABNT — USP (Faculdade de Saúde Pública)' },
-  { id: 'universidade-de-sao-paulo-instituto-de-fisica-abnt', nome: 'ABNT — USP (Instituto de Física)' },
+  {
+    id: 'universidade-de-sao-paulo-faculdade-de-saude-publica',
+    nome: 'ABNT — USP (Faculdade de Saúde Pública)',
+  },
+  {
+    id: 'universidade-de-sao-paulo-instituto-de-fisica-abnt',
+    nome: 'ABNT — USP (Instituto de Física)',
+  },
   { id: 'escola-nacional-de-saude-publica-sergio-arouca-abnt', nome: 'ABNT — FIOCRUZ / ENSP' },
   { id: 'associacao-brasileira-de-normas-tecnicas-ufmg-face-full', nome: 'ABNT — UFMG (FACE)' },
   { id: 'associacao-brasileira-de-normas-tecnicas-ufrgs', nome: 'ABNT — UFRGS' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-ufrgs-initials', nome: 'ABNT — UFRGS (Iniciais)' },
+  {
+    id: 'associacao-brasileira-de-normas-tecnicas-ufrgs-initials',
+    nome: 'ABNT — UFRGS (Iniciais)',
+  },
   { id: 'associacao-brasileira-de-normas-tecnicas-ufpr', nome: 'ABNT — UFPR' },
   { id: 'associacao-brasileira-de-normas-tecnicas-ufsc', nome: 'ABNT — UFSC' },
-  { id: 'universidade-federal-de-santa-catarina-abnt', nome: 'ABNT — UFSC (Biblioteca Universitária)' },
+  {
+    id: 'universidade-federal-de-santa-catarina-abnt',
+    nome: 'ABNT — UFSC (Biblioteca Universitária)',
+  },
   { id: 'associacao-brasileira-de-normas-tecnicas-ufba', nome: 'ABNT — UFBA' },
   { id: 'associacao-brasileira-de-normas-tecnicas-ufc', nome: 'ABNT — UFC (Ceará)' },
   { id: 'associacao-brasileira-de-normas-tecnicas-ufes', nome: 'ABNT — UFES (Espírito Santo)' },
@@ -2497,13 +3181,19 @@ const SUGESTOES_ESTILOS = [
   { id: 'associacao-brasileira-de-normas-tecnicas-ufop', nome: 'ABNT — UFOP (Ouro Preto)' },
   { id: 'associacao-brasileira-de-normas-tecnicas-ufpa', nome: 'ABNT — UFPA (Pará)' },
   { id: 'associacao-brasileira-de-normas-tecnicas-ufpel', nome: 'ABNT — UFPel (Pelotas)' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-ufrn', nome: 'ABNT — UFRN (Rio Grande do Norte)' },
+  {
+    id: 'associacao-brasileira-de-normas-tecnicas-ufrn',
+    nome: 'ABNT — UFRN (Rio Grande do Norte)',
+  },
   { id: 'associacao-brasileira-de-normas-tecnicas-ufscar', nome: 'ABNT — UFSCar (São Carlos)' },
   { id: 'associacao-brasileira-de-normas-tecnicas-ufu', nome: 'ABNT — UFU (Uberlândia)' },
   { id: 'associacao-brasileira-de-normas-tecnicas-ufv', nome: 'ABNT — UFV (Viçosa)' },
   { id: 'associacao-brasileira-de-normas-tecnicas-unicamp', nome: 'ABNT — UNICAMP' },
   { id: 'associacao-brasileira-de-normas-tecnicas-unesp', nome: 'ABNT — UNESP' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-unifesp', nome: 'ABNT — UNIFESP (Escola Paulista de Medicina)' },
+  {
+    id: 'associacao-brasileira-de-normas-tecnicas-unifesp',
+    nome: 'ABNT — UNIFESP (Escola Paulista de Medicina)',
+  },
   { id: 'associacao-brasileira-de-normas-tecnicas-unb', nome: 'ABNT — UnB (Brasília)' },
   { id: 'universidade-estadual-de-londrina-abnt', nome: 'ABNT — UEL (Londrina)' },
   { id: 'universidade-estadual-de-maringa-abnt', nome: 'ABNT — UEM (Maringá)' },
@@ -2526,14 +3216,26 @@ const SUGESTOES_ESTILOS = [
   { id: 'elsevier-vancouver', nome: 'Vancouver — Elsevier' },
   { id: 'springer-vancouver', nome: 'Vancouver — Springer' },
   { id: 'springer-vancouver-brackets', nome: 'Vancouver — Springer [Colchetes]' },
-  { id: 'taylor-and-francis-national-library-of-medicine', nome: 'Vancouver / NLM — Taylor & Francis' },
+  {
+    id: 'taylor-and-francis-national-library-of-medicine',
+    nome: 'Vancouver / NLM — Taylor & Francis',
+  },
   { id: 'cadernos-de-saude-publica', nome: 'Saúde Coletiva — Cadernos de Saúde Pública (FIOCRUZ)' },
   { id: 'revista-de-saude-publica', nome: 'Saúde Coletiva — Revista de Saúde Pública (USP)' },
   { id: 'ciencia-e-saude-coletiva', nome: 'Saúde Coletiva — Ciência & Saúde Coletiva (ABRASCO)' },
-  { id: 'epidemiologia-e-servicos-de-saude', nome: 'Saúde Coletiva — Epidemiologia e Serviços de Saúde (SUS)' },
-  { id: 'arquivos-brasileiros-de-cardiologia', nome: 'Medicina — Arquivos Brasileiros de Cardiologia' },
+  {
+    id: 'epidemiologia-e-servicos-de-saude',
+    nome: 'Saúde Coletiva — Epidemiologia e Serviços de Saúde (SUS)',
+  },
+  {
+    id: 'arquivos-brasileiros-de-cardiologia',
+    nome: 'Medicina — Arquivos Brasileiros de Cardiologia',
+  },
   { id: 'jornal-brasileiro-de-pneumologia', nome: 'Medicina — Jornal Brasileiro de Pneumologia' },
-  { id: 'revista-brasileira-de-enfermagem', nome: 'Enfermagem — Revista Brasileira de Enfermagem (REBEn)' },
+  {
+    id: 'revista-brasileira-de-enfermagem',
+    nome: 'Enfermagem — Revista Brasileira de Enfermagem (REBEn)',
+  },
   { id: 'american-medical-association', nome: 'AMA 11th ed. (Medicina / JAMA)' },
   { id: 'the-lancet', nome: 'The Lancet (Vancouver Sobrescrito)' },
   { id: 'new-england-journal-of-medicine', nome: 'New England Journal of Medicine (NEJM)' },
@@ -2573,7 +3275,13 @@ function ModalGerenciarEstilos({ estilos, onFechar, onInstalado }) {
     try {
       const novo = await window.api.cit.instalarOnline(id);
       await onInstalado(novo.id);
-      avisar(tr(`Modelo "${novo.nome}" instalado na pasta estilos/ e ativado!`, `Style "${novo.nome}" installed and activated!`), 'ok');
+      avisar(
+        tr(
+          `Modelo "${novo.nome}&quot; instalado na pasta estilos/ e ativado!`,
+          `Style "${novo.nome}&quot; installed and activated!`
+        ),
+        'ok'
+      );
     } catch (err) {
       avisar(err.message, 'erro');
     } finally {
@@ -2586,7 +3294,13 @@ function ModalGerenciarEstilos({ estilos, onFechar, onInstalado }) {
       const novo = await window.api.cit.importarCsl();
       if (novo) {
         await onInstalado(novo.id);
-        avisar(tr(`Arquivo "${novo.nome}" importado e ativado!`, `Style "${novo.nome}" imported and activated!`), 'ok');
+        avisar(
+          tr(
+            `Arquivo "${novo.nome}&quot; importado e ativado!`,
+            `Style "${novo.nome}&quot; imported and activated!`
+          ),
+          'ok'
+        );
       }
     } catch (err) {
       avisar(err.message, 'erro');
@@ -2594,14 +3308,26 @@ function ModalGerenciarEstilos({ estilos, onFechar, onInstalado }) {
   };
 
   return (
-    <Modal titulo={tr('Modelos de Formatação (ABNT, Universidades, Saúde & Internacionais)', 'Citation Styles Manager (2,800+ CSL Repositories)')} onFechar={onFechar} largura={680}>
+    <Modal
+      titulo={tr(
+        'Modelos de Formatação (ABNT, Universidades, Saúde & Internacionais)',
+        'Citation Styles Manager (2,800+ CSL Repositories)'
+      )}
+      onFechar={onFechar}
+      largura={680}
+    >
       <div className="form-vertical">
         <div className="barra-pdf" style={{ marginBottom: 12 }}>
           <button className="btn primario pequeno" onClick={importarDoPc}>
-            <Icone nome="upload" tam={13} /> {tr('Importar arquivo .CSL do computador', 'Import local .CSL file')}
+            <Icone nome="upload" tam={13} />{' '}
+            {tr('Importar arquivo .CSL do computador', 'Import local .CSL file')}
           </button>
-          <button className="btn secundario pequeno" onClick={() => window.api.bib.abrirPasta('estilos')}>
-            <Icone nome="folder" tam={13} /> {tr('Abrir pasta estilos/ no OneDrive', 'Open estilos/ folder')}
+          <button
+            className="btn secundario pequeno"
+            onClick={() => window.api.bib.abrirPasta('estilos')}
+          >
+            <Icone nome="folder" tam={13} />{' '}
+            {tr('Abrir pasta estilos/ no OneDrive', 'Open estilos/ folder')}
           </button>
         </div>
 
@@ -2609,16 +3335,25 @@ function ModalGerenciarEstilos({ estilos, onFechar, onInstalado }) {
           <input
             value={consulta}
             onChange={(e) => setConsulta(e.target.value)}
-            placeholder={tr('Buscar entre +2.800 normas oficiais (ex.: abnt, usp, ufmg, vancouver, lancet, ama, harvard)…', 'Search 2,800+ official CSL styles (e.g., apa, vancouver, nature, lancet, ama, ieee, abnt)…')}
+            placeholder={tr(
+              'Buscar entre +2.800 normas oficiais (ex.: abnt, usp, ufmg, vancouver, lancet, ama, harvard)…',
+              'Search 2,800+ official CSL styles (e.g., apa, vancouver, nature, lancet, ama, ieee, abnt)…'
+            )}
           />
           <button type="submit" className="btn primario" disabled={buscando}>
-            <Icone nome="search" tam={14} /> {buscando ? tr('Buscando…', 'Searching…') : tr('Buscar online', 'Search Online')}
+            <Icone nome="search" tam={14} />{' '}
+            {buscando ? tr('Buscando…', 'Searching…') : tr('Buscar online', 'Search Online')}
           </button>
         </form>
 
         {resultados.length > 0 && (
           <div className="lista-resultados-modal" style={{ marginBottom: 14 }}>
-            <h5>{tr('Resultados no repositório oficial Citation Style Language:', 'Official Citation Style Language Repository Results:')}</h5>
+            <h5>
+              {tr(
+                'Resultados no repositório oficial Citation Style Language:',
+                'Official Citation Style Language Repository Results:'
+              )}
+            </h5>
             {resultados.map((r) => (
               <div key={r.id} className="item-resultado-modal">
                 <div>
@@ -2635,7 +3370,9 @@ function ModalGerenciarEstilos({ estilos, onFechar, onInstalado }) {
                     disabled={instalando === r.id}
                     onClick={() => instalar(r.id)}
                   >
-                    {instalando === r.id ? tr('Instalando…', 'Installing…') : tr('+ Instalar', '+ Install')}
+                    {instalando === r.id
+                      ? tr('Instalando…', 'Installing…')
+                      : tr('+ Instalar', '+ Install')}
                   </button>
                 )}
               </div>
@@ -2643,7 +3380,12 @@ function ModalGerenciarEstilos({ estilos, onFechar, onInstalado }) {
           </div>
         )}
 
-        <h5>{tr('Modelos recomendados (Universidades Brasileiras & Periódicos da Saúde) — 1 clique:', 'Recommended Citation Styles — One Click:')}</h5>
+        <h5>
+          {tr(
+            'Modelos recomendados (Universidades Brasileiras & Periódicos da Saúde) — 1 clique:',
+            'Recommended Citation Styles — One Click:'
+          )}
+        </h5>
         <div className="lista-resultados-modal">
           {SUGESTOES_ESTILOS.map((s) => (
             <div key={s.id} className="item-resultado-modal">
@@ -2661,7 +3403,9 @@ function ModalGerenciarEstilos({ estilos, onFechar, onInstalado }) {
                   disabled={instalando === s.id}
                   onClick={() => instalar(s.id)}
                 >
-                  {instalando === s.id ? tr('Baixando…', 'Downloading…') : tr('+ Baixar e Ativar', '+ Install & Activate')}
+                  {instalando === s.id
+                    ? tr('Baixando…', 'Downloading…')
+                    : tr('+ Baixar e Ativar', '+ Install & Activate')}
                 </button>
               )}
             </div>
@@ -2672,12 +3416,23 @@ function ModalGerenciarEstilos({ estilos, onFechar, onInstalado }) {
   );
 }
 
-function ModalBibliografiaWord({ refs, selecionadas = [], colecoes, estiloInicial, estilos, idioma, onFechar }) {
+function ModalBibliografiaWord({
+  refs,
+  selecionadas = [],
+  colecoes,
+  estiloInicial,
+  estilos,
+  idioma,
+  onFechar,
+}) {
   const avisar = useAviso();
   const { tr } = useI18n();
   const temSelecionadas = selecionadas && selecionadas.length > 0;
   const qtdCitadas = useMemo(() => refs.filter((r) => r.status === 'citada').length, [refs]);
-  const qtdConsultadas = useMemo(() => refs.filter((r) => r.status === 'consultada').length, [refs]);
+  const qtdConsultadas = useMemo(
+    () => refs.filter((r) => r.status === 'consultada').length,
+    [refs]
+  );
   const escopoInicial = temSelecionadas ? 'selecionadas' : qtdCitadas > 0 ? 'citadas' : 'todas';
 
   const [escopo, setEscopo] = useState(escopoInicial);
@@ -2696,14 +3451,18 @@ function ModalBibliografiaWord({ refs, selecionadas = [], colecoes, estiloInicia
           if (colecaoId !== 'todas' && !(r.colecoes || []).includes(colecaoId)) return false;
           if (escopo === 'citadas' && r.status !== 'citada') return false;
           if (escopo === 'consultadas' && r.status !== 'consultada') return false;
-          if (escopo === 'ambas' && r.status !== 'citada' && r.status !== 'consultada') return false;
+          if (escopo === 'ambas' && r.status !== 'citada' && r.status !== 'consultada')
+            return false;
           if (r.status === 'descartada') return false;
         }
 
         if (buscaInterna.trim()) {
           const termo = buscaInterna.toLowerCase();
           const titulo = (r.csl?.title || '').toLowerCase();
-          const autores = (r.csl?.author || []).map((a) => `${a.family || ''} ${a.given || ''}`).join(' ').toLowerCase();
+          const autores = (r.csl?.author || [])
+            .map((a) => `${a.family || ''} ${a.given || ''}`)
+            .join(' ')
+            .toLowerCase();
           const anoRef = String(ano(r.csl) || '');
           if (!titulo.includes(termo) && !autores.includes(termo) && !anoRef.includes(termo)) {
             return false;
@@ -2745,13 +3504,21 @@ function ModalBibliografiaWord({ refs, selecionadas = [], colecoes, estiloInicia
       return;
     }
     await window.api.cit.copiar({ ids: idsFiltrados, estilo, idioma, tipo: 'bibliografia' });
-    avisar(`${idsFiltrados.length} referências formatadas copiadas! Cole no Word com Ctrl+V.`, 'ok');
+    avisar(
+      `${idsFiltrados.length} referências formatadas copiadas! Cole no Word com Ctrl+V.`,
+      'ok'
+    );
   };
 
   const exportarWordDocx = async () => {
     if (!idsFiltrados.length) return;
     try {
-      const arq = await window.api.imp.exportarArquivo({ ids: idsFiltrados, formato: 'docx', estilo, idioma });
+      const arq = await window.api.imp.exportarArquivo({
+        ids: idsFiltrados,
+        formato: 'docx',
+        estilo,
+        idioma,
+      });
       if (arq) avisar(`Arquivo Word gerado com sucesso: ${arq}`, 'ok');
     } catch (err) {
       // Fallback: copia em HTML rico formatado para colar direto no Word
@@ -2762,11 +3529,35 @@ function ModalBibliografiaWord({ refs, selecionadas = [], colecoes, estiloInicia
   const nomeEstiloAtual = estilos.find((e) => e.id === estilo)?.nome || estilo;
 
   return (
-    <Modal titulo={tr('📄 Gerar Bibliografia Formatada (Word / ABNT / Vancouver / APA)', '📄 Generate Formatted Bibliography (Word / APA / Vancouver / ABNT)')} onFechar={onFechar} largura={1080}>
+    <Modal
+      titulo={tr(
+        '📄 Gerar Bibliografia Formatada (Word / ABNT / Vancouver / APA)',
+        '📄 Generate Formatted Bibliography (Word / APA / Vancouver / ABNT)'
+      )}
+      onFechar={onFechar}
+      largura={1080}
+    >
       <div className="form-vertical" style={{ gap: 14 }}>
         {/* Barra de Seleção de Escopo com Abas Grandes e Fáceis de Navegar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', borderBottom: '1px solid var(--borda)', paddingBottom: 10 }}>
-          <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--texto-suave)', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            flexWrap: 'wrap',
+            borderBottom: '1px solid var(--borda)',
+            paddingBottom: 10,
+          }}
+        >
+          <span
+            style={{
+              fontSize: '12.5px',
+              fontWeight: 700,
+              color: 'var(--texto-suave)',
+              textTransform: 'uppercase',
+              letterSpacing: 0.5,
+            }}
+          >
             {tr('Escopo:', 'Scope:')}
           </span>
           <button
@@ -2775,13 +3566,19 @@ function ModalBibliografiaWord({ refs, selecionadas = [], colecoes, estiloInicia
             style={{ fontWeight: 600, padding: '6px 14px', borderRadius: 6 }}
             onClick={() => setEscopo('todas')}
           >
-            📚 {tr('Todas as Obras', 'All Items')} ({refs.filter((r) => r.status !== 'descartada').length})
+            📚 {tr('Todas as Obras', 'All Items')} (
+            {refs.filter((r) => r.status !== 'descartada').length})
           </button>
           {temSelecionadas && (
             <button
               type="button"
               className={`btn pequeno ${escopo === 'selecionadas' ? 'primario' : 'secundario'}`}
-              style={{ fontWeight: 600, padding: '6px 14px', borderRadius: 6, background: escopo === 'selecionadas' ? '#2563eb' : undefined }}
+              style={{
+                fontWeight: 600,
+                padding: '6px 14px',
+                borderRadius: 6,
+                background: escopo === 'selecionadas' ? '#2563eb' : undefined,
+              }}
               onClick={() => setEscopo('selecionadas')}
             >
               📌 {tr('Selecionadas na Tabela', 'Selected Rows')} ({selecionadas.length})
@@ -2814,9 +3611,18 @@ function ModalBibliografiaWord({ refs, selecionadas = [], colecoes, estiloInicia
         </div>
 
         {/* Linha de Controles: Norma CSL, Pasta/Coleção e Busca Rápida */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1.1fr 1.5fr', gap: 12, alignItems: 'center' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1.4fr 1.1fr 1.5fr',
+            gap: 12,
+            alignItems: 'center',
+          }}
+        >
           <label className="campo" style={{ margin: 0 }}>
-            <span className="campo-rotulo">{tr('Norma Bibliográfica (Estilo CSL)', 'Citation Standard (CSL Style)')}</span>
+            <span className="campo-rotulo">
+              {tr('Norma Bibliográfica (Estilo CSL)', 'Citation Standard (CSL Style)')}
+            </span>
             <select
               value={estilo}
               onChange={(e) => setEstilo(e.target.value)}
@@ -2831,7 +3637,9 @@ function ModalBibliografiaWord({ refs, selecionadas = [], colecoes, estiloInicia
           </label>
 
           <label className="campo" style={{ margin: 0 }}>
-            <span className="campo-rotulo">{tr('Filtrar por Coleção / Pasta', 'Filter by Collection / Folder')}</span>
+            <span className="campo-rotulo">
+              {tr('Filtrar por Coleção / Pasta', 'Filter by Collection / Folder')}
+            </span>
             <select
               value={colecaoId}
               onChange={(e) => setColecaoId(e.target.value)}
@@ -2852,7 +3660,10 @@ function ModalBibliografiaWord({ refs, selecionadas = [], colecoes, estiloInicia
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
               <input
                 type="text"
-                placeholder={tr('Filtrar por autor, título ou ano…', 'Filter by author, title, or year…')}
+                placeholder={tr(
+                  'Filtrar por autor, título ou ano…',
+                  'Filter by author, title, or year…'
+                )}
                 value={buscaInterna}
                 onChange={(e) => setBuscaInterna(e.target.value)}
                 style={{ height: 38, width: '100%', paddingRight: buscaInterna ? 28 : 10 }}
@@ -2872,17 +3683,49 @@ function ModalBibliografiaWord({ refs, selecionadas = [], colecoes, estiloInicia
         </div>
 
         {/* Caixa de Prévia Grande e Ampla */}
-        <div className="caixa-previa-grande" style={{ border: '2px solid var(--borda)', borderRadius: 8, padding: 14, background: 'var(--painel)' }}>
-          <div className="caixa-previa-topo" style={{ marginBottom: 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+        <div
+          className="caixa-previa-grande"
+          style={{
+            border: '2px solid var(--borda)',
+            borderRadius: 8,
+            padding: 14,
+            background: 'var(--painel)',
+          }}
+        >
+          <div
+            className="caixa-previa-topo"
+            style={{
+              marginBottom: 10,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 8,
+            }}
+          >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--texto)' }}>
-                {idsFiltrados.length} {idsFiltrados.length === 1 ? tr('referência ordenada', 'formatted reference') : tr('referências ordenadas', 'formatted references')}
+                {idsFiltrados.length}{' '}
+                {idsFiltrados.length === 1
+                  ? tr('referência ordenada', 'formatted reference')
+                  : tr('referências ordenadas', 'formatted references')}
               </span>
-              <span style={{ fontSize: '12px', padding: '2px 8px', borderRadius: 999, background: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6', fontWeight: 600 }}>
+              <span
+                style={{
+                  fontSize: '12px',
+                  padding: '2px 8px',
+                  borderRadius: 999,
+                  background: 'rgba(59, 130, 246, 0.15)',
+                  color: '#3b82f6',
+                  fontWeight: 600,
+                }}
+              >
                 {nomeEstiloAtual}
               </span>
               {carregandoPrevia && (
-                <span style={{ fontSize: '12px', color: 'var(--texto-suave)' }}>{tr('Formatando…', 'Formatting…')}</span>
+                <span style={{ fontSize: '12px', color: 'var(--texto-suave)' }}>
+                  {tr('Formatando…', 'Formatting…')}
+                </span>
               )}
             </div>
 
@@ -2891,11 +3734,18 @@ function ModalBibliografiaWord({ refs, selecionadas = [], colecoes, estiloInicia
                 type="button"
                 className="btn secundario pequeno"
                 onClick={async () => {
-                  const arq = await window.api.imp.exportarArquivo({ ids: idsFiltrados, formato: 'ris' });
-                  if (arq) avisar(tr(`Arquivo RIS exportado: ${arq}`, `RIS file exported: ${arq}`), 'ok');
+                  const arq = await window.api.imp.exportarArquivo({
+                    ids: idsFiltrados,
+                    formato: 'ris',
+                  });
+                  if (arq)
+                    avisar(tr(`Arquivo RIS exportado: ${arq}`, `RIS file exported: ${arq}`), 'ok');
                 }}
                 disabled={!idsFiltrados.length}
-                title={tr('Exportar para formato .RIS (compatível com Zotero, Mendeley e EndNote)', 'Export to .RIS format')}
+                title={tr(
+                  'Exportar para formato .RIS (compatível com Zotero, Mendeley e EndNote)',
+                  'Export to .RIS format'
+                )}
               >
                 {tr('Exportar .RIS', 'Export .RIS')}
               </button>
@@ -2903,11 +3753,21 @@ function ModalBibliografiaWord({ refs, selecionadas = [], colecoes, estiloInicia
                 type="button"
                 className="btn secundario pequeno"
                 onClick={async () => {
-                  const arq = await window.api.imp.exportarArquivo({ ids: idsFiltrados, formato: 'bib' });
-                  if (arq) avisar(tr(`Arquivo BibTeX exportado: ${arq}`, `BibTeX file exported: ${arq}`), 'ok');
+                  const arq = await window.api.imp.exportarArquivo({
+                    ids: idsFiltrados,
+                    formato: 'bib',
+                  });
+                  if (arq)
+                    avisar(
+                      tr(`Arquivo BibTeX exportado: ${arq}`, `BibTeX file exported: ${arq}`),
+                      'ok'
+                    );
                 }}
                 disabled={!idsFiltrados.length}
-                title={tr('Exportar para formato .BIB (BibTeX / Overleaf / LaTeX)', 'Export to .BIB (BibTeX / Overleaf / LaTeX)')}
+                title={tr(
+                  'Exportar para formato .BIB (BibTeX / Overleaf / LaTeX)',
+                  'Export to .BIB (BibTeX / Overleaf / LaTeX)'
+                )}
               >
                 {tr('Exportar .BIB', 'Export .BIB')}
               </button>
@@ -2934,13 +3794,32 @@ function ModalBibliografiaWord({ refs, selecionadas = [], colecoes, estiloInicia
                 margin: '10px 0',
               }}
             >
-              <p style={{ margin: '0 0 10px', fontSize: 15, fontWeight: 700, color: 'var(--texto)' }}>
-                {tr('Nenhuma obra encontrada para o filtro atual.', 'No items match the current filter.')}
+              <p
+                style={{ margin: '0 0 10px', fontSize: 15, fontWeight: 700, color: 'var(--texto)' }}
+              >
+                {tr(
+                  'Nenhuma obra encontrada para o filtro atual.',
+                  'No items match the current filter.'
+                )}
               </p>
-              <p style={{ margin: '0 0 18px', fontSize: 13, color: 'var(--texto-suave)', maxWidth: 520, marginInline: 'auto' }}>
+              <p
+                style={{
+                  margin: '0 0 18px',
+                  fontSize: 13,
+                  color: 'var(--texto-suave)',
+                  maxWidth: 520,
+                  marginInline: 'auto',
+                }}
+              >
                 {escopo === 'citadas'
-                  ? tr('Você ainda não marcou referências como "Citadas". Clique abaixo para ver todas as obras da biblioteca ou selecione "Todas as Obras" nas abas acima.', 'No references are marked "Cited" yet. Click below to display all library items.')
-                  : tr('Nenhuma referência corresponde aos critérios ou à busca informada.', 'No reference matches the current filter or query.')}
+                  ? tr(
+                      'Você ainda não marcou referências como "Citadas". Clique abaixo para ver todas as obras da biblioteca ou selecione "Todas as Obras" nas abas acima.',
+                      'No references are marked "Cited" yet. Click below to display all library items.'
+                    )
+                  : tr(
+                      'Nenhuma referência corresponde aos critérios ou à busca informada.',
+                      'No reference matches the current filter or query.'
+                    )}
               </p>
               <button
                 type="button"
@@ -2952,7 +3831,8 @@ function ModalBibliografiaWord({ refs, selecionadas = [], colecoes, estiloInicia
                   setBuscaInterna('');
                 }}
               >
-                📚 {tr('Mostrar Todas as Obras', 'Show All Items')} ({refs.filter((r) => r.status !== 'descartada').length})
+                📚 {tr('Mostrar Todas as Obras', 'Show All Items')} (
+                {refs.filter((r) => r.status !== 'descartada').length})
               </button>
             </div>
           ) : (
@@ -2971,18 +3851,40 @@ function ModalBibliografiaWord({ refs, selecionadas = [], colecoes, estiloInicia
                 color: 'var(--texto)',
                 userSelect: 'text',
               }}
-              dangerouslySetInnerHTML={{ __html: previaHtml || `<em>${tr('Gerando referências pela norma…', 'Formatting references…')}</em>` }}
+              dangerouslySetInnerHTML={{
+                __html:
+                  previaHtml ||
+                  `<em>${tr('Gerando referências pela norma…', 'Formatting references…')}</em>`,
+              }}
             />
           )}
         </div>
 
         {/* Rodapé do Modal com Ações Primárias em Destaque */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8, borderTop: '1px solid var(--borda)' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingTop: 8,
+            borderTop: '1px solid var(--borda)',
+          }}
+        >
           <span style={{ fontSize: '12.5px', color: 'var(--texto-suave)' }}>
-            💡 {tr('Dica: Clicar no botão abaixo copia a bibliografia com itálicos e formatação rica, pronta para colar no Word com', 'Tip: Clicking below copies rich-formatted italics ready to paste into Word with')} <strong>Ctrl+V</strong>.
+            💡{' '}
+            {tr(
+              'Dica: Clicar no botão abaixo copia a bibliografia com itálicos e formatação rica, pronta para colar no Word com',
+              'Tip: Clicking below copies rich-formatted italics ready to paste into Word with'
+            )}{' '}
+            <strong>Ctrl+V</strong>.
           </span>
           <div style={{ display: 'flex', gap: 10 }}>
-            <button type="button" className="btn secundario" onClick={onFechar} style={{ padding: '8px 16px' }}>
+            <button
+              type="button"
+              className="btn secundario"
+              onClick={onFechar}
+              style={{ padding: '8px 16px' }}
+            >
               {tr('Fechar')}
             </button>
             <button
@@ -2990,9 +3892,20 @@ function ModalBibliografiaWord({ refs, selecionadas = [], colecoes, estiloInicia
               className="btn primario"
               onClick={copiar}
               disabled={!idsFiltrados.length}
-              style={{ padding: '8px 22px', fontSize: '14px', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 8 }}
+              style={{
+                padding: '8px 22px',
+                fontSize: '14px',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+              }}
             >
-              <Icone nome="copy" tam={16} /> {tr('Copiar Bibliografia Formatada para o Word (Ctrl+V)', 'Copy Formatted Bibliography for Word (Ctrl+V)')}
+              <Icone nome="copy" tam={16} />{' '}
+              {tr(
+                'Copiar Bibliografia Formatada para o Word (Ctrl+V)',
+                'Copy Formatted Bibliography for Word (Ctrl+V)'
+              )}
             </button>
           </div>
         </div>

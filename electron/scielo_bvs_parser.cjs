@@ -1,9 +1,9 @@
 /**
  * electron/scielo_bvs_parser.cjs
- * 
+ *
  * Conector e Normalizador Nativo para Literatura Regional de Saúde da América Latina (SciELO, BVS, LILACS).
  * Inspirado nas arquiteturas modulares do Paperlib e CSL-JSON.
- * 
+ *
  * Funcionalidade:
  * 1. Identificação determinística de identificadores regionais (PIDs SciELO, códigos LILACS e BVS/BIREME);
  * 2. Decomposição estruturada de PIDs SciELO (padrão de 23 caracteres que codifica ISSN, Ano, Fascículo e Ordem);
@@ -22,13 +22,15 @@ const REGEX_PID_SCIELO = /\bS(\d{4}-\d{3}[0-9xX])(\d{4})(\d{4})(\d{5})\b/i;
 /**
  * Regex para URLs da plataforma SciELO (antiga e nova)
  */
-const REGEX_URL_SCIELO = /https?:\/\/(?:www\.)?scielo\.(?:br|org|cl|org\.co|org\.mx|sa\.cr)\/(?:j\/[a-zA-Z0-9-]+\/a\/[a-zA-Z0-9]+|scielo\.php\?[^ \t\r\n>]+)/i;
+const REGEX_URL_SCIELO =
+  /https?:\/\/(?:www\.)?scielo\.(?:br|org|cl|org\.co|org\.mx|sa\.cr)\/(?:j\/[a-zA-Z0-9-]+\/a\/[a-zA-Z0-9]+|scielo\.php\?[^ \t\r\n>]+)/i;
 
 /**
  * Regex para identificadores e URLs da BVS / LILACS (BIREME / OPAS / OMS)
  */
 const REGEX_LILACS_BVS = /\b(?:LILACS|BVS|BIREME|ID:\s*lil[-_]?\d+|lil-\d+)\b/i;
-const REGEX_URL_BVS = /https?:\/\/pesquisa\.bvsalud\.org\/portal\/resource\/[a-zA-Z0-9_-]+\/(?:lil-[0-9]+|[a-zA-Z0-9]+)/i;
+const REGEX_URL_BVS =
+  /https?:\/\/pesquisa\.bvsalud\.org\/portal\/resource\/[a-zA-Z0-9_-]+\/(?:lil-[0-9]+|[a-zA-Z0-9]+)/i;
 
 /**
  * Decodifica um PID SciELO canônico extraindo ISSN, ano de publicação e fascículo
@@ -48,7 +50,7 @@ function decodificarPidScielo(pid = '') {
     ano,
     fasciculo: numFasciculo > 0 ? numFasciculo : null,
     ordemArtigo: numArtigo,
-    fonte: 'SciELO'
+    fonte: 'SciELO',
   };
 }
 
@@ -62,7 +64,7 @@ function extrairIdentificadoresRegionais(texto = '') {
     pidScielo: null,
     urlSciElo: null,
     urlBvs: null,
-    dadosPid: null
+    dadosPid: null,
   };
 
   if (!texto || typeof texto !== 'string') return achados;
@@ -190,12 +192,22 @@ function parsearArticleMetaSciElo(dados, pidFallback = null) {
     .filter(Boolean);
 
   const resumos = Array.isArray(art.v83) ? art.v83 : [];
-  const resumoPt = resumos.find((r) => /^pt/i.test(r?.l || ''))?.a || resumos.find((r) => /^pt/i.test(r?.l || ''))?._;
-  const resumoEn = resumos.find((r) => /^en/i.test(r?.l || ''))?.a || resumos.find((r) => /^en/i.test(r?.l || ''))?._;
-  const abstract = decodificarEntidadesBasicas(resumoPt || resumoEn || resumos[0]?.a || resumos[0]?._ || '');
+  const resumoPt =
+    resumos.find((r) => /^pt/i.test(r?.l || ''))?.a ||
+    resumos.find((r) => /^pt/i.test(r?.l || ''))?._;
+  const resumoEn =
+    resumos.find((r) => /^en/i.test(r?.l || ''))?.a ||
+    resumos.find((r) => /^en/i.test(r?.l || ''))?._;
+  const abstract = decodificarEntidadesBasicas(
+    resumoPt || resumoEn || resumos[0]?.a || resumos[0]?._ || ''
+  );
 
   const doiBruto = art.v237?.[0]?._ || dados.doi || null;
-  const doi = doiBruto ? String(doiBruto).replace(/^https?:\/\/doi\.org\//i, '').trim() : null;
+  const doi = doiBruto
+    ? String(doiBruto)
+        .replace(/^https?:\/\/doi\.org\//i, '')
+        .trim()
+    : null;
   const anoStr = String(dados.publication_year || art.v65?.[0]?._ || '').slice(0, 4);
   const ano = /^\d{4}$/.test(anoStr) ? Number(anoStr) : null;
   const pid = dados.code || pidFallback || null;
@@ -213,7 +225,9 @@ function parsearArticleMetaSciElo(dados, pidFallback = null) {
     ISSN: issn || undefined,
     abstract: abstract || undefined,
     scieloPid: pid || undefined,
-    URL: pid ? `https://www.scielo.br/scielo.php?script=sci_arttext&pid=${encodeURIComponent(pid)}` : undefined,
+    URL: pid
+      ? `https://www.scielo.br/scielo.php?script=sci_arttext&pid=${encodeURIComponent(pid)}`
+      : undefined,
     source: 'SciELO ArticleMeta',
   };
 }
@@ -227,8 +241,10 @@ function parsearMetaTagsHighwireHtml(html = '', urlOrigem = '') {
   if (!bruto || bruto.length < 80) return null;
 
   const metas = new Map();
-  const reMeta = /<meta\s+[^>]*?(?:name|property)\s*=\s*["']([^"']+)["'][^>]*?content\s*=\s*["']([^"']*)["'][^>]*>/gi;
-  const reMetaInv = /<meta\s+[^>]*?content\s*=\s*["']([^"']*)["'][^>]*?(?:name|property)\s*=\s*["']([^"']+)["'][^>]*>/gi;
+  const reMeta =
+    /<meta\s+[^>]*?(?:name|property)\s*=\s*["']([^"']+)["'][^>]*?content\s*=\s*["']([^"']*)["'][^>]*>/gi;
+  const reMetaInv =
+    /<meta\s+[^>]*?content\s*=\s*["']([^"']*)["'][^>]*?(?:name|property)\s*=\s*["']([^"']+)["'][^>]*>/gi;
 
   let m;
   while ((m = reMeta.exec(bruto)) !== null) {
@@ -261,7 +277,11 @@ function parsearMetaTagsHighwireHtml(html = '', urlOrigem = '') {
     return { literal: nome.trim() };
   });
 
-  const dataStr = metas.get('citation_publication_date')?.[0] || metas.get('citation_date')?.[0] || metas.get('dc.date')?.[0] || '';
+  const dataStr =
+    metas.get('citation_publication_date')?.[0] ||
+    metas.get('citation_date')?.[0] ||
+    metas.get('dc.date')?.[0] ||
+    '';
   const mAno = dataStr.match(/\b(19\d\d|20\d\d)\b/);
   const doiBruto = metas.get('citation_doi')?.[0] || metas.get('dc.identifier.doi')?.[0] || '';
   const doi = doiBruto ? doiBruto.replace(/^https?:\/\/doi\.org\//i, '').trim() : undefined;
@@ -273,7 +293,10 @@ function parsearMetaTagsHighwireHtml(html = '', urlOrigem = '') {
     type: 'article-journal',
     title: titulo,
     author: autores.length ? autores : undefined,
-    'container-title': metas.get('citation_journal_title')?.[0] || metas.get('citation_journal_abbrev')?.[0] || undefined,
+    'container-title':
+      metas.get('citation_journal_title')?.[0] ||
+      metas.get('citation_journal_abbrev')?.[0] ||
+      undefined,
     volume: metas.get('citation_volume')?.[0] || undefined,
     issue: metas.get('citation_issue')?.[0] || undefined,
     page,
@@ -298,11 +321,17 @@ function parsearDoajBibjson(item) {
   const issnObj = ids.find((x) => /issn/i.test(String(x?.type || '')) && x?.id);
   const links = Array.isArray(bj.link) ? bj.link : [];
   const fulltextLink = links.find((l) => l?.url)?.url || null;
-  const autoresArr = (Array.isArray(bj.author) ? bj.author : []).map((a) => a?.name).filter(Boolean);
+  const autoresArr = (Array.isArray(bj.author) ? bj.author : [])
+    .map((a) => a?.name)
+    .filter(Boolean);
   const anoNum = parseInt(String(bj.year || '').replace(/\D/g, ''), 10);
 
   return {
-    doi: doiObj ? String(doiObj.id).replace(/^https?:\/\/doi\.org\//i, '').trim() : null,
+    doi: doiObj
+      ? String(doiObj.id)
+          .replace(/^https?:\/\/doi\.org\//i, '')
+          .trim()
+      : null,
     titulo: decodificarEntidadesBasicas(bj.title),
     autores: autoresArr.slice(0, 4).join(', ') + (autoresArr.length > 4 ? ' et al.' : ''),
     ano: anoNum >= 1900 && anoNum <= 2100 ? anoNum : '',

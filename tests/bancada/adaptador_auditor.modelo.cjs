@@ -33,10 +33,15 @@ async function modoDocumento(arquivo) {
     referencias: rel.referencias.map((r, i) => ({ indice: i, texto: r.textoOriginal })),
     citacoes: rel.citacoes.map((c) => ({
       texto: c.textoOriginal,
-      contexto: c.contexto || 'paragrafo',         // paragrafo | tabela | nota | legenda
-      referencias: c.indicesReferencias,           // índice na lista acima, ou null se não pareou
+      contexto: c.contexto || 'paragrafo', // paragrafo | tabela | nota | legenda
+      referencias: c.indicesReferencias, // índice na lista acima, ou null se não pareou
     })),
-    alertas: rel.alertas.map((a) => ({ ponto: a.ponto, citacao: a.citacao, referencia: a.indiceReferencia, texto: a.mensagem })),
+    alertas: rel.alertas.map((a) => ({
+      ponto: a.ponto,
+      citacao: a.citacao,
+      referencia: a.indiceReferencia,
+      texto: a.mensagem,
+    })),
     estados_obras: rel.referencias.map((r, i) => ({ referencia: i, estado: r.estado })), // existe | consulta_falhou | nao_localizada
   };
 }
@@ -59,24 +64,33 @@ async function main() {
   let saida;
   if (modo === 'documento') saida = await modoDocumento(arquivo);
   else if (modo === 'referencias') saida = await modoReferencias(arquivo);
-  else if (modo === 'afirmacoes') saida = await modoRotulos(arquivo, async (p) => {
-    // TODO: julgamento de sustentação (não basta similaridade de embeddings: ela não separa "sustenta" de "contradiz")
-    return 'nao_trata';
-  });
-  else if (modo === 'plagio') saida = await modoRotulos(arquivo, async (p) => {
-    // TODO: detector de cópia literal do núcleo
-    return 'nao_copia';
-  });
+  else if (modo === 'afirmacoes')
+    saida = await modoRotulos(arquivo, async (p) => {
+      // TODO: julgamento de sustentação (não basta similaridade de embeddings: ela não separa "sustenta" de "contradiz")
+      return 'nao_trata';
+    });
+  else if (modo === 'plagio')
+    saida = await modoRotulos(arquivo, async (p) => {
+      // TODO: detector de cópia literal do núcleo
+      return 'nao_copia';
+    });
   else if (modo === 'caminho') {
     const { garantirCaminhoContido } = require('./suites/seguranca/caminho_contido.cjs'); // TODO: trocar pela função do main.cjs
     const casos = JSON.parse(fs.readFileSync(arquivo, 'utf8'));
     saida = casos.map((c) => {
       const p = c.plataforma === 'win32' ? path.win32 : path.posix;
-      try { garantirCaminhoContido(c.raiz, c.sub, p); return { id: c.id, veredito: 'permitir' }; }
-      catch { return { id: c.id, veredito: 'negar' }; }
+      try {
+        garantirCaminhoContido(c.raiz, c.sub, p);
+        return { id: c.id, veredito: 'permitir' };
+      } catch {
+        return { id: c.id, veredito: 'negar' };
+      }
     });
   } else throw new Error(`modo desconhecido: ${modo}`);
   process.stdout.write(JSON.stringify(saida));
 }
 
-main().catch((e) => { console.error(e.stack || String(e)); process.exit(1); });
+main().catch((e) => {
+  console.error(e.stack || String(e));
+  process.exit(1);
+});

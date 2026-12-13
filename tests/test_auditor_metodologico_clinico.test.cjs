@@ -1,6 +1,6 @@
 /**
  * tests/test_auditor_metodologico_clinico.test.cjs
- * 
+ *
  * Bateria de Testes Unitários para Auditoria Forense Metodológica e Clínica (PICO / STROBE / CONSORT).
  */
 
@@ -13,19 +13,27 @@ console.log('--- INICIANDO TESTES DO AUDITOR FORENSE METODOLÓGICO E CLÍNICO --
 
 // 1. Identificação de Desenho do Estudo
 {
-  const rct = clinico.identificarDesenhoEstudo('Trata-se de um ensaio clínico randomizado duplo-cego para avaliar a intervenção.');
+  const rct = clinico.identificarDesenhoEstudo(
+    'Trata-se de um ensaio clínico randomizado duplo-cego para avaliar a intervenção.'
+  );
   assert.strictEqual(rct.tipo, 'ensaio_clinico');
   assert.strictEqual(rct.checklist, 'CONSORT');
 
-  const trans = clinico.identificarDesenhoEstudo('Foi realizado um estudo transversal de base populacional.');
+  const trans = clinico.identificarDesenhoEstudo(
+    'Foi realizado um estudo transversal de base populacional.'
+  );
   assert.strictEqual(trans.tipo, 'transversal');
   assert.strictEqual(trans.checklist, 'STROBE');
 
-  const meta = clinico.identificarDesenhoEstudo('Esta revisão sistemática com metanálise seguiu os critérios do PRISMA.');
+  const meta = clinico.identificarDesenhoEstudo(
+    'Esta revisão sistemática com metanálise seguiu os critérios do PRISMA.'
+  );
   assert.strictEqual(meta.tipo, 'revisao_sistematica');
   assert.strictEqual(meta.checklist, 'PRISMA');
 
-  console.log('✓ 1. Desenhos Metodológicos: RCT (CONSORT), Transversal (STROBE) e Revisão (PRISMA) identificados.');
+  console.log(
+    '✓ 1. Desenhos Metodológicos: RCT (CONSORT), Transversal (STROBE) e Revisão (PRISMA) identificados.'
+  );
 }
 
 // 2. Aspectos Éticos e CAAE / CEP
@@ -47,16 +55,22 @@ console.log('--- INICIANDO TESTES DO AUDITOR FORENSE METODOLÓGICO E CLÍNICO --
   `;
   const resEticaFalta = clinico.auditarAspectosEticos(textoEticaFaltando);
   assert.strictEqual(resEticaFalta.aprovadoCep, false);
-  assert(resEticaFalta.alertas.some(a => a.tipo === 'ausencia_aprovacao_etica'));
+  assert(resEticaFalta.alertas.some((a) => a.tipo === 'ausencia_aprovacao_etica'));
 
   // 2.3. Estudo com dados públicos anônimos do DataSUS / SINAN (Isenção Ética Legítima)
   const textoDatasus = `
     Utilizaram-se dados secundários de domínio público disponibilizados pelo SINAN / DATASUS sem identificação nominal.
   `;
   const resDatasus = clinico.auditarAspectosEticos(textoDatasus);
-  assert.strictEqual(resDatasus.alertas.length, 0, 'Dados públicos anônimos não devem disparar falso positivo ético');
+  assert.strictEqual(
+    resDatasus.alertas.length,
+    0,
+    'Dados públicos anônimos não devem disparar falso positivo ético'
+  );
 
-  console.log('✓ 2. Ética em Pesquisa: CAAE, CEP, TCLE e isenção legítima para bancos públicos validados.');
+  console.log(
+    '✓ 2. Ética em Pesquisa: CAAE, CEP, TCLE e isenção legítima para bancos públicos validados.'
+  );
 }
 
 // 3. Critérios de Elegibilidade e Tamanho Amostral N
@@ -74,7 +88,9 @@ console.log('--- INICIANDO TESTES DO AUDITOR FORENSE METODOLÓGICO E CLÍNICO --
   assert.strictEqual(resAmostra.temCalculoAmostral, true);
   assert.strictEqual(resAmostra.alertas.length, 0);
 
-  console.log('✓ 3. Elegibilidade e Amostra: N amostral, critérios e cálculo de poder extraídos com sucesso.');
+  console.log(
+    '✓ 3. Elegibilidade e Amostra: N amostral, critérios e cálculo de poder extraídos com sucesso.'
+  );
 }
 
 // 4. Registro Clínico e Transparência
@@ -92,15 +108,20 @@ console.log('--- INICIANDO TESTES DO AUDITOR FORENSE METODOLÓGICO E CLÍNICO --
   assert.strictEqual(resRegOk.alertas.length, 0);
 
   // Ensaio clínico sem registro
-  const resSemReg = clinico.auditarTransparenciaERegistro('Ensaio realizado no hospital.', { tipo: 'ensaio_clinico' });
-  assert(resSemReg.alertas.some(a => a.tipo === 'ensaio_sem_registro_icmje'));
+  const resSemReg = clinico.auditarTransparenciaERegistro('Ensaio realizado no hospital.', {
+    tipo: 'ensaio_clinico',
+  });
+  assert(resSemReg.alertas.some((a) => a.tipo === 'ensaio_sem_registro_icmje'));
 
-  console.log('✓ 4. Registro e Transparência: Identificação de NCT/ReBEC e declaração de conflitos validadas.');
+  console.log(
+    '✓ 4. Registro e Transparência: Identificação de NCT/ReBEC e declaração de conflitos validadas.'
+  );
 }
 
 // 5. Descritores DeCS / MeSH
 {
-  const textoKw = 'Palavras-chave: Vigilância Epidemiológica; Saúde Pública; Sistemas de Informação em Saúde.';
+  const textoKw =
+    'Palavras-chave: Vigilância Epidemiológica; Saúde Pública; Sistemas de Informação em Saúde.';
   const resKw = clinico.auditarDescritoresDecsMesh(textoKw);
   assert.strictEqual(resKw.descritoresEncontrados.length, 3);
   assert.strictEqual(resKw.alertas.length, 0);

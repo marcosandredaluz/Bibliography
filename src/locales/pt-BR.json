@@ -11,7 +11,7 @@
     "prisma": "PRISMA",
     "graph": "Grafo",
     "tutorial": "Tutorial",
-    "version": "v1.1.0",
+    "version": "v1.2.1",
     "diagnostics": "Diagnóstico do Sistema"
   },
   "actions": {
@@ -26,7 +26,7 @@
     "createBibliography": "Criar Bibliografia",
     "exportDocx": "Exportar para .DOCX",
     "auditManuscript": "Auditar Manuscrito",
-    "blindScreening": "Triagem em Duplo-Cego",
+    "blindScreening": "Triagem por Dois Revisores Independentes",
     "details": "Detalhes",
     "hideDetails": "Ocultar Detalhes",
     "switchProject": "Alternar Projeto",
@@ -41,5 +41,42 @@
     "institutional": "CAPES / CAFe / Instituição",
     "subscription": "Assinatura"
   },
-  "phrases": {}
+  "citekey": {
+    "label": "Chave de citação:",
+    "pinned": "fixa",
+    "copied": "Chave de citação copiada!",
+    "loadMore": "Carregar mais resultados"
+  },
+  "robofbia": {
+    "exportSvg": "Exportar SVG",
+    "exportPng": "Exportar PNG",
+    "canvasUnavailable": "Não foi possível exportar PNG (canvas indisponível neste ambiente)."
+  },
+  "phrases": {
+    "PROJETO ATIVO": "PROJETO ATIVO",
+    "MINHA BIBLIOTECA": "MINHA BIBLIOTECA",
+    "Todos os Itens": "Todos os Itens",
+    "A Ler (Fila de Triagem)": "A Ler (Fila de Triagem)",
+    "Consultadas (Lidas)": "Consultadas (Lidas)",
+    "Citadas no Trabalho": "Citadas no Trabalho",
+    "Favoritos (Mendeley)": "Favoritos (Mendeley)",
+    "Lidos Recentemente": "Lidos Recentemente",
+    "Itens Não Classificados": "Itens Não Classificados",
+    "Precisa de Revisão": "Precisa de Revisão",
+    "Sem PDF Anexado": "Sem PDF Anexado",
+    "Excluídas na Triagem": "Excluídas na Triagem",
+    "COLEÇÕES / CAPÍTULOS": "COLEÇÕES / CAPÍTULOS",
+    "Título": "Título",
+    "Autor / Criador": "Autor / Criador",
+    "Ano": "Ano",
+    "Publicação": "Publicação",
+    "Nível & Nota": "Nível & Nota",
+    "Uso / Status": "Uso / Status",
+    "Detalhes": "Detalhes",
+    "Estilo:": "Estilo:",
+    "+ Estilos": "+ Estilos",
+    "Fechar": "Fechar",
+    "Cancelar": "Cancelar",
+    "Limpar": "Limpar"
+  }
 }

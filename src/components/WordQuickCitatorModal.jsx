@@ -41,7 +41,11 @@ export default function WordQuickCitatorModal({
     const validas = refs.filter((r) => r.status !== 'descartada');
     if (!q) return validas.slice(0, 30);
     return validas
-      .filter((r) => normalizar(`${r.csl?.title || ''} ${autoresResumo(r.csl)} ${ano(r.csl)} ${(r.tags || []).join(' ')}`).includes(q))
+      .filter((r) =>
+        normalizar(
+          `${r.csl?.title || ''} ${autoresResumo(r.csl)} ${ano(r.csl)} ${(r.tags || []).join(' ')}`
+        ).includes(q)
+      )
       .slice(0, 35);
   }, [refs, busca]);
 
@@ -75,7 +79,10 @@ export default function WordQuickCitatorModal({
     if (e.key === 'Escape') {
       e.preventDefault();
       onCancelar();
-    } else if (e.key === 'Enter' && (e.ctrlKey || selecionadasIds.length > 0 || resultados.length === 1)) {
+    } else if (
+      e.key === 'Enter' &&
+      (e.ctrlKey || selecionadasIds.length > 0 || resultados.length === 1)
+    ) {
       e.preventDefault();
       confirmarEnvio();
     }
@@ -83,26 +90,60 @@ export default function WordQuickCitatorModal({
 
   const origemLabel =
     requisicao?.origem === 'word_ribbon'
-      ? tr('Solicitado pela aba "Bibliografia Forense" dentro do Microsoft Word', 'Triggered from the "Bibliografia Forense" Ribbon tab in Microsoft Word')
+      ? tr(
+          'Solicitado pela aba "Bibliografia Forense" dentro do Microsoft Word',
+          'Triggered from the "Bibliografia Forense" Ribbon tab in Microsoft Word'
+        )
       : requisicao?.origem === 'hotkey'
-      ? tr('Atalho rápido Ctrl+Shift+B — injeta campo protegido direto no cursor do Word', 'Global hotkey Ctrl+Shift+B — injects protected field at Word cursor')
-      : tr('Seletor rápido estilo Zotero (injeta campo protegido no Word aberto)', 'Zotero-style Quick Citator (injects protected field into active Word document)');
+        ? tr(
+            'Atalho rápido Ctrl+Shift+B — injeta campo protegido direto no cursor do Word',
+            'Global hotkey Ctrl+Shift+B — injects protected field at Word cursor'
+          )
+        : tr(
+            'Seletor rápido estilo Zotero (injeta campo protegido no Word aberto)',
+            'Zotero-style Quick Citator (injects protected field into active Word document)'
+          );
 
   return (
-    <Modal titulo={tr('⚡ Inserir Citação Rápida no Microsoft Word', '⚡ Quick Citation Picker for Microsoft Word')} onFechar={onCancelar} largura={660}>
+    <Modal
+      titulo={tr(
+        '⚡ Inserir Citação Rápida no Microsoft Word',
+        '⚡ Quick Citation Picker for Microsoft Word'
+      )}
+      onFechar={onCancelar}
+      largura={660}
+    >
       <div className="form-vertical" onKeyDown={handleKeyDown}>
-        <div style={{ fontSize: 12.5, color: '#475569', background: '#eff6ff', border: '1px solid #bfdbfe', padding: '7px 10px', borderRadius: 6, marginBottom: 10 }}>
+        <div
+          style={{
+            fontSize: 12.5,
+            color: '#475569',
+            background: '#eff6ff',
+            border: '1px solid #bfdbfe',
+            padding: '7px 10px',
+            borderRadius: 6,
+            marginBottom: 10,
+          }}
+        >
           <strong>{tr('Origem:', 'Source:')}</strong> {origemLabel}
         </div>
 
         <div className="grade-3" style={{ marginBottom: 8 }}>
           <label className="campo" style={{ gridColumn: 'span 2' }}>
-            <span className="campo-rotulo">{tr('Buscar referência (autor, título, ano ou tag)', 'Search reference (author, title, year, or tag)')}</span>
+            <span className="campo-rotulo">
+              {tr(
+                'Buscar referência (autor, título, ano ou tag)',
+                'Search reference (author, title, year, or tag)'
+              )}
+            </span>
             <input
               ref={inputBuscaRef}
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
-              placeholder={tr('Digite para filtrar e clique para selecionar 1 ou mais obras…', 'Type to filter and select one or more items…')}
+              placeholder={tr(
+                'Digite para filtrar e clique para selecionar 1 ou mais obras…',
+                'Type to filter and select one or more items…'
+              )}
             />
           </label>
           <label className="campo">
@@ -115,23 +156,52 @@ export default function WordQuickCitatorModal({
           </label>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 10, flexWrap: 'wrap' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 8,
+            gap: 10,
+            flexWrap: 'wrap',
+          }}
+        >
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
             <span>{tr('Norma:', 'Style:')}</span>
-            <select value={estiloSel} onChange={(e) => setEstiloSel(e.target.value)} style={{ padding: '4px 8px' }}>
+            <select
+              value={estiloSel}
+              onChange={(e) => setEstiloSel(e.target.value)}
+              style={{ padding: '4px 8px' }}
+            >
               {estilos.map((e) => (
-                <option key={e.id} value={e.id}>{e.nome}</option>
+                <option key={e.id} value={e.id}>
+                  {e.nome}
+                </option>
               ))}
             </select>
           </label>
           <span style={{ fontSize: 12, color: '#1d4ed8', fontWeight: 600 }}>
-            {selecionadasIds.length} {tr('obra(s) selecionada(s)', 'item(s) selected')} {selecionadasIds.length >= 2 ? tr('→ Citação composta', '→ Combined citation') : ''}
+            {selecionadasIds.length} {tr('obra(s) selecionada(s)', 'item(s) selected')}{' '}
+            {selecionadasIds.length >= 2 ? tr('→ Citação composta', '→ Combined citation') : ''}
           </span>
         </div>
 
-        <div style={{ maxHeight: 280, overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: 8, padding: 6, background: '#f8fafc', display: 'grid', gap: 5 }}>
+        <div
+          style={{
+            maxHeight: 280,
+            overflowY: 'auto',
+            border: '1px solid #e2e8f0',
+            borderRadius: 8,
+            padding: 6,
+            background: '#f8fafc',
+            display: 'grid',
+            gap: 5,
+          }}
+        >
           {resultados.length === 0 ? (
-            <div style={{ padding: 14, textAlign: 'center', color: '#64748b' }}>{tr('Nenhuma referência encontrada.', 'No matching references found.')}</div>
+            <div style={{ padding: 14, textAlign: 'center', color: '#64748b' }}>
+              {tr('Nenhuma referência encontrada.', 'No matching references found.')}
+            </div>
           ) : (
             resultados.map((r) => {
               const marcada = selecionadasIds.includes(r.id);
@@ -155,11 +225,21 @@ export default function WordQuickCitatorModal({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                     <input type="checkbox" checked={marcada} readOnly />
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 600, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <div
+                        style={{
+                          fontWeight: 600,
+                          fontSize: 13,
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
                         {semHtml(r.csl?.title || tr('(Sem título)', '(Untitled)'))}
                       </div>
                       <div style={{ fontSize: 11.5, color: '#64748b' }}>
-                        <strong>{[autoresResumo(r.csl), ano(r.csl)].filter(Boolean).join(', ')}</strong>
+                        <strong>
+                          {[autoresResumo(r.csl), ano(r.csl)].filter(Boolean).join(', ')}
+                        </strong>
                         {r.csl?.['container-title'] ? ` · ${r.csl['container-title']}` : ''}
                       </div>
                     </div>
@@ -181,9 +261,20 @@ export default function WordQuickCitatorModal({
           )}
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, gap: 10 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginTop: 12,
+            gap: 10,
+          }}
+        >
           <span style={{ fontSize: 11.5, color: '#64748b' }}>
-            {tr('Dica: duplo clique cita na hora; marque 2+ obras e clique abaixo para citação múltipla.', 'Tip: double-click inserts immediately; check 2+ items for multi-citation.')}
+            {tr(
+              'Dica: duplo clique cita na hora; marque 2+ obras e clique abaixo para citação múltipla.',
+              'Tip: double-click inserts immediately; check 2+ items for multi-citation.'
+            )}
           </span>
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" className="btn fantasma" onClick={onCancelar} disabled={enviando}>
@@ -199,8 +290,11 @@ export default function WordQuickCitatorModal({
               {enviando
                 ? tr('Inserindo no Word…', 'Inserting into Word…')
                 : selecionadasIds.length > 0
-                ? tr(`Inserir ${selecionadasIds.length} no Word (Ctrl+Enter)`, `Insert ${selecionadasIds.length} in Word (Ctrl+Enter)`)
-                : tr('Inserir 1ª da Lista no Word', 'Insert First Match in Word')}
+                  ? tr(
+                      `Inserir ${selecionadasIds.length} no Word (Ctrl+Enter)`,
+                      `Insert ${selecionadasIds.length} in Word (Ctrl+Enter)`
+                    )
+                  : tr('Inserir 1ª da Lista no Word', 'Insert First Match in Word')}
             </button>
           </div>
         </div>

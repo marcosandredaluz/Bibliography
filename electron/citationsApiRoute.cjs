@@ -14,7 +14,9 @@ const { cslParaBibtexEntry } = require('./bibtexSync.cjs');
 const { escreverArquivoAtomicoSync } = require('./atomicWrite.cjs');
 
 function normalizarChaveCitacao(k = '') {
-  return String(k || '').trim().replace(/^@/, '');
+  return String(k || '')
+    .trim()
+    .replace(/^@/, '');
 }
 
 function localizarReferenciasPorChaves(bib, chaves = []) {
@@ -27,18 +29,30 @@ function localizarReferenciasPorChaves(bib, chaves = []) {
     const key = normalizarChaveCitacao(rawKey);
     if (!key) continue;
 
-    // 1. Match exato por ref.id (chave canônica do library.bib)
+    // 1. Exact match by ref.id (canonical file key)
     const matchId = bib.refs.get(key);
     if (matchId) {
       resolved[key] = matchId;
       continue;
     }
 
-    // 2. Match secundário por DOI exato ou alias normalizado (detectando ambiguidade/duplicidade)
+    // 2. Exact match by ref.citekey (Better BibTeX stable key)
+    const exactCitekeys = todasRefs.filter((r) => r.citekey && r.citekey === key);
+    if (exactCitekeys.length === 1) {
+      resolved[key] = exactCitekeys[0];
+      continue;
+    }
+    if (exactCitekeys.length > 1) {
+      duplicate_keys.push(key);
+      continue;
+    }
+
+    // 3. Secondary case-insensitive match by id, citekey, or DOI (detecting ambiguity)
     const keyLower = key.toLowerCase();
     const candidatos = todasRefs.filter(
       (r) =>
         r.id?.toLowerCase() === keyLower ||
+        (r.citekey && r.citekey.toLowerCase() === keyLower) ||
         (r.csl?.DOI && r.csl.DOI.toLowerCase() === keyLower)
     );
 
@@ -99,13 +113,19 @@ function resolverChavesPandoc({ keys = [], page = '', estiloId, idioma, bib, cit
         });
         formattedCitation = f.citacaoTexto || '';
         if (page) {
-          formattedCitation = formattedCitation.replace(/\)\s*$/, `, p. ${String(page).replace(/^p\.?\s*/i, '')})`);
+          formattedCitation = formattedCitation.replace(
+            /\)\s*$/,
+            `, p. ${String(page).replace(/^p\.?\s*/i, '')})`
+          );
         }
-      } catch {}
+      } catch {
+        /* ignora falha na citação de página */
+      }
     }
 
     out[key] = {
       id: ref.id,
+      citekey: ref.citekey || ref.id,
       csl: ref.csl,
       bibtex: cslParaBibtexEntry(ref),
       formatted_citation: formattedCitation,
@@ -123,13 +143,25 @@ function resolverChavesPandoc({ keys = [], page = '', estiloId, idioma, bib, cit
   };
 }
 
-function construirBibliografiaPandoc({ keys = [], style, idioma, bib, citacoes, outBibDir = null }) {
+function construirBibliografiaPandoc({
+  keys = [],
+  style,
+  idioma,
+  bib,
+  citacoes,
+  outBibDir = null,
+}) {
   if (!bib) {
     return { statusCode: 400, body: { erro: 'Nenhuma biblioteca aberta.' } };
   }
-  const listaKeys = Array.isArray(keys) ? [...new Set(keys.map(normalizarChaveCitacao).filter(Boolean))] : [];
+  const listaKeys = Array.isArray(keys)
+    ? [...new Set(keys.map(normalizarChaveCitacao).filter(Boolean))]
+    : [];
   if (!listaKeys.length) {
-    return { statusCode: 400, body: { erro: 'Nenhuma chave citada informada para gerar bibliografia.' } };
+    return {
+      statusCode: 400,
+      body: { erro: 'Nenhuma chave citada informada para gerar bibliografia.' },
+    };
   }
 
   const { resolved, missing_keys, duplicate_keys } = localizarReferenciasPorChaves(bib, listaKeys);
@@ -168,7 +200,9 @@ function construirBibliografiaPandoc({ keys = [], style, idioma, bib, citacoes, 
         raizBiblioteca: bib.raiz,
       });
       entries = f.entradas || [];
-    } catch {}
+    } catch {
+      /* ignora falha na formatação de bibliografia Pandoc */
+    }
   }
 
   let bibFilePath = null;
@@ -197,7 +231,9 @@ function construirBibliografiaPandoc({ keys = [], style, idioma, bib, citacoes, 
  * Rejeita explicitamente qualquer versão anterior a 1.4.0.
  */
 function verificarQuartoCliCompatibilidade(versaoTexto = '') {
-  const m = String(versaoTexto || '').trim().match(/(\d+)\.(\d+)(?:\.(\d+))?/);
+  const m = String(versaoTexto || '')
+    .trim()
+    .match(/(\d+)\.(\d+)(?:\.(\d+))?/);
   if (!m) {
     return { compativel: false, versao: null, erro: 'Versão do Quarto CLI não identificada.' };
   }
@@ -209,7 +245,9 @@ function verificarQuartoCliCompatibilidade(versaoTexto = '') {
     compativel,
     versao: `${major}.${minor}.${patch}`,
     licenca: compativel ? 'MIT' : 'GPL-2.0 (Bloqueada)',
-    erro: compativel ? null : `Quarto ${major}.${minor}.${patch} usa licença GPL-2.0. Exigido Quarto >= 1.4.0 (MIT).`,
+    erro: compativel
+      ? null
+      : `Quarto ${major}.${minor}.${patch} usa licença GPL-2.0. Exigido Quarto >= 1.4.0 (MIT).`,
   };
 }
 

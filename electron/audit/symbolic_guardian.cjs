@@ -7,28 +7,80 @@
  */
 
 const NEGACAO_PT = [
-  'nao houve', 'não houve', 'nao apresentou', 'não apresentou',
-  'nao demonstrou', 'não demonstrou', 'nao encontrou', 'não encontrou',
-  'nao observou', 'não observou', 'nao reduziu', 'não reduziu',
-  'nao aumentou', 'não aumentou', 'nao melhorou', 'não melhorou',
-  'nao diferiu', 'não diferiu', 'nao foi associad', 'não foi associad',
-  'sem diferenca significativa', 'sem diferença significativa',
-  'sem diferenca', 'sem diferença', 'sem associacao', 'sem associação',
-  'sem impacto', 'sem efeito', 'ausencia de associacao', 'ausência de associação',
-  'ausencia de diferenca', 'ausência de diferença', 'ausencia de efeito', 'ausência de efeito',
-  'falhou em', 'nenhuma diferenca', 'nenhuma diferença',
-  'nenhuma associacao', 'nenhuma associação', 'nenhum efeito', 'nenhum impacto',
-  'efeito nulo', 'resultado nulo',
+  'nao houve',
+  'não houve',
+  'nao apresentou',
+  'não apresentou',
+  'nao demonstrou',
+  'não demonstrou',
+  'nao encontrou',
+  'não encontrou',
+  'nao observou',
+  'não observou',
+  'nao reduziu',
+  'não reduziu',
+  'nao aumentou',
+  'não aumentou',
+  'nao melhorou',
+  'não melhorou',
+  'nao diferiu',
+  'não diferiu',
+  'nao foi associad',
+  'não foi associad',
+  'sem diferenca significativa',
+  'sem diferença significativa',
+  'sem diferenca',
+  'sem diferença',
+  'sem associacao',
+  'sem associação',
+  'sem impacto',
+  'sem efeito',
+  'ausencia de associacao',
+  'ausência de associação',
+  'ausencia de diferenca',
+  'ausência de diferença',
+  'ausencia de efeito',
+  'ausência de efeito',
+  'falhou em',
+  'nenhuma diferenca',
+  'nenhuma diferença',
+  'nenhuma associacao',
+  'nenhuma associação',
+  'nenhum efeito',
+  'nenhum impacto',
+  'efeito nulo',
+  'resultado nulo',
 ];
 
 const NEGACAO_EN_FRASES = [
-  'no significant', 'no statistically significant', 'no difference', 'no differences',
-  'no association', 'no associations', 'no effect', 'no effects', 'no evidence',
-  'no benefit', 'no impact', 'no reduction', 'no improvement', 'no correlation',
-  'no change', 'failed to', 'did not show', 'did not find', 'did not observe',
-  'did not reduce', 'did not increase', 'did not improve', 'did not differ',
-  'was not associated', 'were not associated', 'not significantly',
-  'null effect', 'null finding',
+  'no significant',
+  'no statistically significant',
+  'no difference',
+  'no differences',
+  'no association',
+  'no associations',
+  'no effect',
+  'no effects',
+  'no evidence',
+  'no benefit',
+  'no impact',
+  'no reduction',
+  'no improvement',
+  'no correlation',
+  'no change',
+  'failed to',
+  'did not show',
+  'did not find',
+  'did not observe',
+  'did not reduce',
+  'did not increase',
+  'did not improve',
+  'did not differ',
+  'was not associated',
+  'were not associated',
+  'not significantly',
+  'null effect',
+  'null finding',
 ];
 
 function normalizarSimples(txt) {
@@ -66,24 +118,79 @@ function detectarPolaridadeNegativa(trecho) {
 }
 
 const NUMERO_EXTENSO_EN_UNI = {
-  zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
-  ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
-  seventeen: 17, eighteen: 18, nineteen: 19,
+  zero: 0,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
 };
 const NUMERO_EXTENSO_EN_DEZ = {
-  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+  twenty: 20,
+  thirty: 30,
+  forty: 40,
+  fifty: 50,
+  sixty: 60,
+  seventy: 70,
+  eighty: 80,
+  ninety: 90,
 };
 const NUMERO_EXTENSO_PT_UNI = {
-  zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, três: 3, quatro: 4, cinco: 5, seis: 6, sete: 7,
-  oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, catorze: 14, quatorze: 14, quinze: 15,
-  dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19,
+  zero: 0,
+  um: 1,
+  uma: 1,
+  dois: 2,
+  duas: 2,
+  tres: 3,
+  três: 3,
+  quatro: 4,
+  cinco: 5,
+  seis: 6,
+  sete: 7,
+  oito: 8,
+  nove: 9,
+  dez: 10,
+  onze: 11,
+  doze: 12,
+  treze: 13,
+  catorze: 14,
+  quatorze: 14,
+  quinze: 15,
+  dezesseis: 16,
+  dezessete: 17,
+  dezoito: 18,
+  dezenove: 19,
 };
 const NUMERO_EXTENSO_PT_DEZ = {
-  vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90,
+  vinte: 20,
+  trinta: 30,
+  quarenta: 40,
+  cinquenta: 50,
+  sessenta: 60,
+  setenta: 70,
+  oitenta: 80,
+  noventa: 90,
 };
 
 function parseNumeroPorExtenso(expr = '') {
-  const norm = String(expr || '').toLowerCase().trim().replace(/[-–—]/g, ' ');
+  const norm = String(expr || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[-–—]/g, ' ');
   const tokens = norm.split(/\s+/).filter((t) => t && t !== 'e' && t !== 'and');
   if (!tokens.length || tokens.length > 2) return null;
   if (tokens.length === 1) {
@@ -119,10 +226,15 @@ function extrairAssinaturasNumericas(trecho) {
   const rePct = /(\d+(?:[.,]\d+)?)\s*%/g;
   let m;
   while ((m = rePct.exec(txt)) !== null) {
-    assinaturas.push({ tipo: 'percentual', valor: parseFloat(m[1].replace(',', '.')), bruto: m[0] });
+    assinaturas.push({
+      tipo: 'percentual',
+      valor: parseFloat(m[1].replace(',', '.')),
+      bruto: m[0],
+    });
   }
 
-  const rePctExtenso = /\b([a-zà-ú]+(?:[\s-]+(?:e\s+|and\s+)?[a-zà-ú]+)?)\s+(?:per\s*cent|percent|por\s+cento)\b/gi;
+  const rePctExtenso =
+    /\b([a-zà-ú]+(?:[\s-]+(?:e\s+|and\s+)?[a-zà-ú]+)?)\s+(?:per\s*cent|percent|por\s+cento)\b/gi;
   while ((m = rePctExtenso.exec(txt)) !== null) {
     const valExt = parseNumeroPorExtenso(m[1]);
     if (valExt !== null) {
@@ -132,7 +244,11 @@ function extrairAssinaturasNumericas(trecho) {
 
   const reN = /\bn\s*=\s*(\d+(?:\.\d{3})*)\b/gi;
   while ((m = reN.exec(txt)) !== null) {
-    assinaturas.push({ tipo: 'amostra_n', valor: parseInt(m[1].replace(/\./g, ''), 10), bruto: m[0] });
+    assinaturas.push({
+      tipo: 'amostra_n',
+      valor: parseInt(m[1].replace(/\./g, ''), 10),
+      bruto: m[0],
+    });
   }
 
   const reAssoc = /\b(OR|RR|HR)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\b/gi;
@@ -190,10 +306,19 @@ function verificarDivergenciaNumerica(fraseManuscrito, blocoPdf, opcoes = {}) {
     const mesmosTiposBloco = numPdf.filter((aPdf) => aPdf.tipo === aMs.tipo);
     const mesmosTiposFull = numFonteCompleta.filter((aPdf) => aPdf.tipo === aMs.tipo);
     if (mesmosTiposBloco.length > 0) {
-      const bateuBloco = mesmosTiposBloco.some((aPdf) => valoresCompativeisComArredondamento(aMs, aPdf));
-      let bateuFull = mesmosTiposFull.some((aPdf) => valoresCompativeisComArredondamento(aMs, aPdf));
+      const bateuBloco = mesmosTiposBloco.some((aPdf) =>
+        valoresCompativeisComArredondamento(aMs, aPdf)
+      );
+      let bateuFull = mesmosTiposFull.some((aPdf) =>
+        valoresCompativeisComArredondamento(aMs, aPdf)
+      );
       // Em tabelas de PDFs, percentuais frequentemente aparecem sem "%" na celula (ex.: coluna "% (95%CI)" -> "75.6")
-      if (!bateuFull && aMs.tipo === 'percentual' && opcoes?.textoCompletoFonte && (contarCasasDecimais(aMs.bruto) >= 1 || aMs.valor >= 10)) {
+      if (
+        !bateuFull &&
+        aMs.tipo === 'percentual' &&
+        opcoes?.textoCompletoFonte &&
+        (contarCasasDecimais(aMs.bruto) >= 1 || aMs.valor >= 10)
+      ) {
         const valStr = String(aMs.valor);
         const esc = valStr.replace('.', '[.,]');
         const reTabela = new RegExp(`(?<!\\d)${esc}(?!\\d)`);
@@ -223,10 +348,54 @@ function verificarDivergenciaNumerica(fraseManuscrito, blocoPdf, opcoes = {}) {
  * 3. Classificador Heuristico de Secao IMRaD e Citacao Secundaria (Apud)
  */
 const NAO_AUTORES_APUD = new Set([
-  'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
-  'janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
-  'spring', 'summer', 'fall', 'autumn', 'winter', 'table', 'figure', 'tabela', 'figura', 'stage', 'grade', 'phase',
-  'type', 'group', 'grupo', 'ano', 'year', 'years', 'anos', 'since', 'from', 'until', 'between', 'during',
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+  'janeiro',
+  'fevereiro',
+  'marco',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+  'spring',
+  'summer',
+  'fall',
+  'autumn',
+  'winter',
+  'table',
+  'figure',
+  'tabela',
+  'figura',
+  'stage',
+  'grade',
+  'phase',
+  'type',
+  'group',
+  'grupo',
+  'ano',
+  'year',
+  'years',
+  'anos',
+  'since',
+  'from',
+  'until',
+  'between',
+  'during',
 ]);
 
 function verificarApudOcultoNaIntroducao(blocoPdf, posicaoRelativaNoTexto, opcoes = {}) {
@@ -259,7 +428,9 @@ function selecionarSentencaMaisAderenteParaNegEx(fraseManuscrito, blocoPdf) {
   let melhor = sentencas[0];
   let melhorScore = 0;
   for (const s of sentencas) {
-    const tokensS = normalizarSimples(s).split(' ').filter((t) => t.length >= 2);
+    const tokensS = normalizarSimples(s)
+      .split(' ')
+      .filter((t) => t.length >= 2);
     let hits = 0;
     for (const t of tokensS) {
       if (setMsExato.has(t)) hits += /^\d+$/.test(t) ? 2 : 1;

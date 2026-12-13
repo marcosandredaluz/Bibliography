@@ -1,9 +1,9 @@
 /**
  * electron/statcheck_forense.cjs
- * 
+ *
  * Módulo de Auditoria Matemática e Forense de Resultados Estatísticos.
  * Inspirado no projeto 'statcheck' (Michele Nuijten et al.) e diretrizes APA / ICMJE.
- * 
+ *
  * Funcionalidades:
  * 1. Extração por regex avançado de testes estatísticos no texto e tabelas:
  *    - Distribuição t de Student: t(df) = valor, p = valor
@@ -33,15 +33,9 @@
 function lnGamma(z) {
   const g = 7;
   const C = [
-    0.99999999999980993,
-    676.5203681218851,
-    -1259.1392167224028,
-    771.32342877765313,
-    -176.61502916214059,
-    12.507343278686905,
-    -0.138571095836524,
-    9.9843695780195716e-6,
-    1.5056327351493116e-7
+    0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+    -176.61502916214059, 12.507343278686905, -0.138571095836524, 9.9843695780195716e-6,
+    1.5056327351493116e-7,
   ];
   if (z < 0.5) {
     return Math.log(Math.PI / Math.sin(Math.PI * z)) - lnGamma(1 - z);
@@ -66,17 +60,18 @@ function betaInc(x, a, b) {
   if (x > (a + 1) / (a + b + 2)) {
     return 1 - betaInc(1 - x, b, a);
   }
-  const factor = Math.exp(a * Math.log(x) + b * Math.log(1 - x) - lnGamma(a) - lnGamma(b) + lnGamma(a + b)) / a;
+  const factor =
+    Math.exp(a * Math.log(x) + b * Math.log(1 - x) - lnGamma(a) - lnGamma(b) + lnGamma(a + b)) / a;
   const maxIter = 300;
   const eps = 1e-15;
   let c = 1;
-  let d = 1 - (a + b) * x / (a + 1);
+  let d = 1 - ((a + b) * x) / (a + 1);
   if (Math.abs(d) < eps) d = eps;
   d = 1 / d;
   let h = d;
   for (let m = 1; m <= maxIter; m++) {
     // Passo par
-    let num = m * (b - m) * x / ((a + 2 * m - 1) * (a + 2 * m));
+    let num = (m * (b - m) * x) / ((a + 2 * m - 1) * (a + 2 * m));
     d = 1 + num * d;
     if (Math.abs(d) < eps) d = eps;
     c = 1 + num / c;
@@ -85,7 +80,7 @@ function betaInc(x, a, b) {
     h *= d * c;
 
     // Passo ímpar
-    num = -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1));
+    num = (-(a + m) * (a + b + m) * x) / ((a + 2 * m) * (a + 2 * m + 1));
     d = 1 + num * d;
     if (Math.abs(d) < eps) d = eps;
     c = 1 + num / c;
@@ -150,7 +145,7 @@ function erf(x) {
   const a5 = 1.061405429;
   const p = 0.3275911;
   const t = 1 / (1 + p * x);
-  const y = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+  const y = 1 - ((((a5 * t + a4) * t + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
   return sign * y;
 }
 
@@ -186,7 +181,7 @@ function pValorChi2(chi2, df) {
 /** Recalcula p-valor bicaudal para correlação r de Pearson */
 function pValorR(r, df) {
   if (df <= 0 || Math.abs(r) >= 1) return Math.abs(r) >= 1 ? 0 : NaN;
-  const t = r * Math.sqrt(df) / Math.sqrt(1 - r * r);
+  const t = (r * Math.sqrt(df)) / Math.sqrt(1 - r * r);
   return pValorT(t, df);
 }
 
@@ -440,12 +435,15 @@ function auditarEstatisticaDoManuscrito(paragrafos = []) {
 
   for (const p of paragrafos) {
     const texto = typeof p === 'string' ? p : p.texto || '';
-    const meta = typeof p === 'object' ? {
-      numParagrafo: p.numParagrafo || 0,
-      numLinha: p.numLinha || 0,
-      secao: p.secao || 'Corpo do Texto',
-      fraseWord: texto
-    } : { fraseWord: texto };
+    const meta =
+      typeof p === 'object'
+        ? {
+            numParagrafo: p.numParagrafo || 0,
+            numLinha: p.numLinha || 0,
+            secao: p.secao || 'Corpo do Texto',
+            fraseWord: texto,
+          }
+        : { fraseWord: texto };
 
     const encontrados = extrairTestesEstatisticos(texto, meta);
     for (const t of encontrados) {
@@ -453,9 +451,10 @@ function auditarEstatisticaDoManuscrito(paragrafos = []) {
       todosTestes.push(auditado);
       if (auditado.status !== 'consistente') {
         alertasEstatisticos.push({
-          tipo: auditado.status === 'inconsistencia_grave_decisao'
-            ? 'inconsistencia_estatistica_grave'
-            : 'inconsistencia_estatistica_numerica',
+          tipo:
+            auditado.status === 'inconsistencia_grave_decisao'
+              ? 'inconsistencia_estatistica_grave'
+              : 'inconsistencia_estatistica_numerica',
           numParagrafo: auditado.numParagrafo,
           numLinha: auditado.numLinha,
           secao: auditado.secao,
@@ -470,8 +469,12 @@ function auditarEstatisticaDoManuscrito(paragrafos = []) {
   }
 
   const consistentes = todosTestes.filter((t) => t.status === 'consistente').length;
-  const inconsistencias = todosTestes.filter((t) => t.status === 'inconsistencia_estatistica').length;
-  const inconsistenciasGraves = todosTestes.filter((t) => t.status === 'inconsistencia_grave_decisao').length;
+  const inconsistencias = todosTestes.filter(
+    (t) => t.status === 'inconsistencia_estatistica'
+  ).length;
+  const inconsistenciasGraves = todosTestes.filter(
+    (t) => t.status === 'inconsistencia_grave_decisao'
+  ).length;
 
   return {
     totalTestes: todosTestes.length,

@@ -10,22 +10,170 @@
  */
 
 const fs = require('fs');
-const { extrairArquivoDoZip, sanitizarCamposGerenciadorBibliografia } = require('./audit/docx_extractor.cjs');
+const {
+  extrairArquivoDoZip,
+  sanitizarCamposGerenciadorBibliografia,
+} = require('./audit/docx_extractor.cjs');
+const {
+  detectarAcrostico,
+  ehTokenEmExpansaoOuNomeProprio,
+} = require('./audit/acrostic_detector.cjs');
+
+const PREPOSICOES_CAIXA_ALTA = new Set([
+  'COM',
+  'POR',
+  'SEM',
+  'SOB',
+  'DAS',
+  'DOS',
+  'NAS',
+  'NOS',
+  'AOS',
+  'QUE',
+  'NAO',
+  'THE',
+  'AND',
+  'FOR',
+  'NOT',
+  'ALL',
+  'ARE',
+  'WAS',
+  'HAS',
+  'CAN',
+  'MAY',
+  'ONE',
+  'TWO',
+]);
 
 const SIGLAS_UNIVERSAIS = new Set([
-  'SUS', 'OMS', 'WHO', 'OPAS', 'PAHO', 'COVID', 'SARS', 'MERS', 'HIV', 'AIDS',
-  'DNA', 'RNA', 'MRNA', 'PCR', 'UTI', 'ICU', 'IBGE', 'CID', 'ICD', 'FHIR',
-  'HL7', 'RNDS', 'DOI', 'PMID', 'PMCID', 'URL', 'PDF', 'DOCX', 'XML', 'ISBN',
-  'ISSN', 'ABNT', 'NBR', 'APA', 'CAPES', 'CNPQ', 'FAPESP', 'ANVISA', 'ANS',
-  'CFM', 'CONITEC', 'NIH', 'CDC', 'FDA', 'EMA', 'PRISMA', 'CONSORT', 'STROBE',
-  'GRADE', 'PICO', 'PICOS', 'ROB', 'ANOVA', 'USA', 'EUA', 'ONU', 'UNESCO',
-  'UNICEF', 'HTTP', 'HTTPS', 'HTML', 'JSON', 'CSV', 'API', 'USB', 'CPU', 'GPU',
-  'CTI', 'SAMU', 'UBS', 'ESF', 'APS', 'UFMG', 'UFRGS', 'USP', 'UNIFESP', 'FIOCRUZ',
-  'INCA', 'MS', 'MEC', 'MCTI', 'CNES', 'SINAN', 'SIM', 'SIH', 'SIA', 'DATASUS',
-  'TABNET', 'SISCAN', 'SINASC', 'SIAB', 'SISAB', 'SISMAMA', 'SISCOLO', 'SISREG',
-  'RHC', 'RCBP', 'TNM', 'PSA', 'CNS', 'CEP', 'CONEP', 'TCC',
-  'SUBMETIDO', 'ACEITO', 'PUBLICADO', 'RESUMO', 'ABSTRACT', 'RESUMEN', 'CONFIRMAR',
-  'II', 'III', 'IV', 'VI', 'VII', 'VIII', 'IX', 'XI', 'XII', 'XIII', 'XIV', 'XV',
+  'SUS',
+  'OMS',
+  'WHO',
+  'OPAS',
+  'PAHO',
+  'COVID',
+  'SARS',
+  'MERS',
+  'HIV',
+  'AIDS',
+  'DNA',
+  'RNA',
+  'MRNA',
+  'PCR',
+  'UTI',
+  'ICU',
+  'IBGE',
+  'CID',
+  'ICD',
+  'FHIR',
+  'HL7',
+  'IHE',
+  'ISO',
+  'IEEE',
+  'ANSI',
+  'SNOMED',
+  'LOINC',
+  'RNDS',
+  'DOI',
+  'PMID',
+  'PMCID',
+  'URL',
+  'PDF',
+  'DOCX',
+  'XML',
+  'ISBN',
+  'ISSN',
+  'ABNT',
+  'NBR',
+  'APA',
+  'CAPES',
+  'CNPQ',
+  'FAPESP',
+  'ANVISA',
+  'ANS',
+  'CFM',
+  'CONITEC',
+  'NIH',
+  'CDC',
+  'FDA',
+  'EMA',
+  'PRISMA',
+  'CONSORT',
+  'STROBE',
+  'GRADE',
+  'PICO',
+  'PICOS',
+  'ROB',
+  'ANOVA',
+  'USA',
+  'EUA',
+  'ONU',
+  'UNESCO',
+  'UNICEF',
+  'HTTP',
+  'HTTPS',
+  'HTML',
+  'JSON',
+  'CSV',
+  'API',
+  'USB',
+  'CPU',
+  'GPU',
+  'CTI',
+  'SAMU',
+  'UBS',
+  'ESF',
+  'APS',
+  'UFMG',
+  'UFRGS',
+  'USP',
+  'UNIFESP',
+  'FIOCRUZ',
+  'INCA',
+  'MS',
+  'MEC',
+  'MCTI',
+  'CNES',
+  'SINAN',
+  'SIM',
+  'SIH',
+  'SIA',
+  'DATASUS',
+  'TABNET',
+  'SISCAN',
+  'SINASC',
+  'SIAB',
+  'SISAB',
+  'SISMAMA',
+  'SISCOLO',
+  'SISREG',
+  'RHC',
+  'RCBP',
+  'TNM',
+  'PSA',
+  'CNS',
+  'CEP',
+  'CONEP',
+  'TCC',
+  'SUBMETIDO',
+  'ACEITO',
+  'PUBLICADO',
+  'RESUMO',
+  'ABSTRACT',
+  'RESUMEN',
+  'CONFIRMAR',
+  'II',
+  'III',
+  'IV',
+  'VI',
+  'VII',
+  'VIII',
+  'IX',
+  'XI',
+  'XII',
+  'XIII',
+  'XIV',
+  'XV',
 ]);
 
 function decodificarXmlSimples(str = '') {
@@ -152,7 +300,11 @@ function extrairAssinaturasIntra(texto = '', opcoes = {}) {
 
   const reMed = /\b(OR|RR|HR)\s*[:=]?\s*(\d+(?:[.,]\d+)?)\b/gi;
   while ((m = reMed.exec(txt)) !== null) {
-    saida.push({ tipo: `medida_${m[1].toUpperCase()}`, valor: parseFloat(m[2].replace(',', '.')), bruto: m[0] });
+    saida.push({
+      tipo: `medida_${m[1].toUpperCase()}`,
+      valor: parseFloat(m[2].replace(',', '.')),
+      bruto: m[0],
+    });
   }
 
   const reP = /\bp\s*([=<>≤≥])\s*(0[.,]\d+|1[.,]0+)\b/gi;
@@ -197,15 +349,20 @@ function normalizarParagrafosEntrada(paragrafosCorpo = [], textoCompleto = '') {
 }
 
 function limparCitacoesParaSiglas(texto = '') {
-  return String(texto || '')
-    // Remove marcadores editoriais entre colchetes como [CONFIRMAR], [REVISAR], [INSERIR], [TODO]
-    .replace(/\[[^\]]*\]/g, ' ')
-    // Remove blocos inteiros de citacao autor-data onde sobrenomes vem em CAIXA ALTA: (SILVA, 2020; SOUZA, 2021)
-    .replace(/\([^)]*\b(?:19|20)\d\d[a-f]?\b[^)]*\)/g, ' ')
-    // Remove chamadas estilo "SILVA (2020)"
-    .replace(/\b[A-ZÀ-Ú]{2,15}(?:\s+[A-ZÀ-Ú]{2,15}){0,3}\s*\(\s*(?:19|20)\d\d[a-f]?\s*\)/g, ' ')
-    // Remove URLs e DOIs
-    .replace(/https?:\/\/\S+|10\.\d{4,9}\/\S+/gi, ' ');
+  return (
+    String(texto || '')
+      // Remove marcadores editoriais entre colchetes como [CONFIRMAR], [REVISAR], [INSERIR], [TODO]
+      .replace(/\[[^\]]*\]/g, ' ')
+      // Remove chamadas narrativas estilo "SILVA (2020)" ANTES de remover parênteses isolados "(2020)"
+      .replace(
+        /\b[A-ZÀ-Ú]{2,15}(?:\s+(?:et\s+al\.?|[A-ZÀ-Ú]{2,15})){0,3}\s*\(\s*(?:19|20)\d\d[a-f]?\s*\)/g,
+        ' '
+      )
+      // Remove blocos inteiros de citacao autor-data onde sobrenomes vem em CAIXA ALTA: (SILVA, 2020; SOUZA, 2021)
+      .replace(/\([^)]*\b(?:19|20)\d\d[a-f]?\b[^)]*\)/g, ' ')
+      // Remove URLs e DOIs
+      .replace(/https?:\/\/\S+|10\.\d{4,9}\/\S+/gi, ' ')
+  );
 }
 
 /**
@@ -230,7 +387,11 @@ function verificarSiglasSemDefinicao(paragrafos = []) {
       if (mSiglaLinha) {
         const cand = mSiglaLinha[1].trim();
         const temProxCelula = !mSiglaLinha[2] && Boolean(paragrafos[i + 1]?.ehCelulaTabela);
-        if (mSiglaLinha[2] || temProxCelula || /^[A-ZÀ-Ú]{2,10}(?:-[A-ZÀ-Ú0-9]{2,10})*$/.test(cand)) {
+        if (
+          mSiglaLinha[2] ||
+          temProxCelula ||
+          /^[A-ZÀ-Ú]{2,10}(?:-[A-ZÀ-Ú0-9]{2,10})*$/.test(cand)
+        ) {
           definicoesVistas.add(cand.toUpperCase());
         }
       }
@@ -238,17 +399,28 @@ function verificarSiglasSemDefinicao(paragrafos = []) {
   }
 
   const reDefParen = /\(\s*([A-ZÀ-Ú]{2,10}(?:-[A-ZÀ-Ú0-9]{2,10})+|[A-ZÀ-Ú]{3,10})\s*\)/g;
-  const reDefTraco = /\b([A-ZÀ-Ú]{2,10}(?:-[A-ZÀ-Ú0-9]{2,10})+|[A-ZÀ-Ú]{3,10})\s*(?:[-–—:]\s*[A-Za-zÀ-ÿ]{3,}|\([^)]{6,}\))/g;
-  const reSigla = /(?:^|[^A-Za-zÀ-ÿ0-9-])([A-Z]{2,10}(?:-[A-Z0-9]{2,10})+|[A-Z]{3,10})(?=$|[^A-Za-zÀ-ÿ0-9-])/g;
+  const reDefTraco =
+    /\b([A-ZÀ-Ú]{2,10}(?:-[A-ZÀ-Ú0-9]{2,10})+|[A-ZÀ-Ú]{3,10})\s*(?:[-–—:]\s*[A-Za-zÀ-ÿ]{3,}|\([^)]{6,}\))/g;
+  const reSigla =
+    /(?:^|[^A-Za-zÀ-ÿ0-9-])([A-Z]{2,10}(?:-[A-Z0-9]{2,10})+|[A-Z]{3,10})(?=$|[^A-Za-zÀ-ÿ0-9-])/g;
 
-  for (const par of paragrafos) {
+  const textosCabecalho = paragrafos
+    .slice(0, 8)
+    .map((p) => String(p?.texto || ''))
+    .filter(Boolean);
+  const textosAcumulados = [];
+
+  for (let idxPar = 0; idxPar < paragrafos.length; idxPar++) {
+    const par = paragrafos[idxPar];
     const txtOriginal = String(par?.texto || '');
     if (!txtOriginal) continue;
+    textosAcumulados.push(txtOriginal);
     const secNorm = String(par?.secao || '')
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
-    if (/referencia|bibliografia|apendice|anexo|lista\s+de\s+(?:siglas|abreviaturas)/.test(secNorm)) continue;
+    if (/referencia|bibliografia|apendice|anexo|lista\s+de\s+(?:siglas|abreviaturas)/.test(secNorm))
+      continue;
 
     // 1. Captura definicoes explicitas em parenteses "(SIGLA)" ou "(BI-RADS)" ou "SIGLA — ..." / "SIGLA:"
     reDefParen.lastIndex = 0;
@@ -260,6 +432,12 @@ function verificarSiglasSemDefinicao(paragrafos = []) {
     while ((mDef = reDefTraco.exec(txtOriginal)) !== null) {
       definicoesVistas.add(mDef[1]);
     }
+    // Capture inline apposition definitions such as "o SISCAN-API, interface de programacao..."
+    const reDefAposto =
+      /\b([A-ZÀ-Ú]{2,10}(?:-[A-ZÀ-Ú0-9]{2,10})+|[A-ZÀ-Ú]{3,10}),\s+(?:interface|sistema|m[oó]dulo|plataforma|protocolo|ferramenta|modelo|padr[aã]o|servi[cç]o|programa|aplicativo|banco|base|rede|indicador|exame|teste|m[eé]todo)\b/gi;
+    while ((mDef = reDefAposto.exec(txtOriginal)) !== null) {
+      definicoesVistas.add(mDef[1].toUpperCase());
+    }
 
     // 2. Varre siglas restantes no texto livre (sem sobrenomes de citacoes)
     const textoSemCits = limparCitacoesParaSiglas(txtOriginal);
@@ -270,14 +448,48 @@ function verificarSiglasSemDefinicao(paragrafos = []) {
       if (SIGLAS_UNIVERSAIS.has(sigla)) continue;
       if (definicoesVistas.has(sigla)) continue;
       if (siglasAlertadas.has(sigla)) continue;
+      // Treat hyphenated compound acronyms (e.g. SISCAN-API, HL7-FHIR) as defined when all alphabetic parts are known
+      if (sigla.includes('-')) {
+        const partes = sigla.split('-').filter((p) => /[A-Z]{2,}/.test(p));
+        if (
+          partes.length >= 2 &&
+          partes.every((p) => SIGLAS_UNIVERSAIS.has(p) || definicoesVistas.has(p))
+        ) {
+          definicoesVistas.add(sigla);
+          continue;
+        }
+      }
 
-      // Ignora titulos inteiros em CAIXA ALTA (paragrafo/janela sem palavras comuns em minusculas)
-      if (txtOriginal === txtOriginal.toUpperCase() && txtOriginal.trim().split(/\s+/).length >= 1) continue;
+      // Ignora preposições/conectivos curtos em caixa alta e titulos inteiros em CAIXA ALTA
+      if (PREPOSICOES_CAIXA_ALTA.has(sigla)) continue;
+      if (txtOriginal === txtOriginal.toUpperCase() && txtOriginal.trim().split(/\s+/).length >= 1)
+        continue;
       const idxSigla = mSig.index + (mSig[0].length - sigla.length);
-      const janela = textoSemCits.slice(Math.max(0, idxSigla - 25), Math.min(textoSemCits.length, idxSigla + sigla.length + 25));
+      const janela = textoSemCits.slice(
+        Math.max(0, idxSigla - 25),
+        Math.min(textoSemCits.length, idxSigla + sigla.length + 25)
+      );
       const palavrasCaps = (janela.match(/\b[A-ZÀ-Ú]{3,}\b/g) || []).length;
       const temPalavrasMinusculas = /[a-zá-ú]{4,}/.test(janela);
       if (palavrasCaps >= 3 && !temPalavrasMinusculas) continue;
+
+      // Suprime tokens que compõem expansão estilizada de acróstico ou nomes próprios multi-palavra em caixa alta
+      if (ehTokenEmExpansaoOuNomeProprio(textoSemCits, sigla, idxSigla)) continue;
+
+      // Verifica se a sigla corresponde a um acróstico/expansão por extenso no parágrafo, cabeçalho ou parágrafos prévios
+      const contextoAcrostico = [
+        txtOriginal,
+        ...textosCabecalho,
+        ...textosAcumulados.slice(Math.max(0, textosAcumulados.length - 12)),
+      ];
+      const ehAcrosticoDefinido = contextoAcrostico.some((trecho) => {
+        const resAcr = detectarAcrostico(trecho, sigla);
+        return resAcr.ehAcrostico && resAcr.confianca >= 0.75;
+      });
+      if (ehAcrosticoDefinido) {
+        definicoesVistas.add(sigla);
+        continue;
+      }
 
       siglasAlertadas.add(sigla);
       alertas.push({
@@ -395,14 +607,19 @@ function verificarResumoContraResultados(paragrafos = []) {
 /**
  * Ponto de entrada principal da Fase 2.1: reconcilia tabelas XML, Resumo vs Resultados e siglas.
  */
-function reconciliarIntraDocumento({ bufferDocx = null, xmlDocument = null, textoCompleto = '', paragrafosCorpo = [] } = {}) {
+function reconciliarIntraDocumento({
+  bufferDocx = null,
+  xmlDocument = null,
+  textoCompleto = '',
+  paragrafosCorpo = [],
+} = {}) {
   let xml = xmlDocument || '';
   if (!xml && bufferDocx) {
     const buf = Buffer.isBuffer(bufferDocx)
       ? bufferDocx
       : typeof bufferDocx === 'string' && fs.existsSync(bufferDocx)
-      ? fs.readFileSync(bufferDocx)
-      : null;
+        ? fs.readFileSync(bufferDocx)
+        : null;
     if (buf) {
       const xmlBuf = extrairArquivoDoZip(buf, 'word/document.xml');
       if (xmlBuf) xml = xmlBuf.toString('utf8');

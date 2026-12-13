@@ -9,6 +9,8 @@
  *   4. CSL_TYPE_NATIVO (Integração direta com o campo `type` do Mendeley/Zotero: `report`, `legislation`, `bill`, `statute`, `webpage`, `book`, `thesis`)
  */
 
+const { classificarFonte } = require('./audit/gray_source_classifier.cjs');
+
 const TIPOS_CSL_NORMATIVOS_OU_INSTITUCIONAIS = new Set([
   'report',
   'legislation',
@@ -65,7 +67,11 @@ function classificarReferenciaHarmonizada(linha, doi, metadadoCslEmbutido = null
   const s = String(linha || '').trim();
 
   // 1. Códigos formais de documentos institucionais controlados (POPs, Protocolos, ISO, BI-RADS)
-  if (/\b(PRT\.[A-Z0-9._-]+|POP\.[A-Z0-9._-]+|PROT\.[A-Z0-9._-]+|ISO\s+\d{4,5}|BI-RADS\s+Atlas)\b/i.test(s)) {
+  if (
+    /\b(PRT\.[A-Z0-9._-]+|POP\.[A-Z0-9._-]+|PROT\.[A-Z0-9._-]+|ISO\s+\d{4,5}|BI-RADS\s+Atlas)\b/i.test(
+      s
+    )
+  ) {
     return {
       natureza: 'norma_livro_institucional',
       subtipoLener: 'PROTOCOLO_CONTROLADO',
@@ -99,30 +105,47 @@ function classificarReferenciaHarmonizada(linha, doi, metadadoCslEmbutido = null
     return {
       natureza: 'norma_livro_institucional',
       subtipoLener: 'NORMATIVA_TECNICA_SAUDE',
-      rotuloAutenticidade: '🏛 Nota Informativa / Boletim Epidemiológico / Documento Técnico Oficial',
+      rotuloAutenticidade:
+        '🏛 Nota Informativa / Boletim Epidemiológico / Documento Técnico Oficial',
     };
   }
 
   // 4. Se não possui DOI de artigo científico e pertence a Domínio Oficial (.gov, .edu, .org, .int) ou ORGANIZACAO LeNER-Br
-  const ehUrlNcbiOuRepositorioArtigos = /https?:\/\/(?:(?:pubmed|www|pmc)\.ncbi\.nlm\.nih\.gov|scielo\.|sciencedirect\.|springer\.|wiley\.|nature\.|tandfonline\.)/i.test(s);
+  const ehUrlNcbiOuRepositorioArtigos =
+    /https?:\/\/(?:(?:pubmed|www|pmc)\.ncbi\.nlm\.nih\.gov|scielo\.|sciencedirect\.|springer\.|wiley\.|nature\.|tandfonline\.)/i.test(
+      s
+    );
   const ehUrlOficialOuInstitucional =
     !doi &&
     !temAssinaturaPeriodico &&
     !ehUrlNcbiOuRepositorioArtigos &&
-    (/\bDispon[ií]vel\s+em:\s*https?:\/\/[^\s]+/i.test(s) &&
-      (/(?:\.gov|\.edu|\.org|\.int|\.ac\.[a-z]{2}|\.(?:leg|jus|mil|ong|emp)\.br)\b/i.test(s) ||
-       /(?:\/|\b)(?:members|about|sobre|institucional|quem-somos|licensing|portal|standards|normas|documentos|relatorios)\b/i.test(s)));
+    /\bDispon[ií]vel\s+em:\s*https?:\/\/[^\s]+/i.test(s) &&
+    (/(?:\.gov|\.edu|\.org|\.int|\.ac\.[a-z]{2}|\.(?:leg|jus|mil|ong|emp)\.br)\b/i.test(s) ||
+      /(?:\/|\b)(?:members|about|sobre|institucional|quem-somos|licensing|portal|standards|normas|documentos|relatorios)\b/i.test(
+        s
+      ));
 
-  if (!doi && !ehUrlNcbiOuRepositorioArtigos && (REGEX_DOMINIOS_OFICIAIS.test(s) || REGEX_LENER_ORGANIZACAO.test(s) || ehUrlOficialOuInstitucional)) {
+  if (
+    !doi &&
+    !ehUrlNcbiOuRepositorioArtigos &&
+    (REGEX_DOMINIOS_OFICIAIS.test(s) ||
+      REGEX_LENER_ORGANIZACAO.test(s) ||
+      ehUrlOficialOuInstitucional)
+  ) {
     return {
       natureza: 'norma_livro_institucional',
       subtipoLener: 'ORGANIZACAO_PUBLICA',
-      rotuloAutenticidade: '🏛 Publicação Institucional / Documento Oficial (.gov / .edu / .org / OMS)',
+      rotuloAutenticidade:
+        '🏛 Publicação Institucional / Documento Oficial (.gov / .edu / .org / OMS)',
     };
   }
 
   // 5. Se o próprio Mendeley/Zotero declarou o item como report, legislation, webpage, book ou thesis (e não tem DOI de periódico)
-  if (!doi && metadadoCslEmbutido?.type && TIPOS_CSL_NORMATIVOS_OU_INSTITUCIONAIS.has(metadadoCslEmbutido.type)) {
+  if (
+    !doi &&
+    metadadoCslEmbutido?.type &&
+    TIPOS_CSL_NORMATIVOS_OU_INSTITUCIONAIS.has(metadadoCslEmbutido.type)
+  ) {
     return {
       natureza: 'norma_livro_institucional',
       subtipoLener: `CSL_${metadadoCslEmbutido.type.toUpperCase()}`,
@@ -134,7 +157,10 @@ function classificarReferenciaHarmonizada(linha, doi, metadadoCslEmbutido = null
   if (
     (!doi && !temAssinaturaPeriodico && /\b\d{1,4}\s*p\.(?:\s|$)/i.test(s)) ||
     /\b\d+[º°o.]?\s*ed\b/i.test(s) ||
-    (!doi && /\b(?:bras[ií]lia|rio\s+de\s+janeiro|s[aã]o\s+paulo|s[aã]o\s+lu[ií]s|genebra|geneva|reston|ann\s+arbor|oak\s+brook|curitiba|goi[aâ]nia|porto\s+alegre|belo\s+horizonte|recife|salvador|fortaleza)(?:,\s*[A-Z]{2})?\s*:\s*[^,]+,\s*\[?(?:19|20)\d\d[a-f]?\]?/i.test(s))
+    (!doi &&
+      /\b(?:bras[ií]lia|rio\s+de\s+janeiro|s[aã]o\s+paulo|s[aã]o\s+lu[ií]s|genebra|geneva|reston|ann\s+arbor|oak\s+brook|curitiba|goi[aâ]nia|porto\s+alegre|belo\s+horizonte|recife|salvador|fortaleza)(?:,\s*[A-Z]{2})?\s*:\s*[^,]+,\s*\[?(?:19|20)\d\d[a-f]?\]?/i.test(
+        s
+      ))
   ) {
     return {
       natureza: 'norma_livro_institucional',
@@ -148,8 +174,27 @@ function classificarReferenciaHarmonizada(linha, doi, metadadoCslEmbutido = null
     return {
       natureza: 'periodico_regional_sem_doi',
       subtipoLener: 'PERIODICO_UNIVERSITARIO_SEM_DOI',
-      rotuloAutenticidade: '📚 Periódico Acadêmico Regional / Literatura Cinzenta (Sem indexação DOI Crossref)',
+      rotuloAutenticidade:
+        '📚 Periódico Acadêmico Regional / Literatura Cinzenta (Sem indexação DOI Crossref)',
     };
+  }
+
+  // 8. Classificador estrutural de fontes cinzas (livros, relatórios institucionais, páginas web sem DOI)
+  if (!doi) {
+    const infoCinza = classificarFonte(s, { doi, metadadoCslEmbutido });
+    if (
+      infoCinza.tipo !== 'artigo_periodico' &&
+      !infoCinza.temDOIEsperado &&
+      infoCinza.categoriaErro === 'fonte_cinza'
+    ) {
+      return {
+        natureza: 'norma_livro_institucional',
+        subtipoLener: `FONTE_CINZA_${infoCinza.tipo.toUpperCase()}`,
+        tipoFonteCinza: infoCinza.tipo,
+        categoriaErro: 'fonte_cinza',
+        rotuloAutenticidade: `📚 Fonte cinza (${infoCinza.tipo}) — verificação manual recomendada`,
+      };
+    }
   }
 
   return {

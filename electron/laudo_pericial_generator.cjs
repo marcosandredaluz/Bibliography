@@ -1,6 +1,6 @@
 /**
  * electron/laudo_pericial_generator.cjs
- * 
+ *
  * Gerador de Laudo Pericial de Auditoria Bibliográfica e Integridade Científica.
  * Produz relatório técnico formal em formato HTML imprimível / PDF com visual
  * acadêmico sóbrio, sumarização executiva, matriz forense de 18 dimensões,
@@ -60,7 +60,7 @@ function formatarDataHora(data = new Date()) {
 
 /**
  * Gera o documento HTML do Laudo Pericial
- * 
+ *
  * @param {Object} resultado - Resultado consolidado de auditarManuscrito
  * @param {Object} opcoes - Opções como nomeArquivo, dataHora, inconformidadesResolvidas
  * @returns {string} Código HTML completo com estilos e diretivas de impressão
@@ -71,23 +71,34 @@ function gerarHtmlLaudoPericial(resultado = {}, opcoes = {}) {
   const resolvidosSet = new Set(opcoes.inconformidadesResolvidas || []);
 
   const totalCitacoes = resultado.totalCitacoesOcorrencias || 0;
-  const totalObras = resultado.totalAutoresCitadosUnicos || (resultado.refsMapeadas ? resultado.refsMapeadas.length : 0);
+  const totalObras =
+    resultado.totalAutoresCitadosUnicos ||
+    (resultado.refsMapeadas ? resultado.refsMapeadas.length : 0);
   const refsMapeadas = resultado.refsMapeadas || [];
-  const totalAutenticadas = refsMapeadas.filter((r) => r.encontradoNasBases || r.doi || r.doiOficial || r.pdfBaixado).length;
+  const totalAutenticadas = refsMapeadas.filter(
+    (r) => r.encontradoNasBases || r.doi || r.doiOficial || r.pdfBaixado
+  ).length;
 
   const alertasPrecisao = resultado.alertasPrecisao || [];
   const alertasAtribuicaoFalsa = resultado.alertasAtribuicaoFalsa || [];
   const alertasPlagio = resultado.alertasPlagio || [];
-  const alertasEstatisticos = resultado.alertasEstatisticos || resultado.resumoEstatistico?.alertasEstatisticos || [];
+  const alertasEstatisticos =
+    resultado.alertasEstatisticos || resultado.resumoEstatistico?.alertasEstatisticos || [];
   const alertasRede = resultado.alertasRede || resultado.resumoRede?.alertasRede || [];
-  const alertasMetodologiaClinica = resultado.alertasMetodologiaClinica || resultado.resumoMetodologiaClinica?.alertas || [];
-  const alertasFrasesTorturadas = resultado.alertasFrasesTorturadas || resultado.resumoFrasesTorturadas?.alertas || [];
-  const alertasEstilometricos = resultado.alertasEstilometricos || resultado.resumoEstilometria?.alertasEstilometricos || [];
-  const alertasPredatorios = resultado.alertasPredatorios || resultado.resumoPredatorias?.alertas || [];
+  const alertasMetodologiaClinica =
+    resultado.alertasMetodologiaClinica || resultado.resumoMetodologiaClinica?.alertas || [];
+  const alertasFrasesTorturadas =
+    resultado.alertasFrasesTorturadas || resultado.resumoFrasesTorturadas?.alertas || [];
+  const alertasEstilometricos =
+    resultado.alertasEstilometricos || resultado.resumoEstilometria?.alertasEstilometricos || [];
+  const alertasPredatorios =
+    resultado.alertasPredatorios || resultado.resumoPredatorias?.alertas || [];
   const alertasAbnt6023 = resultado.alertasAbnt6023 || resultado.resumoAbnt6023?.alertas || [];
-  const alertasCorrupcaoGene = resultado.alertasCorrupcaoGene || resultado.resumoCorrupcaoGene?.alertas || [];
+  const alertasCorrupcaoGene =
+    resultado.alertasCorrupcaoGene || resultado.resumoCorrupcaoGene?.alertas || [];
   const alertasFomento = resultado.alertasFomento || resultado.resumoFomento?.alertas || [];
-  const alertasDesvioTematico = resultado.alertasDesvioTematico || resultado.resumoClaimSupport?.alertas || [];
+  const alertasDesvioTematico =
+    resultado.alertasDesvioTematico || resultado.resumoClaimSupport?.alertas || [];
   const alertasFigurasTabelas = resultado.alertasFigurasTabelas || [];
   const citacoesSemReferencia = resultado.citacoesSemReferencia || [];
   const refsNaoCitadas =
@@ -110,9 +121,13 @@ function gerarHtmlLaudoPericial(resultado = {}, opcoes = {}) {
   const refsSuspeitasIaAtivas = refsMapeadas.filter(
     (r) =>
       (r.suspeitaAlucinacaoIa ||
-        ['ia_doi_trocado', 'ia_doi_inexistente', 'ia_autor_adulterado', 'suspeita_ia_fantasma', 'artigo_retratado'].includes(
-          r.statusAutenticidade
-        )) &&
+        [
+          'ia_doi_trocado',
+          'ia_doi_inexistente',
+          'ia_autor_adulterado',
+          'suspeita_ia_fantasma',
+          'artigo_retratado',
+        ].includes(r.statusAutenticidade)) &&
       !estaResolvido([`ia_${r.refBibId || r.id || r.primeiroSobrenome}`, r.id, r.chave])
   );
   const atribuicaoFalsaAtivos = alertasAtribuicaoFalsa.filter(
@@ -152,28 +167,59 @@ function gerarHtmlLaudoPericial(resultado = {}, opcoes = {}) {
     (d) => !estaResolvido([`desvio_${d.numParagrafo}_${d.refBibId}`, d.id, d.mensagem])
   );
   const figTabAtivos = alertasFigurasTabelas.filter(
-    (ft, i) => !estaResolvido([`figtab_${ft.numParagrafo}_${ft.tipo}_${ft.numero || i}`, ft.id, ft.mensagem])
+    (ft, i) =>
+      !estaResolvido([`figtab_${ft.numParagrafo}_${ft.tipo}_${ft.numero || i}`, ft.id, ft.mensagem])
   );
   const orfasAtivas = citacoesSemReferencia.filter(
     (c) => !estaResolvido([`orfa_${c.chave}`, `orfa-${c.autor}-${c.ano}`, c.chave])
   );
   const naoCitadasAtivas = refsNaoCitadas.filter(
-    (r) => !estaResolvido([`sobr_${r.refBibId || r.textoOriginal}`, `sobrando-${r.id || r.chave}`, r.id, r.chave])
+    (r) =>
+      !estaResolvido([
+        `sobr_${r.refBibId || r.textoOriginal}`,
+        `sobrando-${r.id || r.chave}`,
+        r.id,
+        r.chave,
+      ])
   );
 
   // Alertas de precisão exclusivos (evita duplicação com os blocos específicos acima)
   const tiposJaEmBlocosEspecificos = new Set([
-    'inconsistencia_estatistica_grave', 'inconsistencia_estatistica_numerica',
-    'alta_concentracao_autoria', 'concentracao_periodico',
-    'ausencia_aprovacao_etica', 'ausencia_mencao_tcle', 'ausencia_criterios_elegibilidade',
-    'ensaio_sem_registro_icmje', 'ausencia_declaracao_conflitos', 'poucos_descritores',
-    'frase_torturada', 'monotonia_sintatica_estilometrica', 'pobreza_lexical_anomala', 'repeticao_trigramas_mecanica',
-    'periodico_predatorio_suspeito', 'abnt_formula_disponivel_em', 'abnt_data_acesso_ausente',
-    'abnt_mes_acesso_fora_padrao', 'abnt_livro_sem_local_editora', 'abnt_artigo_sem_volume_paginas',
-    'corrupcao_gene_excel', 'capes_falta_codigo_001', 'fomento_sem_numero_processo', 'ausencia_declaracao_fomento',
-    'desvio_tematico_citacao', 'ilustracao_sem_fonte', 'ilustracao_sem_chamada', 'chamada_ilustracao_orfa',
-    'ilustracao_salto_numeracao', 'ausencia_fonte_ilustracao', 'figura_tabela_sem_chamada',
-    'chamada_tabela_inexistente', 'salto_numeracao_ilustracao', 'tabela_vs_quadro_ibge', 'estilo_redacao_ia',
+    'inconsistencia_estatistica_grave',
+    'inconsistencia_estatistica_numerica',
+    'alta_concentracao_autoria',
+    'concentracao_periodico',
+    'ausencia_aprovacao_etica',
+    'ausencia_mencao_tcle',
+    'ausencia_criterios_elegibilidade',
+    'ensaio_sem_registro_icmje',
+    'ausencia_declaracao_conflitos',
+    'poucos_descritores',
+    'frase_torturada',
+    'monotonia_sintatica_estilometrica',
+    'pobreza_lexical_anomala',
+    'repeticao_trigramas_mecanica',
+    'periodico_predatorio_suspeito',
+    'abnt_formula_disponivel_em',
+    'abnt_data_acesso_ausente',
+    'abnt_mes_acesso_fora_padrao',
+    'abnt_livro_sem_local_editora',
+    'abnt_artigo_sem_volume_paginas',
+    'corrupcao_gene_excel',
+    'capes_falta_codigo_001',
+    'fomento_sem_numero_processo',
+    'ausencia_declaracao_fomento',
+    'desvio_tematico_citacao',
+    'ilustracao_sem_fonte',
+    'ilustracao_sem_chamada',
+    'chamada_ilustracao_orfa',
+    'ilustracao_salto_numeracao',
+    'ausencia_fonte_ilustracao',
+    'figura_tabela_sem_chamada',
+    'chamada_tabela_inexistente',
+    'salto_numeracao_ilustracao',
+    'tabela_vs_quadro_ibge',
+    'estilo_redacao_ia',
   ]);
   const precisaoAtivos = alertasPrecisao.filter((ap) => {
     if (tiposJaEmBlocosEspecificos.has(ap.tipo)) return false;
@@ -214,7 +260,11 @@ function gerarHtmlLaudoPericial(resultado = {}, opcoes = {}) {
       cor: '#b91c1c',
       itens: [
         ...atribuicaoFalsaAtivos.map((a) => ({ ...a, tipo: a.tipo || 'atribuicao_falsa' })),
-        ...plagioAtivos.map((p) => ({ ...p, tipo: p.tipo || 'plagio_literal', fraseWord: p.fraseNoWord || p.fraseWord })),
+        ...plagioAtivos.map((p) => ({
+          ...p,
+          tipo: p.tipo || 'plagio_literal',
+          fraseWord: p.fraseNoWord || p.fraseWord,
+        })),
         ...desvioAtivos.map((d) => ({ ...d, tipo: d.tipo || 'desvio_tematico_citacao' })),
         ...precisaoAtivos.filter(
           (a) =>
@@ -256,7 +306,8 @@ function gerarHtmlLaudoPericial(resultado = {}, opcoes = {}) {
           secao: 'Referências',
           autorCitado: `${r.primeiroSobrenome || 'Obra'} (${r.ano || 's.d.'})`,
           fraseWord: r.textoOriginal,
-          mensagem: 'Entrada listada nas Referências finais sem chamada identificada no corpo do texto.',
+          mensagem:
+            'Entrada listada nas Referências finais sem chamada identificada no corpo do texto.',
         })),
       ],
     },
@@ -264,7 +315,12 @@ function gerarHtmlLaudoPericial(resultado = {}, opcoes = {}) {
       titulo: '5. Normas Bibliográficas, Ilustrações & Redação',
       cor: '#2563eb',
       itens: [
-        ...abnt6023Ativos.map((a) => ({ ...a, secao: 'Referências', autorCitado: a.chaveRef, fraseWord: a.textoReferencia })),
+        ...abnt6023Ativos.map((a) => ({
+          ...a,
+          secao: 'Referências',
+          autorCitado: a.chaveRef,
+          fraseWord: a.textoReferencia,
+        })),
         ...figTabAtivos,
         ...torturadasAtivos,
         ...estilometriaAtivos,
@@ -303,7 +359,9 @@ function gerarHtmlLaudoPericial(resultado = {}, opcoes = {}) {
   }
 
   // Métricas informativas reais para enriquecer cada dimensão do relatório do autor
-  const totalComPdf = refsMapeadas.filter((r) => r.temPdf || r.pdfBaixado || r.nomeArquivoPdf).length;
+  const totalComPdf = refsMapeadas.filter(
+    (r) => r.temPdf || r.pdfBaixado || r.nomeArquivoPdf
+  ).length;
   const totalInstitucionais = refsMapeadas.filter(
     (r) =>
       r.natureza === 'norma_livro_institucional' ||
@@ -384,7 +442,10 @@ function gerarHtmlLaudoPericial(resultado = {}, opcoes = {}) {
     },
     {
       nome: 'Normas Bibliográficas & Ilustrações',
-      norma: resultado.estiloBibliograficoDetectado === 'vancouver_nature' ? 'Vancouver / Nature' : 'ABNT NBR 6023 & 14724 / IBGE',
+      norma:
+        resultado.estiloBibliograficoDetectado === 'vancouver_nature'
+          ? 'Vancouver / Nature'
+          : 'ABNT NBR 6023 & 14724 / IBGE',
       alertas: abnt6023Ativos.length + figTabAtivos.length,
       detalhe:
         resultado.estiloBibliograficoDetectado === 'vancouver_nature'
@@ -715,12 +776,21 @@ function gerarHtmlLaudoPericial(resultado = {}, opcoes = {}) {
   <!-- RESUMO INTERPRETATIVO PARA O AUTOR -->
   <div class="faixa-status-suave">
     <strong style="color: ${corStatus};">${escaparHtml(statusGeral)}</strong> —
-    ${totalInconformidades === 0
-      ? 'Todas as referências, citações e verificações ativas estão alinhadas.'
-      : `Foram encontrados ${totalInconformidades} ponto(s) ativo(s) detalhados na Seção 3 abaixo para revisão pontual antes da entrega ou submissão.`}
-    ${rx && (rx.distribuicaoEvidencia || []).some((e) => e.quantidade > 0)
-      ? `<div style="margin-top: 5px; font-size: 8.3pt; color: #475569;"><strong>Perfil das fontes (Pirâmide de Evidência):</strong> ${(rx.distribuicaoEvidencia || []).filter((e) => e.quantidade > 0).map((e) => `${escaparHtml(e.rotulo)}: ${e.quantidade}`).join(' · ')}</div>`
-      : ''}
+    ${
+      totalInconformidades === 0
+        ? 'Todas as referências, citações e verificações ativas estão alinhadas.'
+        : `Foram encontrados ${totalInconformidades} ponto(s) ativo(s) detalhados na Seção 3 abaixo para revisão pontual antes da entrega ou submissão.`
+    }
+    ${
+      rx && (rx.distribuicaoEvidencia || []).some((e) => e.quantidade > 0)
+        ? `<div style="margin-top: 5px; font-size: 8.3pt; color: #475569;"><strong>Perfil das fontes (Pirâmide de Evidência):</strong> ${(
+            rx.distribuicaoEvidencia || []
+          )
+            .filter((e) => e.quantidade > 0)
+            .map((e) => `${escaparHtml(e.rotulo)}: ${e.quantidade}`)
+            .join(' · ')}</div>`
+        : ''
+    }
   </div>
 
   <!-- PANORAMA DAS DIMENSÕES ANALISADAS -->
@@ -735,18 +805,24 @@ function gerarHtmlLaudoPericial(resultado = {}, opcoes = {}) {
       </tr>
     </thead>
     <tbody>
-      ${dimensoes.map((d) => `
+      ${dimensoes
+        .map(
+          (d) => `
         <tr>
           <td><strong>${escaparHtml(d.nome)}</strong></td>
           <td style="color: #475569; font-size: 8.3pt;">${escaparHtml(d.norma)}</td>
           <td style="text-align: center;">
-            ${d.alertas === 0
-              ? '<span class="badge-conforme">✓ Sem pendências</span>'
-              : `<span class="badge-alerta">${d.alertas} ponto(s)</span>`}
+            ${
+              d.alertas === 0
+                ? '<span class="badge-conforme">✓ Sem pendências</span>'
+                : `<span class="badge-alerta">${d.alertas} ponto(s)</span>`
+            }
           </td>
           <td style="font-size: 8.5pt; color: #334155;">${escaparHtml(d.detalhe)}</td>
         </tr>
-      `).join('')}
+      `
+        )
+        .join('')}
     </tbody>
   </table>
 
@@ -763,22 +839,34 @@ function gerarHtmlLaudoPericial(resultado = {}, opcoes = {}) {
       </tr>
     </thead>
     <tbody>
-      ${refsMapeadas.length === 0 ? `
+      ${
+        refsMapeadas.length === 0
+          ? `
         <tr><td colspan="5" style="text-align: center; color: #64748b;">Nenhuma referência mapeada.</td></tr>
-      ` : refsMapeadas.map((r) => {
-        const aut = r.primeiroSobrenome || r.autorCitado || 'Autor';
-        const a = r.anoBase || r.ano || 's.d.';
-        const tit = r.tituloOficial || r.tituloBuscado || r.textoOriginal || 'Título não identificado';
-        const doi = r.doiOficial || r.doi || '';
-        const autenticada = r.encontradoNasBases || !!doi;
-        const ocs = r.ocorrenciasNoTexto || [];
-        const parsResumo = ocs.length
-          ? `${ocs.length}x (${[...new Set(ocs.map((o) => `§${o.numParagrafo}`))].slice(0, 4).join(', ')})`
-          : 'Lista final';
-        const evInfo = mapaEvidenciaPorChave.get(r.chave || `${aut}:${a}`);
-        const catEv = evInfo ? `N${evInfo.nivel} · ${evInfo.categoria.split('/')[0].trim()}` : (r.natureza === 'norma_livro_institucional' ? 'Normativo / Oficial' : 'Artigo / Obra');
-        const temPdf = Boolean(r.temPdf || r.pdfBaixado || r.nomeArquivoPdf);
-        return `
+      `
+          : refsMapeadas
+              .map((r) => {
+                const aut = r.primeiroSobrenome || r.autorCitado || 'Autor';
+                const a = r.anoBase || r.ano || 's.d.';
+                const tit =
+                  r.tituloOficial ||
+                  r.tituloBuscado ||
+                  r.textoOriginal ||
+                  'Título não identificado';
+                const doi = r.doiOficial || r.doi || '';
+                const autenticada = r.encontradoNasBases || !!doi;
+                const ocs = r.ocorrenciasNoTexto || [];
+                const parsResumo = ocs.length
+                  ? `${ocs.length}x (${[...new Set(ocs.map((o) => `§${o.numParagrafo}`))].slice(0, 4).join(', ')})`
+                  : 'Lista final';
+                const evInfo = mapaEvidenciaPorChave.get(r.chave || `${aut}:${a}`);
+                const catEv = evInfo
+                  ? `N${evInfo.nivel} · ${evInfo.categoria.split('/')[0].trim()}`
+                  : r.natureza === 'norma_livro_institucional'
+                    ? 'Normativo / Oficial'
+                    : 'Artigo / Obra';
+                const temPdf = Boolean(r.temPdf || r.pdfBaixado || r.nomeArquivoPdf);
+                return `
           <tr>
             <td><strong>${escaparHtml(aut.toUpperCase())}</strong><br><span style="color:#64748b;font-size:8pt;">${escaparHtml(a)}</span></td>
             <td style="font-size: 8.4pt;">
@@ -788,39 +876,54 @@ function gerarHtmlLaudoPericial(resultado = {}, opcoes = {}) {
             <td style="text-align: center; font-size: 8.2pt; color: #334155;">${escaparHtml(parsResumo)}</td>
             <td style="font-size: 8.1pt; color: #475569;">${escaparHtml(catEv)}</td>
             <td style="text-align: center; font-size: 8pt;">
-              ${temPdf
-                ? '<span class="badge-conforme">PDF local</span>'
-                : autenticada
-                ? '<span class="badge-conforme">Indexada</span>'
-                : '<span style="color: #64748b;">Referência local</span>'}
+              ${
+                temPdf
+                  ? '<span class="badge-conforme">PDF local</span>'
+                  : autenticada
+                    ? '<span class="badge-conforme">Indexada</span>'
+                    : '<span style="color: #64748b;">Referência local</span>'
+              }
             </td>
           </tr>
         `;
-      }).join('')}
+              })
+              .join('')
+      }
     </tbody>
   </table>
 
   <!-- APONTAMENTOS DE INCONFORMIDADES CATEGORIZADOS (APENAS PENDÊNCIAS ATIVAS) -->
   <h2 class="secao-titulo">3. Relatório Circunstanciado de Inconformidades Ativas por Categoria (${totalInconformidades})</h2>
-  ${totalInconformidades === 0 ? `
+  ${
+    totalInconformidades === 0
+      ? `
     <div style="padding: 16px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; color: #166534; font-size: 9.5pt;">
       <strong>✓ Nenhuma pendência ativa.</strong> Todos os critérios auditados encontram-se em conformidade (itens previamente sanados ou justificados não acompanham este relatório).
     </div>
-  ` : `
+  `
+      : `
     <div>
-      ${categoriasInconformidades.map((cat) => `
+      ${categoriasInconformidades
+        .map(
+          (cat) => `
         <div style="margin-bottom: 14px;">
           <h3 style="font-size: 10pt; font-weight: 700; color: ${cat.cor}; margin: 10px 0 6px 0; padding-bottom: 3px; border-bottom: 1px solid #e2e8f0;">
             ${escaparHtml(cat.titulo)} (${cat.itens.length})
           </h3>
-          ${cat.itens.map((inc, idx) => {
-            const tipoRotulo = inc.tipo || 'INCONFORMIDADE NORMATIVA';
-            const parLinha = inc.numParagrafo ? `§${inc.numParagrafo}${inc.numLinha ? `, Linha ${inc.numLinha}` : ''}` : '';
-            const secao = inc.secao ? `${parLinha ? ' · ' : ''}${inc.secao}` : '';
-            const autor = inc.autorCitado ? `${parLinha || secao ? ' · ' : ''}${inc.autorCitado}` : '';
-            const trecho = inc.fraseWord || inc.textoOriginal || '';
-            const msg = inc.mensagem || inc.diagnostico || 'Recomenda-se revisão e ajuste da redação.';
-            return `
+          ${cat.itens
+            .map((inc, idx) => {
+              const tipoRotulo = inc.tipo || 'INCONFORMIDADE NORMATIVA';
+              const parLinha = inc.numParagrafo
+                ? `§${inc.numParagrafo}${inc.numLinha ? `, Linha ${inc.numLinha}` : ''}`
+                : '';
+              const secao = inc.secao ? `${parLinha ? ' · ' : ''}${inc.secao}` : '';
+              const autor = inc.autorCitado
+                ? `${parLinha || secao ? ' · ' : ''}${inc.autorCitado}`
+                : '';
+              const trecho = inc.fraseWord || inc.textoOriginal || '';
+              const msg =
+                inc.mensagem || inc.diagnostico || 'Recomenda-se revisão e ajuste da redação.';
+              return `
               <div class="item-inconformidade ${tipoRotulo.includes('aviso') ? 'aviso' : ''}" style="border-left-color: ${cat.cor};">
                 <div class="topo">
                   <span class="rotulo-tipo">#${idx + 1} — ${escaparHtml(tipoRotulo.toUpperCase().replace(/_/g, ' '))}</span>
@@ -830,11 +933,15 @@ function gerarHtmlLaudoPericial(resultado = {}, opcoes = {}) {
                 <div class="diagnostico"><strong>Ação / Diagnóstico:</strong> ${escaparHtml(msg)}</div>
               </div>
             `;
-          }).join('')}
+            })
+            .join('')}
         </div>
-      `).join('')}
+      `
+        )
+        .join('')}
     </div>
-  `}
+  `
+  }
 
   <!-- RODAPÉ DISCRETO DE RASTREABILIDADE -->
   <footer class="rodape-pericial" style="margin-top: 24px; padding-top: 10px;">

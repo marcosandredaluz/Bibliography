@@ -38,7 +38,12 @@ function extrairBlocosJsonCslDeString(textoOuXml) {
     let mPar;
     while ((mPar = reParagrafo.exec(limpo)) !== null) {
       const pXml = mPar[1];
-      if (!pXml.includes('CSL_CITATION') && !pXml.includes('BIBLIOGRAFIA_ITEM') && !pXml.includes('BIB_REF:')) continue;
+      if (
+        !pXml.includes('CSL_CITATION') &&
+        !pXml.includes('BIBLIOGRAFIA_ITEM') &&
+        !pXml.includes('BIB_REF:')
+      )
+        continue;
       const instrConcat = [...pXml.matchAll(/<w:instrText\b[^>]*>([\s\S]*?)<\/w:instrText>/g)]
         .map((m) => m[1])
         .join('')
@@ -121,7 +126,10 @@ function extrairIdsNativosBibliografiaDoXml(xmlStr = '') {
   const mapaNativos = new Map();
   const s = String(xmlStr || '');
   for (const m of s.matchAll(/BIB_REF:([a-zA-Z0-9_,-]+)/g)) {
-    for (const id of m[1].split(',').map((x) => x.trim()).filter(Boolean)) {
+    for (const id of m[1]
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean)) {
       mapaNativos.set(id, (mapaNativos.get(id) || 0) + 1);
     }
   }
@@ -167,7 +175,12 @@ function extrairMetadadosCslEmbutidosNoXml(xmlStr) {
 
       const autores = (data.author || []).map((a) => a.family || a.literal || '').filter(Boolean);
       const ano = String(data.issued?.['date-parts']?.[0]?.[0] || '');
-      const doiLimpo = data.DOI ? String(data.DOI).trim().toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//i, '') : null;
+      const doiLimpo = data.DOI
+        ? String(data.DOI)
+            .trim()
+            .toLowerCase()
+            .replace(/^https?:\/\/(dx\.)?doi\.org\//i, '')
+        : null;
       const chaveTit = normalizarChaveSimples(data.title).slice(0, 36);
 
       const registro = {

@@ -59,60 +59,115 @@ console.log('--- TESTANDO CALIBRAÇÃO GERAL DE RECONSTRUÇÃO PDF & REGRAS ABNT
   const { citacoes } = auditor.extrairCitacoesDoCorpo(seg.paragrafosCorpo, refs);
 
   // Deve reconstruir exatamente 5 referências íntegras (sem fragmentos 2021., 021-00917-5., 99.101-de-2026)
-  assert.strictEqual(refs.length, 5, `Esperadas 5 referências reconstruídas, obtidas: ${refs.length} (${refs.map(r => r.chave).join(', ')})`);
+  assert.strictEqual(
+    refs.length,
+    5,
+    `Esperadas 5 referências reconstruídas, obtidas: ${refs.length} (${refs.map((r) => r.chave).join(', ')})`
+  );
 
   const refCarvalho = refs.find((r) => r.chaveAutor === 'carvalho');
   assert(refCarvalho, 'Carvalho deve ser extraído com sucesso');
-  assert.strictEqual(refCarvalho.doi, '10.1186/s12880-021-00917-5', 'DOI hifenizado quebrado deve ser recombinado');
+  assert.strictEqual(
+    refCarvalho.doi,
+    '10.1186/s12880-021-00917-5',
+    'DOI hifenizado quebrado deve ser recombinado'
+  );
   assert.strictEqual(refCarvalho.ano, '2021');
 
   const refMendonca = refs.find((r) => r.chaveAutor === 'mendonca');
-  assert(refMendonca && refMendonca.doi === '10.1515/dx-2023-0044', 'DOI com espaço após hífen deve ser recombinado');
+  assert(
+    refMendonca && refMendonca.doi === '10.1515/dx-2023-0044',
+    'DOI com espaço após hífen deve ser recombinado'
+  );
 
   const refOliveira24 = refs.find((r) => r.ano === '2024');
   const refOliveira25b = refs.find((r) => r.ano === '2025b');
-  assert(refOliveira24 && refOliveira25b, 'Referências consecutivas do mesmo autor com sufixo 2025b devem permanecer separadas');
+  assert(
+    refOliveira24 && refOliveira25b,
+    'Referências consecutivas do mesmo autor com sufixo 2025b devem permanecer separadas'
+  );
 
   const refTitulo = refs.find((r) => r.ano === '2026');
-  assert(refTitulo && refTitulo.textoOriginal.includes('99.101-de-2026'), 'URL longa quebrada após hífen deve ser preservada');
+  assert(
+    refTitulo && refTitulo.textoOriginal.includes('99.101-de-2026'),
+    'URL longa quebrada após hífen deve ser preservada'
+  );
 
   // Nenhuma citação deve capturar preposição narrativa anterior ("Na revisão sistemática de...", "Países Baixos,")
   const orfas = citacoes.filter(
-    (c) => !refs.some((r) => r.chave === c.chave || ((r.ano === c.ano || r.anoBase === c.anoBase) && r.chavesAutorAlias.some((al) => c.chavesAutorAlias.includes(al))))
+    (c) =>
+      !refs.some(
+        (r) =>
+          r.chave === c.chave ||
+          ((r.ano === c.ano || r.anoBase === c.anoBase) &&
+            r.chavesAutorAlias.some((al) => c.chavesAutorAlias.includes(al)))
+      )
   );
-  assert.strictEqual(orfas.length, 0, `Citações órfãs inesperadas: ${orfas.map((o) => `${o.chave} (${o.bruto})`).join(', ')}`);
+  assert.strictEqual(
+    orfas.length,
+    0,
+    `Citações órfãs inesperadas: ${orfas.map((o) => `${o.chave} (${o.bruto})`).join(', ')}`
+  );
 
   // Múltiplos anos (Oliveira; Lima, 2024, 2025b) devem gerar ambas as ocorrências
-  assert(citacoes.some((c) => c.chave === 'oliveira:2024' || (c.ano === '2024' && c.chavesAutorAlias.includes('oliveira'))));
-  assert(citacoes.some((c) => c.chave === 'oliveira:2025b' || (c.ano === '2025b' && c.chavesAutorAlias.includes('oliveira'))));
+  assert(
+    citacoes.some(
+      (c) =>
+        c.chave === 'oliveira:2024' || (c.ano === '2024' && c.chavesAutorAlias.includes('oliveira'))
+    )
+  );
+  assert(
+    citacoes.some(
+      (c) =>
+        c.chave === 'oliveira:2025b' ||
+        (c.ano === '2025b' && c.chavesAutorAlias.includes('oliveira'))
+    )
+  );
 
   // Figuras e Quadros (inclusive inline e com célula começando por "Resultados com")
   const resFt = ft.auditarFigurasETabelasDoManuscrito(seg.paragrafosCorpo);
-  assert.strictEqual(resFt.totalElementos, 2, `Esperados Quadro 1 e Figura 1, obtidos ${resFt.totalElementos}`);
-  assert.strictEqual(resFt.alertasFigurasTabelas.length, 0, 'Quadro 1 e Figura 1 com chamadas e fontes não devem gerar alertas');
+  assert.strictEqual(
+    resFt.totalElementos,
+    2,
+    `Esperados Quadro 1 e Figura 1, obtidos ${resFt.totalElementos}`
+  );
+  assert.strictEqual(
+    resFt.alertasFigurasTabelas.length,
+    0,
+    'Quadro 1 e Figura 1 com chamadas e fontes não devem gerar alertas'
+  );
 
   // Estilometria deve ignorar linhas tabulares e fórmulas
   const resEst = est.auditarEstilometriaDoManuscrito(seg.paragrafosCorpo);
-  assert.strictEqual(resEst.totalAlertasEstilometricos, 0, 'Tabelas/fórmulas não devem disparar falso alerta estilométrico');
+  assert.strictEqual(
+    resEst.totalAlertasEstilometricos,
+    0,
+    'Tabelas/fórmulas não devem disparar falso alerta estilométrico'
+  );
 
-  console.log('✓ 1. Reconstrução de DOIs quebrados, anos isolados, sufixos a/b, narrativas e quadros validada.');
+  console.log(
+    '✓ 1. Reconstrução de DOIs quebrados, anos isolados, sufixos a/b, narrativas e quadros validada.'
+  );
 }
 
 // 2. ABNT NBR 6023:2018 — DOI substitui "Disponível em / Acesso em", preprint dispensa paginação, coeditoras aceitas
 {
   const refsAbntValidas = [
     {
-      textoOriginal: 'CARVALHO, T. R. et al. Study of electronic records. BMC Health Research, v. 12, n. 3, p. 45-52, 2023. DOI: https://doi.org/10.1186/s12913-023-09123-1.',
+      textoOriginal:
+        'CARVALHO, T. R. et al. Study of electronic records. BMC Health Research, v. 12, n. 3, p. 45-52, 2023. DOI: https://doi.org/10.1186/s12913-023-09123-1.',
       primeiroSobrenome: 'CARVALHO',
       ano: '2023',
     },
     {
-      textoOriginal: 'FREITAS, M. A. et al. Ferramenta aberta de gestão em saúde. SciELO Preprints, 2026. Preprint. DOI: https://doi.org/10.1590/SciELOPreprints.99999.',
+      textoOriginal:
+        'FREITAS, M. A. et al. Ferramenta aberta de gestão em saúde. SciELO Preprints, 2026. Preprint. DOI: https://doi.org/10.1590/SciELOPreprints.99999.',
       primeiroSobrenome: 'FREITAS',
       ano: '2026',
     },
     {
-      textoOriginal: 'OLIVEIRA, A. P. Guia prático de sistemas clínicos. Porto Alegre, RS: UFCSPA; ESP/RS, 2026a. 20 p.',
+      textoOriginal:
+        'OLIVEIRA, A. P. Guia prático de sistemas clínicos. Porto Alegre, RS: UFCSPA; ESP/RS, 2026a. 20 p.',
       primeiroSobrenome: 'OLIVEIRA',
       ano: '2026a',
     },
@@ -133,13 +188,18 @@ console.log('--- TESTANDO CALIBRAÇÃO GERAL DE RECONSTRUÇÃO PDF & REGRAS ABNT
     Diagnóstico situacional identificou falhas de registro no prontuário eletrônico municipal.
     Conflito de interesses: os autores declaram não haver conflitos.
   `;
-  const resClin = clin.auditarMetodologiaClinicaDoManuscrito([{ texto: textoProjeto, numParagrafo: 1 }], textoProjeto);
+  const resClin = clin.auditarMetodologiaClinicaDoManuscrito(
+    [{ texto: textoProjeto, numParagrafo: 1 }],
+    textoProjeto
+  );
   assert.strictEqual(resClin.desenhoEstudo.tipo, 'projeto_intervencao');
   assert(
     !resClin.alertasMetodologicos.some((a) => a.tipo === 'ausencia_criterios_elegibilidade'),
     'Projeto de intervenção sem amostragem clínica não deve exigir critérios STROBE/CONSORT'
   );
-  console.log('✓ 3. Auditoria metodológica isenta projeto de intervenção de critérios amostrais STROBE/CONSORT.');
+  console.log(
+    '✓ 3. Auditoria metodológica isenta projeto de intervenção de critérios amostrais STROBE/CONSORT.'
+  );
 }
 
 // 4. Classificação LeNER-Br: Site Institucional com [2026] e Material Digital / Apostila de Curso (19 p.)
@@ -163,7 +223,9 @@ console.log('--- TESTANDO CALIBRAÇÃO GERAL DE RECONSTRUÇÃO PDF & REGRAS ABNT
     'norma_livro_institucional',
     `Apostila / Material digital com 19 p. e ', UF:' deve ser classificado como norma_livro_institucional (obtido: ${clsApostila.natureza})`
   );
-  console.log('✓ 4. LeNER-Br classifica sites institucionais (/sobre/institucional) e apostilas de curso sem alucinação.');
+  console.log(
+    '✓ 4. LeNER-Br classifica sites institucionais (/sobre/institucional) e apostilas de curso sem alucinação.'
+  );
 }
 
 // 5. Descritores DeCS/MeSH: Não confundir menção à palavra "palavras-chave" no texto do Resumo com a linha "Palavras-chave: ..."
@@ -181,7 +243,9 @@ console.log('--- TESTANDO CALIBRAÇÃO GERAL DE RECONSTRUÇÃO PDF & REGRAS ABNT
     !resClinDesc.alertasMetodologicos.some((a) => a.tipo === 'poucos_descritores'),
     `Não deve acusar poucos_descritores quando existem 5 descritores após 'Palavras-chave:' (alertas: ${resClinDesc.alertasMetodologicos.map((a) => a.tipo).join(', ')})`
   );
-  console.log('✓ 5. Extração de descritores DeCS/MeSH ignora ocorrências proseadas antes de "Palavras-chave:".');
+  console.log(
+    '✓ 5. Extração de descritores DeCS/MeSH ignora ocorrências proseadas antes de "Palavras-chave:".'
+  );
 }
 
 // 6. Mesmo autor + mesmo ano com coautores distintos + colisão cidade vs entrada pelo título + cláusula geográfica antes de vírgula
@@ -196,28 +260,76 @@ console.log('--- TESTANDO CALIBRAÇÃO GERAL DE RECONSTRUÇÃO PDF & REGRAS ABNT
   ];
   const refsFinais = auditor.analisarLinhasReferencias(linhasRefs);
   const parags = [
-    { texto: 'Em uma microrregião de Minas Gerais, Rodrigues et al. (2021) apontaram barreiras locais.', numParagrafo: 1, numLinha: 1, secao: 'Introdução' },
-    { texto: 'Na Bahia, Oliveira, Silva e Souza (2024) analisaram o acesso.', numParagrafo: 2, numLinha: 2, secao: 'Revisão' },
-    { texto: 'Segundo Pereira Neto e Castro (2021), há dezenas de sistemas isolados.', numParagrafo: 3, numLinha: 3, secao: 'Resultados' },
-    { texto: 'A integração ainda é incompleta (Pereira Neto; Andrade; Castro, 2021).', numParagrafo: 4, numLinha: 4, secao: 'Resultados' },
-    { texto: 'O protocolo padronizou a coleta (Porto Alegre, 2026).', numParagrafo: 5, numLinha: 5, secao: 'Discussão' },
-    { texto: 'A iniciativa ampliou o acesso regional (Porto Alegre lança..., 2026).', numParagrafo: 6, numLinha: 6, secao: 'Discussão' },
+    {
+      texto:
+        'Em uma microrregião de Minas Gerais, Rodrigues et al. (2021) apontaram barreiras locais.',
+      numParagrafo: 1,
+      numLinha: 1,
+      secao: 'Introdução',
+    },
+    {
+      texto: 'Na Bahia, Oliveira, Silva e Souza (2024) analisaram o acesso.',
+      numParagrafo: 2,
+      numLinha: 2,
+      secao: 'Revisão',
+    },
+    {
+      texto: 'Segundo Pereira Neto e Castro (2021), há dezenas de sistemas isolados.',
+      numParagrafo: 3,
+      numLinha: 3,
+      secao: 'Resultados',
+    },
+    {
+      texto: 'A integração ainda é incompleta (Pereira Neto; Andrade; Castro, 2021).',
+      numParagrafo: 4,
+      numLinha: 4,
+      secao: 'Resultados',
+    },
+    {
+      texto: 'O protocolo padronizou a coleta (Porto Alegre, 2026).',
+      numParagrafo: 5,
+      numLinha: 5,
+      secao: 'Discussão',
+    },
+    {
+      texto: 'A iniciativa ampliou o acesso regional (Porto Alegre lança..., 2026).',
+      numParagrafo: 6,
+      numLinha: 6,
+      secao: 'Discussão',
+    },
   ];
   const { citacoes } = auditor.extrairCitacoesDoCorpo(parags, refsFinais);
 
-  assert.strictEqual(refsFinais[2].chaveAutor, 'pereiraneto', 'Sobrenome composto em CAIXA ALTA não deve perder a segunda palavra');
-  assert.notStrictEqual(refsFinais[2].chave, refsFinais[3].chave, 'Duas obras do mesmo autor e ano devem receber chaves disambiguadas');
-  assert.notStrictEqual(refsFinais[0].chave, refsFinais[1].chave, 'Cidade corporativa e manchete homônima devem receber chaves distintas');
+  assert.strictEqual(
+    refsFinais[2].chaveAutor,
+    'pereiraneto',
+    'Sobrenome composto em CAIXA ALTA não deve perder a segunda palavra'
+  );
+  assert.notStrictEqual(
+    refsFinais[2].chave,
+    refsFinais[3].chave,
+    'Duas obras do mesmo autor e ano devem receber chaves disambiguadas'
+  );
+  assert.notStrictEqual(
+    refsFinais[0].chave,
+    refsFinais[1].chave,
+    'Cidade corporativa e manchete homônima devem receber chaves distintas'
+  );
 
   const chavesCitadas = new Set(citacoes.map((c) => c.chave));
   for (const r of refsFinais) {
-    assert(chavesCitadas.has(r.chave), `Referência "${r.textoOriginal.slice(0, 45)}..." deveria ser pareada sem virar órfã ou sobrar!`);
+    assert(
+      chavesCitadas.has(r.chave),
+      `Referência "${r.textoOriginal.slice(0, 45)}..." deveria ser pareada sem virar órfã ou sobrar!`
+    );
   }
   assert(
     !citacoes.some((c) => /minas\s*gerais|bahia/i.test(c.autor)),
     `Topônimos pré-vírgula não devem permanecer capturados no nome do autor (autores: ${citacoes.map((c) => c.autor).join(' | ')})`
   );
-  console.log('✓ 6. Mesmo autor+ano, cidade vs manchete e pré-vírgula geográfica pareados sem órfãs ou colisões.');
+  console.log(
+    '✓ 6. Mesmo autor+ano, cidade vs manchete e pré-vírgula geográfica pareados sem órfãs ou colisões.'
+  );
 }
 
 // 7. Estilometria: nomes próprios compostos em Caixa Alta/Mista e parágrafos curtos (3 frases) não geram falsos positivos
@@ -226,12 +338,14 @@ console.log('--- TESTANDO CALIBRAÇÃO GERAL DE RECONSTRUÇÃO PDF & REGRAS ABNT
     {
       numParagrafo: 1,
       secao: 'Referencial',
-      texto: 'A Rede Nacional de Dados em Saúde estabelece padrões. Atualmente, o Índice Nacional de Maturidade em Saúde Digital orienta continuamente as secretarias municipais de saúde na consolidação interoperável. Com isso, a Rede Nacional de Dados em Saúde e o Índice Nacional de Maturidade em Saúde Digital integram prontuários clínicos com governança tripartite permanente em todo território nacional.',
+      texto:
+        'A Rede Nacional de Dados em Saúde estabelece padrões. Atualmente, o Índice Nacional de Maturidade em Saúde Digital orienta continuamente as secretarias municipais de saúde na consolidação interoperável. Com isso, a Rede Nacional de Dados em Saúde e o Índice Nacional de Maturidade em Saúde Digital integram prontuários clínicos com governança tripartite permanente em todo território nacional.',
     },
     {
       numParagrafo: 2,
       secao: 'Arquitetura',
-      texto: 'O primeiro endpoint recebe os dados estruturados do identificador do paciente após autenticação segura na camada local. O segundo módulo valida todos os atributos clínicos obrigatórios conforme o esquema JSON especificado pelo protocolo técnico. O terceiro serviço persiste imediatamente o registro normalizado na base relacional auditável sem bloquear outras requisições.',
+      texto:
+        'O primeiro endpoint recebe os dados estruturados do identificador do paciente após autenticação segura na camada local. O segundo módulo valida todos os atributos clínicos obrigatórios conforme o esquema JSON especificado pelo protocolo técnico. O terceiro serviço persiste imediatamente o registro normalizado na base relacional auditável sem bloquear outras requisições.',
     },
   ];
   const resEst = est.auditarEstilometriaDoManuscrito(paragrafosEst);
@@ -243,12 +357,15 @@ console.log('--- TESTANDO CALIBRAÇÃO GERAL DE RECONSTRUÇÃO PDF & REGRAS ABNT
     !resEst.alertasEstilometricos.some((a) => a.tipo === 'monotonia_sintatica_estilometrica'),
     'Parágrafo técnico com apenas 3 frases uniformes (>= 40 palavras) não deve acionar monotonia sintática'
   );
-  console.log('✓ 7. Estilometria ignora nomes oficiais Title Case e parágrafos curtos (< 4 frases).');
+  console.log(
+    '✓ 7. Estilometria ignora nomes oficiais Title Case e parágrafos curtos (< 4 frases).'
+  );
 }
 
 // 8. Verificação Semântica Bilíngue & Decomposição Atômica (termos de informática em saúde & controle)
 {
-  const artigoEn = 'Results demonstrated increased follow-up rates in the control group compared to outdated fragmented systems with underreporting and low accuracy.';
+  const artigoEn =
+    'Results demonstrated increased follow-up rates in the control group compared to outdated fragmented systems with underreporting and low accuracy.';
   assert(
     auditor.verificarCompatibilidadeBilingue(
       'Em razão da baixa acurácia e de dados desatualizados, as taxas de seguimento subiram no grupo controle em sistemas pouco integrados.',

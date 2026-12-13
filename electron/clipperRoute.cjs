@@ -45,7 +45,12 @@ function detectarDuplicataLocal(bib, { doi, pmid, pmcid, isbn, title, contentHas
     const c = r.csl || {};
     if (doi && c.DOI && c.DOI.toLowerCase() === String(doi).toLowerCase()) return r;
     if (pmid && c.PMID && String(c.PMID).trim() === String(pmid).trim()) return r;
-    if (pmcid && c.PMCID && String(c.PMCID).trim().toUpperCase() === String(pmcid).trim().toUpperCase()) return r;
+    if (
+      pmcid &&
+      c.PMCID &&
+      String(c.PMCID).trim().toUpperCase() === String(pmcid).trim().toUpperCase()
+    )
+      return r;
     if (isbnNorm && c.ISBN && normalizarTokenTexto(c.ISBN) === isbnNorm) return r;
     if (contentHash && r.provenance?.snapshot_sha256 === contentHash) return r;
     if (titleNorm.length >= 12 && normalizarTokenTexto(c.title) === titleNorm) return r;
@@ -80,7 +85,9 @@ async function processarRequisicaoClip(payload, { bib, metadata, aoAtualizarBibl
     return {
       reference_id: existente.id,
       dedupe_status: 'duplicate_skipped',
-      warnings: ['Obra já presente na biblioteca; registro duplicado ignorado sem chamadas externas.'],
+      warnings: [
+        'Obra já presente na biblioteca; registro duplicado ignorado sem chamadas externas.',
+      ],
       created_files: [],
     };
   }
@@ -96,7 +103,9 @@ async function processarRequisicaoClip(payload, { bib, metadata, aoAtualizarBibl
     URL: payload.source_url,
     'container-title': payload.container_title || undefined,
     issued: payload.issued_year ? { 'date-parts': [[Number(payload.issued_year)]] } : undefined,
-    accessed: { 'date-parts': [[nowDate.getFullYear(), nowDate.getMonth() + 1, nowDate.getDate()]] },
+    accessed: {
+      'date-parts': [[nowDate.getFullYear(), nowDate.getMonth() + 1, nowDate.getDate()]],
+    },
     author: Array.isArray(payload.authors) ? payload.authors : undefined,
   });
 

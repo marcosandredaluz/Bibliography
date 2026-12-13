@@ -11,23 +11,72 @@
     "prisma": "PRISMA 2020",
     "graph": "Graphe de Citations",
     "tutorial": "Tutoriel",
-    "version": "v1.2",
+    "version": "v1.2.1",
     "diagnostics": "Diagnostic Système"
   },
   "actions": {
+    "add": "Ajouter",
+    "quickActions": "Actions",
     "search": "Compter et comparer les bases",
     "openSearch": "Ouvrir la recherche",
     "importHere": "Importer ici",
     "copyCitation": "Copier la Citation",
+    "cite": "Citer",
+    "bibliography": "Bibliographie",
     "createBibliography": "Générer la Bibliographie",
     "exportDocx": "Exporter vers .DOCX",
     "auditManuscript": "Auditer le Manuscrit",
-    "blindScreening": "Sélection en Double Aveugle"
+    "blindScreening": "Sélection par Deux Évaluateurs Indépendants",
+    "details": "Détails",
+    "hideDetails": "Masquer les Détails",
+    "switchProject": "Changer de Projet",
+    "openFolder": "Ouvrir le dossier",
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "save": "Enregistrer"
   },
   "status": {
     "loading": "Interrogation des bases scientifiques...",
     "openAccess": "Accès libre",
     "institutional": "Accès Institutionnel",
     "subscription": "Abonnement"
+  },
+  "citekey": {
+    "label": "Clé de citation :",
+    "pinned": "fixe",
+    "copied": "Clé de citation copiée !",
+    "loadMore": "Charger plus de résultats"
+  },
+  "robofbia": {
+    "exportSvg": "Exporter SVG",
+    "exportPng": "Exporter PNG",
+    "canvasUnavailable": "Impossible d'exporter le PNG (canvas indisponible dans cet environnement)."
+  },
+  "phrases": {
+    "PROJETO ATIVO": "PROJET ACTIF",
+    "MINHA BIBLIOTECA": "MA BIBLIOTHÈQUE",
+    "Todos os Itens": "Tous les Éléments",
+    "A Ler (Fila de Triagem)": "À Lire (File de Sélection)",
+    "Consultadas (Lidas)": "Consultées (Lues)",
+    "Citadas no Trabalho": "Citées dans le Manuscrit",
+    "Favoritos (Mendeley)": "Favoris (Étoilés)",
+    "Lidos Recentemente": "Lus Récemment",
+    "Itens Não Classificados": "Éléments Non Classés",
+    "Precisa de Revisão": "À Réviser",
+    "Sem PDF Anexado": "Sans PDF Joint",
+    "Excluídas na Triagem": "Exclues lors de la Sélection",
+    "COLEÇÕES / CAPÍTULOS": "COLLECTIONS / CHAPITRES",
+    "Título": "Titre",
+    "Autor / Criador": "Auteur / Créateur",
+    "Ano": "Année",
+    "Publicação": "Publication",
+    "Nível & Nota": "Niveau et Note",
+    "Uso / Status": "Usage / Statut",
+    "Detalhes": "Détails",
+    "Estilo:": "Style :",
+    "+ Estilos": "+ Styles",
+    "Fechar": "Fermer",
+    "Cancelar": "Annuler",
+    "Limpar": "Effacer"
   }
 }

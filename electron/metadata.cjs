@@ -12,7 +12,75 @@ const {
   parsearDoajBibjson,
 } = require('./scielo_bvs_parser.cjs');
 
-const UA = 'Bibliografia/1.1.0 (https://github.com/marcosandredaluz/Bibliography; mailto:pesquisa@bibliografia.local)';
+function obterMailtoPolite(opcoes = {}) {
+  return (
+    opcoes.mailto ||
+    process.env.OPENALEX_MAILTO ||
+    process.env.BIBLIOGRAFIA_MAILTO ||
+    process.env.NCBI_EMAIL ||
+    'pesquisa@bibliografia.local'
+  );
+}
+
+function obterConfigNcbi(opcoes = {}) {
+  return {
+    tool: opcoes.tool || process.env.NCBI_TOOL || 'Bibliografia',
+    email: opcoes.email || process.env.NCBI_EMAIL || obterMailtoPolite(opcoes),
+    apiKey: opcoes.apiKey || process.env.NCBI_API_KEY || process.env.PUBMED_API_KEY || '',
+  };
+}
+
+function obterSemanticScholarKey(opcoes = {}) {
+  return opcoes.apiKey || process.env.SEMANTIC_SCHOLAR_API_KEY || '';
+}
+
+function construirUserAgent(mailto = obterMailtoPolite()) {
+  return `Bibliografia/1.2.1 (https://github.com/marcosandredaluz/Bibliography; mailto:${mailto})`;
+}
+
+const UA = construirUserAgent();
+
+/**
+ * Creates a sequential rate limiter enforcing a minimum interval between task starts.
+ * Inspired by metapub / Biopython Bio.Entrez rate limits (3 req/s without key, 10 req/s with NCBI_API_KEY).
+ */
+function criarLimitadorTaxa(intervaloMs = 340) {
+  let ultimoInicio = 0;
+  let fila = Promise.resolve();
+  return function executarComLimite(fn) {
+    const tarefa = fila.then(async () => {
+      const agora = Date.now();
+      const espera = Math.max(0, ultimoInicio + intervaloMs - agora);
+      if (espera > 0) {
+        await new Promise((r) => setTimeout(r, espera));
+      }
+      ultimoInicio = Date.now();
+      return fn();
+    });
+    fila = tarefa.catch(() => {});
+    return tarefa;
+  };
+}
+
+const limitadorNcbiSemChave = criarLimitadorTaxa(340);
+const limitadorNcbiComChave = criarLimitadorTaxa(110);
+
+function ehUrlNcbi(url) {
+  return /^https:\/\/(?:eutils|pmc|api)\.ncbi\.nlm\.nih\.gov\//i.test(String(url || ''));
+}
+
+function enriquecerUrlNcbi(url, opcoes = {}) {
+  const { tool, email, apiKey } = obterConfigNcbi(opcoes);
+  try {
+    const u = new URL(url);
+    if (!u.searchParams.has('tool') && tool) u.searchParams.set('tool', tool);
+    if (!u.searchParams.has('email') && email) u.searchParams.set('email', email);
+    if (apiKey && !u.searchParams.has('api_key')) u.searchParams.set('api_key', apiKey);
+    return { urlFinal: u.toString(), temChave: Boolean(apiKey) };
+  } catch {
+    return { urlFinal: url, temChave: Boolean(apiKey) };
+  }
+}
 
 const CACHE_TTL_OK_MS = 7 * 24 * 60 * 60 * 1000;
 const CACHE_TTL_404_MS = 24 * 60 * 60 * 1000;
@@ -70,10 +138,39 @@ function salvarNoCache(chave, payload, ttlMs = CACHE_TTL_OK_MS) {
 }
 
 const CAMPOS_CSL = new Set([
-  'type', 'title', 'title-short', 'container-title', 'container-title-short', 'collection-title',
-  'author', 'editor', 'translator', 'issued', 'accessed', 'volume', 'issue', 'page', 'number-of-pages',
-  'publisher', 'publisher-place', 'edition', 'DOI', 'URL', 'ISBN', 'ISSN', 'PMID', 'PMCID',
-  'abstract', 'language', 'genre', 'number', 'event-title', 'event-place', 'section', 'medium', 'note',
+  'type',
+  'title',
+  'title-short',
+  'container-title',
+  'container-title-short',
+  'collection-title',
+  'author',
+  'editor',
+  'translator',
+  'issued',
+  'accessed',
+  'volume',
+  'issue',
+  'page',
+  'number-of-pages',
+  'publisher',
+  'publisher-place',
+  'edition',
+  'DOI',
+  'URL',
+  'ISBN',
+  'ISSN',
+  'PMID',
+  'PMCID',
+  'abstract',
+  'language',
+  'genre',
+  'number',
+  'event-title',
+  'event-place',
+  'section',
+  'medium',
+  'note',
 ]);
 
 function decodificarEntidadesHtml(s) {
@@ -90,7 +187,9 @@ function decodificarEntidadesHtml(s) {
 
 function semTags(s) {
   return decodificarEntidadesHtml(
-    String(s).replace(/<\/?(jats:)?[a-z][^>]*>/gi, (t) => (/^<\/?(i|b|sup|sub)>$/i.test(t) ? t : ' '))
+    String(s).replace(/<\/?(jats:)?[a-z][^>]*>/gi, (t) =>
+      /^<\/?(i|b|sup|sub)>$/i.test(t) ? t : ' '
+    )
   )
     .replace(/\s+/g, ' ')
     .trim();
@@ -101,7 +200,8 @@ function limparCsl(bruto) {
   for (const [k, v] of Object.entries(bruto || {})) {
     if (!CAMPOS_CSL.has(k) || v == null || v === '') continue;
     let valor = Array.isArray(v) && !['author', 'editor', 'translator'].includes(k) ? v[0] : v;
-    if (typeof valor === 'string') valor = k === 'abstract' ? semTags(valor).replace(/<\/?[a-z]+>/gi, '') : semTags(valor);
+    if (typeof valor === 'string')
+      valor = k === 'abstract' ? semTags(valor).replace(/<\/?[a-z]+>/gi, '') : semTags(valor);
     if (valor == null || valor === '') continue;
     csl[k] = valor;
   }
@@ -136,72 +236,192 @@ function normalizarDoi(texto) {
 }
 
 async function buscarJson(url, headers = {}, retries = 3) {
-  for (let tentativa = 1; tentativa <= retries; tentativa++) {
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 15000);
-    try {
-      const res = await fetch(url, { headers: { 'User-Agent': UA, ...headers }, signal: ctrl.signal, redirect: 'follow' });
-      if (res.status === 429 || (res.status >= 502 && res.status <= 504)) {
-        if (tentativa === retries) {
+  const ehNcbi = ehUrlNcbi(url);
+  const ncbiInfo = ehNcbi ? enriquecerUrlNcbi(url) : { urlFinal: url, temChave: false };
+  const urlAlvo = ncbiInfo.urlFinal;
+  const cabecalhos = { 'User-Agent': construirUserAgent(), ...headers };
+
+  if (/^https:\/\/api\.semanticscholar\.org\//i.test(urlAlvo)) {
+    const s2Key = obterSemanticScholarKey();
+    if (s2Key && !cabecalhos['x-api-key'] && !cabecalhos['X-API-Key']) {
+      cabecalhos['x-api-key'] = s2Key;
+    }
+  }
+
+  const executarFetch = async () => {
+    for (let tentativa = 1; tentativa <= retries; tentativa++) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 15000);
+      try {
+        const res = await fetch(urlAlvo, {
+          headers: cabecalhos,
+          signal: ctrl.signal,
+          redirect: 'follow',
+        });
+        if (res.status === 429 || (res.status >= 502 && res.status <= 504)) {
+          if (tentativa === retries) {
+            const err = new Error(`HTTP ${res.status}`);
+            err.status = res.status;
+            throw err;
+          }
+          const delay = 600 * Math.pow(2, tentativa - 1) + Math.random() * 200;
+          await new Promise((r) => setTimeout(r, delay));
+          continue;
+        }
+        if (!res.ok) {
           const err = new Error(`HTTP ${res.status}`);
           err.status = res.status;
           throw err;
         }
-        const delay = 600 * Math.pow(2, tentativa - 1) + Math.random() * 200;
-        await new Promise((r) => setTimeout(r, delay));
-        continue;
-      }
-      if (!res.ok) {
-        const err = new Error(`HTTP ${res.status}`);
-        err.status = res.status;
-        throw err;
-      }
-      return await res.json();
-    } catch (e) {
-      if (tentativa === retries) {
-        if (e.name === 'AbortError') {
-          const err = new Error('Tempo esgotado ao consultar o servidor.');
-          err.status = 408;
-          throw err;
+        return await res.json();
+      } catch (e) {
+        if (tentativa === retries) {
+          if (e.name === 'AbortError') {
+            const err = new Error('Tempo esgotado ao consultar o servidor.');
+            err.status = 408;
+            throw err;
+          }
+          throw e;
         }
-        throw e;
+        await new Promise((r) => setTimeout(r, 400 * tentativa));
+      } finally {
+        clearTimeout(t);
       }
-      await new Promise((r) => setTimeout(r, 400 * tentativa));
-    } finally {
-      clearTimeout(t);
     }
+  };
+
+  if (ehNcbi) {
+    const limitador = ncbiInfo.temChave ? limitadorNcbiComChave : limitadorNcbiSemChave;
+    return limitador(executarFetch);
   }
+  return executarFetch();
 }
 
+// Versão da regra de retratação. Invalida caches gravados com a leitura antiga de `update-to`.
+const REGRA_RETRATACAO_VERSAO = 2;
+
+// Tipos de atualização Crossref (campo `type` de update-to / updated-by).
+// Ref.: https://www.crossref.org/documentation/retrieve-metadata/retraction-watch/
+const TIPOS_DESPUBLICACAO = new Set(['retraction', 'partial_retraction', 'withdrawal', 'removal']);
+const TIPOS_PREOCUPACAO = new Set(['expression_of_concern']);
+const TIPOS_CORRECAO = new Set([
+  'correction',
+  'erratum',
+  'corrigendum',
+  'addendum',
+  'clarification',
+]);
+
+function normalizarTipoAtualizacao(u = {}) {
+  const bruto = String(u?.type || u?.label || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_');
+  if (TIPOS_DESPUBLICACAO.has(bruto) || TIPOS_PREOCUPACAO.has(bruto) || TIPOS_CORRECAO.has(bruto))
+    return bruto;
+  if (/partial_?retract/.test(bruto)) return 'partial_retraction';
+  if (/retract/.test(bruto)) return 'retraction';
+  if (/withdraw/.test(bruto)) return 'withdrawal';
+  if (/concern/.test(bruto)) return 'expression_of_concern';
+  if (/correct|errat|corrigend/.test(bruto)) return 'correction';
+  return bruto || 'desconhecido';
+}
+
+function dataAtualizacao(u = {}) {
+  const partes = u?.updated?.['date-parts']?.[0];
+  if (!Array.isArray(partes) || !partes[0]) return null;
+  const [a, m = 1, d = 1] = partes;
+  return `${a}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+function mapearAtualizacoes(lista) {
+  if (!Array.isArray(lista)) return [];
+  return lista
+    .filter((u) => u && typeof u === 'object')
+    .map((u) => ({
+      tipo: normalizarTipoAtualizacao(u),
+      rotulo: u.label || u.type || null,
+      origem: u.source || null,
+      doiAviso: u.DOI ? String(u.DOI).trim() : null,
+      data: dataAtualizacao(u),
+      recordId: u['record-id'] != null ? String(u['record-id']) : null,
+    }));
+}
+
+function rotuloOrigem(origem) {
+  if (origem === 'retraction-watch') return 'Retraction Watch';
+  if (origem === 'publisher') return 'editora';
+  return origem || 'origem não informada';
+}
+
+/**
+ * Interpreta os avisos de atualização de um registro Crossref.
+ *
+ * - `updated-by`: o PRÓPRIO registro foi atualizado (retratado, corrigido, etc.).
+ * - `update-to`: o registro é um AVISO que atualiza outro DOI. Um aviso de
+ *   retratação não é, ele mesmo, um artigo retratado.
+ */
 function extrairRetratacaoCrossref(bruto = {}) {
-  if (!bruto || typeof bruto !== 'object') return { retratado: false, motivo: null, fonte: null };
+  const vazio = {
+    retratado: false,
+    motivo: null,
+    fonte: null,
+    atualizacoes: [],
+    expressaoDePreocupacao: false,
+    corrigido: false,
+    ehAvisoDeRetratacao: false,
+    doiArtigoRetratado: null,
+  };
+  if (!bruto || typeof bruto !== 'object') return vazio;
+
+  const atualizacoes = mapearAtualizacoes(bruto['updated-by'] || bruto.updated_by);
+  const avisosEmitidos = mapearAtualizacoes(bruto['update-to'] || bruto.update_to);
+  const avisoRet = avisosEmitidos.find((u) => TIPOS_DESPUBLICACAO.has(u.tipo));
+
+  const base = {
+    ...vazio,
+    atualizacoes,
+    expressaoDePreocupacao: atualizacoes.some((u) => TIPOS_PREOCUPACAO.has(u.tipo)),
+    corrigido: atualizacoes.some((u) => TIPOS_CORRECAO.has(u.tipo)),
+    ehAvisoDeRetratacao: Boolean(avisoRet),
+    doiArtigoRetratado: avisoRet?.doiAviso || null,
+  };
+
   if (bruto['is-retracted'] === true || bruto.is_retracted === true) {
     return {
+      ...base,
       retratado: true,
       fonte: 'Crossref (is-retracted)',
       motivo: 'Registro Crossref sinalizado com is-retracted = true.',
     };
   }
-  const updates = bruto['update-to'] || bruto.update_to;
-  if (Array.isArray(updates)) {
-    const ret = updates.find((u) => /retract/i.test(`${u?.type || ''} ${u?.label || ''}`));
-    if (ret) {
-      return {
-        retratado: true,
-        fonte: 'Crossref Crossmark (update-to)',
-        motivo: `Aviso Crossmark (${ret.label || ret.type || 'Retraction'}${ret.DOI ? `: ${ret.DOI}` : ''}).`,
-      };
-    }
+
+  const desp = atualizacoes.filter((u) => TIPOS_DESPUBLICACAO.has(u.tipo));
+  if (desp.length) {
+    const principal = desp.find((u) => u.origem === 'retraction-watch') || desp[0];
+    const origens = [...new Set(desp.map((u) => rotuloOrigem(u.origem)))].join(' e ');
+    return {
+      ...base,
+      retratado: true,
+      fonte: `Crossref updated-by (${origens})`,
+      motivo:
+        `Aviso de ${principal.rotulo || principal.tipo}` +
+        `${principal.data ? ` em ${principal.data}` : ''}` +
+        `${principal.doiAviso ? ` (DOI do aviso: ${principal.doiAviso})` : ''}` +
+        `${principal.recordId ? `; Retraction Watch record-id ${principal.recordId}` : ''}.`,
+    };
   }
+
   const tit = Array.isArray(bruto.title) ? bruto.title[0] : bruto.title;
   if (tit && /^RETRACTED\b/i.test(String(tit).trim())) {
     return {
+      ...base,
       retratado: true,
       fonte: 'Registro Oficial Crossref',
       motivo: `Artigo com marcação de retratação no título oficial: "${tit}".`,
     };
   }
-  return { retratado: false, motivo: null, fonte: null };
+  return base;
 }
 
 async function porDoi(entrada) {
@@ -218,12 +438,18 @@ async function porDoi(entrada) {
     return emCache.retratado ? { ...emCache.csl, _retratado: true } : { ...emCache.csl };
   }
   try {
-    const bruto = await buscarJson(`https://doi.org/${encodeURI(doi)}`, { Accept: 'application/vnd.citationstyles.csl+json' });
+    const bruto = await buscarJson(`https://doi.org/${encodeURI(doi)}`, {
+      Accept: 'application/vnd.citationstyles.csl+json',
+    });
     const csl = limparCsl(bruto);
     csl.DOI = doi;
     const infoRet = extrairRetratacaoCrossref(bruto);
     const retratado = Boolean(infoRet.retratado);
-    salvarNoCache(chave, { csl, retratado }, CACHE_TTL_OK_MS);
+    salvarNoCache(
+      chave,
+      { csl, retratado, regraRetratacao: REGRA_RETRATACAO_VERSAO },
+      CACHE_TTL_OK_MS
+    );
     return retratado ? { ...csl, _retratado: true } : csl;
   } catch (e) {
     if (e.status === 404) {
@@ -248,7 +474,9 @@ async function porPmid(entrada) {
 
   let bruto;
   try {
-    bruto = await buscarJson(`https://api.ncbi.nlm.nih.gov/lit/ctxp/v1/pubmed/?format=csl&id=${pmid}`);
+    bruto = await buscarJson(
+      `https://api.ncbi.nlm.nih.gov/lit/ctxp/v1/pubmed/?format=csl&id=${pmid}`
+    );
   } catch (e) {
     throw new Error(`Não foi possível obter o PMID ${pmid}: ${e.message}`);
   }
@@ -259,7 +487,8 @@ async function porPmid(entrada) {
   csl.PMID = pmid;
   if (bruto.PMCID) csl.PMCID = bruto.PMCID;
   if (csl.DOI) csl.DOI = normalizarDoi(csl.DOI) || csl.DOI;
-  if (csl['container-title-short'] && !csl['container-title']) csl['container-title'] = csl['container-title-short'];
+  if (csl['container-title-short'] && !csl['container-title'])
+    csl['container-title'] = csl['container-title-short'];
   salvarNoCache(chave, { csl }, CACHE_TTL_OK_MS);
   return csl;
 }
@@ -306,7 +535,9 @@ async function porPmc(entrada) {
 
 /** "João da Silva Filho" -> { family: "Silva Filho", given: "João da" }; "Silva, João" também. */
 function separarNome(nome) {
-  const s = String(nome || '').trim().replace(/\s+/g, ' ');
+  const s = String(nome || '')
+    .trim()
+    .replace(/\s+/g, ' ');
   if (!s) return null;
   if (s.includes(',')) {
     const [family, ...resto] = s.split(',');
@@ -326,8 +557,11 @@ function dataParaCsl(texto) {
 }
 
 async function porIsbn(entrada) {
-  const isbn = String(entrada || '').replace(/[^0-9Xx]/g, '').toUpperCase();
-  if (![10, 13].includes(isbn.length)) throw new Error('ISBN inválido (precisa ter 10 ou 13 dígitos).');
+  const isbn = String(entrada || '')
+    .replace(/[^0-9Xx]/g, '')
+    .toUpperCase();
+  if (![10, 13].includes(isbn.length))
+    throw new Error('ISBN inválido (precisa ter 10 ou 13 dígitos).');
   const csl = { type: 'book', ISBN: isbn };
 
   try {
@@ -342,20 +576,29 @@ async function porIsbn(entrada) {
       if (v.language) csl.language = v.language;
       if (v.description) csl.abstract = semTags(v.description);
     }
-  } catch { /* tenta a próxima fonte */ }
+  } catch {
+    /* tenta a próxima fonte */
+  }
 
   try {
-    const o = await buscarJson(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`);
+    const o = await buscarJson(
+      `https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`
+    );
     const b = o[`ISBN:${isbn}`];
     if (b) {
       csl.title ||= b.subtitle ? `${b.title}: ${b.subtitle}` : b.title;
-      if (!csl.author && b.authors?.length) csl.author = b.authors.map((a) => separarNome(a.name)).filter(Boolean);
+      if (!csl.author && b.authors?.length)
+        csl.author = b.authors.map((a) => separarNome(a.name)).filter(Boolean);
       csl.publisher ||= b.publishers?.[0]?.name;
-      csl['publisher-place'] ||= b.publish_places?.[0]?.name?.replace(/[[\]]/g, '').replace(/,\s*(Brazil|Brasil)$/i, '');
+      csl['publisher-place'] ||= b.publish_places?.[0]?.name
+        ?.replace(/[[\]]/g, '')
+        .replace(/,\s*(Brazil|Brasil)$/i, '');
       csl.issued ||= dataParaCsl(b.publish_date);
       csl['number-of-pages'] ||= b.number_of_pages ? String(b.number_of_pages) : undefined;
     }
-  } catch { /* sem dados */ }
+  } catch {
+    /* sem dados */
+  }
 
   if (!csl.title) throw new Error(`Nenhum livro encontrado para o ISBN ${isbn}.`);
   return limparCsl(csl);
@@ -390,8 +633,14 @@ function candidatoCompativelComConsulta(cand, consulta, opcoes = {}) {
   if (titCand.length < 10 || titRef.length < 10) return false;
   if (titCand.includes(titRef.slice(0, 16)) || titRef.includes(titCand.slice(0, 16))) return true;
 
-  const palavrasRef = normalizarTextoBuscaMeta(consulta || '').split(' ').filter((w) => w.length >= 4);
-  const palavrasCand = new Set(normalizarTextoBuscaMeta(cand.titulo || '').split(' ').filter((w) => w.length >= 4));
+  const palavrasRef = normalizarTextoBuscaMeta(consulta || '')
+    .split(' ')
+    .filter((w) => w.length >= 4);
+  const palavrasCand = new Set(
+    normalizarTextoBuscaMeta(cand.titulo || '')
+      .split(' ')
+      .filter((w) => w.length >= 4)
+  );
   if (palavrasRef.length >= 3 && palavrasCand.size >= 3) {
     const comuns = palavrasRef.filter((w) => palavrasCand.has(w)).length;
     if (comuns / Math.min(palavrasRef.length, palavrasCand.size) >= 0.5) return true;
@@ -403,7 +652,9 @@ async function buscarTitulo(consulta, opcoes = {}) {
   const q = String(consulta || '').trim();
   if (q.length < 3) throw new Error('Digite pelo menos 3 caracteres.');
   const autorOpt = String(opcoes?.autor || '').trim();
-  const anoOpt = String(opcoes?.ano || '').replace(/\D/g, '').slice(0, 4);
+  const anoOpt = String(opcoes?.ano || '')
+    .replace(/\D/g, '')
+    .slice(0, 4);
   const chave = `titulo:${q.toLowerCase().replace(/\s+/g, ' ').slice(0, 160)}|a:${autorOpt.toLowerCase().slice(0, 40)}|y:${anoOpt}`;
   const emCache = obterDoCache(chave);
   if (emCache && Array.isArray(emCache.itens)) {
@@ -417,7 +668,11 @@ async function buscarTitulo(consulta, opcoes = {}) {
     const doiNorm = it.doi ? normalizarDoi(it.doi)?.toLowerCase() : '';
     const pmidNorm = it.pmid ? String(it.pmid).replace(/\D/g, '') : '';
     const titNorm = normalizarTextoBuscaMeta(it.titulo || '').slice(0, 80);
-    const chaveDedup = doiNorm ? `doi:${doiNorm}` : pmidNorm ? `pmid:${pmidNorm}` : `tit:${titNorm}:${it.ano || ''}`;
+    const chaveDedup = doiNorm
+      ? `doi:${doiNorm}`
+      : pmidNorm
+        ? `pmid:${pmidNorm}`
+        : `tit:${titNorm}:${it.ano || ''}`;
     if (vistos.has(chaveDedup)) return;
     vistos.add(chaveDedup);
     itens.push(it);
@@ -441,22 +696,30 @@ async function buscarTitulo(consulta, opcoes = {}) {
         adicionarItem({
           doi: it.DOI,
           titulo: semTags(it.title?.[0] || '(sem título)'),
-          autores: (it.author || []).map((a) => a.family || a.name).filter(Boolean).slice(0, 4).join(', ') +
-            ((it.author || []).length > 4 ? ' et al.' : ''),
+          autores:
+            (it.author || [])
+              .map((a) => a.family || a.name)
+              .filter(Boolean)
+              .slice(0, 4)
+              .join(', ') + ((it.author || []).length > 4 ? ' et al.' : ''),
           ano: it.issued?.['date-parts']?.[0]?.[0] || '',
           fonte: semTags(it['container-title']?.[0] || it.publisher || ''),
           tipo: it.type,
           retratado: extrairRetratacaoCrossref(it).retratado,
         });
       }
-    } catch {}
+    } catch {
+      /* ignora falha ao carregar metadados Crossref */
+    }
   }
 
-  const temMatchForte = () => itens.some((it) => candidatoCompativelComConsulta(it, q, { autor: autorOpt, ano: anoOpt }));
+  const temMatchForte = () =>
+    itens.some((it) => candidatoCompativelComConsulta(it, q, { autor: autorOpt, ano: anoOpt }));
 
   if (!temMatchForte()) {
     try {
-      const url = `https://api.crossref.org/works?rows=10&query.bibliographic=${encodeURIComponent(q)}` +
+      const url =
+        `https://api.crossref.org/works?rows=10&query.bibliographic=${encodeURIComponent(q)}` +
         '&select=DOI,title,author,issued,container-title,type,publisher';
       const dados = await buscarJson(url);
       crossrefOk = true;
@@ -464,15 +727,21 @@ async function buscarTitulo(consulta, opcoes = {}) {
         adicionarItem({
           doi: it.DOI,
           titulo: semTags(it.title?.[0] || '(sem título)'),
-          autores: (it.author || []).map((a) => a.family || a.name).filter(Boolean).slice(0, 4).join(', ') +
-            ((it.author || []).length > 4 ? ' et al.' : ''),
+          autores:
+            (it.author || [])
+              .map((a) => a.family || a.name)
+              .filter(Boolean)
+              .slice(0, 4)
+              .join(', ') + ((it.author || []).length > 4 ? ' et al.' : ''),
           ano: it.issued?.['date-parts']?.[0]?.[0] || '',
           fonte: semTags(it['container-title']?.[0] || it.publisher || ''),
           tipo: it.type,
           retratado: extrairRetratacaoCrossref(it).retratado,
         });
       }
-    } catch {}
+    } catch {
+      /* ignora falha ao carregar metadados Crossref */
+    }
   }
 
   // 2. OpenAlex: executa sempre que ainda não houver candidato compatível (não apenas quando itens.length === 0)
@@ -480,35 +749,52 @@ async function buscarTitulo(consulta, opcoes = {}) {
     try {
       const qLimpa = q.split(/[:–—]/)[0].trim().slice(0, 120);
       const anoNum = parseInt(anoOpt, 10);
-      const filtroAno = anoNum >= 1900 && anoNum <= 2100 ? `&filter=publication_year:${anoNum - 1}-${anoNum + 1}` : '';
+      const filtroAno =
+        anoNum >= 1900 && anoNum <= 2100
+          ? `&filter=publication_year:${anoNum - 1}-${anoNum + 1}`
+          : '';
       const urlOa = `https://api.openalex.org/works?per-page=8&search=${encodeURIComponent(qLimpa)}${filtroAno}`;
       let dadosOa = await buscarJson(urlOa);
       openAlexOk = true;
       if ((!dadosOa.results || dadosOa.results.length === 0) && filtroAno) {
-        dadosOa = await buscarJson(`https://api.openalex.org/works?per-page=8&search=${encodeURIComponent(qLimpa)}`);
+        dadosOa = await buscarJson(
+          `https://api.openalex.org/works?per-page=8&search=${encodeURIComponent(qLimpa)}`
+        );
       }
       for (const r of dadosOa.results || []) {
         adicionarItem({
           doi: r.doi ? r.doi.replace(/^https?:\/\/doi\.org\//i, '') : null,
           pmid: r.ids?.pmid ? String(r.ids.pmid).replace(/\D/g, '') : null,
           titulo: r.display_name || r.title || '(sem título)',
-          autores: (r.authorships || []).slice(0, 4).map((a) => a.author?.display_name).filter(Boolean).join(', ') +
-            ((r.authorships || []).length > 4 ? ' et al.' : ''),
+          autores:
+            (r.authorships || [])
+              .slice(0, 4)
+              .map((a) => a.author?.display_name)
+              .filter(Boolean)
+              .join(', ') + ((r.authorships || []).length > 4 ? ' et al.' : ''),
           ano: r.publication_year || '',
           fonte: r.primary_location?.source?.display_name || '',
           tipo: r.type || 'article',
           retratado: Boolean(r.is_retracted),
         });
       }
-    } catch {}
+    } catch {
+      /* ignora falha ao carregar metadados Crossref */
+    }
   }
 
   // 3. PubMed E-utilities (esearch + esummary) quando ainda não houver candidato compatível
   if (!temMatchForte()) {
     try {
       const qLimpa = q.split(/[:–—]/)[0].trim().slice(0, 120);
-      const autorToken = normalizarTextoBuscaMeta(autorOpt).split(' ').filter((t) => t.length >= 3).pop() || '';
-      const termoPm = autorToken ? `${qLimpa}[Title] AND ${autorToken}[Author]` : `${qLimpa}[Title]`;
+      const autorToken =
+        normalizarTextoBuscaMeta(autorOpt)
+          .split(' ')
+          .filter((t) => t.length >= 3)
+          .pop() || '';
+      const termoPm = autorToken
+        ? `${qLimpa}[Title] AND ${autorToken}[Author]`
+        : `${qLimpa}[Title]`;
       const urlPm = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&retmode=json&retmax=5&term=${encodeURIComponent(termoPm)}`;
       const dadosPm = await buscarJson(urlPm, {}, 2);
       pubmedOk = true;
@@ -525,8 +811,12 @@ async function buscarTitulo(consulta, opcoes = {}) {
             doi: doiObj?.value ? normalizarDoi(doiObj.value) : null,
             pmid: String(id),
             titulo: semTags(doc.title),
-            autores: (doc.authors || []).slice(0, 4).map((a) => a.name).filter(Boolean).join(', ') +
-              ((doc.authors || []).length > 4 ? ' et al.' : ''),
+            autores:
+              (doc.authors || [])
+                .slice(0, 4)
+                .map((a) => a.name)
+                .filter(Boolean)
+                .join(', ') + ((doc.authors || []).length > 4 ? ' et al.' : ''),
             ano: mAno ? Number(mAno[1]) : '',
             fonte: doc.source || doc.fulljournalname || 'PubMed',
             tipo: 'article-journal',
@@ -534,7 +824,9 @@ async function buscarTitulo(consulta, opcoes = {}) {
           });
         }
       }
-    } catch {}
+    } catch {
+      /* ignora falha na busca PubMed */
+    }
   }
 
   // 4. Fallback complementar no Semantic Scholar
@@ -548,15 +840,21 @@ async function buscarTitulo(consulta, opcoes = {}) {
           doi: r.externalIds?.DOI ? normalizarDoi(r.externalIds.DOI) : null,
           pmid: r.externalIds?.PubMed ? String(r.externalIds.PubMed) : null,
           titulo: r.title || '(sem título)',
-          autores: (r.authors || []).slice(0, 4).map((a) => a.name).filter(Boolean).join(', ') +
-            ((r.authors || []).length > 4 ? ' et al.' : ''),
+          autores:
+            (r.authors || [])
+              .slice(0, 4)
+              .map((a) => a.name)
+              .filter(Boolean)
+              .join(', ') + ((r.authors || []).length > 4 ? ' et al.' : ''),
           ano: r.year || '',
           fonte: 'Semantic Scholar',
           tipo: 'article',
           isRetracted: Boolean(r.isRetracted),
         });
       }
-    } catch {}
+    } catch {
+      /* ignora falha ao carregar metadados Crossref */
+    }
   }
 
   // 5. Fallback regional (SciELO ArticleMeta / HTML Highwire / DOAJ) para periódicos latino-americanos e acesso aberto sem DOI no Crossref
@@ -565,13 +863,20 @@ async function buscarTitulo(consulta, opcoes = {}) {
     const idReg = extrairIdentificadoresRegionais(textoContexto);
     if (idReg.pidScielo) {
       try {
-        const cslSci = await porScieloPid(idReg.pidScielo, inferirColecaoScieloPorUrl(idReg.urlSciElo || ''));
+        const cslSci = await porScieloPid(
+          idReg.pidScielo,
+          inferirColecaoScieloPorUrl(idReg.urlSciElo || '')
+        );
         if (cslSci?.title) {
           adicionarItem({
             doi: cslSci.DOI || null,
             scieloPid: cslSci.scieloPid || idReg.pidScielo,
             titulo: cslSci.title,
-            autores: (cslSci.author || []).slice(0, 4).map((a) => a.family || a.literal).filter(Boolean).join(', '),
+            autores: (cslSci.author || [])
+              .slice(0, 4)
+              .map((a) => a.family || a.literal)
+              .filter(Boolean)
+              .join(', '),
             ano: cslSci.issued?.['date-parts']?.[0]?.[0] || '',
             fonte: cslSci['container-title'] || 'SciELO',
             tipo: 'article-journal',
@@ -581,7 +886,9 @@ async function buscarTitulo(consulta, opcoes = {}) {
             origemRegional: 'SciELO',
           });
         }
-      } catch {}
+      } catch {
+        /* ignora falha na busca SciELO por PID */
+      }
     } else if (idReg.urlSciElo) {
       try {
         const cslUrl = await porUrlRegional(idReg.urlSciElo);
@@ -589,7 +896,11 @@ async function buscarTitulo(consulta, opcoes = {}) {
           adicionarItem({
             doi: cslUrl.DOI || null,
             titulo: cslUrl.title,
-            autores: (cslUrl.author || []).slice(0, 4).map((a) => a.family || a.literal).filter(Boolean).join(', '),
+            autores: (cslUrl.author || [])
+              .slice(0, 4)
+              .map((a) => a.family || a.literal)
+              .filter(Boolean)
+              .join(', '),
             ano: cslUrl.issued?.['date-parts']?.[0]?.[0] || '',
             fonte: cslUrl['container-title'] || 'SciELO',
             tipo: 'article-journal',
@@ -600,7 +911,9 @@ async function buscarTitulo(consulta, opcoes = {}) {
             origemRegional: 'SciELO',
           });
         }
-      } catch {}
+      } catch {
+        /* ignora falha na busca SciELO por URL */
+      }
     }
   }
 
@@ -613,7 +926,9 @@ async function buscarTitulo(consulta, opcoes = {}) {
         const itemDoaj = parsearDoajBibjson(r);
         if (itemDoaj) adicionarItem(itemDoaj);
       }
-    } catch {}
+    } catch {
+      /* ignora falha na busca DOAJ */
+    }
   }
 
   // Ordena colocando candidatos compatíveis com autor/ano/título no topo
@@ -685,12 +1000,19 @@ async function verificarRetratacaoArtigo({ doi, pmid, titulo } = {}) {
     retratado: false,
     motivo: null,
     fonte: null,
+    atualizacoes: [],
+    expressaoDePreocupacao: false,
+    corrigido: false,
   };
 
   const doiNorm = doi ? normalizarDoi(doi) : null;
   const pmidNorm = pmid ? String(pmid).replace(/\D/g, '') : null;
 
-  const chaveRet = doiNorm ? `retract:${doiNorm.toLowerCase()}` : pmidNorm ? `retract_pmid:${pmidNorm}` : null;
+  const chaveRet = doiNorm
+    ? `retract_v${REGRA_RETRATACAO_VERSAO}:${doiNorm.toLowerCase()}`
+    : pmidNorm
+      ? `retract_v${REGRA_RETRATACAO_VERSAO}_pmid:${pmidNorm}`
+      : null;
   if (chaveRet) {
     const cachedRet = obterDoCache(chaveRet);
     if (cachedRet && typeof cachedRet.retratado === 'boolean') {
@@ -698,16 +1020,19 @@ async function verificarRetratacaoArtigo({ doi, pmid, titulo } = {}) {
         retratado: cachedRet.retratado,
         motivo: cachedRet.motivo || null,
         fonte: cachedRet.fonte || null,
+        atualizacoes: cachedRet.atualizacoes || [],
+        expressaoDePreocupacao: Boolean(cachedRet.expressaoDePreocupacao),
+        corrigido: Boolean(cachedRet.corrigido),
       };
     }
   }
   if (doiNorm) {
     const cachedDoi = obterDoCache(`doi:${doiNorm.toLowerCase()}`);
-    if (cachedDoi?.retratado) {
+    if (cachedDoi?.retratado && cachedDoi.regraRetratacao === REGRA_RETRATACAO_VERSAO) {
       return {
         retratado: true,
         fonte: 'Crossref Cache',
-        motivo: 'Registro em cache sinalizado como retratado (is-retracted / update-to).',
+        motivo: 'Registro em cache sinalizado como retratado (is-retracted / updated-by).',
       };
     }
   }
@@ -727,20 +1052,34 @@ async function verificarRetratacaoArtigo({ doi, pmid, titulo } = {}) {
         if (chaveRet) salvarNoCache(chaveRet, resultado, CACHE_TTL_OK_MS);
         return resultado;
       }
-    } catch {}
+    } catch {
+      /* ignora falha na busca Retraction Watch */
+    }
   }
 
-  // 2. Verificação via Crossref REST (update-to / is-retracted)
+  // 2. Verificação via Crossref REST (updated-by / is-retracted)
   if (doiNorm) {
     try {
       const urlCr = `https://api.crossref.org/works/${encodeURIComponent(doiNorm)}`;
       const dadosCr = await buscarJson(urlCr, {}, 2);
       const infoCr = extrairRetratacaoCrossref(dadosCr?.message || {});
+      // Expressões de preocupação e correções não são retratação, mas seguem como evidência.
+      resultado.atualizacoes = infoCr.atualizacoes || [];
+      resultado.expressaoDePreocupacao = Boolean(infoCr.expressaoDePreocupacao);
+      resultado.corrigido = Boolean(infoCr.corrigido);
       if (infoCr.retratado) {
-        if (chaveRet) salvarNoCache(chaveRet, infoCr, CACHE_TTL_OK_MS);
-        return infoCr;
+        const final = {
+          ...resultado,
+          retratado: true,
+          motivo: infoCr.motivo,
+          fonte: infoCr.fonte,
+        };
+        if (chaveRet) salvarNoCache(chaveRet, final, CACHE_TTL_OK_MS);
+        return final;
       }
-    } catch {}
+    } catch {
+      /* ignora falha na busca Crossref */
+    }
   }
 
   // 3. Verificação via PubMed (PubType: 'Retracted Publication')
@@ -752,11 +1091,14 @@ async function verificarRetratacaoArtigo({ doi, pmid, titulo } = {}) {
       if (pubtypes.some((pt) => /retracted\s+publication/i.test(pt))) {
         resultado.retratado = true;
         resultado.fonte = 'PubMed / National Library of Medicine';
-        resultado.motivo = 'Artigo classificado formalmente pelo PubMed/NLM como "Retracted Publication".';
+        resultado.motivo =
+          'Artigo classificado formalmente pelo PubMed/NLM como "Retracted Publication".';
         if (chaveRet) salvarNoCache(chaveRet, resultado, CACHE_TTL_OK_MS);
         return resultado;
       }
-    } catch {}
+    } catch {
+      /* ignora falha na busca PubMed */
+    }
   }
 
   // 4. Verificação no título oficial de Crossref/CSL
@@ -780,7 +1122,9 @@ async function verificarRetratacaoArtigo({ doi, pmid, titulo } = {}) {
         if (chaveRet) salvarNoCache(chaveRet, resultado, CACHE_TTL_OK_MS);
         return resultado;
       }
-    } catch {}
+    } catch {
+      /* ignora falha na busca Semantic Scholar */
+    }
   }
 
   if (chaveRet) salvarNoCache(chaveRet, resultado, CACHE_TTL_OK_MS);
@@ -797,7 +1141,9 @@ async function porScieloPid(pid, colecao = 'scl') {
   const emCache = obterDoCache(chave);
   if (emCache && emCache.csl) return { ...emCache.csl };
 
-  const colecoes = [colecao, 'scl', 'spa', 'col', 'chl', 'mex', 'arg'].filter((v, i, a) => v && a.indexOf(v) === i);
+  const colecoes = [colecao, 'scl', 'spa', 'col', 'chl', 'mex', 'arg'].filter(
+    (v, i, a) => v && a.indexOf(v) === i
+  );
   for (const col of colecoes.slice(0, 3)) {
     try {
       const url = `https://articlemeta.scielo.org/api/v1/article/?collection=${encodeURIComponent(col)}&code=${encodeURIComponent(pidLimpo)}`;
@@ -810,7 +1156,9 @@ async function porScieloPid(pid, colecao = 'scl') {
         salvarNoCache(chave, { csl: limpo }, CACHE_TTL_OK_MS);
         return limpo;
       }
-    } catch {}
+    } catch {
+      /* ignora falha na busca por URL regional */
+    }
   }
   return null;
 }
@@ -839,7 +1187,8 @@ async function porUrlRegional(url) {
   try {
     const res = await fetch(u, {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Bibliografia/1.2.0',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Bibliografia/1.2.0',
         Accept: 'text/html,application/xhtml+xml,*/*',
       },
       signal: ctrl.signal,
@@ -865,6 +1214,156 @@ async function porUrlRegional(url) {
   return null;
 }
 
+/**
+ * Unified PMID <-> DOI <-> PMCID resolver via NCBI PMC ID Converter API
+ * with E-utilities fallback and rate limiting (inspired by metapub / Biopython Entrez).
+ */
+async function resolverIdentificadoresNcbi({
+  doi = null,
+  pmid = null,
+  pmcid = null,
+  tool,
+  email,
+  apiKey,
+  usarCache = true,
+  fetcher = null,
+} = {}) {
+  const doiNorm = doi ? normalizarDoi(doi) : null;
+  const pmidNorm = pmid ? String(pmid).replace(/\D/g, '') : null;
+  const pmcidNum = pmcid ? String(pmcid).replace(/\D/g, '') : null;
+  const pmcidNorm = pmcidNum ? `PMC${pmcidNum}` : null;
+
+  const idConsulta = pmcidNorm || pmidNorm || doiNorm;
+  if (!idConsulta) {
+    throw new Error('Informe ao menos um identificador (DOI, PMID ou PMCID).');
+  }
+
+  const chave = `idconv:${pmcidNorm ? `pmc:${pmcidNorm}` : pmidNorm ? `pmid:${pmidNorm}` : `doi:${doiNorm.toLowerCase()}`}`;
+  if (usarCache) {
+    const emCache = obterDoCache(chave);
+    if (emCache && (emCache.doi || emCache.pmid || emCache.pmcid)) {
+      return {
+        doi: emCache.doi || null,
+        pmid: emCache.pmid || null,
+        pmcid: emCache.pmcid || null,
+        fonte: emCache.fonte || 'cache',
+        cached: true,
+      };
+    }
+  }
+
+  const ncbiCfg = obterConfigNcbi({ tool, email, apiKey });
+  const chamarJson = fetcher
+    ? (u) => fetcher(u, { headers: { 'User-Agent': construirUserAgent(ncbiCfg.email) } })
+    : (u) => buscarJson(u, {}, 2);
+
+  let doiRes = doiNorm || null;
+  let pmidRes = pmidNorm || null;
+  let pmcidRes = pmcidNorm || null;
+  let fonte = 'nao_encontrado';
+
+  // 1. Primary lookup: NCBI PMC ID Converter API
+  try {
+    const params = new URLSearchParams({
+      ids: idConsulta,
+      format: 'json',
+      tool: ncbiCfg.tool,
+      email: ncbiCfg.email,
+    });
+    if (ncbiCfg.apiKey) params.set('api_key', ncbiCfg.apiKey);
+    const urlIdConv = `https://pmc.ncbi.nlm.nih.gov/tools/idconv/api/v1/articles/?${params.toString()}`;
+    const dadosConv = await chamarJson(urlIdConv);
+    const rec = (dadosConv?.records || []).find((r) => r && r.status !== 'error');
+    if (rec) {
+      if (rec.doi) doiRes = normalizarDoi(rec.doi) || rec.doi;
+      if (rec.pmid != null) pmidRes = String(rec.pmid).replace(/\D/g, '') || pmidRes;
+      if (rec.pmcid) {
+        const num = String(rec.pmcid).replace(/\D/g, '');
+        if (num) pmcidRes = `PMC${num}`;
+      }
+      fonte = 'ncbi_id_converter';
+    }
+  } catch {
+    /* fallback to E-utilities below */
+  }
+
+  // 2. Fallback to E-utilities (for PubMed-only articles without PMCID)
+  const construirParamsEutils = (extra) => {
+    const p = new URLSearchParams({
+      retmode: 'json',
+      tool: ncbiCfg.tool,
+      email: ncbiCfg.email,
+      ...extra,
+    });
+    if (ncbiCfg.apiKey) p.set('api_key', ncbiCfg.apiKey);
+    return p.toString();
+  };
+
+  if (doiRes && !pmidRes) {
+    try {
+      const qSearch = construirParamsEutils({ db: 'pubmed', retmax: '2', term: `${doiRes}[DOI]` });
+      const resSearch = await chamarJson(
+        `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?${qSearch}`
+      );
+      const encontrado = resSearch?.esearchresult?.idlist?.[0];
+      if (encontrado) {
+        pmidRes = String(encontrado).replace(/\D/g, '');
+        fonte = fonte === 'ncbi_id_converter' ? fonte : 'ncbi_eutilities';
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  if (pmidRes && (!doiRes || !pmcidRes)) {
+    try {
+      const qSum = construirParamsEutils({ db: 'pubmed', id: pmidRes });
+      const resSum = await chamarJson(
+        `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?${qSum}`
+      );
+      const doc = resSum?.result?.[pmidRes];
+      if (doc?.articleids?.length) {
+        const dObj = doc.articleids.find((a) => a.idtype === 'doi');
+        const pObj = doc.articleids.find((a) => a.idtype === 'pmc' || a.idtype === 'pmcid');
+        if (!doiRes && dObj?.value) doiRes = normalizarDoi(dObj.value) || dObj.value;
+        if (!pmcidRes && pObj?.value) {
+          const num = String(pObj.value).replace(/\D/g, '');
+          if (num) pmcidRes = `PMC${num}`;
+        }
+        fonte = fonte === 'ncbi_id_converter' ? fonte : 'ncbi_eutilities';
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  if (pmcidRes && (!doiRes || !pmidRes)) {
+    try {
+      const numPmc = pmcidRes.replace(/\D/g, '');
+      const qSum = construirParamsEutils({ db: 'pmc', id: numPmc });
+      const resSum = await chamarJson(
+        `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?${qSum}`
+      );
+      const doc = resSum?.result?.[numPmc];
+      if (doc?.articleids?.length) {
+        const dObj = doc.articleids.find((a) => a.idtype === 'doi');
+        const mObj = doc.articleids.find((a) => a.idtype === 'pmid');
+        if (!doiRes && dObj?.value) doiRes = normalizarDoi(dObj.value) || dObj.value;
+        if (!pmidRes && mObj?.value) pmidRes = String(mObj.value).replace(/\D/g, '');
+        fonte = fonte === 'ncbi_id_converter' ? fonte : 'ncbi_eutilities';
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const out = { doi: doiRes, pmid: pmidRes, pmcid: pmcidRes, fonte, cached: false };
+  if (usarCache && (doiRes || pmidRes || pmcidRes)) {
+    salvarNoCache(chave, out, CACHE_TTL_OK_MS);
+  }
+  return out;
+}
+
 module.exports = {
   porDoi,
   porPmid,
@@ -876,6 +1375,10 @@ module.exports = {
   buscarTitulo,
   verificarRetratacaoArtigo,
   extrairRetratacaoCrossref,
+  resolverIdentificadoresNcbi,
+  criarLimitadorTaxa,
+  obterMailtoPolite,
+  obterConfigNcbi,
   normalizarDoi,
   separarNome,
   limparCsl,

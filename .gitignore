@@ -15,6 +15,7 @@ downloads/
 eggs/
 .eggs/
 lib/
+!src/lib/
 lib64/
 parts/
 sdist/
@@ -78,6 +79,7 @@ secrets.json
 *.key
 
 # --- IDEs e Sistemas Operacionais ---
+.claude/
 .vscode/
 .idea/
 *.swp
@@ -86,3 +88,7 @@ secrets.json
 Thumbs.db
 desktop.ini
 boot.log
+
+# Dados de benchmark baixados localmente (licencas proprias, nao versionar)
+benchmarks/dados/
+!benchmarks/lib/

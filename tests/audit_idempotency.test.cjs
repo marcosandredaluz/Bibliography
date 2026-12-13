@@ -73,7 +73,8 @@ async function main() {
         csl: {
           id: 'ref-brasil-2020',
           type: 'report',
-          title: 'Portaria GM/MS nº 1.434, de 28 de maio de 2020 — Rede Nacional de Dados em Saúde (RNDS) e perfil HL7 FHIR R4',
+          title:
+            'Portaria GM/MS nº 1.434, de 28 de maio de 2020 — Rede Nacional de Dados em Saúde (RNDS) e perfil HL7 FHIR R4',
           author: [{ literal: 'BRASIL. Ministério da Saúde' }],
           issued: { 'date-parts': [[2020]] },
         },
@@ -88,7 +89,8 @@ async function main() {
         pagina: 4,
         cor: 'azul',
         citadoNoTexto: true,
-        trecho: 'Nos pacientes acompanhados pela equipe multiprofissional, a adesão medicamentosa atingiu 79,2% em seis meses (p=0,004).',
+        trecho:
+          'Nos pacientes acompanhados pela equipe multiprofissional, a adesão medicamentosa atingiu 79,2% em seis meses (p=0,004).',
       },
     ],
   };
@@ -166,20 +168,30 @@ SMITH, Robert. Multicenter structured telemonitoring in arterial hypertension ma
   // 3. Normas do SUS / Portaria / CONITEC classificadas como válidas, nunca fantasma de IA
   const refBrasil = res1.refsMapeadas.find((r) => /brasil/i.test(r.primeiroSobrenome || ''));
   const refConitec = res1.refsMapeadas.find((r) => /conitec/i.test(r.textoOriginal || ''));
-  assert(refBrasil && refBrasil.statusAutenticidade !== 'suspeita_ia_fantasma', 'Portaria MS / RNDS HL7 FHIR não deve virar fantasma.');
-  assert(refConitec && refConitec.statusAutenticidade === 'institucional_tese', 'CONITEC deve ser classificada como norma institucional válida.');
+  assert(
+    refBrasil && refBrasil.statusAutenticidade !== 'suspeita_ia_fantasma',
+    'Portaria MS / RNDS HL7 FHIR não deve virar fantasma.'
+  );
+  assert(
+    refConitec && refConitec.statusAutenticidade === 'institucional_tese',
+    'CONITEC deve ser classificada como norma institucional válida.'
+  );
 
   // 4. Obra Smith (2024) com evidência >15.000 chars deve estar mapeada e sem falso desvio
   const refSmith = res1.refsMapeadas.find((r) => /smith/i.test(r.primeiroSobrenome || ''));
   assert(refSmith && refSmith.citadaNoTexto === true, 'Smith (2024) deve constar como citada.');
-  const desviosSmith = (res1.alertasDesvioTematico || []).filter((d) => /smith/i.test(d.autorCitado || ''));
+  const desviosSmith = (res1.alertasDesvioTematico || []).filter((d) =>
+    /smith/i.test(d.autorCitado || '')
+  );
   assert.strictEqual(
     desviosSmith.length,
     0,
     `BM25 + ONNX deve recuperar evidência após o caractere 15.000 sem falso alerta temático. Obtido: ${JSON.stringify(desviosSmith)}`
   );
 
-  console.log('✅ TESTE DE IDEMPOTÊNCIA & DETERMINISMO ESTRITO v1.1.0 PASSOU 100% (deepStrictEqual OK)!');
+  console.log(
+    '✅ TESTE DE IDEMPOTÊNCIA & DETERMINISMO ESTRITO v1.1.0 PASSOU 100% (deepStrictEqual OK)!'
+  );
 }
 
 main().catch((err) => {

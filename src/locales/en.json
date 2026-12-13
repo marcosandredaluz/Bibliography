@@ -11,7 +11,7 @@
     "prisma": "PRISMA",
     "graph": "Citation Graph",
     "tutorial": "Tutorial",
-    "version": "v1.1.0",
+    "version": "v1.2.1",
     "diagnostics": "System Diagnostics"
   },
   "actions": {
@@ -26,7 +26,7 @@
     "createBibliography": "Create Bibliography",
     "exportDocx": "Export to .DOCX",
     "auditManuscript": "Audit Manuscript",
-    "blindScreening": "Double-Blind Screening",
+    "blindScreening": "Screening by Two Independent Reviewers",
     "details": "Details",
     "hideDetails": "Hide Details",
     "switchProject": "Switch Project",
@@ -40,6 +40,17 @@
     "openAccess": "Open access",
     "institutional": "Institutional / Federated Login",
     "subscription": "Subscription"
+  },
+  "citekey": {
+    "label": "Citekey:",
+    "pinned": "pinned",
+    "copied": "Citekey copied!",
+    "loadMore": "Load more results"
+  },
+  "robofbia": {
+    "exportSvg": "Export SVG",
+    "exportPng": "Export PNG",
+    "canvasUnavailable": "Could not export PNG (canvas unavailable in this environment)."
   },
   "phrases": {
     "PROJETO ATIVO": "ACTIVE PROJECT",

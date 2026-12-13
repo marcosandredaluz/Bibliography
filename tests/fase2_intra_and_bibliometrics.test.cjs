@@ -89,7 +89,9 @@ function criarDocxZipEmMemoria(entradas = []) {
 }
 
 async function runTests() {
-  console.log('=== Fase 2 Tests: Intra-Doc Reconciler, Multiple Citations & Bibliometric X-Ray ===');
+  console.log(
+    '=== Fase 2 Tests: Intra-Doc Reconciler, Multiple Citations & Bibliometric X-Ray ==='
+  );
 
   // 1. Teste XML <w:tbl> vs Texto + Resumo vs Resultados + Siglas sem definicao
   const xmlDocDivergente = `<?xml version="1.0" encoding="UTF-8"?>
@@ -103,7 +105,9 @@ async function runTests() {
     </w:body>
   </w:document>`;
 
-  const docxBuffer = criarDocxZipEmMemoria([{ nome: 'word/document.xml', conteudo: xmlDocDivergente }]);
+  const docxBuffer = criarDocxZipEmMemoria([
+    { nome: 'word/document.xml', conteudo: xmlDocDivergente },
+  ]);
 
   const paragrafosTeste = [
     {
@@ -138,61 +142,107 @@ async function runTests() {
   assert.strictEqual(resIntra.tabelasDetectadas, 1, 'Deve extrair 1 tabela XML do ZIP OOXML');
   assert(
     resIntra.alertasTabelas.some(
-      (a) => a.codigo === 'DIVERGENCIA_TABELA_XML' && a.mensagem.includes('34,5%') && a.mensagem.includes('43,5%')
+      (a) =>
+        a.codigo === 'DIVERGENCIA_TABELA_XML' &&
+        a.mensagem.includes('34,5%') &&
+        a.mensagem.includes('43,5%')
     ),
     `Deve apontar divergencia Tabela 1 (34,5% vs 43,5%), recebido: ${JSON.stringify(resIntra.alertasTabelas)}`
   );
   assert(
-    resIntra.alertasResumo.some((a) => a.codigo === 'DIVERGENCIA_RESUMO_RESULTADOS' && a.mensagem.includes('38,2%')),
+    resIntra.alertasResumo.some(
+      (a) => a.codigo === 'DIVERGENCIA_RESUMO_RESULTADOS' && a.mensagem.includes('38,2%')
+    ),
     `Deve apontar divergencia Resumo x Resultados para 38,2%, recebido: ${JSON.stringify(resIntra.alertasResumo)}`
   );
 
   const siglasFlagradas = resIntra.alertasSiglas.map((a) => a.sigla);
   assert(siglasFlagradas.includes('NPAV'), 'Deve flagrar NPAV sem definicao na primeira mencao');
   assert(siglasFlagradas.includes('TCLE'), 'Deve flagrar TCLE sem definicao na primeira mencao');
-  assert(!siglasFlagradas.includes('DPOC'), 'Nao deve flagrar DPOC porque foi definida entre parenteses antes de reutilizada');
+  assert(
+    !siglasFlagradas.includes('DPOC'),
+    'Nao deve flagrar DPOC porque foi definida entre parenteses antes de reutilizada'
+  );
   for (const univ of ['HL7', 'FHIR', 'RNDS', 'SUS', 'OMS']) {
     assert(!siglasFlagradas.includes(univ), `Nao deve flagrar sigla universal ${univ}`);
   }
-  console.log('✓ Reconciliador Intra-Documento (ZIP XML Table + Resumo x Resultados + Siglas) passed');
+  console.log(
+    '✓ Reconciliador Intra-Documento (ZIP XML Table + Resumo x Resultados + Siglas) passed'
+  );
 
   // 2. Teste Piramide de Evidencia (7 niveis) & Raio-X Bibliometrico
   assert.strictEqual(NIVEIS_EVIDENCIA.length, 7);
   assert.strictEqual(
-    classificarNivelEvidencia({ tituloOficial: 'A systematic review and meta-analysis of FHIR vaccination' }).nivel,
+    classificarNivelEvidencia({
+      tituloOficial: 'A systematic review and meta-analysis of FHIR vaccination',
+    }).nivel,
     1
   );
   assert.strictEqual(
-    classificarNivelEvidencia({ tituloOficial: 'Randomized controlled trial of active immunization recall' }).nivel,
+    classificarNivelEvidencia({
+      tituloOficial: 'Randomized controlled trial of active immunization recall',
+    }).nivel,
     2
   );
   assert.strictEqual(
-    classificarNivelEvidencia({ tituloOficial: 'Prospective cohort study of primary care adherence' }).nivel,
+    classificarNivelEvidencia({
+      tituloOficial: 'Prospective cohort study of primary care adherence',
+    }).nivel,
     3
   );
   assert.strictEqual(
-    classificarNivelEvidencia({ tituloOficial: 'Estudo transversal de prevalência vacinal em UBS' }).nivel,
+    classificarNivelEvidencia({ tituloOficial: 'Estudo transversal de prevalência vacinal em UBS' })
+      .nivel,
     4
   );
   assert.strictEqual(
-    classificarNivelEvidencia({ tituloOficial: 'Case series of adverse events after immunization' }).nivel,
+    classificarNivelEvidencia({ tituloOficial: 'Case series of adverse events after immunization' })
+      .nivel,
     5
   );
   assert.strictEqual(
-    classificarNivelEvidencia({ tituloOficial: 'Portaria MS nº 1.434 - Rede Nacional de Dados em Saúde (RNDS)' }).nivel,
+    classificarNivelEvidencia({
+      tituloOficial: 'Portaria MS nº 1.434 - Rede Nacional de Dados em Saúde (RNDS)',
+    }).nivel,
     6
   );
   assert.strictEqual(
-    classificarNivelEvidencia({ tituloOficial: 'Editorial perspective on public health informatics' }).nivel,
+    classificarNivelEvidencia({
+      tituloOficial: 'Editorial perspective on public health informatics',
+    }).nivel,
     7
   );
 
   const raioXUnit = gerarRaioXBibliometrico({
     refsMapeadas: [
-      { chave: 'a:2024', primeiroSobrenome: 'Silva', anoBase: '2024', tituloOficial: 'Systematic review on HL7 FHIR', retratado: false },
-      { chave: 'b:2022', primeiroSobrenome: 'Oliveira', anoBase: '2022', tituloOficial: 'Randomized controlled trial in PHC', retratado: true },
-      { chave: 'c:2015', primeiroSobrenome: 'Costa', anoBase: '2015', tituloOficial: 'Cohort analysis of childhood vaccines', retratado: false },
-      { chave: 'd:2023', primeiroSobrenome: 'Pereira', anoBase: '2023', tituloOficial: 'Portaria CONITEC sobre imunização', retratado: false },
+      {
+        chave: 'a:2024',
+        primeiroSobrenome: 'Silva',
+        anoBase: '2024',
+        tituloOficial: 'Systematic review on HL7 FHIR',
+        retratado: false,
+      },
+      {
+        chave: 'b:2022',
+        primeiroSobrenome: 'Oliveira',
+        anoBase: '2022',
+        tituloOficial: 'Randomized controlled trial in PHC',
+        retratado: true,
+      },
+      {
+        chave: 'c:2015',
+        primeiroSobrenome: 'Costa',
+        anoBase: '2015',
+        tituloOficial: 'Cohort analysis of childhood vaccines',
+        retratado: false,
+      },
+      {
+        chave: 'd:2023',
+        primeiroSobrenome: 'Pereira',
+        anoBase: '2023',
+        tituloOficial: 'Portaria CONITEC sobre imunização',
+        retratado: false,
+      },
     ],
     autoresManuscrito: ['Joao Silva', 'Ana Santos'],
     anoReferencia: 2026,
@@ -270,27 +320,44 @@ async function runTests() {
   });
 
   assert(
-    Array.isArray(resAudit.alertasCitacoesMultiplas) && resAudit.alertasCitacoesMultiplas.length === 1,
+    Array.isArray(resAudit.alertasCitacoesMultiplas) &&
+      resAudit.alertasCitacoesMultiplas.length === 1,
     `Deve detectar exatamente 1 alerta de citacao multipla com intruso, recebido: ${JSON.stringify(resAudit.alertasCitacoesMultiplas)}`
   );
   const alMulti = resAudit.alertasCitacoesMultiplas[0];
-  assert(alMulti.obrasIntrusas.some((x) => /INTRUSO/i.test(x)), 'Intruso deve ser explicitamente identificado');
-  assert(alMulti.obrasSustentam.some((x) => /SILVA/i.test(x)), 'Silva (2023) deve ser reconhecido como obra que sustenta');
+  assert(
+    alMulti.obrasIntrusas.some((x) => /INTRUSO/i.test(x)),
+    'Intruso deve ser explicitamente identificado'
+  );
+  assert(
+    alMulti.obrasSustentam.some((x) => /SILVA/i.test(x)),
+    'Silva (2023) deve ser reconhecido como obra que sustenta'
+  );
 
-  assert(resAudit.resumoIntraDocumento?.tabelasDetectadas === 1, 'auditarManuscrito deve expor resumoIntraDocumento com 1 tabela XML');
+  assert(
+    resAudit.resumoIntraDocumento?.tabelasDetectadas === 1,
+    'auditarManuscrito deve expor resumoIntraDocumento com 1 tabela XML'
+  );
   assert(
     resAudit.alertasIntraDocumento.some((a) => a.codigo === 'DIVERGENCIA_TABELA_XML'),
     'auditarManuscrito deve expor divergencia da Tabela 1 XML em alertasIntraDocumento'
   );
   assert(
-    resAudit.alertasIntraDocumento.some((a) => a.codigo === 'SIGLA_SEM_DEFINICAO' && a.sigla === 'XPTZ'),
+    resAudit.alertasIntraDocumento.some(
+      (a) => a.codigo === 'SIGLA_SEM_DEFINICAO' && a.sigla === 'XPTZ'
+    ),
     'auditarManuscrito deve detectar sigla XPTZ sem definicao'
   );
-  assert(resAudit.raioXBibliometrico?.totalReferencias === 2, 'auditarManuscrito deve retornar raioXBibliometrico consolidado');
+  assert(
+    resAudit.raioXBibliometrico?.totalReferencias === 2,
+    'auditarManuscrito deve retornar raioXBibliometrico consolidado'
+  );
   assert.strictEqual(resAudit.raioXBibliometrico.percentualRecentes5Anos, 100);
   assert.strictEqual(resAudit.raioXBibliometrico.taxaAutocitacaoPct, 50);
 
-  console.log('✓ auditarManuscrito Fase 2 integration (Multiple Citations + XML Table + Acronyms + Bibliometric X-Ray) passed');
+  console.log(
+    '✓ auditarManuscrito Fase 2 integration (Multiple Citations + XML Table + Acronyms + Bibliometric X-Ray) passed'
+  );
   console.log('ALL FASE 2 TESTS PASSED');
 }
 

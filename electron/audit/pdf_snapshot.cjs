@@ -8,7 +8,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { extrairLayoutPdfComBackend } = require('../pythonBridge.cjs');
+const pythonBridge = require('../pythonBridge.cjs');
 
 function normalizarChave(s) {
   return String(s || '')
@@ -25,12 +25,15 @@ function localizarPdfNoAcervoLocal({ refBib, refDoc, bibliotecaRaiz }) {
     path.join(os.homedir(), 'Downloads'),
   ];
 
-  const autNorm = normalizarChave(refDoc?.primeiroSobrenome || refBib?.csl?.author?.[0]?.family || '');
+  const autNorm = normalizarChave(
+    refDoc?.primeiroSobrenome || refBib?.csl?.author?.[0]?.family || ''
+  );
   const anoStr = String(refDoc?.anoBase || refBib?.csl?.issued?.['date-parts']?.[0]?.[0] || '');
   const tituloNorm = normalizarChave(refDoc?.tituloBuscado || refBib?.csl?.title || '');
   const palavrasTitulo = tituloNorm.match(/[a-z0-9]{4,}/g) || [];
 
-  const ehAutorGenerico = /^(brasil|ministerio|saude|parana|saopaulo|oms|who|cdc|governo|secretaria)$/i.test(autNorm);
+  const ehAutorGenerico =
+    /^(brasil|ministerio|saude|parana|saopaulo|oms|who|cdc|governo|secretaria)$/i.test(autNorm);
   const mAto = (refDoc?.textoOriginal || '').match(
     /\b(?:lei(?:\s+federal|\s+estadual|\s+municipal)?|decreto|portaria(?:\s+gm\/ms|\s+ms)?|nota\s*t[eé]cnica|resolu[cç][aã]o)\s*(?:n[º°.]?\s*)?(\d+(?:\.\d{3})*)/i
   );
@@ -80,7 +83,10 @@ function localizarPdfNoAcervoLocal({ refBib, refDoc, bibliotecaRaiz }) {
         // Para entes federativos e órgãos genéricos (Brasil, Ministério da Saúde, etc.),
         // exige correspondência do número completo do ato + contexto normativo/autor, ou ao menos 2 palavras do título
         if (ehAutorGenerico) {
-          const temContextoNormativoNoNome = /(?:lei|decreto|portaria|resolucao|notatecnica|brasil|ministerio|saude|inca|anvisa|conitec|datasus)/.test(arqNorm);
+          const temContextoNormativoNoNome =
+            /(?:lei|decreto|portaria|resolucao|notatecnica|brasil|ministerio|saude|inca|anvisa|conitec|datasus)/.test(
+              arqNorm
+            );
           if (numAto && !temContextoNormativoNoNome && palavrasEncontradas === 0) {
             continue;
           }
@@ -97,34 +103,63 @@ function localizarPdfNoAcervoLocal({ refBib, refDoc, bibliotecaRaiz }) {
               melhorScore = score;
               melhorCaminho = camCompleto;
             }
-          } catch { /* continua */ }
+          } catch {
+            /* continua */
+          }
         }
       }
-    } catch { /* continua */ }
+    } catch {
+      /* continua */
+    }
   }
 
   return melhorCaminho;
 }
 
 let pdfjsNodePromise = null;
-async function extrairTextoPdfNoNode(caminhoOuBytes, maxChars = 150000) {
+function formatarLayoutPython(pyLayout, maxChars) {
+  if (!pyLayout?.sucesso || !pyLayout?.texto_completo) return '';
+  const tabelasTxt = (pyLayout.tabelas || [])
+    .map((t) => String(t?.conteudo || '').trim())
+    .filter(Boolean)
+    .join('\n\n');
+  const unido = [pyLayout.texto_completo, tabelasTxt].filter(Boolean).join('\n\n');
+  return unido.trim().length > 40 ? unido.slice(0, maxChars) : '';
+}
+
+async function extrairTextoPdfNoNode(caminhoOuBytes, maxCharsOrOpts = 150000, opcoesExtra = {}) {
+  const opts =
+    maxCharsOrOpts && typeof maxCharsOrOpts === 'object'
+      ? { ...maxCharsOrOpts, ...opcoesExtra }
+      : { maxChars: maxCharsOrOpts, ...opcoesExtra };
+  const maxChars =
+    Number.isFinite(Number(opts.maxChars)) && Number(opts.maxChars) > 0
+      ? Number(opts.maxChars)
+      : 150000;
+  const modoRapido = Boolean(opts.modoRapido);
+
   try {
-    if (typeof caminhoOuBytes === 'string' && fs.existsSync(caminhoOuBytes)) {
-      const pyLayout = await extrairLayoutPdfComBackend(caminhoOuBytes);
-      if (pyLayout?.sucesso && pyLayout?.texto_completo) {
-        const tabelasTxt = (pyLayout.tabelas || [])
-          .map((t) => String(t?.conteudo || '').trim())
-          .filter(Boolean)
-          .join('\n\n');
-        const unido = [pyLayout.texto_completo, tabelasTxt].filter(Boolean).join('\n\n');
-        if (unido.trim().length > 40) return unido.slice(0, maxChars);
+    const ehCaminhoValido = typeof caminhoOuBytes === 'string' && fs.existsSync(caminhoOuBytes);
+    if (ehCaminhoValido) {
+      // In fast batch mode, use Python only if the persistent FastAPI server is already running
+      let pyLayout = null;
+      try {
+        pyLayout = modoRapido
+          ? await pythonBridge.extrairLayoutPdfComBackend(caminhoOuBytes, {
+              apenasServidorAtivo: true,
+            })
+          : await pythonBridge.extrairLayoutPdfComBackend(caminhoOuBytes);
+      } catch (_err) {
+        pyLayout = null;
       }
+      const textoPy = formatarLayoutPython(pyLayout, maxChars);
+      if (textoPy) return textoPy;
     }
     const buf = Buffer.isBuffer(caminhoOuBytes)
       ? caminhoOuBytes
-      : typeof caminhoOuBytes === 'string' && fs.existsSync(caminhoOuBytes)
-      ? await fs.promises.readFile(caminhoOuBytes)
-      : null;
+      : ehCaminhoValido
+        ? await fs.promises.readFile(caminhoOuBytes)
+        : null;
     if (!buf || !buf.length) return '';
     if (!pdfjsNodePromise) {
       pdfjsNodePromise = import('pdfjs-dist/legacy/build/pdf.mjs').catch(() => null);
@@ -137,6 +172,7 @@ async function extrairTextoPdfNoNode(caminhoOuBytes, maxChars = 150000) {
       verbosity: 0,
     });
     const doc = await tarefa.promise;
+    let textoPdfjs = '';
     try {
       const partes = [];
       let acumulado = 0;
@@ -153,20 +189,38 @@ async function extrairTextoPdfNoNode(caminhoOuBytes, maxChars = 150000) {
           acumulado += pagStr.length + 2;
         }
       }
-      return partes.join('\n\n').slice(0, maxChars);
+      textoPdfjs = partes.join('\n\n').slice(0, maxChars);
     } finally {
       try {
         if (typeof doc.destroy === 'function') await doc.destroy();
-      } catch {}
+      } catch (_err) {
+        /* ignora falha ao destruir doc do PDF.js */
+      }
     }
-  } catch {
-    return '';
+    if (textoPdfjs.trim().length >= 40 || !modoRapido || !ehCaminhoValido) {
+      return textoPdfjs;
+    }
+    // Secondary fallback to direct Python bridge only if pdfjs yielded almost no text
+    try {
+      const pyFallback = await pythonBridge.extrairLayoutPdfComBackend(caminhoOuBytes);
+      const textoPyFallback = formatarLayoutPython(pyFallback, maxChars);
+      if (textoPyFallback) return textoPyFallback;
+    } catch (_err) {
+      /* ignora falha no fallback Python do PDF */
+    }
+    return textoPdfjs;
+  } catch (_err) {
+    /* ignora falha na extração do PDF */
   }
+  return '';
 }
 
 function criarBibliotecaSnapshotSomenteLeitura(bibOriginal) {
   const refsClone = new Map(
-    [...(bibOriginal?.refs?.entries?.() || [])].map(([id, r]) => [id, JSON.parse(JSON.stringify(r))])
+    [...(bibOriginal?.refs?.entries?.() || [])].map(([id, r]) => [
+      id,
+      JSON.parse(JSON.stringify(r)),
+    ])
   );
   const grifosMem = new Map();
   let seq = 1;
@@ -194,7 +248,16 @@ function criarBibliotecaSnapshotSomenteLeitura(bibOriginal) {
     async criar(dados = {}) {
       const id = `snap-${seq++}`;
       const csl = { type: 'article-journal', title: '', ...(dados.csl || {}), id };
-      const ref = { status: 'a_ler', tags: [], colecoes: [], notas: '', pdf: null, ...dados, id, csl };
+      const ref = {
+        status: 'a_ler',
+        tags: [],
+        colecoes: [],
+        notas: '',
+        pdf: null,
+        ...dados,
+        id,
+        csl,
+      };
       refsClone.set(id, ref);
       return ref;
     },
@@ -221,7 +284,9 @@ function criarBibliotecaSnapshotSomenteLeitura(bibOriginal) {
       if (typeof bibOriginal?.lerGrifos === 'function') {
         try {
           return await bibOriginal.lerGrifos(id);
-        } catch {}
+        } catch {
+          /* ignora falha ao ler grifos do PDF */
+        }
       }
       return [];
     },
@@ -267,14 +332,18 @@ function verificarMatchComGrifoUsuario(oc, grifosGroundTruth = []) {
       const setG = new Set(gTokens);
       for (const t of tokensFrase) if (setG.has(t)) comuns++;
       const taxa = comuns / Math.min(tokensFrase.size, setG.size);
-      const mesmaPag = oc?.paginaDeclarada && g?.pagina && String(oc.paginaDeclarada) === String(g.pagina);
-      if (taxa >= 0.45 || (mesmaPag && taxa >= 0.30)) return g;
+      const mesmaPag =
+        oc?.paginaDeclarada && g?.pagina && String(oc.paginaDeclarada) === String(g.pagina);
+      if (taxa >= 0.45 || (mesmaPag && taxa >= 0.3)) return g;
     }
   }
   return null;
 }
 
-function validarConteudoPdfPertenceAReferencia(textoPdf, { refDoc = null, refBib = null, csl = null } = {}) {
+function validarConteudoPdfPertenceAReferencia(
+  textoPdf,
+  { refDoc = null, refBib = null, csl = null } = {}
+) {
   const bruto = String(textoPdf || '').trim();
   if (bruto.length < 80) return { valido: true, motivo: null };
 
@@ -334,7 +403,9 @@ function validarConteudoPdfPertenceAReferencia(textoPdf, { refDoc = null, refBib
   const contemPalavraOuCognato = (alvoNorm, w) =>
     alvoNorm.includes(w) || (w.length >= 6 && alvoNorm.includes(w.slice(0, 5)));
 
-  const palavrasNoCabecalho = palavrasTitulo.filter((w) => contemPalavraOuCognato(cabecalhoNorm, w)).length;
+  const palavrasNoCabecalho = palavrasTitulo.filter((w) =>
+    contemPalavraOuCognato(cabecalhoNorm, w)
+  ).length;
   const palavrasNoTexto = palavrasTitulo.filter((w) => contemPalavraOuCognato(textoNorm, w)).length;
 
   const autoresCandidatos = new Set();
@@ -346,19 +417,43 @@ function validarConteudoPdfPertenceAReferencia(textoPdf, { refDoc = null, refBib
     if (fam.length >= 4) autoresCandidatos.add(fam);
   }
   const GENERICOS = new Set([
-    'brasil', 'ministerio', 'saude', 'ministeriodasaude', 'brasilministeriodasaude',
-    'instituto', 'nacional', 'cancer', 'secretaria', 'governo', 'parana', 'curitiba',
-    'saopaulo', 'oms', 'who', 'cdc', 'inca', 'anvisa', 'conitec', 'datasus',
+    'brasil',
+    'ministerio',
+    'saude',
+    'ministeriodasaude',
+    'brasilministeriodasaude',
+    'instituto',
+    'nacional',
+    'cancer',
+    'secretaria',
+    'governo',
+    'parana',
+    'curitiba',
+    'saopaulo',
+    'oms',
+    'who',
+    'cdc',
+    'inca',
+    'anvisa',
+    'conitec',
+    'datasus',
   ]);
   const autoresEspecificos = [...autoresCandidatos].filter((a) => !GENERICOS.has(a));
   const autorNoCabecalho = autoresEspecificos.some((a) => cabecalhoNorm.includes(a));
-  const anoStr = String(refDoc?.anoBase || csl?.issued?.['date-parts']?.[0]?.[0] || refBib?.csl?.issued?.['date-parts']?.[0]?.[0] || '');
+  const anoStr = String(
+    refDoc?.anoBase ||
+      csl?.issued?.['date-parts']?.[0]?.[0] ||
+      refBib?.csl?.issued?.['date-parts']?.[0]?.[0] ||
+      ''
+  );
   const anoNoCabecalho = anoStr.length === 4 && cabecalhoBruto.includes(anoStr);
 
   if (palavrasTitulo.length >= 3) {
     if (palavrasNoCabecalho >= 2) return { valido: true, motivo: null };
-    if (autorNoCabecalho && (palavrasNoTexto >= 2 || anoNoCabecalho)) return { valido: true, motivo: null };
-    if (palavrasNoTexto >= Math.ceil(palavrasTitulo.length * 0.6)) return { valido: true, motivo: null };
+    if (autorNoCabecalho && (palavrasNoTexto >= 2 || anoNoCabecalho))
+      return { valido: true, motivo: null };
+    if (palavrasNoTexto >= Math.ceil(palavrasTitulo.length * 0.6))
+      return { valido: true, motivo: null };
     return {
       valido: false,
       motivo: `O conteúdo do PDF anexado não corresponde ao título/autor da referência ("${tituloRef.slice(0, 70)}").`,

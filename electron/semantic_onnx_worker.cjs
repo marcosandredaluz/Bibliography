@@ -25,7 +25,9 @@ let falhaCarregamentoNli = false;
 let modeloNliAtivoId = null;
 
 function resolverPastaCacheModelos() {
-  return process.env.BIBLIOGRAPHY_MODELS_DIR || path.join(os.homedir(), '.bibliografia_models_cache');
+  return (
+    process.env.BIBLIOGRAPHY_MODELS_DIR || path.join(os.homedir(), '.bibliografia_models_cache')
+  );
 }
 
 function resolverRaizesBuscaModeloLocal() {
@@ -42,7 +44,8 @@ function detectarModeloLocalCustomizado(cacheRoot = resolverPastaCacheModelos())
   const dirCustom = path.join(cacheRoot, CUSTOM_MODEL_ID);
   const quantizado = path.join(dirCustom, 'onnx', 'model_quantized.onnx');
   const fp32 = path.join(dirCustom, 'onnx', 'model.onnx');
-  if (fs.existsSync(quantizado)) return { rootDir: cacheRoot, modelId: CUSTOM_MODEL_ID, dtype: 'q8' };
+  if (fs.existsSync(quantizado))
+    return { rootDir: cacheRoot, modelId: CUSTOM_MODEL_ID, dtype: 'q8' };
   if (fs.existsSync(fp32)) return { rootDir: cacheRoot, modelId: CUSTOM_MODEL_ID, dtype: 'fp32' };
   return null;
 }
@@ -97,8 +100,10 @@ function detectarModeloNliLocal(cacheRoot = resolverPastaCacheModelos()) {
   const dirNli = path.join(cacheRoot, CUSTOM_NLI_MODEL_ID);
   const quantizado = path.join(dirNli, 'onnx', 'model_quantized.onnx');
   const fp32 = path.join(dirNli, 'onnx', 'model.onnx');
-  if (fs.existsSync(quantizado)) return { rootDir: cacheRoot, modelId: CUSTOM_NLI_MODEL_ID, dtype: 'q8' };
-  if (fs.existsSync(fp32)) return { rootDir: cacheRoot, modelId: CUSTOM_NLI_MODEL_ID, dtype: 'fp32' };
+  if (fs.existsSync(quantizado))
+    return { rootDir: cacheRoot, modelId: CUSTOM_NLI_MODEL_ID, dtype: 'q8' };
+  if (fs.existsSync(fp32))
+    return { rootDir: cacheRoot, modelId: CUSTOM_NLI_MODEL_ID, dtype: 'fp32' };
   return null;
 }
 
@@ -151,15 +156,24 @@ async function tratarMensagem(msg) {
   try {
     if (tipo === 'prewarmOnnx') {
       const pipe = await obterExtratorOnnx();
-      return parentPort.postMessage({ id, ok: true, dados: { ativo: Boolean(pipe), modeloAtivoId } });
+      return parentPort.postMessage({
+        id,
+        ok: true,
+        dados: { ativo: Boolean(pipe), modeloAtivoId },
+      });
     }
     if (tipo === 'prewarmNli') {
       const pipe = await obterClassificadorNli();
-      return parentPort.postMessage({ id, ok: true, dados: { ativo: Boolean(pipe), modeloNliAtivoId } });
+      return parentPort.postMessage({
+        id,
+        ok: true,
+        dados: { ativo: Boolean(pipe), modeloNliAtivoId },
+      });
     }
     if (tipo === 'embed') {
       const pipe = await obterExtratorOnnx();
-      if (!pipe) return parentPort.postMessage({ id, ok: true, dados: { vetor: null, modeloAtivoId } });
+      if (!pipe)
+        return parentPort.postMessage({ id, ok: true, dados: { vetor: null, modeloAtivoId } });
       const out = await pipe(String(payload?.texto || ''), { pooling: 'mean', normalize: true });
       const vetor = Array.from(out.data || []);
       return parentPort.postMessage({ id, ok: true, dados: { vetor, modeloAtivoId } });
@@ -168,7 +182,11 @@ async function tratarMensagem(msg) {
       const pipe = await obterExtratorOnnx();
       const textos = Array.isArray(payload?.textos) ? payload.textos : [];
       if (!pipe || !textos.length) {
-        return parentPort.postMessage({ id, ok: true, dados: { vetores: textos.map(() => null), modeloAtivoId } });
+        return parentPort.postMessage({
+          id,
+          ok: true,
+          dados: { vetores: textos.map(() => null), modeloAtivoId },
+        });
       }
       const vetores = [];
       for (const t of textos) {
@@ -179,9 +197,27 @@ async function tratarMensagem(msg) {
     }
     if (tipo === 'nli') {
       const pipe = await obterClassificadorNli();
-      if (!pipe) return parentPort.postMessage({ id, ok: true, dados: { out: null, modeloNliAtivoId } });
+      if (!pipe)
+        return parentPort.postMessage({ id, ok: true, dados: { out: null, modeloNliAtivoId } });
       const out = await pipe(String(payload?.parEntrada || ''), { top_k: null });
       return parentPort.postMessage({ id, ok: true, dados: { out, modeloNliAtivoId } });
+    }
+    if (tipo === 'nliBatch') {
+      const pipe = await obterClassificadorNli();
+      const pares = Array.isArray(payload?.paresEntrada) ? payload.paresEntrada : [];
+      if (!pipe || !pares.length) {
+        return parentPort.postMessage({
+          id,
+          ok: true,
+          dados: { outs: pares.map(() => null), modeloNliAtivoId },
+        });
+      }
+      const outs = [];
+      for (const par of pares) {
+        const out = await pipe(String(par || ''), { top_k: null });
+        outs.push(out);
+      }
+      return parentPort.postMessage({ id, ok: true, dados: { outs, modeloNliAtivoId } });
     }
     parentPort.postMessage({ id, ok: false, erro: `Tipo desconhecido: ${tipo}` });
   } catch (err) {

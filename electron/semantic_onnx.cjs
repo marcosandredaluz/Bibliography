@@ -116,14 +116,18 @@ function encerrarWorkerOnnx() {
   if (onnxWorker) {
     try {
       onnxWorker.terminate();
-    } catch {}
+    } catch {
+      /* ignora falha ao encerrar worker ONNX */
+    }
     onnxWorker = null;
   }
   workerPendentes.clear();
 }
 
 function resolverPastaCacheModelos() {
-  return process.env.BIBLIOGRAPHY_MODELS_DIR || path.join(os.homedir(), '.bibliografia_models_cache');
+  return (
+    process.env.BIBLIOGRAPHY_MODELS_DIR || path.join(os.homedir(), '.bibliografia_models_cache')
+  );
 }
 
 function resolverRaizesBuscaModeloLocal() {
@@ -140,7 +144,8 @@ function detectarModeloLocalCustomizado(cacheRoot = resolverPastaCacheModelos())
   const dirCustom = path.join(cacheRoot, CUSTOM_MODEL_ID);
   const quantizado = path.join(dirCustom, 'onnx', 'model_quantized.onnx');
   const fp32 = path.join(dirCustom, 'onnx', 'model.onnx');
-  if (fs.existsSync(quantizado)) return { rootDir: cacheRoot, modelId: CUSTOM_MODEL_ID, dtype: 'q8' };
+  if (fs.existsSync(quantizado))
+    return { rootDir: cacheRoot, modelId: CUSTOM_MODEL_ID, dtype: 'q8' };
   if (fs.existsSync(fp32)) return { rootDir: cacheRoot, modelId: CUSTOM_MODEL_ID, dtype: 'fp32' };
   return null;
 }
@@ -191,7 +196,9 @@ async function obterExtratorOnnx() {
 }
 
 async function gerarVetorEmbedding(texto) {
-  const limpo = String(texto || '').trim().slice(0, 1200);
+  const limpo = String(texto || '')
+    .trim()
+    .slice(0, 1200);
   if (limpo.length < 15) return null;
   if (cacheVetores.has(limpo)) return cacheVetores.get(limpo);
 
@@ -228,7 +235,11 @@ async function gerarVetorEmbedding(texto) {
 }
 
 async function gerarVetoresBatch(textos = [], timeoutMs = 15000) {
-  const limpos = textos.map((t) => String(t || '').trim().slice(0, 1200));
+  const limpos = textos.map((t) =>
+    String(t || '')
+      .trim()
+      .slice(0, 1200)
+  );
   const resultados = new Array(limpos.length).fill(null);
   const faltantesIdx = [];
   const faltantesTxt = [];
@@ -281,12 +292,65 @@ function produtoEscalarNormalizado(vA, vB) {
 }
 
 const STOPWORDS_TRIAGEM = new Set([
-  'para', 'como', 'entre', 'sobre', 'pelo', 'pela', 'pelos', 'pelas', 'com', 'sem',
-  'que', 'uma', 'uns', 'umas', 'dos', 'das', 'nos', 'nas', 'mais', 'menos', 'muito',
-  'este', 'esta', 'estes', 'estas', 'esse', 'essa', 'esses', 'essas', 'isso', 'isto',
-  'foram', 'sido', 'pode', 'podem', 'tambem', 'onde', 'quando', 'apos', 'durante',
-  'that', 'this', 'with', 'from', 'were', 'been', 'have', 'which', 'their', 'about',
-  'such', 'than', 'more', 'most', 'also', 'between', 'among', 'study', 'studies',
+  'para',
+  'como',
+  'entre',
+  'sobre',
+  'pelo',
+  'pela',
+  'pelos',
+  'pelas',
+  'com',
+  'sem',
+  'que',
+  'uma',
+  'uns',
+  'umas',
+  'dos',
+  'das',
+  'nos',
+  'nas',
+  'mais',
+  'menos',
+  'muito',
+  'este',
+  'esta',
+  'estes',
+  'estas',
+  'esse',
+  'essa',
+  'esses',
+  'essas',
+  'isso',
+  'isto',
+  'foram',
+  'sido',
+  'pode',
+  'podem',
+  'tambem',
+  'onde',
+  'quando',
+  'apos',
+  'durante',
+  'that',
+  'this',
+  'with',
+  'from',
+  'were',
+  'been',
+  'have',
+  'which',
+  'their',
+  'about',
+  'such',
+  'than',
+  'more',
+  'most',
+  'also',
+  'between',
+  'among',
+  'study',
+  'studies',
 ]);
 
 function extrairTokensTriagem(texto) {
@@ -320,7 +384,9 @@ function extrairTokensTriagem(texto) {
  * (passo 750), sem truncar artigos longos com 30.000+ caracteres.
  */
 function fatiarBlocosComOverlap(texto, tamBloco = 900, overlap = 150) {
-  const limpo = String(texto || '').replace(/\s+/g, ' ').trim();
+  const limpo = String(texto || '')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (limpo.length < 15) return [];
   if (limpo.length <= tamBloco) return [{ idx: 0, texto: limpo }];
   const passo = Math.max(100, tamBloco - overlap);
@@ -360,7 +426,7 @@ function pontuarBlocoLexical(consulta, blocoTexto, idfMap = null, avgDl = 120) {
       }
     }
     if (tf > 0) {
-      const idf = idfMap?.get(tq) ?? (1 + Math.min(2, tq.length * 0.15));
+      const idf = idfMap?.get(tq) ?? 1 + Math.min(2, tq.length * 0.15);
       const num = tf * (k1 + 1);
       const den = tf + k1 * (1 - b + b * (dl / Math.max(40, avgDl)));
       score += idf * (num / den);
@@ -425,7 +491,10 @@ function selecionarTopCandidatosLexicos(fraseWord, textoArtigo, topN = 12) {
       selecionados[selecionados.length - 1] = avaliados.find((x) => x.idx === 0);
     }
   }
-  return selecionados.filter(Boolean).sort((a, b) => a.idx - b.idx).map((x) => x.texto);
+  return selecionados
+    .filter(Boolean)
+    .sort((a, b) => a.idx - b.idx)
+    .map((x) => x.texto);
 }
 
 /**
@@ -449,10 +518,22 @@ async function prewarmOnnx() {
  * Percorre TODO o artigo via triagem léxica BM25 (blocos de 900 chars com overlap de 150) e aplica
  * o modelo ONNX INT8 nos Top-12 blocos candidatos, retornando a maior similaridade encontrada (0..1).
  */
-async function calcularSimilaridadeSemanticaOnnx(fraseWord, textoArtigo, timeoutMs = 8000) {
+async function calcularSimilaridadeSemanticaOnnx(
+  fraseWord,
+  textoArtigo,
+  timeoutMs = 8000,
+  opcoes = {}
+) {
   try {
+    const topN = Number.isInteger(opcoes?.topN) && opcoes.topN > 0 ? opcoes.topN : 8;
+    const maxBlocosRefino =
+      Number.isInteger(opcoes?.maxBlocosRefino) && opcoes.maxBlocosRefino >= 0
+        ? opcoes.maxBlocosRefino
+        : 2;
+    const limiarPularRefino = opcoes?.pularRefinoSeBlocoAlto ? 0.48 : 0.65;
+
     const tarefa = (async () => {
-      const candidatos = selecionarTopCandidatosLexicos(fraseWord, textoArtigo, 12);
+      const candidatos = selecionarTopCandidatosLexicos(fraseWord, textoArtigo, topN);
       if (!candidatos.length) return null;
       const vetores = await gerarVetoresBatch([fraseWord, ...candidatos], timeoutMs);
       const vFrase = vetores[0];
@@ -469,10 +550,13 @@ async function calcularSimilaridadeSemanticaOnnx(fraseWord, textoArtigo, timeout
           if (sim > melhorScore) melhorScore = sim;
         }
       }
-      // Refina nos melhores blocos candidatos comparando sentenças/sub-janelas para evitar diluição em parágrafos longos
+      if (maxBlocosRefino === 0 || melhorScore >= limiarPularRefino) {
+        return melhorScore;
+      }
+      // Refine on top candidate blocks by comparing sentences to avoid dilution in long paragraphs
       scoresBloco.sort((a, b) => b.sim - a.sim);
       const sentencasRefino = [];
-      for (const cand of scoresBloco.slice(0, 3)) {
+      for (const cand of scoresBloco.slice(0, maxBlocosRefino)) {
         const sentencas = cand.janela
           .split(/(?<=[.!?])\s+/)
           .map((s) => s.trim())
@@ -528,8 +612,10 @@ function detectarModeloNliLocal(cacheRoot = resolverPastaCacheModelos()) {
   const dirNli = path.join(cacheRoot, CUSTOM_NLI_MODEL_ID);
   const quantizado = path.join(dirNli, 'onnx', 'model_quantized.onnx');
   const fp32 = path.join(dirNli, 'onnx', 'model.onnx');
-  if (fs.existsSync(quantizado)) return { rootDir: cacheRoot, modelId: CUSTOM_NLI_MODEL_ID, dtype: 'q8' };
-  if (fs.existsSync(fp32)) return { rootDir: cacheRoot, modelId: CUSTOM_NLI_MODEL_ID, dtype: 'fp32' };
+  if (fs.existsSync(quantizado))
+    return { rootDir: cacheRoot, modelId: CUSTOM_NLI_MODEL_ID, dtype: 'q8' };
+  if (fs.existsSync(fp32))
+    return { rootDir: cacheRoot, modelId: CUSTOM_NLI_MODEL_ID, dtype: 'fp32' };
   return null;
 }
 
@@ -538,7 +624,9 @@ function localizarModeloNliNosCaminhos(raizesCustom = null) {
   const raizes = Array.isArray(raizesCustom)
     ? raizesCustom
     : [
-        ...(process.env.BIBLIOGRAPHY_NLI_DIR ? [path.dirname(process.env.BIBLIOGRAPHY_NLI_DIR)] : []),
+        ...(process.env.BIBLIOGRAPHY_NLI_DIR
+          ? [path.dirname(process.env.BIBLIOGRAPHY_NLI_DIR)]
+          : []),
         ...resolverRaizesBuscaModeloLocal(),
       ];
   for (const raiz of raizes) {
@@ -606,24 +694,29 @@ function extrairProbabilidadesNli(saidaBruta) {
       ? saidaBruta[0]
       : saidaBruta
     : saidaBruta && typeof saidaBruta === 'object'
-    ? [saidaBruta]
-    : [];
+      ? [saidaBruta]
+      : [];
 
   const probs = { entailment: 0, neutral: 0, contradiction: 0 };
   for (const item of lista) {
-    const lbl = String(item?.label || '').toLowerCase().trim();
+    const lbl = String(item?.label || '')
+      .toLowerCase()
+      .trim();
     const sc = Number(item?.score || 0);
     if (!Number.isFinite(sc)) continue;
     if (lbl.includes('entail') || lbl === 'label_0') probs.entailment = Math.round(sc * 1e6) / 1e6;
     else if (lbl.includes('neutr') || lbl === 'label_1') probs.neutral = Math.round(sc * 1e6) / 1e6;
-    else if (lbl.includes('contra') || lbl === 'label_2') probs.contradiction = Math.round(sc * 1e6) / 1e6;
+    else if (lbl.includes('contra') || lbl === 'label_2')
+      probs.contradiction = Math.round(sc * 1e6) / 1e6;
   }
   return probs;
 }
 
 function classificarVereditoNli(probs) {
-  if (probs.contradiction >= probs.entailment && probs.contradiction >= probs.neutral) return 'contradiction';
-  if (probs.entailment >= probs.neutral && probs.entailment >= probs.contradiction) return 'entailment';
+  if (probs.contradiction >= probs.entailment && probs.contradiction >= probs.neutral)
+    return 'contradiction';
+  if (probs.entailment >= probs.neutral && probs.entailment >= probs.contradiction)
+    return 'entailment';
   return 'neutral';
 }
 
@@ -649,6 +742,140 @@ async function selecionarTop3BlocosParaNli(fraseWord, textoArtigo) {
   return pontuados.slice(0, 3).map((p) => p.texto);
 }
 
+const NLI_JANELAS_POR_BLOCO = 3;
+const ABREVIATURAS_FRASE = new Set([
+  'al',
+  'fig',
+  'figs',
+  'eg',
+  'ie',
+  'dr',
+  'dra',
+  'mr',
+  'mrs',
+  'ms',
+  'vs',
+  'cf',
+  'approx',
+  'no',
+  'nos',
+  'eq',
+  'eqs',
+  'ref',
+  'refs',
+  'tab',
+  'vol',
+  'pp',
+  'p',
+  'n',
+  'v',
+  'sr',
+  'sra',
+  'prof',
+  'profa',
+  'jr',
+  'st',
+  'etc',
+  'ca',
+  'resp',
+]);
+
+/**
+ * Divide um trecho em frases para o NLI. Nao quebra em abreviaturas comuns (et al., Fig., e.g., Dr.),
+ * em iniciais ("J. Smith") nem em decimais; fragmentos com menos de 15 caracteres vao para a frase anterior.
+ */
+function separarFrasesNli(texto) {
+  const limpo = String(texto || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!limpo) return [];
+  const frases = [];
+  let inicio = 0;
+  const re = /[.!?]+["'”’)\]]*\s+(?=["“'(\[]?[A-ZÀ-Ú0-9])/g; // eslint-disable-line no-useless-escape,no-sparse-arrays
+  let m;
+  while ((m = re.exec(limpo))) {
+    const fimPontuacao = m.index + m[0].trimEnd().length;
+    const antes = limpo.slice(inicio, m.index);
+    const ultimaPalavra = (antes.match(/([A-Za-zÀ-ÿ.]+)$/) || ['', ''])[1];
+    const chave = ultimaPalavra.replace(/\./g, '').toLowerCase();
+    const ehPonto = limpo[m.index] === '.';
+    if (ehPonto && (ABREVIATURAS_FRASE.has(chave) || /^[A-ZÀ-Ú]$/.test(ultimaPalavra))) continue;
+    frases.push(limpo.slice(inicio, fimPontuacao).trim());
+    inicio = m.index + m[0].length;
+  }
+  if (inicio < limpo.length) frases.push(limpo.slice(inicio).trim());
+  const unidas = [];
+  for (const f of frases.filter(Boolean)) {
+    if (unidas.length && f.length < 15) unidas[unidas.length - 1] += ` ${f}`;
+    else unidas.push(f);
+  }
+  if (unidas.length > 1 && unidas[0].length < 15) unidas.splice(0, 2, `${unidas[0]} ${unidas[1]}`);
+  return unidas;
+}
+
+/**
+ * Janelas de 2 frases consecutivas de um bloco, as `maxJanelas` com maior pontuacao lexica
+ * em relacao a afirmacao, devolvidas na ordem original. Bloco com ate 2 frases vira uma janela so.
+ */
+function montarJanelasNli(hipotese, bloco, maxJanelas = NLI_JANELAS_POR_BLOCO) {
+  const texto = String(bloco || '').trim();
+  const frases = separarFrasesNli(texto);
+  if (frases.length <= 2) return texto ? [{ inicio: 0, texto }] : [];
+  const janelas = [];
+  for (let i = 0; i + 1 < frases.length; i++) {
+    const t = `${frases[i]} ${frases[i + 1]}`;
+    janelas.push({ inicio: i, texto: t, pontuacao: pontuarBlocoLexical(hipotese, t) || 0 });
+  }
+  return janelas
+    .sort((a, b) => b.pontuacao - a.pontuacao || a.inicio - b.inicio)
+    .slice(0, Math.max(1, maxJanelas))
+    .sort((a, b) => a.inicio - b.inicio)
+    .map(({ inicio, texto: t }) => ({ inicio, texto: t }));
+}
+
+async function avaliarParesNliBatch(paresEntrada = [], timeoutMs = 45000, opcoes = {}) {
+  const lista = Array.isArray(paresEntrada) ? paresEntrada.map((p) => String(p || '')) : [];
+  if (!lista.length) return [];
+
+  const usarWorker =
+    typeof opcoes.classificadorCustom !== 'function' &&
+    !opcoes.raizesBusca &&
+    Boolean(obterWorkerOnnx()) &&
+    Boolean(localizarModeloNliNosCaminhos());
+
+  if (usarWorker) {
+    try {
+      const resW = await chamarWorkerOnnx('nliBatch', { paresEntrada: lista }, timeoutMs);
+      if (resW?.modeloNliAtivoId) modeloNliAtivoId = resW.modeloNliAtivoId;
+      if (Array.isArray(resW?.outs)) {
+        return resW.outs.map((out) => (out ? extrairProbabilidadesNli(out) : null));
+      }
+    } catch {
+      /* fallback below */
+    }
+  }
+
+  const pipe =
+    typeof opcoes.classificadorCustom === 'function'
+      ? opcoes.classificadorCustom
+      : await obterClassificadorNli({
+          raizesBusca: opcoes.raizesBusca || null,
+          ignorarSingleton: Boolean(opcoes.raizesBusca),
+        });
+  if (!pipe) return lista.map(() => null);
+
+  const resultados = [];
+  for (const parEntrada of lista) {
+    try {
+      const out = await pipe(parEntrada, { top_k: null });
+      resultados.push(out ? extrairProbabilidadesNli(out) : null);
+    } catch {
+      resultados.push(null);
+    }
+  }
+  return resultados;
+}
+
 /**
  * 2o estagio em cascata (Cross-Encoder NLI):
  * Recebe a frase do manuscrito (hypothesis) e os Top-3 blocos filtrados pelo Bi-Encoder (premises),
@@ -656,12 +883,16 @@ async function selecionarTop3BlocosParaNli(fraseWord, textoArtigo) {
  * e retorna o veredito ordenado de forma deterministica.
  */
 async function avaliarSustentacaoNliTop3(fraseManuscrito, top3BlocosCandidatos = [], opcoes = {}) {
-  const hypothesis = String(fraseManuscrito || '').trim().slice(0, 900);
+  const hypothesis = String(fraseManuscrito || '')
+    .trim()
+    .slice(0, 900);
   const blocosLimpos = (Array.isArray(top3BlocosCandidatos) ? top3BlocosCandidatos : [])
     .slice(0, 3)
     .map((b, indice) => ({
       indice,
-      texto: String(typeof b === 'string' ? b : b?.texto || '').trim().slice(0, 1200),
+      texto: String(typeof b === 'string' ? b : b?.texto || '')
+        .trim()
+        .slice(0, 1200),
     }))
     .filter((b) => b.texto.length >= 15);
 
@@ -698,39 +929,81 @@ async function avaliarSustentacaoNliTop3(fraseManuscrito, top3BlocosCandidatos =
     if (!pipe) return fallbackIndisponivel;
   }
 
-  const avaliacoes = [];
-  for (const bloco of blocosLimpos) {
-    const chaveCache = `${bloco.texto}|||${hypothesis}`;
-    let probs;
-    if (!opcoes.classificadorCustom && cacheNliPares.has(chaveCache)) {
-      probs = cacheNliPares.get(chaveCache);
-    } else {
-      try {
-        // DeBERTa-v2 Cross-Encoder NLI em @huggingface/transformers v4: par premise [SEP] hypothesis
-        const parEntrada = `${bloco.texto} [SEP] ${hypothesis}`;
-        let out = null;
-        if (usarWorker) {
-          const resW = await chamarWorkerOnnx('nli', { parEntrada }, 25000);
-          if (resW?.modeloNliAtivoId) modeloNliAtivoId = resW.modeloNliAtivoId;
-          out = resW?.out || null;
-          if (!out) continue;
-        } else {
-          out = await pipe(parEntrada, { top_k: null });
-        }
-        probs = extrairProbabilidadesNli(out);
-        if (!opcoes.classificadorCustom) {
-          if (cacheNliPares.size > 2000) cacheNliPares.clear();
-          cacheNliPares.set(chaveCache, probs);
-        }
-      } catch {
-        continue;
+  const granularidade = opcoes.granularidade === 'bloco' ? 'bloco' : 'janela';
+  const janelasPorBloco =
+    Number.isInteger(opcoes.janelasPorBloco) && opcoes.janelasPorBloco > 0
+      ? opcoes.janelasPorBloco
+      : NLI_JANELAS_POR_BLOCO;
+
+  // Prepare all windows across blocks and batch uncached pairs in a single worker round-trip
+  const janelasPorBlocoLista = blocosLimpos.map((bloco) =>
+    granularidade === 'bloco'
+      ? [{ inicio: 0, texto: bloco.texto }]
+      : montarJanelasNli(hypothesis, bloco.texto, janelasPorBloco)
+  );
+
+  const probsPorChave = new Map();
+  const faltantes = [];
+  const faltantesVistos = new Set();
+
+  for (const janelas of janelasPorBlocoLista) {
+    for (const janela of janelas) {
+      const chaveCache = `${janela.texto}|||${hypothesis}`;
+      if (!opcoes.classificadorCustom && cacheNliPares.has(chaveCache)) {
+        probsPorChave.set(chaveCache, cacheNliPares.get(chaveCache));
+      } else if (!faltantesVistos.has(chaveCache)) {
+        faltantesVistos.add(chaveCache);
+        faltantes.push({ chaveCache, parEntrada: `${janela.texto} [SEP] ${hypothesis}` });
       }
     }
+  }
+
+  if (faltantes.length > 0) {
+    const batchProbs = await avaliarParesNliBatch(
+      faltantes.map((f) => f.parEntrada),
+      45000,
+      { classificadorCustom: opcoes.classificadorCustom, raizesBusca: opcoes.raizesBusca }
+    );
+    for (let k = 0; k < faltantes.length; k++) {
+      const probs = batchProbs[k];
+      if (!probs) continue;
+      probsPorChave.set(faltantes[k].chaveCache, probs);
+      if (!opcoes.classificadorCustom) {
+        if (cacheNliPares.size > 2000) cacheNliPares.clear();
+        cacheNliPares.set(faltantes[k].chaveCache, probs);
+      }
+    }
+  }
+
+  const avaliacoes = [];
+  for (let bIdx = 0; bIdx < blocosLimpos.length; bIdx++) {
+    const bloco = blocosLimpos[bIdx];
+    const janelas = janelasPorBlocoLista[bIdx];
+    let melhorJanela = null;
+    for (const janela of janelas) {
+      const chaveCache = `${janela.texto}|||${hypothesis}`;
+      const probs = probsPorChave.get(chaveCache) || null;
+      if (!probs) continue;
+      const forca = Math.max(probs.entailment, probs.contradiction);
+      if (
+        !melhorJanela ||
+        forca > melhorJanela.forca ||
+        (forca === melhorJanela.forca &&
+          (probs.entailment > melhorJanela.probs.entailment ||
+            (probs.entailment === melhorJanela.probs.entailment &&
+              probs.contradiction > melhorJanela.probs.contradiction)))
+      ) {
+        melhorJanela = { forca, probs, texto: janela.texto };
+      }
+    }
+    if (!melhorJanela) continue;
+    const probs = melhorJanela.probs;
     const vereditoBloco = classificarVereditoNli(probs);
     const forcaDecisao = Math.round(Math.max(probs.entailment, probs.contradiction) * 1e6) / 1e6;
     avaliacoes.push({
       indice: bloco.indice,
       texto: bloco.texto,
+      trechoNli: melhorJanela.texto,
       veredito: vereditoBloco,
       forcaDecisao,
       probabilidades: probs,
@@ -752,12 +1025,15 @@ async function avaliarSustentacaoNliTop3(fraseManuscrito, top3BlocosCandidatos =
   const melhorBloco = avaliacoes[0];
   const maxEntailment = Math.max(...avaliacoes.map((a) => a.probabilidades.entailment));
   const maxContradiction = Math.max(...avaliacoes.map((a) => a.probabilidades.contradiction));
-  const limiarContradicao = typeof opcoes.limiarContradicao === 'number' ? opcoes.limiarContradicao : 0.72;
+  const limiarContradicao =
+    typeof opcoes.limiarContradicao === 'number' ? opcoes.limiarContradicao : 0.72;
   const contradicaoDetectada = melhorBloco.probabilidades.contradiction >= limiarContradicao;
 
   return {
     disponivel: true,
-    modelo: opcoes.classificadorCustom ? 'custom-mock-nli' : modeloNliAtivoId || CUSTOM_NLI_MODEL_ID,
+    modelo: opcoes.classificadorCustom
+      ? 'custom-mock-nli'
+      : modeloNliAtivoId || CUSTOM_NLI_MODEL_ID,
     veredito: melhorBloco.veredito,
     contradicaoDetectada,
     maxEntailment,
@@ -784,6 +1060,10 @@ module.exports = {
   obterClassificadorNli,
   prewarmNli,
   selecionarTop3BlocosParaNli,
+  avaliarParesNliBatch,
   avaliarSustentacaoNliTop3,
+  separarFrasesNli,
+  montarJanelasNli,
+  NLI_JANELAS_POR_BLOCO,
   encerrarWorkerOnnx,
 };

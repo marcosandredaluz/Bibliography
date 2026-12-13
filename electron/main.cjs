@@ -3,11 +3,28 @@ const fsBoot = require('fs');
 const pathBoot = require('path');
 function logBoot(msg) {
   try {
-    fsBoot.appendFileSync(pathBoot.join(__dirname, '..', 'boot.log'), `[${new Date().toISOString()}] ${msg}\n`);
-  } catch {}
+    fsBoot.appendFileSync(
+      pathBoot.join(__dirname, '..', 'boot.log'),
+      `[${new Date().toISOString()}] ${msg}\n`
+    );
+  } catch {
+    /* ignora falha de gravação do boot.log */
+  }
 }
 logBoot('Iniciando main.cjs | argv=' + JSON.stringify(process.argv));
-const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, protocol, net, Menu, screen, globalShortcut } = require('electron');
+const {
+  app,
+  BrowserWindow,
+  ipcMain,
+  dialog,
+  shell,
+  clipboard,
+  protocol,
+  net,
+  Menu,
+  screen,
+  globalShortcut,
+} = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -17,6 +34,7 @@ const { Biblioteca } = require('./library.cjs');
 const metadados = require('./metadata.cjs');
 const citacoes = require('./citations.cjs');
 const buscadores = require('./searchers.cjs');
+const zotero = require('./zotero_translation_connector.cjs');
 const cofre = require('./vault.cjs');
 const importadores = require('./importers.cjs');
 const auditor = require('./auditor.cjs');
@@ -24,7 +42,10 @@ const semanticOnnx = require('./semantic_onnx.cjs');
 const pythonBridge = require('./pythonBridge.cjs');
 const { injetarComentariosNoDocx } = require('./docx_comentarios_injector.cjs');
 const { gerarHtmlLaudoPericial } = require('./laudo_pericial_generator.cjs');
-const { executarCirurgiaDocx, injetarComentariosCirurgicosDocx } = require('./docx_surgical_editor.cjs');
+const {
+  executarCirurgiaDocx,
+  injetarComentariosCirurgicosDocx,
+} = require('./docx_surgical_editor.cjs');
 const robAssessor = require('./rob_assessor.cjs');
 const {
   carregarDecisoesEditoriais,
@@ -101,18 +122,15 @@ function criarJanela() {
       const displays = screen.getAllDisplays();
       const visivel = displays.some((d) => {
         const b = d.bounds;
-        return (
-          x >= b.x - 40 &&
-          x < b.x + b.width &&
-          y >= b.y - 40 &&
-          y < b.y + b.height
-        );
+        return x >= b.x - 40 && x < b.x + b.width && y >= b.y - 40 && y < b.y + b.height;
       });
       if (!visivel) {
         x = undefined;
         y = undefined;
       }
-    } catch {}
+    } catch {
+      /* ignora falha ao calcular posição */
+    }
   }
 
   janela = new BrowserWindow({
@@ -143,7 +161,7 @@ function criarJanela() {
     try {
       if (!janela || janela.isDestroyed()) return;
       const maximizada = janela.isMaximized();
-      const bounds = maximizada ? (estadoJanela.bounds || {}) : janela.getBounds();
+      const bounds = maximizada ? estadoJanela.bounds || {} : janela.getBounds();
       cfg.janela = {
         maximizada,
         x: bounds.x,
@@ -153,7 +171,9 @@ function criarJanela() {
         bounds,
       };
       config.salvar(cfg);
-    } catch {}
+    } catch {
+      /* ignora falha ao salvar configuração */
+    }
   };
 
   janela.on('resize', () => {
@@ -187,7 +207,9 @@ function criarJanela() {
       fechamentoAutorizadoComAuditoria = true;
       try {
         auditoriaAtivaAbortController.abort();
-      } catch {}
+      } catch {
+        /* ignora falha ao abortar auditoria */
+      }
       auditoriaAtivaAbortController = null;
     }
     salvarEstadoJanela();
@@ -262,7 +284,10 @@ function registrarIpc() {
   h('config:alternarProjeto', async (caminho, nome) => abrirBiblioteca(caminho, nome));
   h('config:criarNovoProjeto', async (nomeProjeto, pastaBase) => {
     if (!nomeProjeto) throw new Error('Nome do projeto é obrigatório.');
-    const raiz = pastaBase || (cfg.libraryPath ? path.dirname(cfg.libraryPath) : process.cwd());
+    // Nunca usar process.cwd() (pode ser a Área de Trabalho no Electron).
+    // Ordem de preferência: pastaBase informada pelo usuário > cfg.libraryPath > pasta home do usuário.
+    const home = os.homedir();
+    const raiz = pastaBase || (cfg.libraryPath ? path.dirname(cfg.libraryPath) : home);
     const destino = path.join(raiz, nomeProjeto.replace(/[\\/:*?"<>|]/g, '-').trim());
     await fs.promises.mkdir(destino, { recursive: true });
     return abrirBiblioteca(destino, nomeProjeto);
@@ -295,8 +320,14 @@ function registrarIpc() {
       reviewer_id: 'system_suggestion',
       action: 'create_suggestion',
       previous_value: null,
-      new_value: JSON.stringify({ tool: sug.tool, suggested_overall: sug.suggested_overall, status: sug.status }),
-      evidence_sha256_refs: sug.domains.flatMap((d) => (d.evidence_anchors || []).map((a) => a.excerpt_sha256)),
+      new_value: JSON.stringify({
+        tool: sug.tool,
+        suggested_overall: sug.suggested_overall,
+        status: sug.status,
+      }),
+      evidence_sha256_refs: sug.domains.flatMap((d) =>
+        (d.evidence_anchors || []).map((a) => a.excerpt_sha256)
+      ),
     });
     await b.atualizar(refId, { robAssessment: sug });
     return sug;
@@ -347,7 +378,13 @@ function registrarIpc() {
       for (const it of itens) {
         const completo = path.join(dir, it.name);
         // Evita reimportar a própria pasta da biblioteca
-        if (biblioteca && path.resolve(completo).toLowerCase().startsWith(path.resolve(biblioteca.raiz).toLowerCase())) {
+        if (
+          biblioteca &&
+          path
+            .resolve(completo)
+            .toLowerCase()
+            .startsWith(path.resolve(biblioteca.raiz).toLowerCase())
+        ) {
           continue;
         }
         if (it.isDirectory()) await varrer(completo);
@@ -394,17 +431,25 @@ function registrarIpc() {
   });
   h('bib:lerGrifos', async (id) => exigirBiblioteca().lerGrifos(id));
   h('bib:salvarGrifos', async (id, grifos) => exigirBiblioteca().salvarGrifos(id, grifos));
-  h('bib:mesclar', async (idPrincipal, idsDuplicados) => exigirBiblioteca().mesclar(idPrincipal, idsDuplicados));
+  h('bib:mesclar', async (idPrincipal, idsDuplicados) =>
+    exigirBiblioteca().mesclar(idPrincipal, idsDuplicados)
+  );
   h('bib:sincronizarWord', async (dados) => exigirBiblioteca().sincronizarDocumentoWord(dados));
   h('bib:padronizarNomesPdfs', async () => exigirBiblioteca().padronizarNomesPdfs());
   h('bib:verificarIntegridade', async () => exigirBiblioteca().verificarIntegridade());
+  h('bib:definirCitekey', async ({ id, citekey, fixa = true }) =>
+    exigirBiblioteca().definirCitekey(id, citekey, { fixa })
+  );
+  h('bib:regenerarCitekeys', async (opts) => exigirBiblioteca().regenerarCitekeys(opts || {}));
 
   // Fase 2 & 4: RIS/BibTeX, Unpaywall PDF aberto, Retratação e Rede de Citações
   h('imp:escolherEImportar', async (statusInicial = 'a_ler') => {
     const r = await dialog.showOpenDialog(janela, {
       title: 'Importar arquivo RIS (.ris / .nbib) ou BibTeX (.bib)',
       properties: ['openFile', 'multiSelections'],
-      filters: [{ name: 'Bibliografia (RIS, NBIB, BibTeX)', extensions: ['ris', 'nbib', 'bib', 'txt'] }],
+      filters: [
+        { name: 'Bibliografia (RIS, NBIB, BibTeX)', extensions: ['ris', 'nbib', 'bib', 'txt'] },
+      ],
     });
     if (r.canceled || !r.filePaths.length) return { importadas: 0 };
     const b = exigirBiblioteca();
@@ -423,7 +468,9 @@ function registrarIpc() {
 
   h('imp:exportarArquivo', async ({ ids, formato }) => {
     const b = exigirBiblioteca();
-    const lista = (ids?.length ? ids.map((id) => b.refs.get(id)) : [...b.refs.values()]).filter(Boolean);
+    const lista = (ids?.length ? ids.map((id) => b.refs.get(id)) : [...b.refs.values()]).filter(
+      Boolean
+    );
     const ext = formato === 'bib' ? 'bib' : 'ris';
     const r = await dialog.showSaveDialog(janela, {
       title: `Exportar ${lista.length} referências (.${ext})`,
@@ -431,7 +478,8 @@ function registrarIpc() {
       filters: [{ name: formato === 'bib' ? 'BibTeX' : 'RIS', extensions: [ext] }],
     });
     if (r.canceled || !r.filePath) return null;
-    const conteudo = formato === 'bib' ? importadores.exportarBibtex(lista) : importadores.exportarRis(lista);
+    const conteudo =
+      formato === 'bib' ? importadores.exportarBibtex(lista) : importadores.exportarRis(lista);
     await escreverArquivoAtomico(r.filePath, conteudo, 'utf8');
     return r.filePath;
   });
@@ -440,8 +488,12 @@ function registrarIpc() {
     const b = exigirBiblioteca();
     const ref = b.refs.get(id);
     if (!ref) throw new Error('Referência não encontrada.');
-    const achado = await importadores.localizarUrlPdfAberto({ doi: ref.csl?.DOI, pmid: ref.csl?.PMID });
-    if (!achado?.urlPdf) throw new Error('Nenhum PDF gratuito (Open Access) encontrado para este artigo.');
+    const achado = await importadores.localizarUrlPdfAberto({
+      doi: ref.csl?.DOI,
+      pmid: ref.csl?.PMID,
+    });
+    if (!achado?.urlPdf)
+      throw new Error('Nenhum PDF gratuito (Open Access) encontrado para este artigo.');
     if (achado.retratado) await b.atualizar(id, { retratado: true });
     const temp = path.join(os.tmpdir(), `bib-oa-${Date.now()}.pdf`);
     try {
@@ -504,7 +556,9 @@ function registrarIpc() {
       try {
         await b.enriquecerInsights(id, { consultarOnline, forcarReescrita: true });
         atualizados++;
-      } catch { /* continua */ }
+      } catch {
+        /* continua */
+      }
     }
     return { atualizados, total: alvos.length };
   });
@@ -512,7 +566,11 @@ function registrarIpc() {
   // Fase 3: Integração Nativa com o Microsoft Word (Office.js + VBA .dotm + Ref-Extractor + COM Direto + Atalho Zotero)
   const DIR_RECURSOS_VBA = path.join(__dirname, '..', 'resources', 'word-vba-integration');
 
-  const injetarCitacaoNoCursorWordCom = async (citacaoTexto, codigoCampo, comCampoNativo = true) => {
+  const injetarCitacaoNoCursorWordCom = async (
+    citacaoTexto,
+    codigoCampo,
+    comCampoNativo = true
+  ) => {
     let injetadoDireto = false;
     let documentoAtivoNome = '';
     if (process.platform === 'win32') {
@@ -586,7 +644,12 @@ function registrarIpc() {
     const diag = diagnosticarExtensaoWord(DIR_RECURSOS_VBA);
     if (diag.temDotmCompiladoNoApp) {
       const resInst = await instalarDotmEmStartup(diag.caminhoDotmNoApp);
-      return { ok: true, origem: 'precompilado', ...resInst, diag: diagnosticarExtensaoWord(DIR_RECURSOS_VBA) };
+      return {
+        ok: true,
+        origem: 'precompilado',
+        ...resInst,
+        diag: diagnosticarExtensaoWord(DIR_RECURSOS_VBA),
+      };
     }
     const resComp = await compilarDotmViaWordCom({
       caminhoBas: diag.caminhoBas,
@@ -597,7 +660,12 @@ function registrarIpc() {
       return { ...resComp, diag: diagnosticarExtensaoWord(DIR_RECURSOS_VBA) };
     }
     const resInst = await instalarDotmEmStartup(diag.caminhoDotmNoApp);
-    return { ok: true, origem: 'compilado', ...resInst, diag: diagnosticarExtensaoWord(DIR_RECURSOS_VBA) };
+    return {
+      ok: true,
+      origem: 'compilado',
+      ...resInst,
+      diag: diagnosticarExtensaoWord(DIR_RECURSOS_VBA),
+    };
   });
   h('word:escolherEInstalarDotm', async () => {
     const r = await dialog.showOpenDialog(janela, {
@@ -664,11 +732,23 @@ function registrarIpc() {
       if (!csl || (!csl.title && !csl.DOI)) continue;
       let existente = csl.DOI ? b.porDoi(csl.DOI) : null;
       if (!existente && csl.title) {
-        const chTit = String(csl.title).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 36);
+        const chTit = String(csl.title)
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, '')
+          .slice(0, 36);
         if (chTit.length >= 10) {
-          existente = [...b.refs.values()].find(
-            (r) => String(r.csl?.title || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 36) === chTit
-          ) || null;
+          existente =
+            [...b.refs.values()].find(
+              (r) =>
+                String(r.csl?.title || '')
+                  .normalize('NFD')
+                  .replace(/[\u0300-\u036f]/g, '')
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]/g, '')
+                  .slice(0, 36) === chTit
+            ) || null;
         }
       }
       if (existente) {
@@ -693,91 +773,111 @@ function registrarIpc() {
     return { adicionadas, jaExistentes, atualizadasCitada };
   });
 
-  h('word:inserirCitacaoWordAtivo', async ({ ids = [], estilo, idioma, pagina = '', comCampoNativo = true, docId, tituloDoc }) => {
-    const b = exigirBiblioteca();
-    const itens = ids.map((id) => b.refs.get(id)?.csl).filter(Boolean);
-    if (!itens.length) throw new Error('Selecione ao menos uma referência válida.');
-    const f = citacoes.formatar({
-      itens,
-      estiloId: estilo || cfg.estilo,
-      idioma: idioma || cfg.idioma,
-      raizBiblioteca: b.raiz,
-    });
-    const pgLimpa = String(pagina || '').trim().replace(/^p\.?\s*/i, '');
-    let citacaoTexto = f.citacaoTexto;
-    if (pgLimpa) {
-      citacaoTexto = citacaoTexto.replace(/\)\s*$/, `, p. ${pgLimpa})`);
-    }
-    clipboard.writeText(citacaoTexto);
-
-    for (const id of ids) {
-      if (b.refs.has(id)) await b.atualizar(id, { status: 'citada' });
-    }
-    if (docId) {
-      await b.sincronizarDocumentoWord({
-        docId,
-        titulo: tituloDoc || docId,
-        estilo: estilo || cfg.estilo,
-        citadasIds: ids,
+  h(
+    'word:inserirCitacaoWordAtivo',
+    async ({ ids = [], estilo, idioma, pagina = '', comCampoNativo = true, docId, tituloDoc }) => {
+      const b = exigirBiblioteca();
+      const itens = ids.map((id) => b.refs.get(id)?.csl).filter(Boolean);
+      if (!itens.length) throw new Error('Selecione ao menos uma referência válida.');
+      const f = citacoes.formatar({
+        itens,
+        estiloId: estilo || cfg.estilo,
+        idioma: idioma || cfg.idioma,
+        raizBiblioteca: b.raiz,
       });
-    }
+      const pgLimpa = String(pagina || '')
+        .trim()
+        .replace(/^p\.?\s*/i, '');
+      let citacaoTexto = f.citacaoTexto;
+      if (pgLimpa) {
+        citacaoTexto = citacaoTexto.replace(/\)\s*$/, `, p. ${pgLimpa})`);
+      }
+      clipboard.writeText(citacaoTexto);
 
-    const codigoCampo = gerarCodigoCampoBibliografia(ids, pgLimpa);
-    const { injetadoDireto, documentoAtivoNome } = await injetarCitacaoNoCursorWordCom(
-      citacaoTexto,
-      codigoCampo,
-      comCampoNativo
-    );
+      for (const id of ids) {
+        if (b.refs.has(id)) await b.atualizar(id, { status: 'citada' });
+      }
+      if (docId) {
+        await b.sincronizarDocumentoWord({
+          docId,
+          titulo: tituloDoc || docId,
+          estilo: estilo || cfg.estilo,
+          citadasIds: ids,
+        });
+      }
 
-    if (janela && !janela.isDestroyed()) {
-      janela.webContents.send('bib:atualizado');
-    }
-    return {
-      ok: true,
-      injetadoDireto,
-      documentoAtivoNome,
-      citacaoTexto,
-      comCampoNativo,
-    };
-  });
+      const codigoCampo = gerarCodigoCampoBibliografia(ids, pgLimpa);
+      const { injetadoDireto, documentoAtivoNome } = await injetarCitacaoNoCursorWordCom(
+        citacaoTexto,
+        codigoCampo,
+        comCampoNativo
+      );
 
-  h('word:responderSeletorCitacao', async ({ origem = 'app', cancelado = false, ids = [], pagina = '', estilo, idioma, comCampoNativo = true }) => {
-    if (origem === 'word_ribbon') {
-      resolverSeletorPendente(cancelado ? { cancelado: true } : { cancelado: false, ids, pagina, estilo });
-      return { ok: true, enviadoParaRibbon: true };
+      if (janela && !janela.isDestroyed()) {
+        janela.webContents.send('bib:atualizado');
+      }
+      return {
+        ok: true,
+        injetadoDireto,
+        documentoAtivoNome,
+        citacaoTexto,
+        comCampoNativo,
+      };
     }
-    if (cancelado || !ids.length) {
-      return { ok: true, cancelado: true };
+  );
+
+  h(
+    'word:responderSeletorCitacao',
+    async ({
+      origem = 'app',
+      cancelado = false,
+      ids = [],
+      pagina = '',
+      estilo,
+      idioma,
+      comCampoNativo = true,
+    }) => {
+      if (origem === 'word_ribbon') {
+        resolverSeletorPendente(
+          cancelado ? { cancelado: true } : { cancelado: false, ids, pagina, estilo }
+        );
+        return { ok: true, enviadoParaRibbon: true };
+      }
+      if (cancelado || !ids.length) {
+        return { ok: true, cancelado: true };
+      }
+      const b = exigirBiblioteca();
+      const itens = ids.map((id) => b.refs.get(id)?.csl).filter(Boolean);
+      if (!itens.length) return { ok: true, cancelado: true };
+      const f = citacoes.formatar({
+        itens,
+        estiloId: estilo || cfg.estilo,
+        idioma: idioma || cfg.idioma,
+        raizBiblioteca: b.raiz,
+      });
+      const pgLimpa = String(pagina || '')
+        .trim()
+        .replace(/^p\.?\s*/i, '');
+      let citacaoTexto = f.citacaoTexto;
+      if (pgLimpa) {
+        citacaoTexto = citacaoTexto.replace(/\)\s*$/, `, p. ${pgLimpa})`);
+      }
+      clipboard.writeText(citacaoTexto);
+      for (const id of ids) {
+        if (b.refs.has(id)) await b.atualizar(id, { status: 'citada' });
+      }
+      const codigoCampo = gerarCodigoCampoBibliografia(ids, pgLimpa);
+      const { injetadoDireto, documentoAtivoNome } = await injetarCitacaoNoCursorWordCom(
+        citacaoTexto,
+        codigoCampo,
+        comCampoNativo
+      );
+      if (janela && !janela.isDestroyed()) {
+        janela.webContents.send('bib:atualizado');
+      }
+      return { ok: true, injetadoDireto, documentoAtivoNome, citacaoTexto };
     }
-    const b = exigirBiblioteca();
-    const itens = ids.map((id) => b.refs.get(id)?.csl).filter(Boolean);
-    if (!itens.length) return { ok: true, cancelado: true };
-    const f = citacoes.formatar({
-      itens,
-      estiloId: estilo || cfg.estilo,
-      idioma: idioma || cfg.idioma,
-      raizBiblioteca: b.raiz,
-    });
-    const pgLimpa = String(pagina || '').trim().replace(/^p\.?\s*/i, '');
-    let citacaoTexto = f.citacaoTexto;
-    if (pgLimpa) {
-      citacaoTexto = citacaoTexto.replace(/\)\s*$/, `, p. ${pgLimpa})`);
-    }
-    clipboard.writeText(citacaoTexto);
-    for (const id of ids) {
-      if (b.refs.has(id)) await b.atualizar(id, { status: 'citada' });
-    }
-    const codigoCampo = gerarCodigoCampoBibliografia(ids, pgLimpa);
-    const { injetadoDireto, documentoAtivoNome } = await injetarCitacaoNoCursorWordCom(
-      citacaoTexto,
-      codigoCampo,
-      comCampoNativo
-    );
-    if (janela && !janela.isDestroyed()) {
-      janela.webContents.send('bib:atualizado');
-    }
-    return { ok: true, injetadoDireto, documentoAtivoNome, citacaoTexto };
-  });
+  );
 
   h('word:atualizarCamposWordAtivo', async ({ estilo, idioma } = {}) => {
     const b = exigirBiblioteca();
@@ -812,9 +912,14 @@ function registrarIpc() {
       }
     `;
     const outLer = await new Promise((resolve) => {
-      execFile('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', psLer], { timeout: 6000 }, (_e, stdout) => {
-        resolve(String(stdout || ''));
-      });
+      execFile(
+        'powershell',
+        ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', psLer],
+        { timeout: 6000 },
+        (_e, stdout) => {
+          resolve(String(stdout || ''));
+        }
+      );
     });
 
     if (outLer.includes('ERR:NO_WORD')) {
@@ -849,7 +954,10 @@ function registrarIpc() {
       });
       let citTxt = f.citacaoTexto;
       if (parsed.pagina) {
-        citTxt = citTxt.replace(/\)\s*$/, `, p. ${String(parsed.pagina).replace(/^p\.?\s*/i, '')})`);
+        citTxt = citTxt.replace(
+          /\)\s*$/,
+          `, p. ${String(parsed.pagina).replace(/^p\.?\s*/i, '')})`
+        );
       }
       atualizacoes.push({ idx: cp.idx, texto: citTxt });
     }
@@ -869,7 +977,17 @@ function registrarIpc() {
         raizBiblioteca: b.raiz,
       });
       textoBib = (fBib.entradas || [])
-        .map((h) => String(h || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ').trim())
+        .map((h) =>
+          String(h || '')
+            .replace(/<[^>]+>/g, '')
+            .replace(/&amp;/g, '&')
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;/g, "'")
+            .replace(/&nbsp;/g, ' ')
+            .trim()
+        )
         .filter(Boolean)
         .join('\r\n\r\n');
     }
@@ -921,7 +1039,9 @@ function registrarIpc() {
 
   h('word:inserirBibliografiaWordAtivo', async ({ escopo = 'citadas', estilo, idioma }) => {
     const b = exigirBiblioteca();
-    const filtradas = [...b.refs.values()].filter((r) => (escopo === 'citadas' ? r.status === 'citada' : r.status === 'consultada'));
+    const filtradas = [...b.refs.values()].filter((r) =>
+      escopo === 'citadas' ? r.status === 'citada' : r.status === 'consultada'
+    );
     if (!filtradas.length) {
       throw new Error(
         escopo === 'citadas'
@@ -936,7 +1056,17 @@ function registrarIpc() {
       raizBiblioteca: b.raiz,
     });
     const textoPlano = (f.entradas || [])
-      .map((h) => String(h || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ').trim())
+      .map((h) =>
+        String(h || '')
+          .replace(/<[^>]+>/g, '')
+          .replace(/&amp;/g, '&')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"')
+          .replace(/&#39;/g, "'")
+          .replace(/&nbsp;/g, ' ')
+          .trim()
+      )
       .filter(Boolean)
       .join('\r\n\r\n');
     clipboard.writeText(textoPlano);
@@ -945,7 +1075,8 @@ function registrarIpc() {
     let documentoAtivoNome = '';
     if (process.platform === 'win32' && textoPlano) {
       const tituloSec = escopo === 'citadas' ? 'REFERÊNCIAS' : 'BIBLIOGRAFIA CONSULTADA';
-      const marcador = escopo === 'citadas' ? 'BIBLIOGRAFIA_REFERENCIAS_FINAL' : 'BIBLIOGRAFIA_CONSULTADA_FINAL';
+      const marcador =
+        escopo === 'citadas' ? 'BIBLIOGRAFIA_REFERENCIAS_FINAL' : 'BIBLIOGRAFIA_CONSULTADA_FINAL';
       const bibB64 = Buffer.from(textoPlano, 'utf8').toString('base64');
       const titB64 = Buffer.from(tituloSec, 'utf8').toString('base64');
       const psScript = `
@@ -980,7 +1111,15 @@ function registrarIpc() {
         execFile(
           'powershell',
           ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', psScript],
-          { timeout: 6000, env: { ...process.env, BIB_TEXT_B64: bibB64, BIB_TIT_B64: titB64, BIB_BOOKMARK: marcador } },
+          {
+            timeout: 6000,
+            env: {
+              ...process.env,
+              BIB_TEXT_B64: bibB64,
+              BIB_TIT_B64: titB64,
+              BIB_BOOKMARK: marcador,
+            },
+          },
           (_e, stdout) => {
             resolve(String(stdout || '').trim());
           }
@@ -1005,18 +1144,35 @@ function registrarIpc() {
     const r = await dialog.showOpenDialog(janela, {
       title: 'Escolha o seu arquivo (.docx do Word, .pdf ou .txt) com citações e referências',
       properties: ['openFile'],
-      filters: [{ name: 'Manuscrito (Word .docx, PDF, TXT)', extensions: ['docx', 'pdf', 'txt', 'md'] }],
+      filters: [
+        { name: 'Manuscrito (Word .docx, PDF, TXT)', extensions: ['docx', 'pdf', 'txt', 'md'] },
+      ],
     });
     if (r.canceled || !r.filePaths.length) return null;
     const caminho = r.filePaths[0];
     const ext = path.extname(caminho).toLowerCase();
     if (ext === '.docx') {
-      return { nome: path.basename(caminho), caminho, tipo: 'docx', texto: auditor.extrairTextoDocx(caminho) };
+      return {
+        nome: path.basename(caminho),
+        caminho,
+        tipo: 'docx',
+        texto: auditor.extrairTextoDocx(caminho),
+      };
     }
     if (ext === '.pdf') {
-      return { nome: path.basename(caminho), caminho, tipo: 'pdf', bytes: await fs.promises.readFile(caminho) };
+      return {
+        nome: path.basename(caminho),
+        caminho,
+        tipo: 'pdf',
+        bytes: await fs.promises.readFile(caminho),
+      };
     }
-    return { nome: path.basename(caminho), caminho, tipo: 'txt', texto: await fs.promises.readFile(caminho, 'utf8') };
+    return {
+      nome: path.basename(caminho),
+      caminho,
+      tipo: 'txt',
+      texto: await fs.promises.readFile(caminho, 'utf8'),
+    };
   });
 
   h('audit:extrairLayoutPdf', async (caminhoPdf) => {
@@ -1031,43 +1187,55 @@ function registrarIpc() {
     return { ok: true };
   });
 
-  h('audit:executar', async ({ texto, buscarEBaixar = true, pastaDestino = null, modulo = 'todos', somenteLeitura = false, caminhoDocx = null }) => {
-    const b = exigirBiblioteca();
-    if (auditoriaAtivaAbortController) auditoriaAtivaAbortController.abort();
-    fechamentoAutorizadoComAuditoria = false;
-    auditoriaAtivaAbortController = new AbortController();
-    const signalAtual = auditoriaAtivaAbortController.signal;
-    const caminhoDocxValido =
-      typeof caminhoDocx === 'string' && /\.docx$/i.test(caminhoDocx) && fs.existsSync(caminhoDocx)
-        ? caminhoDocx
-        : null;
-    try {
-      const res = await auditor.auditarManuscrito({
-        texto,
-        biblioteca: b,
-        buscarEBaixar,
-        pastaDestino,
-        modulo,
-        somenteLeitura,
-        caminhoDocx: caminhoDocxValido,
-        pastaProjeto: path.dirname(b.p('caderno.json')),
-        signal: signalAtual,
-        onProgresso: (p) => {
-          if (janela && !janela.isDestroyed()) {
-            janela.webContents.send('audit:progresso', p);
-          }
-        },
-      });
-      if (!somenteLeitura && janela && !janela.isDestroyed()) {
-        janela.webContents.send('bib:atualizado');
-      }
-      return res;
-    } finally {
-      if (auditoriaAtivaAbortController?.signal === signalAtual) {
-        auditoriaAtivaAbortController = null;
+  h(
+    'audit:executar',
+    async ({
+      texto,
+      buscarEBaixar = true,
+      pastaDestino = null,
+      modulo = 'todos',
+      somenteLeitura = false,
+      caminhoDocx = null,
+    }) => {
+      const b = exigirBiblioteca();
+      if (auditoriaAtivaAbortController) auditoriaAtivaAbortController.abort();
+      fechamentoAutorizadoComAuditoria = false;
+      auditoriaAtivaAbortController = new AbortController();
+      const signalAtual = auditoriaAtivaAbortController.signal;
+      const caminhoDocxValido =
+        typeof caminhoDocx === 'string' &&
+        /\.docx$/i.test(caminhoDocx) &&
+        fs.existsSync(caminhoDocx)
+          ? caminhoDocx
+          : null;
+      try {
+        const res = await auditor.auditarManuscrito({
+          texto,
+          biblioteca: b,
+          buscarEBaixar,
+          pastaDestino,
+          modulo,
+          somenteLeitura,
+          caminhoDocx: caminhoDocxValido,
+          pastaProjeto: path.dirname(b.p('caderno.json')),
+          signal: signalAtual,
+          onProgresso: (p) => {
+            if (janela && !janela.isDestroyed()) {
+              janela.webContents.send('audit:progresso', p);
+            }
+          },
+        });
+        if (!somenteLeitura && janela && !janela.isDestroyed()) {
+          janela.webContents.send('bib:atualizado');
+        }
+        return res;
+      } finally {
+        if (auditoriaAtivaAbortController?.signal === signalAtual) {
+          auditoriaAtivaAbortController = null;
+        }
       }
     }
-  });
+  );
 
   h('audit:baixarPdfsParaPasta', async ({ pastaDestino, refs }) => {
     if (!pastaDestino) throw new Error('Pasta de destino não especificada.');
@@ -1076,7 +1244,7 @@ function registrarIpc() {
     let baixados = 0;
     let copiados = 0;
     let erros = 0;
-    for (const r of (refs || [])) {
+    for (const r of refs || []) {
       try {
         if (r.refBibId) {
           const refBib = b.refs.get(r.refBibId);
@@ -1092,7 +1260,8 @@ function registrarIpc() {
             }
           }
         }
-        const doiOuUrl = r.doi || r.doiOficial || r.textoOriginal?.match(/https?:\/\/[^\s)>]+/i)?.[0];
+        const doiOuUrl =
+          r.doi || r.doiOficial || r.textoOriginal?.match(/https?:\/\/[^\s)>]+/i)?.[0];
         if (doiOuUrl) {
           const achado = await importadores.localizarUrlPdfAberto({
             doi: r.doi || r.doiOficial,
@@ -1136,9 +1305,10 @@ function registrarIpc() {
     }
 
     const res = await executarCirurgiaDocx(alvo, operacao);
-    const textoAtualizado = res.ok && res.caminhoSalvo && fs.existsSync(res.caminhoSalvo)
-      ? auditor.extrairTextoDocx(res.caminhoSalvo)
-      : null;
+    const textoAtualizado =
+      res.ok && res.caminhoSalvo && fs.existsSync(res.caminhoSalvo)
+        ? auditor.extrairTextoDocx(res.caminhoSalvo)
+        : null;
 
     return {
       ...res,
@@ -1162,7 +1332,11 @@ function registrarIpc() {
     if (typeof caminhoDocx === 'string' && caminhoDocx.trim() && !/[\0\r\n]/.test(caminhoDocx)) {
       const resolvido = path.resolve(caminhoDocx);
       const ext = path.extname(resolvido).toLowerCase();
-      if (path.isAbsolute(resolvido) && ['.docx', '.doc', '.rtf', '.odt'].includes(ext) && fs.existsSync(resolvido)) {
+      if (
+        path.isAbsolute(resolvido) &&
+        ['.docx', '.doc', '.rtf', '.odt'].includes(ext) &&
+        fs.existsSync(resolvido)
+      ) {
         arquivo = resolvido;
       }
     }
@@ -1178,7 +1352,10 @@ function registrarIpc() {
 
     // Tenta automação Word.Application via PowerShell no Windows para abrir e selecionar o trecho exato na tela
     if (process.platform === 'win32') {
-      const queryB64 = Buffer.from(trechoCurto.slice(0, 50).replace(/[\r\n]+/g, ' '), 'utf8').toString('base64');
+      const queryB64 = Buffer.from(
+        trechoCurto.slice(0, 50).replace(/[\r\n]+/g, ' '),
+        'utf8'
+      ).toString('base64');
       const psScript = `
         $OutputEncoding = [System.Text.Encoding]::UTF8
         try {
@@ -1210,7 +1387,10 @@ function registrarIpc() {
           execFile(
             'powershell',
             ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', psScript],
-            { timeout: 6000, env: { ...process.env, BIB_DOC_PATH: arquivo, BIB_QUERY_B64: queryB64 } },
+            {
+              timeout: 6000,
+              env: { ...process.env, BIB_DOC_PATH: arquivo, BIB_QUERY_B64: queryB64 },
+            },
             () => resolve()
           );
         });
@@ -1315,82 +1495,121 @@ function registrarIpc() {
   });
 
   // Fase 4: Gerador de Pacote de Submissão (.zip)
-  h('word:exportarPacoteSubmissao', async ({
-    caminhoDocx = null,
-    limparDocxCego = true,
-    incluirPrismaRobSvg = true,
-    incluirResumoAuditoria = true,
-    resumoAuditoria = {},
-    nomeBase = 'Manuscrito_Submissao',
-  } = {}) => {
-    const b = exigirBiblioteca();
-    let docxAlvo =
-      typeof caminhoDocx === 'string' && /\.docx$/i.test(caminhoDocx) && fs.existsSync(caminhoDocx)
-        ? caminhoDocx
-        : null;
+  h(
+    'word:exportarPacoteSubmissao',
+    async ({
+      caminhoDocx = null,
+      limparDocxCego = true,
+      incluirPrismaRobSvg = true,
+      incluirResumoAuditoria = true,
+      resumoAuditoria = {},
+      nomeBase = 'Manuscrito_Submissao',
+      metricasPrisma: metricasPrismaRenderer = null,
+    } = {}) => {
+      const b = exigirBiblioteca();
+      let docxAlvo =
+        typeof caminhoDocx === 'string' &&
+        /\.docx$/i.test(caminhoDocx) &&
+        fs.existsSync(caminhoDocx)
+          ? caminhoDocx
+          : null;
 
-    if (!docxAlvo && limparDocxCego) {
-      const rOpen = await dialog.showOpenDialog(janela, {
-        title: 'Selecionar Manuscrito (.docx) para incluir no Pacote de Submissão (ou Cancelar para exportar apenas figuras/relatório)',
-        properties: ['openFile'],
-        filters: [{ name: 'Documento Word (.docx)', extensions: ['docx'] }],
-      });
-      if (!rOpen.canceled && rOpen.filePaths?.[0]) {
-        docxAlvo = rOpen.filePaths[0];
+      if (!docxAlvo && limparDocxCego) {
+        const rOpen = await dialog.showOpenDialog(janela, {
+          title:
+            'Selecionar Manuscrito (.docx) para incluir no Pacote de Submissão (ou Cancelar para exportar apenas figuras/relatório)',
+          properties: ['openFile'],
+          filters: [{ name: 'Documento Word (.docx)', extensions: ['docx'] }],
+        });
+        if (!rOpen.canceled && rOpen.filePaths?.[0]) {
+          docxAlvo = rOpen.filePaths[0];
+        }
       }
+
+      const rSave = await dialog.showSaveDialog(janela, {
+        title: 'Salvar Pacote de Submissão (.zip)',
+        defaultPath: path.join(
+          docxAlvo ? path.dirname(docxAlvo) : path.dirname(b.p('caderno.json')),
+          `${String(nomeBase || 'Pacote_Submissao').replace(/[<>:"/\\|?*]+/g, '_')}.zip`
+        ),
+        filters: [{ name: 'Pacote ZIP de Submissão (.zip)', extensions: ['zip'] }],
+      });
+      if (rSave.canceled || !rSave.filePath) {
+        return { ok: false, cancelado: true };
+      }
+
+      const todasRefs = [...b.refs.values()];
+      // Preferência: métricas PRISMA 2020 calculadas na interface (src/lib/prisma2020.mjs).
+      // Reserva: estimativa conservadora a partir da biblioteca.
+      let metricasPrisma = metricasPrismaRenderer;
+      if (
+        !metricasPrisma ||
+        typeof metricasPrisma !== 'object' ||
+        !Number.isFinite(Number(metricasPrisma.identificados))
+      ) {
+        const duplicatasRemovidas = todasRefs.reduce(
+          (s, r) => s + (Number(r.duplicatasMescladas) || 0),
+          0
+        );
+        const fase = (r) =>
+          ['triagem', 'nao_recuperado', 'texto_completo'].includes(r.faseExclusao)
+            ? r.faseExclusao
+            : 'triagem';
+        const descartadas = todasRefs.filter((r) => r.status === 'descartada');
+        const triados = todasRefs.filter((r) => r.status !== 'a_ler').length;
+        const excluidos = descartadas.filter((r) => fase(r) === 'triagem').length;
+        const naoRecuperados = descartadas.filter((r) => fase(r) === 'nao_recuperado').length;
+        metricasPrisma = {
+          identificados: todasRefs.length + duplicatasRemovidas,
+          duplicatasRemovidas,
+          triados,
+          excluidos,
+          buscados: triados - excluidos,
+          naoRecuperados,
+          avaliados: triados - excluidos - naoRecuperados,
+          excluidosTextoCompleto: descartadas.filter((r) => fase(r) === 'texto_completo').length,
+          incluidos: todasRefs.filter(
+            (r) =>
+              ['consultada', 'citada'].includes(r.status) &&
+              (r.incluidaRevisao === true ||
+                (r.incluidaRevisao === undefined && r.status === 'citada'))
+          ).length,
+        };
+      }
+
+      let avaliacoesRob = [];
+      try {
+        const hist = await robAssessor.listarAvaliacoesRoB?.(path.dirname(b.p('caderno.json')));
+        if (Array.isArray(hist)) avaliacoesRob = hist;
+      } catch {
+        /* ignora falha ao listar avaliações RoB */
+      }
+
+      const res = gerarPacoteSubmissaoZip({
+        caminhoDocx: docxAlvo,
+        caminhoSaidaZip: rSave.filePath,
+        limparDocxCego,
+        incluirPrismaRobSvg,
+        incluirResumoAuditoria,
+        metricasPrisma,
+        avaliacoesRob,
+        resumoAuditoria: {
+          totalReferencias: todasRefs.filter((r) => r.status === 'citada').length,
+          ...resumoAuditoria,
+        },
+        nomeBase: docxAlvo ? path.basename(docxAlvo, '.docx') : nomeBase,
+      });
+
+      shell.showItemInFolder(rSave.filePath);
+      return {
+        ok: true,
+        caminhoSaidaZip: res.caminhoSaidaZip,
+        arquivosIncluidos: res.arquivosIncluidos,
+        tamanhoBytes: res.tamanhoBytes,
+        detalhesLimpeza: res.detalhesLimpeza,
+      };
     }
-
-    const rSave = await dialog.showSaveDialog(janela, {
-      title: 'Salvar Pacote de Submissão (.zip)',
-      defaultPath: path.join(
-        docxAlvo ? path.dirname(docxAlvo) : path.dirname(b.p('caderno.json')),
-        `${String(nomeBase || 'Pacote_Submissao').replace(/[<>:"/\\|?*]+/g, '_')}.zip`
-      ),
-      filters: [{ name: 'Pacote ZIP de Submissão (.zip)', extensions: ['zip'] }],
-    });
-    if (rSave.canceled || !rSave.filePath) {
-      return { ok: false, cancelado: true };
-    }
-
-    const todasRefs = [...b.refs.values()];
-    const metricasPrisma = {
-      identificados: todasRefs.length,
-      duplicatasRemovidas: 0,
-      triados: todasRefs.length,
-      excluidos: todasRefs.filter((r) => r.status === 'descartada').length,
-      incluidos: todasRefs.filter((r) => ['citada', 'consultada'].includes(r.status)).length,
-    };
-
-    let avaliacoesRob = [];
-    try {
-      const hist = await robAssessor.listarAvaliacoesRoB?.(path.dirname(b.p('caderno.json')));
-      if (Array.isArray(hist)) avaliacoesRob = hist;
-    } catch {}
-
-    const res = gerarPacoteSubmissaoZip({
-      caminhoDocx: docxAlvo,
-      caminhoSaidaZip: rSave.filePath,
-      limparDocxCego,
-      incluirPrismaRobSvg,
-      incluirResumoAuditoria,
-      metricasPrisma,
-      avaliacoesRob,
-      resumoAuditoria: {
-        totalReferencias: todasRefs.filter((r) => r.status === 'citada').length,
-        ...resumoAuditoria,
-      },
-      nomeBase: docxAlvo ? path.basename(docxAlvo, '.docx') : nomeBase,
-    });
-
-    shell.showItemInFolder(rSave.filePath);
-    return {
-      ok: true,
-      caminhoSaidaZip: res.caminhoSaidaZip,
-      arquivosIncluidos: res.arquivosIncluidos,
-      tamanhoBytes: res.tamanhoBytes,
-      detalhesLimpeza: res.detalhesLimpeza,
-    };
-  });
+  );
 
   // Recursos estilo Mendeley: Caderno (Notebook) e Pasta Monitorada (Downloads)
   h('bib:lerCaderno', async () => {
@@ -1398,7 +1617,14 @@ function registrarIpc() {
     try {
       return JSON.parse(await fs.promises.readFile(b.p('caderno.json'), 'utf8')).paginas || [];
     } catch {
-      return [{ id: 'p1', titulo: 'Rascunho / Síntese da Literatura', conteudo: '', atualizadoEm: new Date().toISOString() }];
+      return [
+        {
+          id: 'p1',
+          titulo: 'Rascunho / Síntese da Literatura',
+          conteudo: '',
+          atualizadoEm: new Date().toISOString(),
+        },
+      ];
     }
   });
   h('bib:salvarCaderno', async (paginas) => {
@@ -1415,8 +1641,15 @@ function registrarIpc() {
       try {
         const caminho = path.join(dir, nome);
         const st = await fs.promises.stat(caminho);
-        detalhes.push({ nome, caminho, tamanhoKb: Math.round(st.size / 1024), modificadoEm: st.mtime.toISOString() });
-      } catch { /* ignora */ }
+        detalhes.push({
+          nome,
+          caminho,
+          tamanhoKb: Math.round(st.size / 1024),
+          modificadoEm: st.mtime.toISOString(),
+        });
+      } catch {
+        /* ignora */
+      }
     }
     detalhes.sort((a, b) => String(b.modificadoEm).localeCompare(String(a.modificadoEm)));
     return { pasta: dir, arquivos: detalhes.slice(0, 40) };
@@ -1426,12 +1659,18 @@ function registrarIpc() {
   h('meta:pmid', async (pmid) => metadados.porPmid(pmid));
   h('meta:isbn', async (isbn) => metadados.porIsbn(isbn));
   h('meta:buscar', async (q) => metadados.buscarTitulo(q));
+  h('meta:resolverIds', async (opts) => metadados.resolverIdentificadoresNcbi(opts));
 
   // Central de Buscadores
   h('busc:catalogo', async () => buscadores.lerCatalogo(exigirBiblioteca().raiz));
-  h('busc:salvarCatalogo', async (dados) => buscadores.salvarCatalogo(exigirBiblioteca().raiz, dados));
-  h('busc:contar', async (contador, q) => buscadores.contar(contador, q));
-  h('busc:resultados', async (fonte, q) => buscadores.resultados(fonte, q));
+  h('busc:salvarCatalogo', async (dados) =>
+    buscadores.salvarCatalogo(exigirBiblioteca().raiz, dados)
+  );
+  h('busc:contar', async (contador, q, opcoes) => buscadores.contar(contador, q, opcoes));
+  h('busc:resultados', async (fonte, q, opcoes) => buscadores.resultados(fonte, q, opcoes));
+  h('busc:resultadosPaginados', async (fonte, q, opcoes) =>
+    buscadores.resultadosPaginados(fonte, q, opcoes)
+  );
   h('busc:historico', async () => buscadores.listarBuscas(exigirBiblioteca().raiz));
   h('busc:salvarBusca', async (busca) => buscadores.salvarBusca(exigirBiblioteca().raiz, busca));
   h('busc:excluirBusca', async (id) => buscadores.excluirBusca(exigirBiblioteca().raiz, id));
@@ -1440,6 +1679,45 @@ function registrarIpc() {
     const final = usarProxy && cfg.proxy ? cfg.proxy + url : url;
     await shell.openExternal(final);
     return true;
+  });
+
+  // Conector opcional zotero/translation-server (serviço HTTP externo, AGPL-3.0).
+  // Desligado por padrão; o usuário configura a URL e habilita explicitamente.
+  h('zotero:config', async (configZotero) => {
+    if (!configZotero || typeof configZotero !== 'object') {
+      throw new Error('Configuração do zotero inválida.');
+    }
+    cfg.zotero = zotero.criarConfiguracaoZotero(configZotero);
+    config.salvar(cfg);
+    return cfg.zotero;
+  });
+  h('zotero:verificar', async () => {
+    const cfgZotero = cfg.zotero || zotero.criarConfiguracaoZotero();
+    return zotero.verificarServidorDisponivel(cfgZotero);
+  });
+  h('zotero:consultar', async (identificador, tipo = 'doi') => {
+    const cfgZotero = cfg.zotero || zotero.criarConfiguracaoZotero();
+    if (!cfgZotero.habilitado) {
+      return {
+        sucesso: false,
+        motivo: 'conector_desligado',
+        metadados: {},
+        fonte: 'translation-server',
+      };
+    }
+    return zotero.consultarZoteroTranslationServer(cfgZotero, identificador, tipo);
+  });
+  h('zotero:traduzir', async (referencia) => {
+    const cfgZotero = cfg.zotero || zotero.criarConfiguracaoZotero();
+    if (!cfgZotero.habilitado) {
+      return {
+        sucesso: false,
+        motivo: 'conector_desligado',
+        metadadosRegional: {},
+        fonte: 'translation-server',
+      };
+    }
+    return zotero.traduzirMetadadosRegional(cfgZotero, referencia);
   });
 
   // Cofre de contas (local, criptografado pelo Windows)
@@ -1454,7 +1732,9 @@ function registrarIpc() {
     return true;
   });
 
-  h('cit:estilos', async () => citacoes.listarEstilos(biblioteca?.raiz).map(({ id, nome, origem }) => ({ id, nome, origem })));
+  h('cit:estilos', async () =>
+    citacoes.listarEstilos(biblioteca?.raiz).map(({ id, nome, origem }) => ({ id, nome, origem }))
+  );
   h('cit:buscarOnline', async (q) => citacoes.buscarEstilosOnline(q));
   h('cit:instalarOnline', async (id) => citacoes.instalarEstiloOnline(id, exigirBiblioteca().raiz));
   h('cit:importarCsl', async () => {
@@ -1468,7 +1748,12 @@ function registrarIpc() {
   });
   const itensDe = (ids) => ids.map((id) => exigirBiblioteca().refs.get(id)?.csl).filter(Boolean);
   h('cit:formatar', async ({ ids, estilo, idioma }) =>
-    citacoes.formatar({ itens: itensDe(ids), estiloId: estilo || cfg.estilo, idioma: idioma || cfg.idioma, raizBiblioteca: biblioteca?.raiz })
+    citacoes.formatar({
+      itens: itensDe(ids),
+      estiloId: estilo || cfg.estilo,
+      idioma: idioma || cfg.idioma,
+      raizBiblioteca: biblioteca?.raiz,
+    })
   );
   h('cit:copiar', async ({ ids, estilo, idioma, tipo }) => {
     const f = citacoes.formatar({
@@ -1482,8 +1767,17 @@ function registrarIpc() {
     } else {
       // Cada entrada vira um parágrafo, com uma linha em branco entre elas (padrão ABNT).
       const corpo = f.entradas
-        .map((e) => e.replace(/^\s*<div class="csl-entry">/, '<p style="margin:0 0 12pt 0;text-align:left">').replace(/<\/div>\s*$/, '</p>'))
-        .map((e) => e.replace(/<div class="csl-left-margin">(.*?)<\/div><div class="csl-right-inline">(.*?)<\/div>/g, '$1 $2'))
+        .map((e) =>
+          e
+            .replace(/^\s*<div class="csl-entry">/, '<p style="margin:0 0 12pt 0;text-align:left">')
+            .replace(/<\/div>\s*$/, '</p>')
+        )
+        .map((e) =>
+          e.replace(
+            /<div class="csl-left-margin">(.*?)<\/div><div class="csl-right-inline">(.*?)<\/div>/g,
+            '$1 $2'
+          )
+        )
         .join('');
       clipboard.write({ text: f.bibliografiaTexto, html: `<html><body>${corpo}</body></html>` });
     }
@@ -1536,60 +1830,65 @@ if (!instanciaUnica) {
     destacarJanela();
   });
 
-  app.whenReady().then(async () => {
-    logBoot('app.whenReady disparado');
-    Menu.setApplicationMenu(null);
-    protocol.handle('app', (req) => {
-      const { pathname } = new URL(req.url);
-      const alvo = path.normalize(path.join(DIST, decodeURIComponent(pathname)));
-      if (!alvo.startsWith(DIST)) return new Response('Proibido', { status: 403 });
-      return net.fetch(pathToFileURL(alvo).toString());
-    });
+  app
+    .whenReady()
+    .then(async () => {
+      logBoot('app.whenReady disparado');
+      Menu.setApplicationMenu(null);
+      protocol.handle('app', (req) => {
+        const { pathname } = new URL(req.url);
+        const alvo = path.normalize(path.join(DIST, decodeURIComponent(pathname)));
+        if (!alvo.startsWith(DIST)) return new Response('Proibido', { status: 403 });
+        return net.fetch(pathToFileURL(alvo).toString());
+      });
 
-    registrarIpc();
-    if (cfg.libraryPath) {
-      try {
-        await abrirBiblioteca(cfg.libraryPath);
-        logBoot('Biblioteca aberta: ' + cfg.libraryPath);
-      } catch (e) {
-        logBoot('Erro ao abrir biblioteca: ' + e.message);
-        console.error('Falha ao abrir a biblioteca:', e);
-        biblioteca = null;
-      }
-    }
-    cfg.localApiToken = config.obterTokenApiLocal();
-    iniciarServidorWord({
-      obterBiblioteca: () => biblioteca,
-      obterConfig: () => cfg,
-      aoAtualizarBiblioteca: () => {
-        if (janela && !janela.isDestroyed()) {
-          janela.webContents.send('bib:atualizado');
+      registrarIpc();
+      if (cfg.libraryPath) {
+        try {
+          await abrirBiblioteca(cfg.libraryPath);
+          logBoot('Biblioteca aberta: ' + cfg.libraryPath);
+        } catch (e) {
+          logBoot('Erro ao abrir biblioteca: ' + e.message);
+          console.error('Falha ao abrir a biblioteca:', e);
+          biblioteca = null;
         }
-      },
-      aoSolicitarSeletorCitacao: ({ termo, modo }) => {
-        acionarAtalhoSeletorWord('word_ribbon', { termo, modo });
-      },
+      }
+      cfg.localApiToken = config.obterTokenApiLocal();
+      iniciarServidorWord({
+        obterBiblioteca: () => biblioteca,
+        obterConfig: () => cfg,
+        aoAtualizarBiblioteca: () => {
+          if (janela && !janela.isDestroyed()) {
+            janela.webContents.send('bib:atualizado');
+          }
+        },
+        aoSolicitarSeletorCitacao: ({ termo, modo }) => {
+          acionarAtalhoSeletorWord('word_ribbon', { termo, modo });
+        },
+      });
+      if (cfg.atalhoWordAtivo !== false) {
+        registrarAtalhoWordGlobal(true);
+      }
+      criarJanela();
+      destacarJanela();
+      // Pre-warming singleton da sessão ONNX e inicialização silenciosa do pipeline auxiliar Python em background
+      semanticOnnx.prewarmOnnx().catch(() => {});
+      semanticOnnx.prewarmNli().catch(() => {});
+      pythonBridge.iniciarBackendPythonSilencioso().catch(() => {});
+      logBoot('criarJanela concluído');
+    })
+    .catch((e) => {
+      logBoot('Erro fatal no whenReady: ' + ((e && e.stack) || e));
     });
-    if (cfg.atalhoWordAtivo !== false) {
-      registrarAtalhoWordGlobal(true);
-    }
-    criarJanela();
-    destacarJanela();
-    // Pre-warming singleton da sessão ONNX e inicialização silenciosa do pipeline auxiliar Python em background
-    semanticOnnx.prewarmOnnx().catch(() => {});
-    semanticOnnx.prewarmNli().catch(() => {});
-    pythonBridge.iniciarBackendPythonSilencioso().catch(() => {});
-    logBoot('criarJanela concluído');
-  }).catch((e) => {
-    logBoot('Erro fatal no whenReady: ' + (e && e.stack || e));
-  });
 
   app.on('will-quit', () => {
     semanticOnnx.encerrarWorkerOnnx();
     pythonBridge.encerrarBackendPython();
     try {
       globalShortcut.unregisterAll();
-    } catch {}
+    } catch {
+      /* ignora falha ao desregistrar atalhos globais */
+    }
   });
 
   app.on('window-all-closed', () => {

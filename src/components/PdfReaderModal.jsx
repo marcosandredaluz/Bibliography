@@ -6,12 +6,30 @@ import { useI18n } from '../i18n.jsx';
 
 const CORES_GRIFO = [
   { id: 'amarelo', nome: 'Achado principal', nomeEn: 'Key Finding', cor: '#fde047', badge: '🟡' },
-  { id: 'verde', nome: 'Metodologia / PICO', nomeEn: 'Methodology / PICO', cor: '#86efac', badge: '🟢' },
+  {
+    id: 'verde',
+    nome: 'Metodologia / PICO',
+    nomeEn: 'Methodology / PICO',
+    cor: '#86efac',
+    badge: '🟢',
+  },
   { id: 'azul', nome: 'Citar no Word', nomeEn: 'Cite in Word', cor: '#93c5fd', badge: '🔵' },
-  { id: 'rosa', nome: 'Limitação / Crítica', nomeEn: 'Limitation / Critique', cor: '#fda4af', badge: '🔴' },
+  {
+    id: 'rosa',
+    nome: 'Limitação / Crítica',
+    nomeEn: 'Limitation / Critique',
+    cor: '#fda4af',
+    badge: '🔴',
+  },
 ];
 
-export default function PdfReaderModal({ refItem, paginaInicial = 1, onFechar, onAtualizarRef, emAba = false }) {
+export default function PdfReaderModal({
+  refItem,
+  paginaInicial = 1,
+  onFechar,
+  onAtualizarRef,
+  emAba = false,
+}) {
   const avisar = useAviso();
   const { ehEn, tr } = useI18n();
   const canvasRef = useRef(null);
@@ -58,14 +76,17 @@ export default function PdfReaderModal({ refItem, paginaInicial = 1, onFechar, o
         ]);
         if (cancelado) return;
         setGrifos(grifosSalvos || []);
-        const dados = bytes instanceof Uint8Array ? new Uint8Array(bytes) : new Uint8Array(bytes || []);
+        const dados =
+          bytes instanceof Uint8Array ? new Uint8Array(bytes) : new Uint8Array(bytes || []);
         const tarefa = pdfjs.getDocument({ data: dados, isEvalSupported: false });
         const d = await tarefa.promise;
         if (cancelado) {
           try {
             if (typeof d?.destroy === 'function') await d.destroy();
             else if (typeof tarefa?.destroy === 'function') await tarefa.destroy();
-          } catch {}
+          } catch {
+            /* ignorado propositalmente */
+          }
           return;
         }
         setDocPdf(d);
@@ -141,7 +162,10 @@ export default function PdfReaderModal({ refItem, paginaInicial = 1, onFechar, o
     try {
       const range = sel.getRangeAt(0);
       const rect = range.getBoundingClientRect();
-      const containerRect = containerPaginaRef.current?.getBoundingClientRect() || { left: 0, top: 0 };
+      const containerRect = containerPaginaRef.current?.getBoundingClientRect() || {
+        left: 0,
+        top: 0,
+      };
       const scrollWrap = containerPaginaRef.current?.parentElement;
       const wrapScrollTop = scrollWrap ? scrollWrap.scrollTop : 0;
       const wrapScrollLeft = scrollWrap ? scrollWrap.scrollLeft : 0;
@@ -228,7 +252,7 @@ export default function PdfReaderModal({ refItem, paginaInicial = 1, onFechar, o
   const copiarCitacaoDireta = (g) => {
     const aut = (autoresResumo(refItem.csl) || 'AUTOR').toUpperCase();
     const a = ano(refItem.csl) || 's.d.';
-    const texto = `"${g.trecho}" (${aut}, ${a}, p. ${g.pagina})`;
+    const texto = `"${g.trecho}&quot; (${aut}, ${a}, p. ${g.pagina})`;
     window.api.sistema.copiarTexto(texto);
     onAtualizarRef(refItem.id, { status: 'citada' });
     avisar('Citação direta copiada e referência marcada como Citada!', 'ok');
@@ -259,7 +283,7 @@ export default function PdfReaderModal({ refItem, paginaInicial = 1, onFechar, o
     grifosOrdenados.forEach((g, idx) => {
       const infoCor = CORES_GRIFO.find((c) => c.id === g.cor) || CORES_GRIFO[0];
       texto += `[${idx + 1}] PÁGINA ${g.pagina} — ${infoCor.badge} ${infoCor.nome.toUpperCase()}\n`;
-      texto += `Trecho original: "${g.trecho}"\n`;
+      texto += `Trecho original: "${g.trecho}&quot;\n`;
       if (g.nota) {
         texto += `💬 Comentário / Paráfrase: ${g.nota}\n`;
       }
@@ -283,10 +307,12 @@ export default function PdfReaderModal({ refItem, paginaInicial = 1, onFechar, o
       return;
     }
     const grifosOrdenados = [...grifos].sort((x, y) => x.pagina - y.pagina);
-    const blocos = grifosOrdenados.map((g) => {
-      const infoCor = CORES_GRIFO.find((c) => c.id === g.cor) || CORES_GRIFO[0];
-      return `[p. ${g.pagina} · ${infoCor.nome}] "${g.trecho}"${g.nota ? `\n💬 ${g.nota}` : ''}${g.ondeCitei ? `\n📍 ${g.ondeCitei}` : ''}`;
-    }).join('\n\n');
+    const blocos = grifosOrdenados
+      .map((g) => {
+        const infoCor = CORES_GRIFO.find((c) => c.id === g.cor) || CORES_GRIFO[0];
+        return `[p. ${g.pagina} · ${infoCor.nome}] "${g.trecho}&quot;${g.nota ? `\n💬 ${g.nota}` : ''}${g.ondeCitei ? `\n📍 ${g.ondeCitei}` : ''}`;
+      })
+      .join('\n\n');
 
     const cabecalho = `=== RESUMO DE LEITURA (PDF) ===\n${blocos}`;
     const notasExistentes = refItem.notas || '';
@@ -310,9 +336,13 @@ export default function PdfReaderModal({ refItem, paginaInicial = 1, onFechar, o
       <div className="caixa-modal leitor-pdf-modal" onClick={(e) => e.stopPropagation()}>
         <header className="cabecalho-modal leitor-cabecalho">
           <div className="leitor-titulo-box">
-            <h3 title={refItem.csl?.title}>{semHtml(refItem.csl?.title) || tr('Leitor de Artigo PDF', 'PDF Article Reader')}</h3>
+            <h3 title={refItem.csl?.title}>
+              {semHtml(refItem.csl?.title) || tr('Leitor de Artigo PDF', 'PDF Article Reader')}
+            </h3>
             <span className="leitor-subtitulo">
-              {autoresResumo(refItem.csl)} ({ano(refItem.csl)}) · {tr('Página', 'Page')} {paginaAtual} {tr('de', 'of')} {numPaginas || '…'} · {tr('Total de', 'Total of')} {grifos.length} {tr('anotações', 'notes')}
+              {autoresResumo(refItem.csl)} ({ano(refItem.csl)}) · {tr('Página', 'Page')}{' '}
+              {paginaAtual} {tr('de', 'of')} {numPaginas || '…'} · {tr('Total de', 'Total of')}{' '}
+              {grifos.length} {tr('anotações', 'notes')}
             </span>
           </div>
 
@@ -351,16 +381,25 @@ export default function PdfReaderModal({ refItem, paginaInicial = 1, onFechar, o
             >
               {tr('Próxima', 'Next')} ►
             </button>
-            <button className="btn secundario pequeno" onClick={() => setEscala((e) => Math.max(0.75, e - 0.15))}>
+            <button
+              className="btn secundario pequeno"
+              onClick={() => setEscala((e) => Math.max(0.75, e - 0.15))}
+            >
               Zoom −
             </button>
-            <button className="btn secundario pequeno" onClick={() => setEscala((e) => Math.min(2.5, e + 0.15))}>
+            <button
+              className="btn secundario pequeno"
+              onClick={() => setEscala((e) => Math.min(2.5, e + 0.15))}
+            >
               Zoom ＋
             </button>
             <button
               className="btn secundario pequeno"
               onClick={() => window.api.bib.abrirPdfExterno(refItem.id)}
-              title={tr('Abrir no Adobe Acrobat, Edge ou navegador padrão', 'Open in Adobe Acrobat, Edge, or default browser')}
+              title={tr(
+                'Abrir no Adobe Acrobat, Edge ou navegador padrão',
+                'Open in Adobe Acrobat, Edge, or default browser'
+              )}
             >
               ↗ {tr('Abrir no Navegador Externo', 'Open in External Browser')}
             </button>
@@ -504,7 +543,9 @@ export default function PdfReaderModal({ refItem, paginaInicial = 1, onFechar, o
 
             {/* ÍNDICE E RESUMO DE COMENTÁRIOS LOGO ABAIXO */}
             <div className="secao-indice-resumo">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              >
                 <h4 style={{ margin: 0, fontSize: 13 }}>
                   📑 Resumo &amp; Índice ({grifos.length})
                 </h4>
@@ -594,7 +635,7 @@ export default function PdfReaderModal({ refItem, paginaInicial = 1, onFechar, o
                           </span>
                         </div>
 
-                        <blockquote>"{g.trecho}"</blockquote>
+                        <blockquote>&quot;{g.trecho}&quot;</blockquote>
 
                         {g.nota && (
                           <div className="comentario-destaque">

@@ -1,15 +1,21 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import ptBrPack from './locales/pt-BR.json';
 import enPack from './locales/en.json';
+import esPack from './locales/es.json';
+import frPack from './locales/fr.json';
 
 export const IDIOMAS_INTERFACE = [
   { id: 'pt-BR', nome: 'Português (Brasil)', sigla: 'PT', bandeira: '🇧🇷' },
   { id: 'en', nome: 'English (International)', sigla: 'EN', bandeira: '🇺🇸' },
+  { id: 'es', nome: 'Español (Internacional)', sigla: 'ES', bandeira: '🇪🇸' },
+  { id: 'fr', nome: 'Français (International)', sigla: 'FR', bandeira: '🇫🇷' },
 ];
 
 const PACOTES = {
   'pt-BR': ptBrPack,
   en: enPack,
+  es: esPack,
+  fr: frPack,
 };
 
 function buscarChaveAninhada(obj, caminho) {
@@ -38,9 +44,9 @@ const I18nContext = createContext({
 });
 
 export function I18nProvider({ idioma = 'pt-BR', aoMudarIdioma, children }) {
-  const idiomaAtivo = idioma === 'en' ? 'en' : 'pt-BR';
-  const pacoteAtivo = PACOTES[idiomaAtivo] || ptBrPack;
-  const ehEn = idiomaAtivo === 'en';
+  const idiomaValido = Object.prototype.hasOwnProperty.call(PACOTES, idioma) ? idioma : 'pt-BR';
+  const pacoteAtivo = PACOTES[idiomaValido] || ptBrPack;
+  const ehEn = idiomaValido === 'en';
 
   const valor = useMemo(() => {
     const t = (chave, varsOuFallback = null) => {
@@ -57,39 +63,51 @@ export function I18nProvider({ idioma = 'pt-BR', aoMudarIdioma, children }) {
     };
 
     const tr = (ptTexto, enFallback = null) => {
-      if (!ehEn) return ptTexto;
-      const deDicionario = enPack?.phrases?.[ptTexto];
+      if (idiomaValido === 'pt-BR') return ptTexto;
+      const deDicionario = pacoteAtivo?.phrases?.[ptTexto];
       if (typeof deDicionario === 'string' && deDicionario.length > 0) {
         return deDicionario;
       }
-      return typeof enFallback === 'string' && enFallback.length > 0 ? enFallback : ptTexto;
+      if (ehEn) {
+        return typeof enFallback === 'string' && enFallback.length > 0 ? enFallback : ptTexto;
+      }
+      return ptTexto;
     };
+
+    const localeParaNumero =
+      idiomaValido === 'en'
+        ? 'en-US'
+        : idiomaValido === 'es'
+          ? 'es-ES'
+          : idiomaValido === 'fr'
+            ? 'fr-FR'
+            : 'pt-BR';
 
     const fmtNum = (n) => {
       const num = Number(n);
       if (Number.isNaN(num)) return String(n ?? '');
-      return num.toLocaleString(ehEn ? 'en-US' : 'pt-BR');
+      return num.toLocaleString(localeParaNumero);
     };
 
     const fmtData = (d, opts) => {
       try {
-        return new Date(d).toLocaleString(ehEn ? 'en-US' : 'pt-BR', opts);
+        return new Date(d).toLocaleString(localeParaNumero, opts);
       } catch {
         return String(d ?? '');
       }
     };
 
     return {
-      idioma: idiomaAtivo,
+      idioma: idiomaValido,
       ehEn,
-      alternarIdioma: () => aoMudarIdioma?.(ehEn ? 'pt-BR' : 'en'),
-      mudarIdioma: (novo) => aoMudarIdioma?.(novo === 'en' ? 'en' : 'pt-BR'),
+      alternarIdioma: () => aoMudarIdioma?.(idiomaValido === 'pt-BR' ? 'en' : 'pt-BR'),
+      mudarIdioma: (novo) => aoMudarIdioma?.(PACOTES[novo] ? novo : 'pt-BR'),
       t,
       tr,
       fmtNum,
       fmtData,
     };
-  }, [idiomaAtivo, pacoteAtivo, ehEn, aoMudarIdioma]);
+  }, [idiomaValido, pacoteAtivo, ehEn, aoMudarIdioma]);
 
   return <I18nContext.Provider value={valor}>{children}</I18nContext.Provider>;
 }

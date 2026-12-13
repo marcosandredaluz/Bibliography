@@ -1,18 +1,18 @@
 /**
  * electron/field_composite_scorer.cjs
- * 
+ *
  * Motor Híbrido de Pontuação Ponderada por Campo (Field-Wise Composite Scoring)
  * para Detecção Determinística de Citações Alucinadas ou Fabricadas.
- * 
+ *
  * Inspirado nas arquiteturas abertas do GitHub:
  * - atomgptlab/hallucination_detector
  * - Vikranth3140/Citation-Hallucination-Detection
  * - hadipourh/verifyref
  * - markrussinovich/refchecker
- * 
+ *
  * Fórmula de Pontuação Ponderada:
  * Score = 0.60 * S_titulo + 0.25 * S_autores + 0.15 * S_ano_periodico
- * 
+ *
  * Limiares Determinísticos:
  * - Score >= 0.85 : Citação Válida (Autêntica e Conforme)
  * - 0.60 <= Score < 0.85 : Citação Parcialmente Válida (Divergência tipográfica menor ou ano epub/print)
@@ -54,8 +54,8 @@ function calcularDistanciaLevenshtein(a = '', b = '') {
     for (let i = 1; i <= s1.length; i++) {
       const custo = s1[i - 1] === s2[j - 1] ? 0 : 1;
       matriz[j][i] = Math.min(
-        matriz[j][i - 1] + 1,      // deleção
-        matriz[j - 1][i] + 1,      // inserção
+        matriz[j][i - 1] + 1, // deleção
+        matriz[j - 1][i] + 1, // inserção
         matriz[j - 1][i - 1] + custo // substituição
       );
     }
@@ -68,8 +68,16 @@ function calcularDistanciaLevenshtein(a = '', b = '') {
  * Coeficiente de Similaridade de Jaccard sobre conjuntos de tokens
  */
 function calcularSimilaridadeJaccardTokens(a = '', b = '') {
-  const tokensA = new Set(normalizarTextoComparacao(a).split(' ').filter((t) => t.length >= 2));
-  const tokensB = new Set(normalizarTextoComparacao(b).split(' ').filter((t) => t.length >= 2));
+  const tokensA = new Set(
+    normalizarTextoComparacao(a)
+      .split(' ')
+      .filter((t) => t.length >= 2)
+  );
+  const tokensB = new Set(
+    normalizarTextoComparacao(b)
+      .split(' ')
+      .filter((t) => t.length >= 2)
+  );
 
   if (tokensA.size === 0 && tokensB.size === 0) return 1.0;
   if (tokensA.size === 0 || tokensB.size === 0) return 0.0;
@@ -96,7 +104,7 @@ function calcularScoreTitulo(tituloCitado = '', tituloOficial = '') {
   // Se um título contém o outro integralmente (ex: título com subtítulo cortado)
   if (t1.includes(t2) || t2.includes(t1)) {
     const razaoComprimento = Math.min(t1.length, t2.length) / Math.max(t1.length, t2.length);
-    if (razaoComprimento >= 0.70) return 0.95;
+    if (razaoComprimento >= 0.7) return 0.95;
     return 0.85;
   }
 
@@ -146,7 +154,12 @@ function calcularScoreAutores(autorCitado = '', autoresOficiais = []) {
 /**
  * Calcula a pontuação do Ano e Periódico (Peso 15%)
  */
-function calcularScoreAnoEPeriodico(anoCitado, anoOficial, periodicoCitado = '', periodicoOficial = '') {
+function calcularScoreAnoEPeriodico(
+  anoCitado,
+  anoOficial,
+  periodicoCitado = '',
+  periodicoOficial = ''
+) {
   let scoreAno = 0.0;
   const aCit = parseInt(String(anoCitado).replace(/\D/g, ''), 10);
   const aOfic = parseInt(String(anoOficial).replace(/\D/g, ''), 10);
@@ -208,24 +221,29 @@ function calcularPontuacaoPonderadaCitacao({
       autenticidade: 'critica',
       pontuacoes: { titulo: 1.0, autores: 1.0, anoPeriodico: 1.0 },
       mensagem: `🚨 ARTIGO CIENTÍFICO RETRATADO (Retraction Watch / Crossref): A obra foi formalmente despublicada ou retirada pelo periódico. Motivo: ${motivoRetratacao || 'Má conduta, fraude ou erro metodológico crítico'}.`,
-      divergencias: ['artigo_retratado_pelas_bases']
+      divergencias: ['artigo_retratado_pelas_bases'],
     };
   }
 
   // 1. Pontuações por componente
   const sTitulo = calcularScoreTitulo(tituloCitado, tituloOficial);
   const sAutores = calcularScoreAutores(autorCitado, autoresOficiais);
-  const sAnoPeriodico = calcularScoreAnoEPeriodico(anoCitado, anoOficial, periodicoCitado, periodicoOficial);
+  const sAnoPeriodico = calcularScoreAnoEPeriodico(
+    anoCitado,
+    anoOficial,
+    periodicoCitado,
+    periodicoOficial
+  );
 
   // 2. Pontuação Ponderada Composta
-  const scoreComposto = Number((0.60 * sTitulo + 0.25 * sAutores + 0.15 * sAnoPeriodico).toFixed(4));
+  const scoreComposto = Number((0.6 * sTitulo + 0.25 * sAutores + 0.15 * sAnoPeriodico).toFixed(4));
 
   // 3. Mapeamento de desvios específicos (markrussinovich/refchecker)
   if (sTitulo < 0.65) {
     divergencias.push({
       campo: 'titulo',
       tipo: 'divergencia_titulo',
-      mensagem: `Título citado diverge substantivamente do registro oficial (similaridade ${Math.round(sTitulo * 100)}%).`
+      mensagem: `Título citado diverge substantivamente do registro oficial (similaridade ${Math.round(sTitulo * 100)}%).`,
     });
   }
 
@@ -233,7 +251,7 @@ function calcularPontuacaoPonderadaCitacao({
     divergencias.push({
       campo: 'autores',
       tipo: 'divergencia_autores',
-      mensagem: `O primeiro autor citado ("${autorCitado}") não foi localizado entre os autores oficiais do registro (${(autoresOficiais || []).slice(0, 3).join(', ')}).`
+      mensagem: `O primeiro autor citado ("${autorCitado}") não foi localizado entre os autores oficiais do registro (${(autoresOficiais || []).slice(0, 3).join(', ')}).`,
     });
   }
 
@@ -243,7 +261,7 @@ function calcularPontuacaoPonderadaCitacao({
     divergencias.push({
       campo: 'ano',
       tipo: 'divergencia_ano',
-      mensagem: `Ano citado (${aCit}) difere do ano oficial registrado (${aOfic}).`
+      mensagem: `Ano citado (${aCit}) difere do ano oficial registrado (${aOfic}).`,
     });
   }
 
@@ -254,7 +272,7 @@ function calcularPontuacaoPonderadaCitacao({
   if (scoreComposto >= 0.85) {
     classificacao = 'autentica';
     mensagem = `✓ Citação Conforme: Validação multivariada confirmada com score ${Math.round(scoreComposto * 100)}%.`;
-  } else if (scoreComposto >= 0.60) {
+  } else if (scoreComposto >= 0.6) {
     classificacao = 'parcialmente_valida';
     mensagem = `⚠️ Citação Parcialmente Válida (Score ${Math.round(scoreComposto * 100)}%): Existem divergências menores de título, ano ou grafia em relação ao registro oficial.`;
   } else {

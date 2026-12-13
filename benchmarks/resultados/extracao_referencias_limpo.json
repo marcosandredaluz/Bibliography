@@ -1,0 +1,714 @@
+{
+  "benchmark": "Extração de referências de PDF (corpus eLife da bancada)",
+  "corpus": {
+    "variante": "limpo",
+    "documentos": 58,
+    "referenciasOuro": 2805,
+    "sha256Lista": "f7229a87fe016c7785e29d2023d450b9cf09ef7ef484deab281f966546e3cae0"
+  },
+  "extratores": {
+    "atual": {
+      "disponivel": true,
+      "documentos": 58,
+      "falhas": 0,
+      "camposSuportados": [
+        "primeiroAutor",
+        "ano",
+        "titulo",
+        "doi"
+      ],
+      "versao": null,
+      "extratoresTexto": {
+        "aplicativo": 58
+      },
+      "metricas": {
+        "segmentacao": {
+          "precisao": 0.8213,
+          "revocacao": 0.8128,
+          "f1": 0.8171,
+          "tp": 2280,
+          "fp": 496,
+          "fn": 525
+        },
+        "campos": {
+          "primeiroAutor": {
+            "precisao": 0.7327,
+            "revocacao": 0.7251,
+            "f1": 0.7289,
+            "tp": 2034,
+            "fp": 742,
+            "fn": 771
+          },
+          "ano": {
+            "precisao": 0.8123,
+            "revocacao": 0.8031,
+            "f1": 0.8077,
+            "tp": 2251,
+            "fp": 520,
+            "fn": 552
+          },
+          "titulo": {
+            "precisao": 0.7284,
+            "revocacao": 0.7214,
+            "f1": 0.7249,
+            "tp": 2022,
+            "fp": 754,
+            "fn": 781
+          },
+          "doi": {
+            "precisao": 0.9781,
+            "revocacao": 0.9641,
+            "f1": 0.971,
+            "tp": 805,
+            "fp": 18,
+            "fn": 30
+          }
+        }
+      }
+    },
+    "grobid": {
+      "disponivel": false,
+      "motivo": "nenhum serviço informado (--grobid) nem pasta de TEI (--tei-dir)"
+    }
+  },
+  "porDocumento": [
+    {
+      "id": "elife-00003_limpo",
+      "referenciasOuro": 44,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 43,
+        "tp": 32,
+        "fp": 11,
+        "fn": 12
+      }
+    },
+    {
+      "id": "elife-00005_limpo",
+      "referenciasOuro": 46,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 44,
+        "tp": 28,
+        "fp": 16,
+        "fn": 18
+      }
+    },
+    {
+      "id": "elife-00007_limpo",
+      "referenciasOuro": 62,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 58,
+        "tp": 52,
+        "fp": 6,
+        "fn": 10
+      }
+    },
+    {
+      "id": "elife-00011_limpo",
+      "referenciasOuro": 49,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 48,
+        "tp": 35,
+        "fp": 13,
+        "fn": 14
+      }
+    },
+    {
+      "id": "elife-00012_limpo",
+      "referenciasOuro": 71,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 71,
+        "tp": 68,
+        "fp": 3,
+        "fn": 3
+      }
+    },
+    {
+      "id": "elife-00013_limpo",
+      "referenciasOuro": 105,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 94,
+        "tp": 86,
+        "fp": 8,
+        "fn": 19
+      }
+    },
+    {
+      "id": "elife-00031_limpo",
+      "referenciasOuro": 30,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 30,
+        "tp": 29,
+        "fp": 1,
+        "fn": 1
+      }
+    },
+    {
+      "id": "elife-00036_limpo",
+      "referenciasOuro": 86,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 90,
+        "tp": 84,
+        "fp": 6,
+        "fn": 2
+      }
+    },
+    {
+      "id": "elife-00047_limpo",
+      "referenciasOuro": 60,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 60,
+        "tp": 33,
+        "fp": 27,
+        "fn": 27
+      }
+    },
+    {
+      "id": "elife-00048_limpo",
+      "referenciasOuro": 53,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 53,
+        "tp": 39,
+        "fp": 14,
+        "fn": 14
+      }
+    },
+    {
+      "id": "elife-00049_limpo",
+      "referenciasOuro": 56,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 56,
+        "tp": 42,
+        "fp": 14,
+        "fn": 14
+      }
+    },
+    {
+      "id": "elife-00051_limpo",
+      "referenciasOuro": 46,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 41,
+        "tp": 30,
+        "fp": 11,
+        "fn": 16
+      }
+    },
+    {
+      "id": "elife-00065_limpo",
+      "referenciasOuro": 38,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 38,
+        "tp": 23,
+        "fp": 15,
+        "fn": 15
+      }
+    },
+    {
+      "id": "elife-00067_limpo",
+      "referenciasOuro": 36,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 36,
+        "tp": 29,
+        "fp": 7,
+        "fn": 7
+      }
+    },
+    {
+      "id": "elife-00068_limpo",
+      "referenciasOuro": 50,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 49,
+        "tp": 39,
+        "fp": 10,
+        "fn": 11
+      }
+    },
+    {
+      "id": "elife-00070_limpo",
+      "referenciasOuro": 66,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 66,
+        "tp": 52,
+        "fp": 14,
+        "fn": 14
+      }
+    },
+    {
+      "id": "elife-00078_limpo",
+      "referenciasOuro": 40,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 40,
+        "tp": 29,
+        "fp": 11,
+        "fn": 11
+      }
+    },
+    {
+      "id": "elife-00090_limpo",
+      "referenciasOuro": 36,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 36,
+        "tp": 26,
+        "fp": 10,
+        "fn": 10
+      }
+    },
+    {
+      "id": "elife-00093_limpo",
+      "referenciasOuro": 54,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 54,
+        "tp": 35,
+        "fp": 19,
+        "fn": 19
+      }
+    },
+    {
+      "id": "elife-00102_limpo",
+      "referenciasOuro": 15,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 15,
+        "tp": 9,
+        "fp": 6,
+        "fn": 6
+      }
+    },
+    {
+      "id": "elife-00105_limpo",
+      "referenciasOuro": 31,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 30,
+        "tp": 18,
+        "fp": 12,
+        "fn": 13
+      }
+    },
+    {
+      "id": "elife-00109_limpo",
+      "referenciasOuro": 70,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 67,
+        "tp": 50,
+        "fp": 17,
+        "fn": 20
+      }
+    },
+    {
+      "id": "elife-00116_limpo",
+      "referenciasOuro": 42,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 42,
+        "tp": 41,
+        "fp": 1,
+        "fn": 1
+      }
+    },
+    {
+      "id": "elife-00117_limpo",
+      "referenciasOuro": 61,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 63,
+        "tp": 61,
+        "fp": 2,
+        "fn": 0
+      }
+    },
+    {
+      "id": "elife-00133_limpo",
+      "referenciasOuro": 53,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 54,
+        "tp": 52,
+        "fp": 2,
+        "fn": 1
+      }
+    },
+    {
+      "id": "elife-00160_limpo",
+      "referenciasOuro": 62,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 60,
+        "tp": 41,
+        "fp": 19,
+        "fn": 21
+      }
+    },
+    {
+      "id": "elife-00170_limpo",
+      "referenciasOuro": 65,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 64,
+        "tp": 43,
+        "fp": 21,
+        "fn": 22
+      }
+    },
+    {
+      "id": "elife-00171_limpo",
+      "referenciasOuro": 48,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 48,
+        "tp": 37,
+        "fp": 11,
+        "fn": 11
+      }
+    },
+    {
+      "id": "elife-00173_limpo",
+      "referenciasOuro": 47,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 47,
+        "tp": 35,
+        "fp": 12,
+        "fn": 12
+      }
+    },
+    {
+      "id": "elife-00178_limpo",
+      "referenciasOuro": 91,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 91,
+        "tp": 68,
+        "fp": 23,
+        "fn": 23
+      }
+    },
+    {
+      "id": "elife-00181_limpo",
+      "referenciasOuro": 48,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 48,
+        "tp": 45,
+        "fp": 3,
+        "fn": 3
+      }
+    },
+    {
+      "id": "elife-00183_limpo",
+      "referenciasOuro": 39,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 37,
+        "tp": 36,
+        "fp": 1,
+        "fn": 3
+      }
+    },
+    {
+      "id": "elife-00184_limpo",
+      "referenciasOuro": 46,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 45,
+        "tp": 40,
+        "fp": 5,
+        "fn": 6
+      }
+    },
+    {
+      "id": "elife-00190_limpo",
+      "referenciasOuro": 59,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 59,
+        "tp": 35,
+        "fp": 24,
+        "fn": 24
+      }
+    },
+    {
+      "id": "elife-00205_limpo",
+      "referenciasOuro": 85,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 84,
+        "tp": 53,
+        "fp": 31,
+        "fn": 32
+      }
+    },
+    {
+      "id": "elife-00218_limpo",
+      "referenciasOuro": 58,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 58,
+        "tp": 57,
+        "fp": 1,
+        "fn": 1
+      }
+    },
+    {
+      "id": "elife-00220_limpo",
+      "referenciasOuro": 71,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 74,
+        "tp": 71,
+        "fp": 3,
+        "fn": 0
+      }
+    },
+    {
+      "id": "elife-00230_limpo",
+      "referenciasOuro": 56,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 55,
+        "tp": 53,
+        "fp": 2,
+        "fn": 3
+      }
+    },
+    {
+      "id": "elife-00231_limpo",
+      "referenciasOuro": 63,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 63,
+        "tp": 60,
+        "fp": 3,
+        "fn": 3
+      }
+    },
+    {
+      "id": "elife-00240_limpo",
+      "referenciasOuro": 7,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 6,
+        "tp": 5,
+        "fp": 1,
+        "fn": 2
+      }
+    },
+    {
+      "id": "elife-00242_limpo",
+      "referenciasOuro": 8,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 8,
+        "tp": 4,
+        "fp": 4,
+        "fn": 4
+      }
+    },
+    {
+      "id": "elife-00243_limpo",
+      "referenciasOuro": 10,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 10,
+        "tp": 5,
+        "fp": 5,
+        "fn": 5
+      }
+    },
+    {
+      "id": "elife-00247_limpo",
+      "referenciasOuro": 44,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 43,
+        "tp": 43,
+        "fp": 0,
+        "fn": 1
+      }
+    },
+    {
+      "id": "elife-00248_limpo",
+      "referenciasOuro": 37,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 37,
+        "tp": 27,
+        "fp": 10,
+        "fn": 10
+      }
+    },
+    {
+      "id": "elife-00260_limpo",
+      "referenciasOuro": 59,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 58,
+        "tp": 55,
+        "fp": 3,
+        "fn": 4
+      }
+    },
+    {
+      "id": "elife-00269_limpo",
+      "referenciasOuro": 48,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 49,
+        "tp": 45,
+        "fp": 4,
+        "fn": 3
+      }
+    },
+    {
+      "id": "elife-00278_limpo",
+      "referenciasOuro": 53,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 54,
+        "tp": 52,
+        "fp": 2,
+        "fn": 1
+      }
+    },
+    {
+      "id": "elife-00286_limpo",
+      "referenciasOuro": 8,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 8,
+        "tp": 3,
+        "fp": 5,
+        "fn": 5
+      }
+    },
+    {
+      "id": "elife-00288_limpo",
+      "referenciasOuro": 41,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 41,
+        "tp": 41,
+        "fp": 0,
+        "fn": 0
+      }
+    },
+    {
+      "id": "elife-00290_limpo",
+      "referenciasOuro": 37,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 37,
+        "tp": 34,
+        "fp": 3,
+        "fn": 3
+      }
+    },
+    {
+      "id": "elife-00291_limpo",
+      "referenciasOuro": 65,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 68,
+        "tp": 56,
+        "fp": 12,
+        "fn": 9
+      }
+    },
+    {
+      "id": "elife-00299_limpo",
+      "referenciasOuro": 32,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 30,
+        "tp": 30,
+        "fp": 0,
+        "fn": 2
+      }
+    },
+    {
+      "id": "elife-00301_limpo",
+      "referenciasOuro": 8,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 8,
+        "tp": 6,
+        "fp": 2,
+        "fn": 2
+      }
+    },
+    {
+      "id": "elife-00302_limpo",
+      "referenciasOuro": 6,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 6,
+        "tp": 3,
+        "fp": 3,
+        "fn": 3
+      }
+    },
+    {
+      "id": "elife-00306_limpo",
+      "referenciasOuro": 45,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 46,
+        "tp": 40,
+        "fp": 6,
+        "fn": 5
+      }
+    },
+    {
+      "id": "elife-00308_limpo",
+      "referenciasOuro": 58,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 57,
+        "tp": 41,
+        "fp": 16,
+        "fn": 17
+      }
+    },
+    {
+      "id": "elife-00311_limpo",
+      "referenciasOuro": 59,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 55,
+        "tp": 52,
+        "fp": 3,
+        "fn": 7
+      }
+    },
+    {
+      "id": "elife-00312_limpo",
+      "referenciasOuro": 42,
+      "atual": {
+        "extratorTexto": "aplicativo",
+        "extraidas": 44,
+        "tp": 42,
+        "fp": 2,
+        "fn": 0
+      }
+    }
+  ]
+}

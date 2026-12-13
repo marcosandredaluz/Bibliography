@@ -1,6 +1,6 @@
 /**
  * electron/docx_surgical_editor.cjs
- * 
+ *
  * Editor Cirúrgico Nativo em OpenXML (.DOCX) para Resolução Direta de Inconformidades.
  * Permite:
  * 1. Substituir/editar trechos de texto ou remover citações mantendo a formatação dos demais runs (<w:rPr>).
@@ -146,12 +146,9 @@ function substituirSpanEmParagrafoXml(pXml, matchStart, matchEnd, novoTrecho) {
     }
 
     // Há sobreposição com [matchStart, matchEnd)
-    const parteAntes = r.offsetInicio < matchStart
-      ? r.texto.slice(0, matchStart - r.offsetInicio)
-      : '';
-    const parteDepois = r.offsetFim > matchEnd
-      ? r.texto.slice(matchEnd - r.offsetInicio)
-      : '';
+    const parteAntes =
+      r.offsetInicio < matchStart ? r.texto.slice(0, matchStart - r.offsetInicio) : '';
+    const parteDepois = r.offsetFim > matchEnd ? r.texto.slice(matchEnd - r.offsetInicio) : '';
 
     let novoTextoRun = '';
     if (!inseriuSubstituicao) {
@@ -167,7 +164,8 @@ function substituirSpanEmParagrafoXml(pXml, matchStart, matchEnd, novoTrecho) {
       ? tagAbertura
       : tagAbertura.replace('<w:t', '<w:t xml:space="preserve"');
 
-    novoPXml += pXml.slice(cursor, r.tagInicio) + novaTagAbertura + escaparXml(novoTextoRun) + '</w:t>';
+    novoPXml +=
+      pXml.slice(cursor, r.tagInicio) + novaTagAbertura + escaparXml(novoTextoRun) + '</w:t>';
     cursor = r.tagFim;
   }
 
@@ -177,7 +175,7 @@ function substituirSpanEmParagrafoXml(pXml, matchStart, matchEnd, novoTrecho) {
 
 /**
  * Localiza o parágrafo correspondente a `textoAlvo` em documentXml e realiza substituição cirúrgica.
- * 
+ *
  * @param {string} documentXml
  * @param {string} textoAlvo - Frase, citação ou trecho exato a ser substituído/removido
  * @param {string} novoTexto - Novo texto (use '' para remover)
@@ -214,7 +212,7 @@ function aplicarSubstituicaoEmDocumentXml(documentXml, textoAlvo, novoTexto, opc
           const pFim = ultimoTermo ? textoCompleto.indexOf(ultimoTermo, Math.max(0, pIni)) : -1;
           if (pIni !== -1 && pFim !== -1) {
             idx = pIni;
-            lenMatch = (pFim + ultimoTermo.length) - pIni;
+            lenMatch = pFim + ultimoTermo.length - pIni;
           }
         }
       }
@@ -229,9 +227,17 @@ function aplicarSubstituicaoEmDocumentXml(documentXml, textoAlvo, novoTexto, opc
       if (opcoes.limparPontuacao && subst === '') {
         let startAdj = idx;
         let endAdj = idx + lenMatch;
-        if (startAdj > 0 && textoCompleto[startAdj - 1] === ' ' && (endAdj >= textoCompleto.length || /[.,;:!?)]/.test(textoCompleto[endAdj]))) {
+        if (
+          startAdj > 0 &&
+          textoCompleto[startAdj - 1] === ' ' &&
+          (endAdj >= textoCompleto.length || /[.,;:!?)]/.test(textoCompleto[endAdj]))
+        ) {
           startAdj -= 1;
-        } else if (endAdj < textoCompleto.length && textoCompleto[endAdj] === ' ' && (startAdj === 0 || textoCompleto[startAdj - 1] === ' ')) {
+        } else if (
+          endAdj < textoCompleto.length &&
+          textoCompleto[endAdj] === ' ' &&
+          (startAdj === 0 || textoCompleto[startAdj - 1] === ' ')
+        ) {
           endAdj += 1;
         }
         idx = startAdj;
@@ -302,7 +308,11 @@ function inserirReferenciaEmDocumentXml(documentXml, referenciaTexto) {
 
   for (let i = 0; i < paragrafos.length; i++) {
     const { textoCompleto } = analisarRunsParagrafo(paragrafos[i].xml);
-    const limpo = textoCompleto.trim().toUpperCase().replace(/[:.\d\s-]+$/g, '').replace(/^\d+[\s.)-]*/, '');
+    const limpo = textoCompleto
+      .trim()
+      .toUpperCase()
+      .replace(/[:.\d\s-]+$/g, '')
+      .replace(/^\d+[\s.)-]*/, '');
     if (/^REFER[ÊE]NCIAS(?:\s+BIBLIOGR[ÁA]FICAS)?$/.test(limpo)) {
       idxSecaoRef = i;
       break;
@@ -330,7 +340,11 @@ function inserirReferenciaEmDocumentXml(documentXml, referenciaTexto) {
     return cExist.slice(0, 45) === novaChave.slice(0, 45);
   });
   if (jaExiste) {
-    return { xml: documentXml, inserida: false, motivo: 'Referência semelhante já presente na lista final.' };
+    return {
+      xml: documentXml,
+      inserida: false,
+      motivo: 'Referência semelhante já presente na lista final.',
+    };
   }
 
   const xmlModelo = refsExistentes.length > 0 ? refsExistentes[0].p.xml : null;
@@ -356,7 +370,11 @@ function inserirReferenciaEmDocumentXml(documentXml, referenciaTexto) {
     // Cria a seção REFERÊNCIAS antes do </w:body> (ou antes de <w:sectPr>)
     const matchSect = /<w:sectPr\b/.exec(documentXml);
     const matchBodyFim = /<\/w:body>/.exec(documentXml);
-    posInsercao = matchSect ? matchSect.index : (matchBodyFim ? matchBodyFim.index : documentXml.length);
+    posInsercao = matchSect
+      ? matchSect.index
+      : matchBodyFim
+        ? matchBodyFim.index
+        : documentXml.length;
     const blocoTituloERef = `<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>REFERÊNCIAS</w:t></w:r></w:p>${novoParagrafoXml}`;
     return {
       xml: documentXml.slice(0, posInsercao) + blocoTituloERef + documentXml.slice(posInsercao),
@@ -381,7 +399,10 @@ function removerReferenciaEmDocumentXml(documentXml, textoReferencia) {
   for (const p of paragrafos) {
     const { textoCompleto } = analisarRunsParagrafo(p.xml);
     const pNorm = chaveOrdenacaoRef(textoCompleto);
-    if (pNorm.includes(alvoNorm) || (textoReferencia.length > 20 && textoCompleto.includes(textoReferencia.slice(0, 40)))) {
+    if (
+      pNorm.includes(alvoNorm) ||
+      (textoReferencia.length > 20 && textoCompleto.includes(textoReferencia.slice(0, 40)))
+    ) {
       return {
         xml: documentXml.slice(0, p.inicio) + documentXml.slice(p.fim),
         removida: true,
@@ -408,7 +429,11 @@ async function executarCirurgiaDocx(caminhoDocx, operacao) {
   let docXml = await docFile.async('string');
   let alteracoes = 0;
 
-  if (operacao.tipo === 'substituir_trecho' || operacao.tipo === 'remover_citacao' || operacao.tipo === 'excluir_trecho') {
+  if (
+    operacao.tipo === 'substituir_trecho' ||
+    operacao.tipo === 'remover_citacao' ||
+    operacao.tipo === 'excluir_trecho'
+  ) {
     const res = aplicarSubstituicaoEmDocumentXml(
       docXml,
       operacao.textoAlvo,
@@ -446,7 +471,8 @@ async function executarCirurgiaDocx(caminhoDocx, operacao) {
       ok: false,
       alteracoes: 0,
       caminhoSalvo: caminhoDocx,
-      mensagem: 'O trecho exato não foi localizado na estrutura XML do .docx (pode haver alterações prévias no arquivo).',
+      mensagem:
+        'O trecho exato não foi localizado na estrutura XML do .docx (pode haver alterações prévias no arquivo).',
     };
   }
 
@@ -464,7 +490,9 @@ async function executarCirurgiaDocx(caminhoDocx, operacao) {
   if (!fs.existsSync(caminhoBackup)) {
     try {
       await copiarArquivoAtomico(caminhoDocx, caminhoBackup);
-    } catch { /* ignora erro de backup se permissão falhar */ }
+    } catch {
+      /* ignora erro de backup se permissão falhar */
+    }
   }
 
   let caminhoSalvo = caminhoDocx;
@@ -507,13 +535,18 @@ async function injetarComentariosCirurgicosDocx(caminhoDocx, caminhoSaida, incon
   if (!fs.existsSync(caminhoBackup)) {
     try {
       await fs.promises.copyFile(caminhoDocx, caminhoBackup);
-    } catch {}
+    } catch {
+      /* ignora falha ao criar backup */
+    }
   }
   try {
     return await injetarComentariosNoDocx(caminhoDocx, caminhoSaida, inconformidades);
   } catch (err) {
     if (err && ['EBUSY', 'EPERM', 'EACCES'].includes(err.code)) {
-      const copiaFallback = path.join(path.dirname(caminhoSaida), `${path.basename(caminhoSaida, '.docx')}_copia.docx`);
+      const copiaFallback = path.join(
+        path.dirname(caminhoSaida),
+        `${path.basename(caminhoSaida, '.docx')}_copia.docx`
+      );
       return await injetarComentariosNoDocx(caminhoDocx, copiaFallback, inconformidades);
     }
     throw err;

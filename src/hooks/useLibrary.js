@@ -29,7 +29,9 @@ export function useLibrary(avisar) {
         const atualizada = await window.api.bib.atualizar(id, patch);
         setBib((ant) => {
           if (!ant) return ant;
-          const novas = (ant.refs || ant.referencias || []).map((r) => (r.id === id ? atualizada : r));
+          const novas = (ant.refs || ant.referencias || []).map((r) =>
+            r.id === id ? atualizada : r
+          );
           return { ...ant, refs: novas, referencias: novas };
         });
         return atualizada;

@@ -62,7 +62,9 @@ function reqJson(porta, rota, payload, headers = {}) {
 }
 
 (async () => {
-  console.log('--- TESTANDO MÓDULOS CLEAN-ROOM (2: CLIPPER, 3: ROB 2/ROBINS-I, 4: PANDOC/QUARTO) ---');
+  console.log(
+    '--- TESTANDO MÓDULOS CLEAN-ROOM (2: CLIPPER, 3: ROB 2/ROBINS-I, 4: PANDOC/QUARTO) ---'
+  );
 
   const tmpRaiz = fs.mkdtempSync(path.join(os.tmpdir(), 'bib-cleanroom-'));
   fs.mkdirSync(path.join(tmpRaiz, 'referencias'), { recursive: true });
@@ -81,7 +83,8 @@ function reqJson(porta, rota, payload, headers = {}) {
           author: [{ family: 'Silva', given: 'Aline Almeida da' }],
           issued: { 'date-parts': [[2021]] },
           DOI: '10.1590/S1679-49742021000100015',
-          abstract: 'Randomized concealed allocation with blinded outcome assessor and intention-to-treat analysis (NCT04123456).',
+          abstract:
+            'Randomized concealed allocation with blinded outcome assessor and intention-to-treat analysis (NCT04123456).',
         },
       },
     ],
@@ -94,7 +97,10 @@ function reqJson(porta, rota, payload, headers = {}) {
       const id = `clip-${refsMap.size + 1}`;
       const reg = { ...dados, id, csl: { ...(dados.csl || {}), id } };
       refsMap.set(id, reg);
-      fs.writeFileSync(path.join(tmpRaiz, 'referencias', `${id}.json`), JSON.stringify(reg, null, 2));
+      fs.writeFileSync(
+        path.join(tmpRaiz, 'referencias', `${id}.json`),
+        JSON.stringify(reg, null, 2)
+      );
       return reg;
     },
     async atualizar(id, patch) {
@@ -123,9 +129,15 @@ function reqJson(porta, rota, payload, headers = {}) {
   try {
     // 1. MÓDULO 2: Web Clipper POST /api/v1/clip
     const xssLimpo = sanitizarHtmlBasico('<p onclick="alert(1)">Ok</p><script>evil()</script>');
-    assert.ok(!xssLimpo.includes('<script') && !xssLimpo.includes('onclick'), 'HTML XSS deve ser sanitizado');
+    assert.ok(
+      !xssLimpo.includes('<script') && !xssLimpo.includes('onclick'),
+      'HTML XSS deve ser sanitizado'
+    );
 
-    const semToken = await reqJson(portaTeste, '/api/v1/clip', { source_url: 'https://x.org', title: 'Teste' });
+    const semToken = await reqJson(portaTeste, '/api/v1/clip', {
+      source_url: 'https://x.org',
+      title: 'Teste',
+    });
     assert.strictEqual(semToken.status, 403, 'Clipper sem token deve retornar 403');
 
     const tokenErrado = await reqJson(
@@ -171,12 +183,20 @@ function reqJson(porta, rota, payload, headers = {}) {
       { 'X-Bibliography-Local-Token': TOKEN_SECRETO }
     );
     assert.strictEqual(clipDup.status, 200);
-    assert.strictEqual(clipDup.json.dedupe_status, 'duplicate_skipped', 'Segundo envio com mesmo DOI deve deduplicar');
+    assert.strictEqual(
+      clipDup.json.dedupe_status,
+      'duplicate_skipped',
+      'Segundo envio com mesmo DOI deve deduplicar'
+    );
     console.log('✓ 1. Módulo 2 (/api/v1/clip + token + XSS strip + deduplicação) validado.');
 
     // 2. MÓDULO 3: Risco de Viés (RoB 2 / ROBINS-I + Revisão Humana Obrigatória + SHA-256 Trail)
     const sug = criarSugestaoAvaliacaoRob(fakeBib.refs.get('2021-silva-vigilancia'), 'ROB2');
-    assert.strictEqual(sug.status, 'pending_human_review', 'Sugestão automática NUNCA nasce confirmada');
+    assert.strictEqual(
+      sug.status,
+      'pending_human_review',
+      'Sugestão automática NUNCA nasce confirmada'
+    );
     assert.strictEqual(sug.final_human_overall, null, 'Decisão final humana deve iniciar null');
     assert.strictEqual(sug.domains.length, 5, 'RoB 2 deve ter 5 domínios');
 
@@ -191,7 +211,11 @@ function reqJson(porta, rota, payload, headers = {}) {
     } catch {
       erroSemRevisor = true;
     }
-    assert.strictEqual(erroSemRevisor, true, 'Confirmação sem reviewer_id deve falhar explicitamente');
+    assert.strictEqual(
+      erroSemRevisor,
+      true,
+      'Confirmação sem reviewer_id deve falhar explicitamente'
+    );
 
     const conf = await confirmarAvaliacaoRobHumana({
       bib: fakeBib,
@@ -203,7 +227,9 @@ function reqJson(porta, rota, payload, headers = {}) {
     const trilha = await lerAuditTrailRob(tmpRaiz);
     assert.strictEqual(trilha.length, 1);
     assert.strictEqual(trilha[0].prev_entry_sha256, '0'.repeat(64));
-    console.log('✓ 2. Módulo 3 (RoB 2/ROBINS-I pending_human_review + trilha SHA-256 append-only) validado.');
+    console.log(
+      '✓ 2. Módulo 3 (RoB 2/ROBINS-I pending_human_review + trilha SHA-256 append-only) validado.'
+    );
 
     // 3. MÓDULO 4: Pandoc / Quarto API + Trava >= 1.4.0 MIT
     const q13 = verificarQuartoCliCompatibilidade('1.3.45');
@@ -218,7 +244,11 @@ function reqJson(porta, rota, payload, headers = {}) {
       { 'X-Bibliography-Local-Token': TOKEN_SECRETO }
     );
     assert.strictEqual(resKey.status, 200);
-    assert.ok(resKey.json.resolved['2021-silva-vigilancia'].bibtex.includes('@article{2021-silva-vigilancia'));
+    assert.ok(
+      resKey.json.resolved['2021-silva-vigilancia'].bibtex.includes(
+        '@article{2021-silva-vigilancia'
+      )
+    );
 
     const resMissing = await reqJson(
       portaTeste,
@@ -226,7 +256,11 @@ function reqJson(porta, rota, payload, headers = {}) {
       { keys: ['chave-que-nao-existe'] },
       { 'X-Bibliography-Local-Token': TOKEN_SECRETO }
     );
-    assert.strictEqual(resMissing.status, 404, 'Chave inexistente deve falhar explicitamente com 404');
+    assert.strictEqual(
+      resMissing.status,
+      404,
+      'Chave inexistente deve falhar explicitamente com 404'
+    );
 
     const resBib = await reqJson(
       portaTeste,
@@ -237,7 +271,9 @@ function reqJson(porta, rota, payload, headers = {}) {
     assert.strictEqual(resBib.status, 200);
     assert.strictEqual(resBib.json.total_cited, 1);
     assert.ok(fs.existsSync(resBib.json.bib_file_path), 'cited-only.bib deve ser gravado');
-    console.log('✓ 3. Módulo 4 (/api/v1/citations/resolve & /bibliography + Quarto >= 1.4 MIT) validado.');
+    console.log(
+      '✓ 3. Módulo 4 (/api/v1/citations/resolve & /bibliography + Quarto >= 1.4 MIT) validado.'
+    );
 
     // 4. EXTRATOR VANCOUVER PÓS-PONTUAÇÃO ("palavra.1-3", "(SI-TESTE),4", sem falso positivo em "p. 65-78")
     const refsNum = Array.from({ length: 12 }, (_, idx) => ({
@@ -255,14 +291,26 @@ function reqJson(porta, rota, payload, headers = {}) {
     );
     const numsCapturados = new Set(citsVanc.citacoes.map((c) => c.numeroRef));
     for (const esperado of [1, 2, 3, 4, 7, 8, 10, 11, 12]) {
-      assert.ok(numsCapturados.has(esperado), `Número Vancouver pós-pontuação ${esperado} deve ser capturado`);
+      assert.ok(
+        numsCapturados.has(esperado),
+        `Número Vancouver pós-pontuação ${esperado} deve ser capturado`
+      );
     }
-    assert.strictEqual(citsVanc.citacoes.some((c) => Number(c.numeroRef) === 65), false, 'p. 65-78 não pode gerar falso positivo');
-    console.log('✓ 4. Extrator Vancouver pós-pontuação (.1-3, ),4, :10-12) e trava anti-falso-positivo validados.');
+    assert.strictEqual(
+      citsVanc.citacoes.some((c) => Number(c.numeroRef) === 65),
+      false,
+      'p. 65-78 não pode gerar falso positivo'
+    );
+    console.log(
+      '✓ 4. Extrator Vancouver pós-pontuação (.1-3, ),4, :10-12) e trava anti-falso-positivo validados.'
+    );
 
     // 5. MOTOR SEMÂNTICO ONNX EM JANELAS DESLIZANTES (detecta trecho equivalente após char 2.000)
     if (detectarModeloLocalCustomizado()) {
-      const preenchimento = 'Background logistics regarding hardware procurement and server cabling in administrative offices. '.repeat(30);
+      const preenchimento =
+        'Background logistics regarding hardware procurement and server cabling in administrative offices. '.repeat(
+          30
+        );
       const artigoLongo = `${preenchimento} The childhood immunization registry achieved 89.4% timeliness for hepatitis B vaccine across municipalities in 2017.`;
       const simJanela = await calcularSimilaridadeSemanticaOnnx(
         'O registro infantil de imunização alcançou 89,4% de oportunidade na vacina contra hepatite B nos municípios em 2017.',
@@ -274,8 +322,13 @@ function reqJson(porta, rota, payload, headers = {}) {
         preenchimento,
         12000
       );
-      assert.ok(simJanela !== null && simJanela >= 0.65 && simJanela > (simIrrelevante || 0) + 0.25, `ONNX multi-janela deve localizar trecho após char 2000 (sim=${simJanela}, base=${simIrrelevante})`);
-      console.log(`✓ 5. Modelo ONNX em janelas deslizantes PT↔EN validado (sim=${simJanela.toFixed(4)} vs base=${Number(simIrrelevante).toFixed(4)}).`);
+      assert.ok(
+        simJanela !== null && simJanela >= 0.65 && simJanela > (simIrrelevante || 0) + 0.25,
+        `ONNX multi-janela deve localizar trecho após char 2000 (sim=${simJanela}, base=${simIrrelevante})`
+      );
+      console.log(
+        `✓ 5. Modelo ONNX em janelas deslizantes PT↔EN validado (sim=${simJanela.toFixed(4)} vs base=${Number(simIrrelevante).toFixed(4)}).`
+      );
     }
 
     console.log('\n🎉 TODOS OS TESTES DOS MÓDULOS CLEAN-ROOM E AUDITOR PASSARAM COM 100%!');

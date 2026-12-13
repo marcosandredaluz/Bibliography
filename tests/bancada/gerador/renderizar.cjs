@@ -11,7 +11,9 @@ const itens = Object.fromEntries(plano.itens.map((i) => [i.id, i]));
 const sys = {
   retrieveLocale: (lang) => {
     const f = path.join(SRC, `locales-${lang}.xml`);
-    return fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : fs.readFileSync(path.join(SRC, 'locales-en-US.xml'), 'utf8');
+    return fs.existsSync(f)
+      ? fs.readFileSync(f, 'utf8')
+      : fs.readFileSync(path.join(SRC, 'locales-en-US.xml'), 'utf8');
   },
   retrieveItem: (id) => itens[id],
 };
@@ -24,10 +26,16 @@ const seq = []; // {chave, citeItems, modo}
 let n = 0;
 function registra(cl, onde) {
   if (!cl) return;
-  const base = cl.itens.map((x) => ({ id: x.id, ...(x.locator ? { locator: x.locator, label: x.label } : {}) }));
+  const base = cl.itens.map((x) => ({
+    id: x.id,
+    ...(x.locator ? { locator: x.locator, label: x.label } : {}),
+  }));
   if (cl.narrativa) {
     seq.push({ chave: `${onde}#a`, citeItems: base.map((b) => ({ ...b, 'author-only': true })) });
-    seq.push({ chave: `${onde}#s`, citeItems: base.map((b) => ({ ...b, 'suppress-author': true })) });
+    seq.push({
+      chave: `${onde}#s`,
+      citeItems: base.map((b) => ({ ...b, 'suppress-author': true })),
+    });
   } else {
     seq.push({ chave: onde, citeItems: base });
   }
@@ -41,7 +49,11 @@ const pre = [];
 const resultado = {};
 const idPorIndice = [];
 seq.forEach((c, i) => {
-  const citation = { citationID: `c${i}`, citationItems: c.citeItems, properties: { noteIndex: 0 } };
+  const citation = {
+    citationID: `c${i}`,
+    citationItems: c.citeItems,
+    properties: { noteIndex: 0 },
+  };
   const [, upd] = eng.processCitationCluster(citation, pre, []);
   for (const [idx, str] of upd) resultado[idx] = str;
   pre.push([`c${i}`, 0]);

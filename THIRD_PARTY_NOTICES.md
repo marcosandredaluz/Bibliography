@@ -49,7 +49,25 @@ The modules listed below were cleanly designed and implemented in JavaScript/Nod
 
 ---
 
+### Systematic Review Screening & Deduplication
+- **`asreview/asreview`** (Apache-2.0): Conceptual inspiration for active-learning prioritization of the title/abstract screening queue and for documenting stopping heuristics. Re-implemented from scratch as TF-IDF + multinomial Naive Bayes in JavaScript; no code copied (`src/lib/priorizacao.mjs`). Ref.: van de Schoot R et al., Nat Mach Intell 2021;3:125-133.
+- **ASySD** (GPL-3.0): Only the published idea of combining several bibliographic fields to detect duplicates was used (Hair K et al., BMC Biology 2023). No ASySD code was consulted or copied; the scoring in `src/lib/deduplicacao.mjs` is a clean-room implementation.
+- **Cohen's kappa** (Cohen J, Educ Psychol Meas 1960;20:37-46) and the Landis & Koch (1977) interpretation scale, for inter-rater agreement between two independent reviewers (`src/lib/triagemDupla.mjs`).
+
+### Benchmarks (datasets and external services, not bundled)
+- **SciFact** (`allenai/scifact`; claims CC BY 4.0, corpus ODC-By 1.0, code Apache-2.0): Used only as an external evaluation dataset for the NLI model (`benchmarks/scifact/`). The data are downloaded by the user into `benchmarks/dados/` (git-ignored) and are not redistributed; no SciFact code was copied. Ref.: Wadden D et al., Fact or Fiction: Verifying Scientific Claims, EMNLP 2020, https://aclanthology.org/2020.emnlp-main.609/
+- **GROBID** (`kermitt2/grobid`, Apache-2.0): Optional external HTTP service (`/api/processReferences`) used as a comparison baseline in `benchmarks/extracao_referencias/`. Nothing is bundled or copied; the benchmark only reads the TEI XML returned by a service the user runs. https://github.com/kermitt2/grobid
+
+### Federated Search, Metadata Resolution, Citekeys & CSL
+- **`J535D165/pyalex`** (MIT): Architectural inspiration for OpenAlex polite pool (`mailto`), cursor-based pagination, `select` field filtering, and inverted-index abstract reconstruction (`electron/searchers.cjs`).
+- **`sckott/habanero`** (MIT): Architectural inspiration for Crossref REST API cursor pagination, polite `User-Agent` headers, and DOI content negotiation (`electron/searchers.cjs`, `electron/metadata.cjs`).
+- **`danielnsilva/semanticscholar`** (MIT): Architectural inspiration for Semantic Scholar Academic Graph search pagination, `tldr` extraction, and optional `x-api-key` authentication (`electron/searchers.cjs`, `electron/metadata.cjs`).
+- **`metapub/metapub`** (Apache-2.0) & **`biopython/biopython`** (`Bio.Entrez`, Biopython License / BSD-3-Clause): Architectural inspiration for unified `PMID <-> DOI <-> PMCID` resolution via NCBI PMC ID Converter and E-utilities, mandatory `tool`/`email` etiquette parameters, and sequential rate limiting (3 req/s without key, 10 req/s with `NCBI_API_KEY`) (`electron/metadata.cjs`).
+- **`retorquere/zotero-better-bibtex`** (MIT): Conceptual inspiration for deterministic, configurable citation keys (`auth_year_title`, alphabetic disambiguation suffixes `a`/`b`/`c`, pinned keys) implemented cleanly in `electron/citekey.cjs` and integrated into `library.cjs`, `bibtexSync.cjs`, `importers.cjs`, and `citationsApiRoute.cjs`.
+- **`citation-style-language/styles`** & **`citation-style-language/locales`** (CC-BY-SA-3.0, <https://citationstyles.org/>): Official CSL 1.0.2 style sheets and locale files (`resources/estilos/`, `resources/locales/`, including `locales-fr-FR.xml`), redistributed with full `<info>`, `<author>`, `<contributor>`, `<translator>`, and `<rights>` attribution tags preserved and audited by `scripts/sync_csl.cjs`.
+- **`jgm/citeproc`** (BSD-2-Clause): Conceptual inspiration for CSL compliance test cases covering disambiguation, `et al.`, numeric formatting, and multi-locale rendering (`tests/test_csl_conformidade.test.cjs`).
+
 ## 3. Open Scientific Metadata Providers & Standards
 
-- **APIs & Open Registries:** PubMed / NCBI E-utilities, Europe PMC, Crossref, OpenAlex (+ Retraction Watch metadata), Unpaywall, ClinicalTrials.gov, SciELO, and BVS/LILACS.
+- **APIs & Open Registries:** PubMed / NCBI E-utilities & PMC ID Converter, Europe PMC, Crossref, OpenAlex (+ Retraction Watch metadata), Semantic Scholar, Unpaywall, ClinicalTrials.gov, SciELO, and BVS/LILACS.
 - **Standards:** ABNT NBR 6023, ABNT NBR 10520, CSL 1.0.2 / CSL-JSON, PRISMA 2020, STROBE, CONSORT.

@@ -18,7 +18,11 @@ export default function AuditProgressBar({ rodando, progresso, etapa, onCancelar
       <div className="progresso-cabecalho">
         <div className="progresso-fase-titulo">
           <span className="progresso-pulse-ativo" />
-          <span>{progresso?.mensagem || etapa || tr('Executando auditoria do manuscrito…', 'Auditing manuscript…')}</span>
+          <span>
+            {progresso?.mensagem ||
+              etapa ||
+              tr('Executando auditoria do manuscrito…', 'Auditing manuscript…')}
+          </span>
         </div>
         <div className="audit-progress-meta">
           {progresso?.total > 0 && (

@@ -46,41 +46,91 @@ function estimarQuartilEQualis(fi2Anos, hIndex, nomeRevista = '') {
   const h = Number(hIndex) || 0;
   const nomeNorm = String(nomeRevista || '').toLowerCase();
 
-  if (fi >= 4.0 || h >= 120 || /lancet|new england|jama|bmj|nature|science|circulation|diabetes care|annals of internal|plos medicine/i.test(nomeNorm)) {
-    return { quartil: 'Q1', qualis: 'A1', notaNum: Math.min(10, +(8.8 + Math.min(1.2, fi / 15)).toFixed(1)), selo: '🏆 Excelência Internacional (Q1 · Qualis A1 est.)' };
+  if (
+    fi >= 4.0 ||
+    h >= 120 ||
+    /lancet|new england|jama|bmj|nature|science|circulation|diabetes care|annals of internal|plos medicine/i.test(
+      nomeNorm
+    )
+  ) {
+    return {
+      quartil: 'Q1',
+      qualis: 'A1',
+      notaNum: Math.min(10, +(8.8 + Math.min(1.2, fi / 15)).toFixed(1)),
+      selo: '🏆 Excelência Internacional (Q1 · Qualis A1 est.)',
+    };
   }
   if (fi >= 2.5 || h >= 75) {
-    return { quartil: 'Q1/Q2', qualis: 'A2', notaNum: +(8.0 + Math.min(0.7, (fi - 2.5) / 3)).toFixed(1), selo: '🥇 Alto Impacto (Q1/Q2 · Qualis A2 est.)' };
+    return {
+      quartil: 'Q1/Q2',
+      qualis: 'A2',
+      notaNum: +(8.0 + Math.min(0.7, (fi - 2.5) / 3)).toFixed(1),
+      selo: '🥇 Alto Impacto (Q1/Q2 · Qualis A2 est.)',
+    };
   }
-  if (fi >= 1.5 || h >= 45 || /scielo|cadernos de saude publica|revista de saude publica|ciencia & saude coletiva|epidemiologia e servicos|arquivos brasileiros/i.test(nomeNorm)) {
-    return { quartil: 'Q2', qualis: 'A3 / A4', notaNum: 7.5, selo: '🥈 Relevância Consolidada (Q2 · Qualis A3/A4 est.)' };
+  if (
+    fi >= 1.5 ||
+    h >= 45 ||
+    /scielo|cadernos de saude publica|revista de saude publica|ciencia & saude coletiva|epidemiologia e servicos|arquivos brasileiros/i.test(
+      nomeNorm
+    )
+  ) {
+    return {
+      quartil: 'Q2',
+      qualis: 'A3 / A4',
+      notaNum: 7.5,
+      selo: '🥈 Relevância Consolidada (Q2 · Qualis A3/A4 est.)',
+    };
   }
   if (fi >= 0.7 || h >= 20) {
-    return { quartil: 'Q3', qualis: 'B1 / B2', notaNum: 6.5, selo: '🥉 Impacto Moderado / Regional (Q3 · Qualis B1/B2 est.)' };
+    return {
+      quartil: 'Q3',
+      qualis: 'B1 / B2',
+      notaNum: 6.5,
+      selo: '🥉 Impacto Moderado / Regional (Q3 · Qualis B1/B2 est.)',
+    };
   }
   if (fi > 0 || h > 0) {
-    return { quartil: 'Q4', qualis: 'B3 / B4', notaNum: 5.5, selo: '📘 Periódico Indexado (Q4 · Qualis B3/B4 est.)' };
+    return {
+      quartil: 'Q4',
+      qualis: 'B3 / B4',
+      notaNum: 5.5,
+      selo: '📘 Periódico Indexado (Q4 · Qualis B3/B4 est.)',
+    };
   }
-  return { quartil: '—', qualis: 'Institucional / Livro / N/A', notaNum: null, selo: '📋 Publicação Institucional / Livro / Base Geral' };
+  return {
+    quartil: '—',
+    qualis: 'Institucional / Livro / N/A',
+    notaNum: null,
+    selo: '📋 Publicação Institucional / Livro / Base Geral',
+  };
 }
 
 /** Calcula uma nota de impacto do artigo (0 a 10) combinando citações, FWCI e percentil. */
-function calcularNotaDoArtigo({ citacoes = 0, anoPub, fwci = null, percentil = null, isTop10 = false, isTop1 = false }) {
+function calcularNotaDoArtigo({
+  citacoes = 0,
+  anoPub,
+  fwci = null,
+  percentil = null,
+  isTop10 = false,
+  isTop1 = false,
+}) {
   const anoAtual = new Date().getFullYear();
   const idade = Math.max(1, anoAtual - (Number(anoPub) || anoAtual));
   const citPorAno = +(citacoes / idade).toFixed(1);
 
   let nota = 6.0;
   if (isTop1 || (percentil && percentil >= 0.99)) nota = 9.8;
-  else if (isTop10 || (percentil && percentil >= 0.90)) nota = 9.0;
+  else if (isTop10 || (percentil && percentil >= 0.9)) nota = 9.0;
   else if (percentil && percentil >= 0.75) nota = 8.2;
-  else if (percentil && percentil >= 0.50) nota = 7.4;
+  else if (percentil && percentil >= 0.5) nota = 7.4;
   else if (citacoes >= 100 || citPorAno >= 15) nota = 9.2;
   else if (citacoes >= 30 || citPorAno >= 5) nota = 8.3;
   else if (citacoes >= 10 || citPorAno >= 2) nota = 7.5;
   else if (citacoes >= 3) nota = 6.8;
 
-  if (fwci != null && fwci > 1.2) nota = Math.min(10, +(nota + Math.min(0.8, (fwci - 1) * 0.25)).toFixed(1));
+  if (fwci != null && fwci > 1.2)
+    nota = Math.min(10, +(nota + Math.min(0.8, (fwci - 1) * 0.25)).toFixed(1));
 
   let classificacao = 'Artigo Recente / Em Indexação';
   if (nota >= 9.0) classificacao = '🌟 Artigo Altamente Citado (Referência-Chave na Área)';
@@ -96,46 +146,116 @@ function calcularNotaDoArtigo({ citacoes = 0, anoPub, fwci = null, percentil = n
 
 /** Detecta automaticamente o Nível de Evidência (Oxford CEBM) e o delineamento do estudo. */
 function detectarNivelEvidencia(csl = {}, textoExtra = '') {
-  const texto = `${csl.title || ''} ${csl.abstract || ''} ${csl['container-title'] || ''} ${textoExtra.slice(0, 4000)}`.toLowerCase();
-  const autorLit = (csl.author || []).map((a) => a.literal || a.family || '').join(' ').toLowerCase();
+  const texto =
+    `${csl.title || ''} ${csl.abstract || ''} ${csl['container-title'] || ''} ${textoExtra.slice(0, 4000)}`.toLowerCase();
+  const autorLit = (csl.author || [])
+    .map((a) => a.literal || a.family || '')
+    .join(' ')
+    .toLowerCase();
 
   if (
     /\b(meta-anal|metaanal|metanálise|meta-análise)\b/i.test(texto) &&
     /\b(randomiz|rct|ensaio|trial)\b/i.test(texto)
   ) {
-    return { id: '1a', nome: '1A – Revisão sistemática / meta-análise de ECRs', delineamento: 'Revisão Sistemática com Meta-Análise de Ensaios Clínicos' };
-  }
-  if (/\b(systematic review|revis[aã]o sistem[aá]tica|meta-analysis|meta-an[aá]lise|metan[aá]lise|prisma)\b/i.test(texto)) {
-    return { id: '2a', nome: '2A – Revisão sistemática / síntese de evidências', delineamento: 'Revisão Sistemática / Meta-Análise' };
-  }
-  if (/\b(randomized controlled trial|randomised controlled trial|ensaio cl[ií]nico randomizado|duplo-cego|double-blind|placebo-controlled|phase iii trial|estudo randomizado)\b/i.test(texto)) {
-    return { id: '1b', nome: '1B – Ensaio clínico randomizado (ECR)', delineamento: 'Ensaio Clínico Randomizado (ECR)' };
+    return {
+      id: '1a',
+      nome: '1A – Revisão sistemática / meta-análise de ECRs',
+      delineamento: 'Revisão Sistemática com Meta-Análise de Ensaios Clínicos',
+    };
   }
   if (
-    /\b(guideline|diretriz|consensus|consenso|world health organization|organiza[cç][aã]o mundial da sa[uú]de|minist[eé]rio da sa[uú]de|position statement|recomenda[cç][oõ]es oficiais)\b/i.test(texto) ||
+    /\b(systematic review|revis[aã]o sistem[aá]tica|meta-analysis|meta-an[aá]lise|metan[aá]lise|prisma)\b/i.test(
+      texto
+    )
+  ) {
+    return {
+      id: '2a',
+      nome: '2A – Revisão sistemática / síntese de evidências',
+      delineamento: 'Revisão Sistemática / Meta-Análise',
+    };
+  }
+  if (
+    /\b(randomized controlled trial|randomised controlled trial|ensaio cl[ií]nico randomizado|duplo-cego|double-blind|placebo-controlled|phase iii trial|estudo randomizado)\b/i.test(
+      texto
+    )
+  ) {
+    return {
+      id: '1b',
+      nome: '1B – Ensaio clínico randomizado (ECR)',
+      delineamento: 'Ensaio Clínico Randomizado (ECR)',
+    };
+  }
+  if (
+    /\b(guideline|diretriz|consensus|consenso|world health organization|organiza[cç][aã]o mundial da sa[uú]de|minist[eé]rio da sa[uú]de|position statement|recomenda[cç][oõ]es oficiais)\b/i.test(
+      texto
+    ) ||
     /\b(who|oms|minist[eé]rio da sa[uú]de|opas|paho|sociedade brasileira)\b/i.test(autorLit)
   ) {
-    return { id: 'diretriz', nome: 'Diretriz clínica / consenso / relatório oficial', delineamento: 'Diretriz Oficial / Relatório Técnico Institucional' };
+    return {
+      id: 'diretriz',
+      nome: 'Diretriz clínica / consenso / relatório oficial',
+      delineamento: 'Diretriz Oficial / Relatório Técnico Institucional',
+    };
   }
-  if (/\b(cohort|coorte|prospective study|estudo prospectivo|longitudinal|follow-up study|seguimento)\b/i.test(texto)) {
-    return { id: '2b', nome: '2B – Estudo de coorte / longitudinal', delineamento: 'Estudo Observacional de Coorte / Longitudinal' };
+  if (
+    /\b(cohort|coorte|prospective study|estudo prospectivo|longitudinal|follow-up study|seguimento)\b/i.test(
+      texto
+    )
+  ) {
+    return {
+      id: '2b',
+      nome: '2B – Estudo de coorte / longitudinal',
+      delineamento: 'Estudo Observacional de Coorte / Longitudinal',
+    };
   }
   if (/\b(case-control|caso-controle|casos e controles)\b/i.test(texto)) {
-    return { id: '3b', nome: '3B – Estudo caso-controle', delineamento: 'Estudo Observacional Caso-Controle' };
+    return {
+      id: '3b',
+      nome: '3B – Estudo caso-controle',
+      delineamento: 'Estudo Observacional Caso-Controle',
+    };
   }
-  if (/\b(cross-sectional|transversal|prevalence study|estudo de preval[eê]ncia|ecological study|estudo ecol[oó]gico|s[eé]rie de casos|case series|case report|relato de caso|survey|inqu[eé]rito|sinan|datasus|sistema de informa[cç][aã]o)\b/i.test(texto)) {
-    return { id: '4', nome: '4 – Estudo transversal / ecológico / série de casos', delineamento: 'Estudo Observacional Transversal / Ecológico / Vigilância' };
+  if (
+    /\b(cross-sectional|transversal|prevalence study|estudo de preval[eê]ncia|ecological study|estudo ecol[oó]gico|s[eé]rie de casos|case series|case report|relato de caso|survey|inqu[eé]rito|sinan|datasus|sistema de informa[cç][aã]o)\b/i.test(
+      texto
+    )
+  ) {
+    return {
+      id: '4',
+      nome: '4 – Estudo transversal / ecológico / série de casos',
+      delineamento: 'Estudo Observacional Transversal / Ecológico / Vigilância',
+    };
   }
-  if (/\b(revis[aã]o integrativa|integrative review|revis[aã]o narrativa|narrative review|scoping review|revis[aã]o de escopo|literature review|revis[aã]o bibliogr[aá]fica|revis[aã]o de literatura)\b/i.test(texto)) {
-    return { id: '5', nome: '5 – Revisão narrativa / integrativa / escopo', delineamento: 'Revisão de Literatura / Integrativa / Escopo' };
+  if (
+    /\b(revis[aã]o integrativa|integrative review|revis[aã]o narrativa|narrative review|scoping review|revis[aã]o de escopo|literature review|revis[aã]o bibliogr[aá]fica|revis[aã]o de literatura)\b/i.test(
+      texto
+    )
+  ) {
+    return {
+      id: '5',
+      nome: '5 – Revisão narrativa / integrativa / escopo',
+      delineamento: 'Revisão de Literatura / Integrativa / Escopo',
+    };
   }
   if (csl.type === 'book' || csl.type === 'chapter') {
-    return { id: '5', nome: '5 – Livro / Capítulo de referência teórica', delineamento: 'Obra de Referência / Livro-Texto' };
+    return {
+      id: '5',
+      nome: '5 – Livro / Capítulo de referência teórica',
+      delineamento: 'Obra de Referência / Livro-Texto',
+    };
   }
   if (csl.type === 'thesis') {
-    return { id: '4', nome: '4 – Dissertação / Tese acadêmica', delineamento: 'Pesquisa Acadêmica (Tese / Dissertação)' };
+    return {
+      id: '4',
+      nome: '4 – Dissertação / Tese acadêmica',
+      delineamento: 'Pesquisa Acadêmica (Tese / Dissertação)',
+    };
   }
-  return { id: '4', nome: '4 – Estudo empírico / artigo científico', delineamento: 'Artigo Científico Original' };
+  return {
+    id: '4',
+    nome: '4 – Estudo empírico / artigo científico',
+    delineamento: 'Artigo Científico Original',
+  };
 }
 
 /** Divide um texto em sentenças limpas. */
@@ -153,7 +273,9 @@ function dividirSentencas(texto) {
  * do resumo (abstract), do texto extraído do PDF ou do título.
  */
 function extrairPicoAutomatico(csl = {}, textoExtraido = '') {
-  const titulo = String(csl.title || '').replace(/<\/?[a-z]+>/gi, '').trim();
+  const titulo = String(csl.title || '')
+    .replace(/<\/?[a-z]+>/gi, '')
+    .trim();
   const resumo = String(csl.abstract || '')
     .replace(/^📊\s*\[INSIGHTS[\s\S]*?─+\s*/m, '') // remove cabeçalho de insights se já existir
     .trim();
@@ -161,7 +283,9 @@ function extrairPicoAutomatico(csl = {}, textoExtraido = '') {
   // Se não tiver abstract, pega o início do PDF (procurando Resumo/Abstract)
   let baseTexto = resumo;
   if (!baseTexto && textoExtraido) {
-    const mResumo = textoExtraido.match(/(?:resumo|abstract|summary)\s*[:.-]?\s*([\s\S]{120,2400})/i);
+    const mResumo = textoExtraido.match(
+      /(?:resumo|abstract|summary)\s*[:.-]?\s*([\s\S]{120,2400})/i
+    );
     baseTexto = mResumo ? mResumo[1] : textoExtraido.slice(0, 2200);
   }
 
@@ -175,16 +299,36 @@ function extrairPicoAutomatico(csl = {}, textoExtraido = '') {
   // 1) Busca por marcadores explícitos ou padrões semânticos nas sentenças
   for (const s of sentencas) {
     const sl = s.toLowerCase();
-    if (!p && /\b(patients|participants|population|subjects|individuals|adults|children|women|men|cases|sample|pacientes|participantes|popula[cç][aã]o|indiv[ií]duos|adultos|crian[cç]as|gestantes|idosos|casos notificados|amostra|munic[ií]pios|unidades de sa[uú]de|n\s*=\s*\d+)\b/i.test(sl)) {
+    if (
+      !p &&
+      /\b(patients|participants|population|subjects|individuals|adults|children|women|men|cases|sample|pacientes|participantes|popula[cç][aã]o|indiv[ií]duos|adultos|crian[cç]as|gestantes|idosos|casos notificados|amostra|munic[ií]pios|unidades de sa[uú]de|n\s*=\s*\d+)\b/i.test(
+        sl
+      )
+    ) {
       p = s;
     }
-    if (!i && /\b(intervention|treatment|therapy|program|system|exposure|administered|received|evaluated|analyzed|assessed|interven[cç][aã]o|tratamento|terapia|programa|sistema|exposi[cç][aã]o|avalia[cç][aã]o|implant|monitoramento|vigil[aâ]ncia|uso de|administra[cç][aã]o)\b/i.test(sl)) {
+    if (
+      !i &&
+      /\b(intervention|treatment|therapy|program|system|exposure|administered|received|evaluated|analyzed|assessed|interven[cç][aã]o|tratamento|terapia|programa|sistema|exposi[cç][aã]o|avalia[cç][aã]o|implant|monitoramento|vigil[aâ]ncia|uso de|administra[cç][aã]o)\b/i.test(
+        sl
+      )
+    ) {
       if (s !== p) i = s;
     }
-    if (!c && /\b(compared with|compared to|versus|\bvs\.?\b|control group|placebo|usual care|standard care|comparado|em compara[cç][aã]o|grupo controle|antes e depois|entre as regi[oõ]es|per[ií]odo de)\b/i.test(sl)) {
+    if (
+      !c &&
+      /\b(compared with|compared to|versus|\bvs\.?\b|control group|placebo|usual care|standard care|comparado|em compara[cç][aã]o|grupo controle|antes e depois|entre as regi[oõ]es|per[ií]odo de)\b/i.test(
+        sl
+      )
+    ) {
       c = s;
     }
-    if (!o && /\b(results|findings|outcomes|conclusions|showed|demonstrated|reduced|increased|associated with|mortality|incidence|prevalence|resultados|desfechos|conclus[aã]o|mostrou|demonstraram|redu[cç][aã]o|aumento|associad|mortalidade|incid[eê]ncia|preval[eê]ncia|taxa de|p\s*[<=>]\s*0[.,]\d+|ic\s*95%|95%\s*ci)\b/i.test(sl)) {
+    if (
+      !o &&
+      /\b(results|findings|outcomes|conclusions|showed|demonstrated|reduced|increased|associated with|mortality|incidence|prevalence|resultados|desfechos|conclus[aã]o|mostrou|demonstraram|redu[cç][aã]o|aumento|associad|mortalidade|incid[eê]ncia|preval[eê]ncia|taxa de|p\s*[<=>]\s*0[.,]\d+|ic\s*95%|95%\s*ci)\b/i.test(
+        sl
+      )
+    ) {
       o = s;
     }
   }
@@ -219,7 +363,11 @@ function extrairPicoAutomatico(csl = {}, textoExtraido = '') {
     }
   }
 
-  const limpar = (str, max = 360) => String(str || '').replace(/\s+/g, ' ').trim().slice(0, max);
+  const limpar = (str, max = 360) =>
+    String(str || '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, max);
 
   return {
     p: limpar(p, 320),
@@ -236,11 +384,15 @@ function extrairPicoAutomatico(csl = {}, textoExtraido = '') {
 async function buscarMetricasOnline(csl = {}) {
   const doi = normalizarDoi(csl.DOI);
   const pmid = csl.PMID ? String(csl.PMID).replace(/\D/g, '') : null;
-  const titulo = String(csl.title || '').replace(/<\/?[a-z]+>/gi, '').trim();
+  const titulo = String(csl.title || '')
+    .replace(/<\/?[a-z]+>/gi, '')
+    .trim();
 
   let obraOa = null;
   if (doi) {
-    obraOa = await buscarJsonSeguro(`https://api.openalex.org/works/https://doi.org/${encodeURI(doi)}`);
+    obraOa = await buscarJsonSeguro(
+      `https://api.openalex.org/works/https://doi.org/${encodeURI(doi)}`
+    );
   }
   if (!obraOa && pmid) {
     obraOa = await buscarJsonSeguro(`https://api.openalex.org/works/pmid:${pmid}`);
@@ -274,9 +426,10 @@ async function buscarMetricasOnline(csl = {}) {
     resumoRecuperado = reconstruirResumoOpenAlex(obraOa.abstract_inverted_index);
     citacoes = obraOa.cited_by_count || 0;
     fwci = obraOa.fwci != null ? +Number(obraOa.fwci).toFixed(2) : null;
-    percentil = obraOa.citation_normalized_percentile?.value != null
-      ? +Number(obraOa.citation_normalized_percentile.value).toFixed(3)
-      : null;
+    percentil =
+      obraOa.citation_normalized_percentile?.value != null
+        ? +Number(obraOa.citation_normalized_percentile.value).toFixed(3)
+        : null;
     isTop10 = !!obraOa.citation_normalized_percentile?.is_in_top_10_percent;
     isTop1 = !!obraOa.citation_normalized_percentile?.is_in_top_1_percent;
     statusOa = obraOa.open_access?.oa_status || null;
@@ -291,8 +444,7 @@ async function buscarMetricasOnline(csl = {}) {
 
   // Tenta recuperar resumo bilíngue completo no PubMed (XML efetch traz tanto AbstractText em inglês quanto OtherAbstract em português!)
   const pmidEfetivo =
-    pmid ||
-    (obraOa?.ids?.pmid ? String(obraOa.ids.pmid).replace(/\D/g, '') : null);
+    pmid || (obraOa?.ids?.pmid ? String(obraOa.ids.pmid).replace(/\D/g, '') : null);
   if (pmidEfetivo) {
     try {
       const rPm = await fetch(
@@ -305,7 +457,12 @@ async function buscarMetricasOnline(csl = {}) {
           ...xml.matchAll(/<AbstractText[^>]*>([\s\S]*?)<\/AbstractText>/gi),
           ...xml.matchAll(/<OtherAbstract[^>]*>([\s\S]*?)<\/OtherAbstract>/gi),
         ]
-          .map((m) => m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim())
+          .map((m) =>
+            m[1]
+              .replace(/<[^>]+>/g, ' ')
+              .replace(/\s+/g, ' ')
+              .trim()
+          )
           .filter(Boolean);
         if (blocosAbs.length > 0) {
           const textoPm = blocosAbs.join('\n\n');
@@ -327,7 +484,10 @@ async function buscarMetricasOnline(csl = {}) {
     );
     const item = ep?.resultList?.result?.[0];
     if (item?.abstractText) {
-      resumoRecuperado = String(item.abstractText).replace(/<\/?[a-z][^>]*>/gi, ' ').replace(/\s+/g, ' ').trim();
+      resumoRecuperado = String(item.abstractText)
+        .replace(/<\/?[a-z][^>]*>/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
     }
     if (item?.citedByCount != null && !citacoes) {
       citacoes = Number(item.citedByCount) || 0;
@@ -339,16 +499,21 @@ async function buscarMetricasOnline(csl = {}) {
   if (sourceId) {
     dadosRevista = await buscarJsonSeguro(`https://api.openalex.org/sources/${sourceId}`);
   } else if (issn) {
-    const bIssn = await buscarJsonSeguro(`https://api.openalex.org/sources?filter=issn:${encodeURIComponent(issn)}&per-page=1`);
+    const bIssn = await buscarJsonSeguro(
+      `https://api.openalex.org/sources?filter=issn:${encodeURIComponent(issn)}&per-page=1`
+    );
     dadosRevista = bIssn?.results?.[0] || null;
   } else if (nomeRevista && nomeRevista.length >= 4) {
-    const bNome = await buscarJsonSeguro(`https://api.openalex.org/sources?search=${encodeURIComponent(nomeRevista)}&per-page=1`);
+    const bNome = await buscarJsonSeguro(
+      `https://api.openalex.org/sources?search=${encodeURIComponent(nomeRevista)}&per-page=1`
+    );
     dadosRevista = bNome?.results?.[0] || null;
   }
 
-  const fi2Anos = dadosRevista?.summary_stats?.['2yr_mean_citedness'] != null
-    ? +Number(dadosRevista.summary_stats['2yr_mean_citedness']).toFixed(2)
-    : null;
+  const fi2Anos =
+    dadosRevista?.summary_stats?.['2yr_mean_citedness'] != null
+      ? +Number(dadosRevista.summary_stats['2yr_mean_citedness']).toFixed(2)
+      : null;
   const hIndexRevista = dadosRevista?.summary_stats?.h_index ?? null;
   const i10IndexRevista = dadosRevista?.summary_stats?.i10_index ?? null;
 
@@ -415,7 +580,11 @@ async function gerarInsightsCompletos(ref = {}, { consultarOnline = true } = {})
   const evid = detectarNivelEvidencia(cslComResumo, textoExtraido);
 
   // 2. Qualidade / Nota da Revista
-  const avalRevista = estimarQuartilEQualis(online.fi2Anos, online.hIndexRevista, online.nomeRevista);
+  const avalRevista = estimarQuartilEQualis(
+    online.fi2Anos,
+    online.hIndexRevista,
+    online.nomeRevista
+  );
 
   // 3. Nota e Impacto do Artigo
   const avalArtigo = calcularNotaDoArtigo({
@@ -431,7 +600,9 @@ async function gerarInsightsCompletos(ref = {}, { consultarOnline = true } = {})
   const picoAuto = extrairPicoAutomatico(cslComResumo, textoExtraido);
   const picoExistente = ref.pico || {};
   const limparPico = (v) =>
-    v && !/^Contexto\/Tema central:\s*[A-Z]\.?$/i.test(v) && !/^Análise \/ investigação sobre:\s*[A-Z]\.?$/i.test(v)
+    v &&
+    !/^Contexto\/Tema central:\s*[A-Z]\.?$/i.test(v) &&
+    !/^Análise \/ investigação sobre:\s*[A-Z]\.?$/i.test(v)
       ? v
       : '';
   const picoFinal = {
@@ -444,9 +615,11 @@ async function gerarInsightsCompletos(ref = {}, { consultarOnline = true } = {})
   // 5. Monta o cabeçalho de Insights para o Resumo e para as Notas
   const partesRevista = [];
   if (online.nomeRevista) partesRevista.push(online.nomeRevista);
-  if (avalRevista.quartil !== '—') partesRevista.push(`${avalRevista.quartil} (Qualis ${avalRevista.qualis} est.)`);
+  if (avalRevista.quartil !== '—')
+    partesRevista.push(`${avalRevista.quartil} (Qualis ${avalRevista.qualis} est.)`);
   if (online.fi2Anos != null) partesRevista.push(`Fator de Impacto (2a): ${online.fi2Anos}`);
-  if (online.hIndexRevista != null) partesRevista.push(`H-Index da Revista: ${online.hIndexRevista}`);
+  if (online.hIndexRevista != null)
+    partesRevista.push(`H-Index da Revista: ${online.hIndexRevista}`);
   if (avalRevista.notaNum != null) partesRevista.push(`Nota da Revista: ${avalRevista.notaNum}/10`);
 
   const partesArtigo = [
@@ -454,7 +627,10 @@ async function gerarInsightsCompletos(ref = {}, { consultarOnline = true } = {})
     `${online.citacoes} citações (${avalArtigo.citacoesPorAno}/ano)`,
   ];
   if (online.fwci != null) partesArtigo.push(`FWCI: ${online.fwci}`);
-  if (online.percentil != null) partesArtigo.push(`Percentil Mundial: Top ${Math.max(1, Math.round((1 - online.percentil) * 100))}%`);
+  if (online.percentil != null)
+    partesArtigo.push(
+      `Percentil Mundial: Top ${Math.max(1, Math.round((1 - online.percentil) * 100))}%`
+    );
 
   const cabecalhoResumo = [
     `📊 [INSIGHTS DO ARTIGO & NOTA DA REVISTA]`,

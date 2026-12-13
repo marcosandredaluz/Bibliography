@@ -1,7 +1,7 @@
-# Bibliography (`v1.2.0`)
+# Bibliography (`v1.2.1`)
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/release-v1.2.0-blue.svg)](https://github.com/marcosandredaluz/Bibliography/releases)
+[![Version](https://img.shields.io/badge/release-v1.2.1-blue.svg)](https://github.com/marcosandredaluz/Bibliography/releases)
 
 Desktop, offline-first reference manager, systematic review screening workbench, and citation verification tool built for academic writing in health sciences and related fields.
 
@@ -11,13 +11,13 @@ Desktop, offline-first reference manager, systematic review screening workbench,
 
 ## Core Capabilities
 
-- **Reference Library & Federated Search:** Local library backed by atomic JSON records + synchronized `library.bib`, with federated queries across PubMed, Europe PMC, Crossref, OpenAlex, and ClinicalTrials.gov.
+- **Reference Library & Federated Search:** Local library backed by atomic JSON records, stable Better BibTeX-style citation keys (`electron/citekey.cjs`), and synchronized `library.bib`, with federated search and cursor pagination across PubMed, Europe PMC, Crossref, OpenAlex (polite pool), ClinicalTrials.gov, and Semantic Scholar (with `TLDR`), plus unified `PMID <-> DOI <-> PMCID` NCBI ID resolution with rate limiting.
 - **Forensic Manuscript Auditing (`.docx` & `.pdf`):**
   - Cross-checks in-text citations (ABNT NBR 10520 / NBR 6023 and Vancouver superscript/numeric) against the reference list and Crossref/PubMed/SciELO metadata.
   - Detects fabricated references, swapped/hijacked DOIs, and figure/table numbering gaps.
   - Two-column PDF layout segmentation and 90°-rotated figure text handling (`PDF.js` in UI + `pdfplumber`/`pypdf` in Python).
   - Offline bilingual claim-to-source semantic verification (`PT <-> EN`) via an embedded INT8-quantized MiniLM ONNX model (`custom-forensic-minilm`).
-- **Systematic Review & Risk of Bias:** Deduplication, double-blind screening, PRISMA 2020 flow export, and Cochrane RoB 2 / ROBINS-I assessment with mandatory human sign-off (`pending_human_review`) and an append-only SHA-256 audit log.
+- **Systematic Review & Risk of Bias:** Two-level deduplication (exact identifiers plus scored similarity with pairwise review), title/abstract screening by one reviewer or two independent reviewers (blinded decisions in the interface, conflict resolution and Cohen's kappa), local active-learning prioritization of the screening queue, PRISMA 2020 flow export, and Cochrane RoB 2 / ROBINS-I assessment with mandatory human sign-off (`pending_human_review`) and an append-only SHA-256 audit log.
 - **Word, Browser & Pandoc/Quarto Bridges:**
   - Local HTTP service (`127.0.0.1:23119`) for `.dotm` Word integration and XML field extraction.
   - Manifest V3 browser clipper (`POST /api/v1/clip` with `X-Bibliography-Local-Token`).
@@ -67,9 +67,13 @@ Prebuilt installers are published under [GitHub Releases](https://github.com/mar
 # Forensic calibration and red-team suites
 npm run test:calibracao
 
-# Clean-room & auditor unit tests
+# Clean-room, auditor, stabilization & metadata/citekey/CSL unit tests
 node tests/test_novos_modulos_clean_room.test.cjs
 node tests/test_novos_auditores_forenses.test.cjs
+node tests/test_fase1_estabilizacao_auditoria.test.cjs
+node tests/test_fase2_metadados_citekeys_csl.test.cjs
+node tests/test_csl_conformidade.test.cjs
+npm run csl:check
 ```
 
 ---
@@ -83,7 +87,7 @@ Third-party licenses and open-source notices are listed in [THIRD_PARTY_NOTICES.
 @software{da_luz_bibliography_2026,
   author  = {da Luz, Marcos André},
   title   = {Bibliography: Offline-First Reference Manager and Forensic Citation Auditor},
-  version = {1.2.0},
+  version = {1.2.1},
   year    = {2026},
   url     = {https://github.com/marcosandredaluz/Bibliography},
   license = {Apache-2.0}

@@ -32,8 +32,18 @@ async function run() {
   // 2. Quadros extensos (>22 células de tabela) não devem acusar ausência de fonte, nem duplicar no Laudo
   {
     const paragrafosQuadro = [
-      { numParagrafo: 1, numLinha: 1, secao: '4.1 Matriz', texto: 'O Quadro 1 apresenta a matriz de intervenção.' },
-      { numParagrafo: 2, numLinha: 2, secao: '4.1 Matriz', texto: 'Quadro 1: Matriz de intervenção' },
+      {
+        numParagrafo: 1,
+        numLinha: 1,
+        secao: '4.1 Matriz',
+        texto: 'O Quadro 1 apresenta a matriz de intervenção.',
+      },
+      {
+        numParagrafo: 2,
+        numLinha: 2,
+        secao: '4.1 Matriz',
+        texto: 'Quadro 1: Matriz de intervenção',
+      },
     ];
     for (let c = 0; c < 26; c++) {
       paragrafosQuadro.push({
@@ -82,21 +92,46 @@ async function run() {
       1,
       `Alerta de ilustração não pode aparecer duplicado como FIG/TAB e NORMA (ocorrencias=${ocorrenciasNoHtml})`
     );
-    console.log('✓ 2. Quadros extensos encontram Fonte após células e laudo não duplica FIG/TAB + NORMA.');
+    console.log(
+      '✓ 2. Quadros extensos encontram Fonte após células e laudo não duplica FIG/TAB + NORMA.'
+    );
   }
 
   // 3. Reconciliador Intra-Documento: BI-RADS hifenizado (sem RADS), Lista de Siglas (SMS) e TCC
   {
     const paragrafosSiglas = [
-      { numParagrafo: 1, numLinha: 1, secao: 'AGRADECIMENTOS', texto: 'Ao meu coordenador na SMS pelo apoio.' },
-      { numParagrafo: 2, numLinha: 2, secao: 'RESUMO', texto: 'O resumo do TCC deve contextualizar o projeto.' },
-      { numParagrafo: 3, numLinha: 3, secao: 'LISTA DE SIGLAS', ehCelulaTabela: true, texto: 'SMS' },
-      { numParagrafo: 4, numLinha: 4, secao: 'LISTA DE SIGLAS', ehCelulaTabela: true, texto: 'Secretaria Municipal da Saúde' },
+      {
+        numParagrafo: 1,
+        numLinha: 1,
+        secao: 'AGRADECIMENTOS',
+        texto: 'Ao meu coordenador na SMS pelo apoio.',
+      },
+      {
+        numParagrafo: 2,
+        numLinha: 2,
+        secao: 'RESUMO',
+        texto: 'O resumo do TCC deve contextualizar o projeto.',
+      },
+      {
+        numParagrafo: 3,
+        numLinha: 3,
+        secao: 'LISTA DE SIGLAS',
+        ehCelulaTabela: true,
+        texto: 'SMS',
+      },
+      {
+        numParagrafo: 4,
+        numLinha: 4,
+        secao: 'LISTA DE SIGLAS',
+        ehCelulaTabela: true,
+        texto: 'Secretaria Municipal da Saúde',
+      },
       {
         numParagrafo: 5,
         numLinha: 5,
         secao: '1 INTRODUÇÃO',
-        texto: 'O laudo segue as categorias do Breast Imaging Reporting and Data System (BI-RADS), padronizando o BI-RADS.',
+        texto:
+          'O laudo segue as categorias do Breast Imaging Reporting and Data System (BI-RADS), padronizando o BI-RADS.',
       },
     ];
     const resIntra = reconciliarIntraDocumento({ paragrafosCorpo: paragrafosSiglas });
@@ -106,7 +141,9 @@ async function run() {
       [],
       `Não deve gerar falsos positivos para SMS, TCC ou RADS (obtido: ${JSON.stringify(siglas)})`
     );
-    console.log('✓ 3. Siglas hifenizadas (BI-RADS), Lista de Siglas (SMS) e TCC validadas sem falso positivo.');
+    console.log(
+      '✓ 3. Siglas hifenizadas (BI-RADS), Lista de Siglas (SMS) e TCC validadas sem falso positivo.'
+    );
   }
 
   // 4. Estilometria: expressão técnica encadeada em definição não dispara redundância mecânica
@@ -115,7 +152,9 @@ async function run() {
       'Na terminologia da área, integração de sistemas designa os procedimentos de combinar módulos para que funcionem em conjunto, ' +
       'ao passo que interoperabilidade da informação em saúde designa o intercâmbio automático e contínuo de informação de saúde entre todos os sistemas de informação em saúde. ' +
       'Neste trabalho, o termo integração refere-se à conexão específica que não equivale à interoperabilidade entre todos os sistemas de informação em saúde.';
-    const resEst = auditarEstilometriaDoManuscrito([{ numParagrafo: 113, numLinha: 260, texto: paragrafoDeCS }]);
+    const resEst = auditarEstilometriaDoManuscrito([
+      { numParagrafo: 113, numLinha: 260, texto: paragrafoDeCS },
+    ]);
     assert.strictEqual(
       resEst.alertasEstilometricos.some((a) => a.tipo === 'repeticao_trigramas_mecanica'),
       false,
@@ -142,12 +181,18 @@ async function run() {
     );
     clearInterval(hb);
     assert.strictEqual(resNli.disponivel, true, 'Modelo NLI deve responder via worker');
-    assert.strictEqual(resNli.contradicaoDetectada, true, 'Deve detectar contradição real via worker');
+    assert.strictEqual(
+      resNli.contradicaoDetectada,
+      true,
+      'Deve detectar contradição real via worker'
+    );
     assert(
       maxLag < 250,
       `Inferência ONNX no Worker não deve travar o event loop principal (maxLag=${maxLag}ms)`
     );
-    console.log(`✓ 5. Worker ONNX executou inferência NLI com maxEventLoopLag=${maxLag}ms (< 250ms).`);
+    console.log(
+      `✓ 5. Worker ONNX executou inferência NLI com maxEventLoopLag=${maxLag}ms (< 250ms).`
+    );
   }
 
   semanticOnnx.encerrarWorkerOnnx();

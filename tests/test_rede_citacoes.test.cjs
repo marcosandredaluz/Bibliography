@@ -1,6 +1,6 @@
 /**
  * tests/test_rede_citacoes.test.cjs
- * 
+ *
  * Bateria de Testes Unitários para Análise Forense de Redes de Citação e Concentração de Autoria.
  */
 
@@ -14,7 +14,7 @@ console.log('--- INICIANDO TESTES DO MÓDULO FORENSE DE REDES DE CITAÇÃO ---')
 // 1. Normalização de Nomes e Acentuações
 {
   assert.strictEqual(rede.normalizarNome('SÃO PAULO'), 'sao paulo');
-  assert.strictEqual(rede.normalizarNome('O\'Connor'), 'o connor');
+  assert.strictEqual(rede.normalizarNome("O'Connor"), 'o connor');
   assert.strictEqual(rede.normalizarNome('Müller-Lyer'), 'muller lyer');
   console.log('✓ 1. Normalização: Acentos, hífens e apóstrofos tratados com sucesso.');
 }
@@ -35,7 +35,11 @@ console.log('--- INICIANDO TESTES DO MÓDULO FORENSE DE REDES DE CITAÇÃO ---')
     { primeiroSobrenome: 'Ferreira', citadaNoTexto: true },
   ];
   const resBal = rede.analisarConcentracaoAutores(refsBalanceadas);
-  assert.strictEqual(resBal.alertasConcentracao.length, 0, 'Manuscrito balanceado não deve gerar alerta de concentração');
+  assert.strictEqual(
+    resBal.alertasConcentracao.length,
+    0,
+    'Manuscrito balanceado não deve gerar alerta de concentração'
+  );
 
   // 2.2. Manuscrito com concentração anômala (> 25% no autor Silva)
   const refsConcentradas = [
@@ -51,7 +55,11 @@ console.log('--- INICIANDO TESTES DO MÓDULO FORENSE DE REDES DE CITAÇÃO ---')
     { primeiroSobrenome: 'Rodrigues', citadaNoTexto: true },
   ];
   const resConc = rede.analisarConcentracaoAutores(refsConcentradas);
-  assert.strictEqual(resConc.alertasConcentracao.length, 1, 'Deve disparar alerta de alta concentração de autoria');
+  assert.strictEqual(
+    resConc.alertasConcentracao.length,
+    1,
+    'Deve disparar alerta de alta concentração de autoria'
+  );
   assert.strictEqual(resConc.alertasConcentracao[0].autor, 'Silva');
   assert.strictEqual(resConc.alertasConcentracao[0].percentual, 40);
 
@@ -73,7 +81,11 @@ console.log('--- INICIANDO TESTES DO MÓDULO FORENSE DE REDES DE CITAÇÃO ---')
     { nomePeriodico: 'Nature Medicine', citadaNoTexto: true },
   ];
   const resPer = rede.analisarDiversidadePeriodicos(refsPeriodicos);
-  assert.strictEqual(resPer.alertasPeriodicos.length, 1, 'Deve identificar concentração no mesmo periódico');
+  assert.strictEqual(
+    resPer.alertasPeriodicos.length,
+    1,
+    'Deve identificar concentração no mesmo periódico'
+  );
   assert.strictEqual(resPer.alertasPeriodicos[0].totalObras, 4);
 
   console.log('✓ 3. Diversidade de Periódicos: Monopólio de veículos identificado com sucesso.');
@@ -93,10 +105,14 @@ console.log('--- INICIANDO TESTES DO MÓDULO FORENSE DE REDES DE CITAÇÃO ---')
       { primeiroSobrenome: 'Almeida', citadaNoTexto: true, nomePeriodico: 'Periódico Epsilon' },
       { primeiroSobrenome: 'Costa', citadaNoTexto: true, nomePeriodico: 'Periódico Zeta' },
       { primeiroSobrenome: 'Rodrigues', citadaNoTexto: true, nomePeriodico: 'Periódico Eta' },
-    ]
+    ],
   });
 
-  assert.strictEqual(resIntegrado.alertasRede.length, 2, 'Deve gerar alertas de autor e periódico concentrados');
+  assert.strictEqual(
+    resIntegrado.alertasRede.length,
+    2,
+    'Deve gerar alertas de autor e periódico concentrados'
+  );
   assert.strictEqual(resIntegrado.totalAutoresDistintos, 7);
   assert.strictEqual(resIntegrado.totalPeriodicosDistintos, 7);
 

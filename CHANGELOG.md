@@ -1,0 +1,99 @@
+# Changelog
+
+Todas as mudanças relevantes do projeto Bibliography são documentadas neste arquivo.
+
+## [1.2.1] - 2026-12-12 (`feat/fase6-acabamento-i18n`)
+
+### Fase 6: Acabamento Metodológico, i18n e Integrações Opcionais (`feat/fase6-acabamento-i18n`)
+- **Exportação SVG/PNG dos gráficos RoB 2 / ROBINS-I (`src/components/RiskOfBiasPanel.jsx`, `src/lib/exportar_robsvg.cjs`):**
+  - Botões "Exportar SVG" e "Exportar PNG" ao lado do Traffic Light Plot, ativos quando há estudos avaliados.
+  - Serialização do elemento SVG via `XMLSerializer` e renderização em `<canvas>` para PNG (degradação elegante sem canvas).
+  - Suporte a 4 idiomas (PT/EN/ES/FR) nos rótulos dos botões.
+- **Conector zotero/translation-server integrado na UI (`electron/main.cjs`, `electron/preload.cjs`, `src/components/SearchHub.jsx`):**
+  - Fonte "Zotero Translation Server" na aba Resultados para busca de metadados regionais (SciELO/BVS/OJS).
+  - Handlers IPC `zotero:verificar`, `zotero:consultar`, `zotero:traduzir` e `zotero:configurar`.
+  - Desligado por padrão; requer URL configurada pelo usuário; degradação elegante quando offline.
+- **i18n completo em 4 idiomas (`src/i18n.jsx`, `src/App.jsx`, `src/locales/{pt-BR,en,es,fr}.json`):**
+  - Pacotes `es.json` e `fr.json` carregados no `I18nProvider` com seletor PT/EN/ES/FR na barra lateral.
+  - `menu.version` alinhado em v1.2.1 em todos os locales.
+
+### Fase 5: Bibliometria Local (`feat/fase5-bibliometria-local`)
+- **Grafo de coautoria, cocitacao e acoplamento bibliografico (`electron/bibliometric_network.cjs`):**
+  - Modulo puro (apenas Node.js stdlib) de analise bibliometrica da biblioteca local.
+  - Grafo de coautoria: nos = autores (sobrenome normalizado), arestas = coautoria em mesma referencia com peso por ocorrencia e grau de conectividade.
+  - Grafo de cocitacao: nos = referencias, arestas = citadas juntas em mesmo grupo de citacao com peso por co-ocorrencia.
+  - Grafo de acoplamento bibliografico: referencias que compartilham citacoes, com peso por numero de citacoes compartilhadas.
+- **Evolucao temporal de termos/descritores:**
+  - Contagem de ocorrencias de termos extraidos de titulos, abstracts e keywords por ano de publicacao, ordenado decrescente.
+- **Exportacao JSON, CSV e GraphML:**
+  - `exportarJson` com grafos, evolucao temporal e metricas (densidade, grau medio, componentes conectados, grau maximo, autor mais conectado).
+  - `exportarCsv` com secoes de nos, arestas e evolucao temporal para analise externa.
+  - `exportarGraphMl` no formato padronizado (Gephi, VOSviewer, bibliometrix) com nos, arestas e atributos de peso.
+
+### Fase 4: Memória de Decisão Editorial, Pre-Flight e Pacote de Submissão (`feat/fase4-editorial-submissao-word-com`)
+- **Memória de Decisão Editorial (`electron/audit/decision_memory.cjs`):**
+  - Assinatura SHA-256 determinística (frase normalizada + ID da referência + código do alerta) persistida em `auditoria_decisoes.json` na pasta do projeto.
+  - Supressão automática de alertas já justificados; qualquer alteração de 1 palavra na frase invalida o hash e reativa o alerta imediatamente.
+  - Operação atômica com `escreverJsonAtomicoSync` e recarga do disco em `carregarDecisoesEditoriais`.
+- **Pre-Flight Editorial (`electron/editorial_preflight.cjs`):**
+  - Perfis configuráveis: ICMJE/Vancouver, Saúde Coletiva Brasil (CSP/RSP/C&SC) e Personalizado.
+  - Verifica contagem de palavras do Resumo e do corpo, limite máximo de referências e de tabelas/figuras, e presença de declarações éticas (CEP/CAAE, conflito de interesses, financiamento, disponibilidade de dados) reutilizando `auditor_metodologico_clinico.cjs`.
+  - Retorna status `ok`/`excedido`/`alerta` por item e resumo geral `aprovado`/`nao aprovado`.
+- **Gerador de Pacote de Submissão (.zip) (`electron/submission_packager.cjs`):**
+  - Cópia limpa do `.docx` para revisão cega double-blind: remove `<w:fldChar>`/`<w:instrText>`/`<w:fldSimple>`, anonimiza `docProps/core.xml` e `docProps/app.xml`, remove `word/comments.xml`.
+  - Diagramas vetoriais SVG: PRISMA 2020 (fluxograma de identificação de estudos) e Risco de Viés (RoB 2 / ROBINS-I).
+  - Resumo técnico de conformidade em Markdown (`Resumo_Conformidade_Auditoria.md`).
+  - Escrita atômica do `.zip` via `escreverArquivoAtomicoSync`.
+
+### Fase 3: Cross-Encoder NLI (2o Estagio em Cascata)
+- **Classificador NLI quantizado (`electron/semantic_onnx.cjs`, `electron/semantic_onnx_worker.cjs`):**
+  - Carregamento singleton pre-warmed do modelo `custom-forensic-nli-int8` via worker thread dedicado, com fallback silencioso quando o modelo opcional nao esta presente.
+  - `avaliarSustentacaoNliTop3` recebe a frase do manuscrito (hipotese) e os Top-3 blocos filtrados pelo Bi-Encoder (premissas), avalia cada par com `top_k: null` e retorna veredito ordenado (`entailment` / `neutral` / `contradiction`) com `maxEntailment`, `maxContradiction` e `contradicaoDetectada` (limiar 0,72).
+  - `avaliarParesNliBatch` avalia pares em lote no worker, reduzindo round-trips IPC sem alterar o benchmark SciFact.
+  - Cache de pares NLI em memória e janelas de 2 frases com sobreposicao controlada por abreviaturas (et al., Fig., etc.).
+- **Integracao aditiva na auditoria (`electron/auditor.cjs`):**
+  - Emissao de alerta `CONTRADICAO_LOGICA_NLI` em `alertasNliContradicao` e `alertasPrecisao` quando o NLI detecta contradicao entre afirmacao do manuscrito e bloco do artigo de referencia.
+  - Operacao deterministica: mesmas entradas produzem exatamente as mesmas saidas.
+
+### Fase 2: Busca Federada, Metadados, Citekeys e CSL (`feat/fase2-metadados-citekeys-csl`)
+
+### Fase 2: Busca Federada, Metadados, Citekeys e CSL
+- **Busca federada e paginação (`electron/searchers.cjs`, `src/components/SearchHub.jsx`):**
+  - Adicionada listagem de resultados importáveis para Crossref, ClinicalTrials.gov (API v2) e Semantic Scholar (com `TLDR` e suporte opcional a `SEMANTIC_SCHOLAR_API_KEY`).
+  - Adicionados paginação por cursor (`resultadosPaginados`, botão "Carregar mais resultados" na UI), `mailto` configurável para polite pool no OpenAlex e Crossref, seleção explícita de campos (`select=`) e reconstrução de resumo invertido no OpenAlex.
+- **Resolução de identificadores e controle de taxa NCBI (`electron/metadata.cjs`, `.env.example`):**
+  - Implementado `resolverIdentificadoresNcbi` (`PMID <-> DOI <-> PMCID`) via NCBI PMC ID Converter API com reserva em E-utilities e cache local.
+  - Adicionado limitador sequencial de taxa NCBI (3 req/s sem chave, 10 req/s com `NCBI_API_KEY`), parâmetros `tool`/`email` e variáveis documentadas em `.env.example`.
+- **Chaves de citação estáveis (`electron/citekey.cjs`, `electron/library.cjs`, `electron/bibtexSync.cjs`, `electron/importers.cjs`, `electron/citationsApiRoute.cjs`, `src/components/ReferenceDetail.jsx`):**
+  - Gerador determinístico de citekeys estilo Better BibTeX (`auth_year_title`, desambiguação alfabética `a`/`b`/`c`, chaves fixas `citekeyFixa`), preservando compatibilidade com `ref.id`.
+  - Integração em `library.bib`, exportação `.bib` e API Pandoc/Quarto (`/api/v1/citations/resolve`, `/api/v1/citations/bibliography`).
+- **Estilos e locales CSL (`scripts/sync_csl.cjs`, `resources/locales/locales-fr-FR.xml`, `electron/citations.cjs`):**
+  - Adicionado `locales-fr-FR.xml` oficial (CC-BY-SA-3.0) e mapeamento de códigos curtos de idioma (`pt`, `en`, `es`, `fr`).
+  - Criado script de sincronização e auditoria `scripts/sync_csl.cjs` (`npm run csl:check`, `npm run csl:sync`) com preservação obrigatória de `<info>` e `<rights>` CC-BY-SA-3.0, além de testes de conformidade CSL para ABNT, Vancouver e APA.
+
+### Fase 1: Estabilização de Desempenho e Precisão da Auditoria (`feat/fase1-estabilizacao-auditoria`)
+- **Extração paralela e rápida de PDFs (`electron/pythonBridge.cjs`, `electron/audit/pdf_snapshot.cjs`, `electron/auditor.cjs`):**
+  - Adicionado cache de indisponibilidade do healthcheck Python e opção `apenasServidorAtivo` para evitar subprocessos `python -c` repetidos por PDF quando o servidor FastAPI está offline.
+  - Adicionado `modoRapido` em `extrairTextoPdfNoNode` com fallback imediato para `PDF.js` e extração paralela de PDFs locais na Etapa 2A da auditoria, eliminando o gargalo sequencial da Etapa 2B.
+- **Inferência ONNX em lote (`electron/semantic_onnx_worker.cjs`, `electron/semantic_onnx.cjs`):**
+  - Adicionado handler `nliBatch` no worker thread ONNX e função `avaliarParesNliBatch`, reduzindo round-trips IPC em `avaliarSustentacaoNliTop3` sem alterar os resultados do benchmark SciFact.
+  - Adicionados parâmetros configuráveis (`topN`, `maxBlocosRefino`, `pularRefinoSeBlocoAlto`) em `calcularSimilaridadeSemanticaOnnx`.
+- **Redução de falsos positivos (`electron/intra_doc_reconciler.cjs`, `electron/auditor.cjs`):**
+  - Reconhecimento de siglas compostas hifenizadas cujos componentes já foram definidos (ex.: `SISCAN-API`, `HL7-FHIR`) e definições por aposto explicativo.
+  - Pareamento de citações ABNT de entrada pelo título com reticências (ex.: `Descritores..., 2026`) sem gerar conflito D-E.
+
+### Rodadas 1 a 4 (base `fix/rodada-4`)
+- **Retratações Crossref (`electron/metadata.cjs`):** leitura de `updated-by`, distinção entre retratação, expressão de preocupação e correção, registro de `source` e `record-id`, e proteção contra falso positivo ao citar o próprio aviso de retratação.
+- **Revisão sistemática (`src/lib/`, `src/components/WordAndPrismaView.jsx`):** fluxograma e contagens PRISMA 2020, triagem por dois revisores independentes com resolução de conflitos e kappa de Cohen, desduplicação em dois níveis com revisão par a par e priorização local TF-IDF + Naive Bayes.
+- **Benchmarks (`benchmarks/`):** benchmark SciFact para o Cross-Encoder NLI ONNX (janelas de 2 frases elevando macro-F1 de 0,239 para 0,460 no `dev` modo resumo) e benchmark de extração de referências de PDF contra GROBID no corpus eLife.
+- **Extração e referências (`electron/audit/pdf_snapshot.cjs`, `electron/auditor.cjs`):** reserva `PDF.js` quando o backend Python falha e reconhecimento de referências autor-data sem numeração.
+- **Metadados:** unificação da versão `1.2.1` em `package.json`, `pyproject.toml`, `README.md`, `README_pt.md`, `CITATION.cff`, `backend/app/main.py` e `SystemVersionModal.jsx`.
+
+## [1.2.0] - 2026-11-18
+- Auditoria simbólica (`symbolic_guardian.cjs`), Cross-Encoder NLI multidomínio, reconciliação intra-documento, benchmark ouro e pacote de submissão.
+
+## [1.0.2] - 2026-11-14
+- Captura de citações pós-pontuação e layout PDF em 2 colunas com texto rotacionado.
+
+## [1.0.1] - 2026-11-10
+- Empacotamento inicial, avisos de terceiros (`THIRD_PARTY_NOTICES.md`) e integração Word `.dotm`.

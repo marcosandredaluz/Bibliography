@@ -10,11 +10,12 @@ function dormirSync(ms) {
   try {
     const sab = new SharedArrayBuffer(4);
     Atomics.wait(new Int32Array(sab), 0, 0, ms);
-  } catch {
-    const fim = Date.now() + ms;
-    while (Date.now() < fim) {
-      /* aguarda bloqueio breve de antivirus/OneDrive */
-    }
+  } catch (_err) {
+    /* Atomics.wait indisponível: faz busy-wait curto */
+  }
+  const fim = Date.now() + ms;
+  while (Date.now() < fim) {
+    /* aguarda bloqueio breve de antivirus/OneDrive */
   }
 }
 
@@ -65,7 +66,9 @@ function escreverArquivoAtomicoSync(destino, conteudo, encoding = 'utf8', maxTen
       if (i >= maxTentativas || !CODIGOS_LOCK_TRANSITORIO.has(e.code)) {
         try {
           fs.rmSync(tmp, { force: true });
-        } catch {}
+        } catch {
+          /* ignora falha ao remover temp */
+        }
         throw e;
       }
       dormirSync(80 * (i + 1));

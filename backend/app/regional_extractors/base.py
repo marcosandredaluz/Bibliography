@@ -3,8 +3,10 @@ Interface Base para Extratores Bibliográficos (Translators)
 Camada: Regional Extractors
 Princípio: Interface Segregation (SOLID) & Open-Closed Principle
 """
+
 from abc import ABC, abstractmethod
-from typing import Dict, Any, Optional
+from typing import Any
+
 
 class BaseTranslator(ABC):
     """Contrato abstrato que qualquer extrator de base bibliográfica regional deve satisfazer."""
@@ -21,6 +23,6 @@ class BaseTranslator(ABC):
         pass
 
     @abstractmethod
-    def extrair_metadados(self, identificador_ou_url: str) -> Optional[Dict[str, Any]]:
+    def extrair_metadados(self, identificador_ou_url: str) -> dict[str, Any] | None:
         """Extrai os metadados bibliográficos e converte para padrão CSL-JSON normalizado."""
         pass

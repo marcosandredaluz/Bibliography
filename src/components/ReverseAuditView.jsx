@@ -3,7 +3,10 @@ import * as pdfjs from 'pdfjs-dist';
 import { Icone, useAviso } from './ui.jsx';
 import { normalizar } from '../lib/csl.js';
 import { useI18n } from '../i18n.jsx';
-import AuditResolutionModal, { AcoesResolucaoAlerta, BadgeAlvoAlerta } from './AuditResolutionModal.jsx';
+import AuditResolutionModal, {
+  AcoesResolucaoAlerta,
+  BadgeAlvoAlerta,
+} from './AuditResolutionModal.jsx';
 import SplitViewWordPdfModal from './SplitViewWordPdfModal.jsx';
 import AuditReportViewer from './audit/AuditReportViewer.jsx';
 import AuditUploadPanel from './audit/AuditUploadPanel.jsx';
@@ -17,22 +20,227 @@ const STOPWORDS = new Set(
 );
 
 const EQUIVALENCIAS_PDF_PT_EN = [
-  ['vacina', 'vacinas', 'vacinacao', 'vacinal', 'vacinais', 'imunizacao', 'imunizacoes', 'vaccine', 'vaccines', 'vaccination', 'immunization', 'immunisation', 'doses', 'uptake'],
+  [
+    'vacina',
+    'vacinas',
+    'vacinacao',
+    'vacinal',
+    'vacinais',
+    'imunizacao',
+    'imunizacoes',
+    'vaccine',
+    'vaccines',
+    'vaccination',
+    'immunization',
+    'immunisation',
+    'doses',
+    'uptake',
+  ],
   ['cobertura', 'coberturas', 'coverage', 'rate', 'rates', 'adherence', 'adesao', 'compliance'],
-  ['hesitacao', 'recusa', 'resistencia', 'hesitancy', 'refusal', 'reluctance', 'confidence', 'complacency', 'convenience'],
-  ['determinantes', 'determinante', 'fatores', 'determinants', 'factors', 'drivers', 'predictors', 'associated'],
-  ['distais', 'distal', 'intermediarios', 'proximais', 'proximal', 'hierarquico', 'conceitual', 'conceptual', 'hierarchical', 'framework', 'model'],
-  ['socioeconomicos', 'socioeconomico', 'socioeconomica', 'demograficos', 'estruturais', 'renda', 'pobreza', 'socioeconomic', 'demographic', 'structural', 'income', 'wealth', 'poverty', 'inequalities', 'desigualdades'],
-  ['escolaridade', 'educacao', 'instrucao', 'materna', 'pais', 'cuidadores', 'education', 'educational', 'literacy', 'schooling', 'maternal', 'parents', 'parental', 'caregivers'],
-  ['moradia', 'habitacao', 'residencia', 'territorio', 'rural', 'urbana', 'indigena', 'indigenas', 'migrantes', 'housing', 'living', 'residence', 'household', 'urban', 'rural', 'indigenous', 'newcomers', 'districts'],
-  ['gestao', 'governanca', 'politica', 'financiamento', 'management', 'governance', 'policy', 'political', 'financing', 'health system', 'sistema de saude'],
-  ['acesso', 'acessibilidade', 'barreiras', 'disponibilidade', 'horario', 'access', 'accessibility', 'barriers', 'availability', 'convenience'],
-  ['desabastecimento', 'estoque', 'insumos', 'falta', 'shortage', 'shortages', 'supply', 'stockout', 'logistics'],
-  ['profissionais', 'equipe', 'trabalhadores', 'capacitacao', 'treinamento', 'workforce', 'health workers', 'providers', 'professionals', 'training'],
-  ['comportamentais', 'comportamento', 'culturais', 'cultural', 'estilo de vida', 'crencas', 'atitudes', 'salutismo', 'behavioral', 'behavioural', 'behavior', 'cultural', 'lifestyle', 'beliefs', 'attitudes', 'healthism'],
-  ['desinformacao', 'fake news', 'infodemia', 'midia', 'eventos adversos', 'seguranca', 'misinformation', 'social media', 'adverse events', 'safety'],
-  ['priorizacao', 'priorizar', 'matriz', 'criterios', 'viabilidade', 'aceitabilidade', 'prioritization', 'priority', 'matrix', 'criteria', 'feasibility', 'acceptability'],
-  ['avaliacao', 'implementacao', 'fidelidade', 'teoria de mudanca', 'qualidade', 'quantidade', 'conteudo', 'estrutura', 'processo', 'programa', 'servico', 'evaluation', 'implementation', 'fidelity', 'theory of change', 'quality', 'quantity', 'content', 'structure', 'process', 'program', 'service', 'delivered'],
+  [
+    'hesitacao',
+    'recusa',
+    'resistencia',
+    'hesitancy',
+    'refusal',
+    'reluctance',
+    'confidence',
+    'complacency',
+    'convenience',
+  ],
+  [
+    'determinantes',
+    'determinante',
+    'fatores',
+    'determinants',
+    'factors',
+    'drivers',
+    'predictors',
+    'associated',
+  ],
+  [
+    'distais',
+    'distal',
+    'intermediarios',
+    'proximais',
+    'proximal',
+    'hierarquico',
+    'conceitual',
+    'conceptual',
+    'hierarchical',
+    'framework',
+    'model',
+  ],
+  [
+    'socioeconomicos',
+    'socioeconomico',
+    'socioeconomica',
+    'demograficos',
+    'estruturais',
+    'renda',
+    'pobreza',
+    'socioeconomic',
+    'demographic',
+    'structural',
+    'income',
+    'wealth',
+    'poverty',
+    'inequalities',
+    'desigualdades',
+  ],
+  [
+    'escolaridade',
+    'educacao',
+    'instrucao',
+    'materna',
+    'pais',
+    'cuidadores',
+    'education',
+    'educational',
+    'literacy',
+    'schooling',
+    'maternal',
+    'parents',
+    'parental',
+    'caregivers',
+  ],
+  [
+    'moradia',
+    'habitacao',
+    'residencia',
+    'territorio',
+    'rural',
+    'urbana',
+    'indigena',
+    'indigenas',
+    'migrantes',
+    'housing',
+    'living',
+    'residence',
+    'household',
+    'urban',
+    'rural',
+    'indigenous',
+    'newcomers',
+    'districts',
+  ],
+  [
+    'gestao',
+    'governanca',
+    'politica',
+    'financiamento',
+    'management',
+    'governance',
+    'policy',
+    'political',
+    'financing',
+    'health system',
+    'sistema de saude',
+  ],
+  [
+    'acesso',
+    'acessibilidade',
+    'barreiras',
+    'disponibilidade',
+    'horario',
+    'access',
+    'accessibility',
+    'barriers',
+    'availability',
+    'convenience',
+  ],
+  [
+    'desabastecimento',
+    'estoque',
+    'insumos',
+    'falta',
+    'shortage',
+    'shortages',
+    'supply',
+    'stockout',
+    'logistics',
+  ],
+  [
+    'profissionais',
+    'equipe',
+    'trabalhadores',
+    'capacitacao',
+    'treinamento',
+    'workforce',
+    'health workers',
+    'providers',
+    'professionals',
+    'training',
+  ],
+  [
+    'comportamentais',
+    'comportamento',
+    'culturais',
+    'cultural',
+    'estilo de vida',
+    'crencas',
+    'atitudes',
+    'salutismo',
+    'behavioral',
+    'behavioural',
+    'behavior',
+    'cultural',
+    'lifestyle',
+    'beliefs',
+    'attitudes',
+    'healthism',
+  ],
+  [
+    'desinformacao',
+    'fake news',
+    'infodemia',
+    'midia',
+    'eventos adversos',
+    'seguranca',
+    'misinformation',
+    'social media',
+    'adverse events',
+    'safety',
+  ],
+  [
+    'priorizacao',
+    'priorizar',
+    'matriz',
+    'criterios',
+    'viabilidade',
+    'aceitabilidade',
+    'prioritization',
+    'priority',
+    'matrix',
+    'criteria',
+    'feasibility',
+    'acceptability',
+  ],
+  [
+    'avaliacao',
+    'implementacao',
+    'fidelidade',
+    'teoria de mudanca',
+    'qualidade',
+    'quantidade',
+    'conteudo',
+    'estrutura',
+    'processo',
+    'programa',
+    'servico',
+    'evaluation',
+    'implementation',
+    'fidelity',
+    'theory of change',
+    'quality',
+    'quantity',
+    'content',
+    'structure',
+    'process',
+    'program',
+    'service',
+    'delivered',
+  ],
 ];
 
 function extrairRadicais(frase, autor) {
@@ -49,7 +257,12 @@ function extrairGruposBilinguesPresentes(texto) {
   return EQUIVALENCIAS_PDF_PT_EN.filter((grupo) => grupo.some((termo) => tNorm.includes(termo)));
 }
 
-function extrairTermosBuscaArtigoParecido({ fraseWord = '', tituloSugerido = '', textoRef = '', autor = '' }) {
+function extrairTermosBuscaArtigoParecido({
+  fraseWord = '',
+  tituloSugerido = '',
+  textoRef = '',
+  autor = '',
+}) {
   // Prioriza o título buscado na referência (se existir) combinado com os termos científicos centrais da frase no Word
   const baseTitulo = String(tituloSugerido || '')
     .replace(/https?:\/\/\S+/gi, ' ')
@@ -90,7 +303,9 @@ function extrairTermosBuscaArtigoParecido({ fraseWord = '', tituloSugerido = '',
 function agruparItensEmLinhasVisuaisPdf(itens = [], alturaDominante = 11) {
   const buckets = [];
   for (const it of itens) {
-    const tol = it.ehSobrescrito ? Math.max(4.5, alturaDominante * 0.65) : Math.max(2.5, it.h * 0.35);
+    const tol = it.ehSobrescrito
+      ? Math.max(4.5, alturaDominante * 0.65)
+      : Math.max(2.5, it.h * 0.35);
     const bucketExist = buckets.find((b) => Math.abs(b.y - it.y) <= tol);
     if (bucketExist) {
       bucketExist.itens.push(it);
@@ -137,7 +352,7 @@ function agruparItensEmLinhasVisuaisPdf(itens = [], alturaDominante = 11) {
 
 function agruparItensRotacionadosPdf(itens = [], alturaDominante = 11) {
   if (!itens.length) return [];
-  const dirPositiva = (itens.filter((it) => (it.rotB || 0) >= 0).length) >= itens.length / 2;
+  const dirPositiva = itens.filter((it) => (it.rotB || 0) >= 0).length >= itens.length / 2;
   const buckets = [];
   for (const it of itens) {
     const tol = Math.max(3.5, (it.h || alturaDominante) * 0.45);
@@ -153,7 +368,11 @@ function agruparItensRotacionadosPdf(itens = [], alturaDominante = 11) {
   return buckets
     .map((b) => {
       b.itens.sort((a, b2) => (dirPositiva ? a.y - b2.y : b2.y - a.y));
-      const linhaTexto = b.itens.map((it) => it.str.trim()).filter(Boolean).join(' ').trim();
+      const linhaTexto = b.itens
+        .map((it) => it.str.trim())
+        .filter(Boolean)
+        .join(' ')
+        .trim();
       return {
         y: b.itens[0]?.y ?? 0,
         x: b.x,
@@ -174,7 +393,11 @@ function ordenarItensComDeteccaoDeColunasPdf(itens = [], larguraPag = 595, altur
   const cruzamCentro = itens.filter(ehSpanCentro);
 
   // Sem evidência clara de 2 colunas: ordenação linear tradicional
-  if (esq.length < 15 || dir.length < 15 || cruzamCentro.length > Math.max(8, Math.floor(itens.length * 0.08))) {
+  if (
+    esq.length < 15 ||
+    dir.length < 15 ||
+    cruzamCentro.length > Math.max(8, Math.floor(itens.length * 0.08))
+  ) {
     return agruparItensEmLinhasVisuaisPdf(itens, alturaDominante);
   }
 
@@ -244,14 +467,22 @@ async function extrairPaginasPdf(bytes) {
       const alturaDominante = alturas.length ? alturas[Math.floor(alturas.length * 0.5)] : 11;
       for (const it of itensNormais) {
         it.ehSobrescrito =
-          it.h <= alturaDominante * 0.80 &&
-          /^\d{1,3}(?:\s*[,;–—-]\s*\d{1,3})*$/.test(it.str.trim());
+          it.h <= alturaDominante * 0.8 && /^\d{1,3}(?:\s*[,;–—-]\s*\d{1,3})*$/.test(it.str.trim());
       }
 
-      const linhasNormais = ordenarItensComDeteccaoDeColunasPdf(itensNormais, larguraPag, alturaDominante);
+      const linhasNormais = ordenarItensComDeteccaoDeColunasPdf(
+        itensNormais,
+        larguraPag,
+        alturaDominante
+      );
       const linhasRotacionadas = agruparItensRotacionadosPdf(itensRotacionados, alturaDominante);
       const linhasVisuais = [...linhasNormais, ...linhasRotacionadas];
-      paginas.push({ numero: i, bruto, norm: normalizar(bruto).replace(/\s+/g, ' '), linhasVisuais });
+      paginas.push({
+        numero: i,
+        bruto,
+        norm: normalizar(bruto).replace(/\s+/g, ' '),
+        linhasVisuais,
+      });
     }
     return paginas;
   } finally {
@@ -269,23 +500,47 @@ function ehQuebraDeUrlOuDoi(textoAnterior, textoProximo) {
   const prox = String(textoProximo || '').trimStart();
   if (!ant || !prox) return false;
   if (/(?:https?:\/\/|www\.|doi\s*:?\s*|10\.\d{4,9}\/)\S*[-/]$/i.test(ant)) return true;
-  if (/[-\/]$/.test(ant) && /^(?:10\.\d{4,9}\/|\d{3,}-\d{3,}|[a-z0-9._-]+\.(?:html?|pdf|en|pt)\b)/i.test(prox)) return true;
+  if (
+    /[-\/]$/.test(ant) && // eslint-disable-line no-useless-escape
+    /^(?:10\.\d{4,9}\/|\d{3,}-\d{3,}|[a-z0-9._-]+\.(?:html?|pdf|en|pt)\b)/i.test(prox)
+  )
+    return true;
   return false;
 }
 
 function ehLinhaEstruturalNova(linha, emReferencias = false) {
   const s = String(linha || '').trim();
   if (!s) return false;
-  if (/^(?:refer[eê]ncias(?:\s+bibliogr[aá]ficas)?|bibliografia(?:\s+consultada)?|references|anexo|ap[eê]ndice)\b/i.test(s)) return true;
+  if (
+    /^(?:refer[eê]ncias(?:\s+bibliogr[aá]ficas)?|bibliografia(?:\s+consultada)?|references|anexo|ap[eê]ndice)\b/i.test(
+      s
+    )
+  )
+    return true;
   if (/^\d+(?:\.\d+)*\s+[A-ZÀ-Ú]/.test(s) && !/\b(?:19|20)\d\d\b/.test(s)) return true;
-  if (/^(?:figura|tabela|quadro|gr[aá]fico|mapa|diagrama|fluxograma|fotografia|organograma|esquema)\s+\d+\s*[:.–—-]/i.test(s)) return true;
+  if (
+    /^(?:figura|tabela|quadro|gr[aá]fico|mapa|diagrama|fluxograma|fotografia|organograma|esquema)\s+\d+\s*[:.–—-]/i.test(
+      s
+    )
+  )
+    return true;
   if (/^fonte\s*[:–—-]/i.test(s)) return true;
   if (/\s{3,}/.test(s)) return true; // linha de tabela com múltiplas colunas
   if (emReferencias) {
-    if (/^(?:\[\d{1,3}\]|\d{1,3}\.)\s+[A-Za-zÀ-ÿ“"']/.test(s) && !/^(?:19|20)\d\d[a-z]?\./.test(s)) return true;
+    if (/^(?:\[\d{1,3}\]|\d{1,3}\.)\s+[A-Za-zÀ-ÿ“"']/.test(s) && !/^(?:19|20)\d\d[a-z]?\./.test(s))
+      return true;
     if (/^[A-ZÀ-Ú]{2,}[A-ZÀ-Ú\s'’-]*,\s+[A-ZÀ-Ú]/.test(s)) return true;
-    if (/^(?:[A-ZÀ-Ú]{2,}|(?:O|A|OS|AS|UM|UMA|THE)\s+[A-ZÀ-Ú]{2,})(?:\s+[A-ZÀ-Ú]{2,})?\s+[a-zà-ÿ]{2,}/.test(s)) return true;
-    if (/^(?:[A-ZÀ-Ú]{2,}[A-ZÀ-Ú0-9\s().'-]{2,60})\s*[.:]\s+/.test(s) && !/^(?:Journal|Revista|Dispon[ií]vel|Acesso|Preprint|DOI|URL)\b/i.test(s)) return true;
+    if (
+      /^(?:[A-ZÀ-Ú]{2,}|(?:O|A|OS|AS|UM|UMA|THE)\s+[A-ZÀ-Ú]{2,})(?:\s+[A-ZÀ-Ú]{2,})?\s+[a-zà-ÿ]{2,}/.test(
+        s
+      )
+    )
+      return true;
+    if (
+      /^(?:[A-ZÀ-Ú]{2,}[A-ZÀ-Ú0-9\s().'-]{2,60})\s*[.:]\s+/.test(s) &&
+      !/^(?:Journal|Revista|Dispon[ií]vel|Acesso|Preprint|DOI|URL)\b/i.test(s)
+    )
+      return true;
   }
   return false;
 }
@@ -356,7 +611,11 @@ function reconstruirTextoPdfManuscrito(paginas = []) {
     const deltaBase = deltas.length ? deltas[Math.floor(deltas.length * 0.45)] : 14;
 
     filtradas.forEach((l, idx) => {
-      if (/^(?:\d+(?:\.\d+)*\s+)?(?:refer[eê]ncias(?:\s+bibliogr[aá]ficas)?|bibliografia(?:\s+consultada)?|references)\s*:?\s*$/i.test(l.texto)) {
+      if (
+        /^(?:\d+(?:\.\d+)*\s+)?(?:refer[eê]ncias(?:\s+bibliogr[aá]ficas)?|bibliografia(?:\s+consultada)?|references)\s*:?\s*$/i.test(
+          l.texto
+        )
+      ) {
         emReferencias = true;
       } else if (/^(?:anexo|ap[eê]ndice)\b/i.test(l.texto)) {
         emReferencias = false;
@@ -365,7 +624,8 @@ function reconstruirTextoPdfManuscrito(paginas = []) {
       const quebraMaior = idx > 0 && dPrev > Math.max(deltaBase * 1.32, l.altura * 1.85);
       todasLinhas.push({
         texto: l.texto.replace(/\u00AD/g, ''),
-        novaSecaoOuPar: idx === 0 ? null : (quebraMaior || ehLinhaEstruturalNova(l.texto, emReferencias)),
+        novaSecaoOuPar:
+          idx === 0 ? null : quebraMaior || ehLinhaEstruturalNova(l.texto, emReferencias),
         emReferencias,
       });
     });
@@ -383,14 +643,20 @@ function reconstruirTextoPdfManuscrito(paginas = []) {
       buf = buf.trimEnd() + item.texto.trimStart();
       continue;
     }
-    const novaPorInicioRef = item.novaSecaoOuPar === true || ehLinhaEstruturalNova(item.texto, item.emReferencias);
-    const paginaTerminouSentenca = item.novaSecaoOuPar === null && /[.!?:]\s*$/.test(buf) && /^[A-ZÀ-Ú0-9“"']/.test(item.texto);
-    const separadorPorFonteOuCaption = /^(?:fonte\s*:|(?:figura|tabela|quadro|gr[aá]fico)\s+\d+\s*[:.–—-])/i.test(item.texto);
+    const novaPorInicioRef =
+      item.novaSecaoOuPar === true || ehLinhaEstruturalNova(item.texto, item.emReferencias);
+    const paginaTerminouSentenca =
+      item.novaSecaoOuPar === null && /[.!?:]\s*$/.test(buf) && /^[A-ZÀ-Ú0-9“"']/.test(item.texto);
+    const separadorPorFonteOuCaption =
+      /^(?:fonte\s*:|(?:figura|tabela|quadro|gr[aá]fico)\s+\d+\s*[:.–—-])/i.test(item.texto);
 
     if (novaPorInicioRef || paginaTerminouSentenca || separadorPorFonteOuCaption) {
       paragrafos.push(buf.trim());
       buf = item.texto;
-    } else if (/[a-zà-ÿ]{2}-$/.test(buf.trimEnd()) && /^[a-zà-ÿ]{2,}/i.test(item.texto.trimStart())) {
+    } else if (
+      /[a-zà-ÿ]{2}-$/.test(buf.trimEnd()) &&
+      /^[a-zà-ÿ]{2,}/i.test(item.texto.trimStart())
+    ) {
       // Deshifeniza palavras divididas em quebra de linha no PDF (equivalente à leitura contínua do Word)
       buf = buf.trimEnd().slice(0, -1) + item.texto.trimStart();
     } else {
@@ -419,11 +685,13 @@ function localizarOcorrenciaNoPdf(ocorrencia, paginas) {
       status: 'scan_sem_texto_ocr',
       paginaPdf: null,
       compatibilidade: 0,
-      mensagem: '📄 PDF DIGITALIZADO (SCAN): Documento escaneado em imagem sem camada de texto OCR. A verificação automática de trechos requer OCR prévio no arquivo.',
+      mensagem:
+        '📄 PDF DIGITALIZADO (SCAN): Documento escaneado em imagem sem camada de texto OCR. A verificação automática de trechos requer OCR prévio no arquivo.',
     };
   }
 
-  const textoContextoCompleto = `${ocorrencia.trechoDireto || ''} ${ocorrencia.fraseContexto || ''} ${ocorrencia.paragrafoCompleto || ''}`.trim();
+  const textoContextoCompleto =
+    `${ocorrencia.trechoDireto || ''} ${ocorrencia.fraseContexto || ''} ${ocorrencia.paragrafoCompleto || ''}`.trim();
   const ehPdfEmIngles =
     paginas.length > 0 &&
     /\b(the|and|for|with|from|that|this|program|evaluation|vaccine|vaccination|coverage|health)\b/i.test(
@@ -474,10 +742,14 @@ function localizarOcorrenciaNoPdf(ocorrencia, paginas) {
 
   for (const p of paginas) {
     const acertadosRad = radicais.filter((rad) => p.norm.includes(rad));
-    const acertadosBil = gruposBilingues.filter((grupo) => grupo.some((termo) => p.norm.includes(termo)));
+    const acertadosBil = gruposBilingues.filter((grupo) =>
+      grupo.some((termo) => p.norm.includes(termo))
+    );
 
     const pctRad = radicais.length ? Math.round((acertadosRad.length / radicais.length) * 100) : 0;
-    const pctBil = gruposBilingues.length ? Math.round((acertadosBil.length / gruposBilingues.length) * 100) : 0;
+    const pctBil = gruposBilingues.length
+      ? Math.round((acertadosBil.length / gruposBilingues.length) * 100)
+      : 0;
     const pctPag = Math.max(pctRad, pctBil);
     const scoreCombinado = acertadosRad.length * 2 + acertadosBil.length * 3;
 
@@ -486,12 +758,13 @@ function localizarOcorrenciaNoPdf(ocorrencia, paginas) {
       melhorPct = pctPag;
       melhorPag = p.numero;
       const termoAncora =
-        acertadosRad[0] ||
-        acertadosBil[0]?.find((termo) => p.norm.includes(termo)) ||
-        '';
+        acertadosRad[0] || acertadosBil[0]?.find((termo) => p.norm.includes(termo)) || '';
       const idx = termoAncora ? p.norm.indexOf(termoAncora) : -1;
       if (idx >= 0) {
-        melhorTrecho = p.bruto.replace(/\s+/g, ' ').slice(Math.max(0, idx - 40), idx + 160).trim();
+        melhorTrecho = p.bruto
+          .replace(/\s+/g, ' ')
+          .slice(Math.max(0, idx - 40), idx + 160)
+          .trim();
       }
     }
   }
@@ -520,7 +793,9 @@ function localizarOcorrenciaNoPdf(ocorrencia, paginas) {
   }
 
   if (ocorrencia.paginaDeclarada && String(melhorPag) !== String(ocorrencia.paginaDeclarada)) {
-    const pagAtendeImpresso = paginas[melhorPag - 1]?.bruto?.includes(String(ocorrencia.paginaDeclarada));
+    const pagAtendeImpresso = paginas[melhorPag - 1]?.bruto?.includes(
+      String(ocorrencia.paginaDeclarada)
+    );
     if (!pagAtendeImpresso) {
       return {
         status: 'divergencia_pagina',
@@ -596,7 +871,10 @@ export default function ReverseAuditView({
         pastaDestino,
         refs: refsParaBaixar,
       });
-      avisar(`Sucesso! ${r.baixados} baixados, ${r.copiados} já sincronizados para a pasta: ${r.pasta}!`, 'ok');
+      avisar(
+        `Sucesso! ${r.baixados} baixados, ${r.copiados} já sincronizados para a pasta: ${r.pasta}!`,
+        'ok'
+      );
       if (onRecarregar) onRecarregar();
     } catch (e) {
       avisar(`Erro ao baixar PDFs: ${e.message}`, 'erro');
@@ -634,6 +912,7 @@ export default function ReverseAuditView({
   const setNomeArquivo = (v) => atualizarEstado((ant) => ({ ...ant, nomeArquivo: v }));
   const setTextoManuscrito = (v) => atualizarEstado((ant) => ({ ...ant, textoManuscrito: v }));
   const setBuscarEBaixar = (v) => atualizarEstado((ant) => ({ ...ant, buscarEBaixar: v }));
+  // eslint-disable-next-line react/no-unescaped-entities
   const setSomenteLeitura = (v) => atualizarEstado((ant) => ({ ...ant, somenteLeitura: v }));
   const setMostrarCaixaTexto = (v) => atualizarEstado((ant) => ({ ...ant, mostrarCaixaTexto: v }));
   const setResultado = (atualizador) =>
@@ -653,7 +932,11 @@ export default function ReverseAuditView({
   });
 
   useEffect(() => {
-    if (!resultado || !textoManuscrito || typeof window.api?.audit?.executarPreflightEditorial !== 'function') {
+    if (
+      !resultado ||
+      !textoManuscrito ||
+      typeof window.api?.audit?.executarPreflightEditorial !== 'function'
+    ) {
       return;
     }
     let cancelado = false;
@@ -733,12 +1016,17 @@ export default function ReverseAuditView({
       if (salvosV2) return JSON.parse(salvosV2) || {};
       const salvosV1 = localStorage.getItem('auditoria_itens_resolvidos_v1');
       if (salvosV1) {
+        // eslint-disable-next-line react/no-unescaped-entities
         const arr = JSON.parse(salvosV1) || [];
         const obj = {};
-        arr.forEach((k) => { obj[k] = 'resolvido'; });
+        arr.forEach((k) => {
+          obj[k] = 'resolvido';
+        });
         return obj;
       }
-    } catch {}
+    } catch {
+      /* ignorado propositalmente */
+    }
     return {};
   });
   const [mostrarResolvidos, setMostrarResolvidos] = useState(false);
@@ -764,7 +1052,9 @@ export default function ReverseAuditView({
       }
       try {
         localStorage.setItem('auditoria_status_itens_v2', JSON.stringify(prox));
-      } catch {}
+      } catch {
+        /* ignorado propositalmente */
+      }
       return prox;
     });
   };
@@ -774,7 +1064,9 @@ export default function ReverseAuditView({
     try {
       localStorage.removeItem('auditoria_status_itens_v2');
       localStorage.removeItem('auditoria_itens_resolvidos_v1');
-    } catch {}
+    } catch {
+      /* ignorado propositalmente */
+    }
     avisar('Todos os alertas resolvidos e ignorados foram restaurados!', 'info');
   };
 
@@ -826,8 +1118,16 @@ export default function ReverseAuditView({
   // { [chave]: { aberto: boolean, termo: string, fonte: 'openalex'|'pubmed'|'europepmc', carregando: boolean, itens: [], fraseContexto: '', numParagrafo: '', refSuspeita: '' } }
   const [buscasParecidos, setBuscasParecidos] = useState({});
 
-  const abrirBuscaArtigoParecido = async (chave, { fraseWord = '', tituloSugerido = '', textoRef = '', autor = '', numParagrafo = '' }) => {
-    const termoInicial = extrairTermosBuscaArtigoParecido({ fraseWord, tituloSugerido, textoRef, autor });
+  const abrirBuscaArtigoParecido = async (
+    chave,
+    { fraseWord = '', tituloSugerido = '', textoRef = '', autor = '', numParagrafo = '' }
+  ) => {
+    const termoInicial = extrairTermosBuscaArtigoParecido({
+      fraseWord,
+      tituloSugerido,
+      textoRef,
+      autor,
+    });
     setBuscasParecidos((ant) => ({
       ...ant,
       [chave]: {
@@ -870,7 +1170,10 @@ export default function ReverseAuditView({
     const fonte = novaFonte || estadoAtual.fonte || 'openalex';
     const termo = (novoTermo !== undefined ? novoTermo : estadoAtual.termo || '').trim();
     if (!termo) {
-      avisar('Digite os termos científicos ou assunto para buscar um artigo real parecido.', 'info');
+      avisar(
+        'Digite os termos científicos ou assunto para buscar um artigo real parecido.',
+        'info'
+      );
       return;
     }
     setBuscasParecidos((ant) => ({
@@ -931,20 +1234,30 @@ export default function ReverseAuditView({
         await window.api.bib.criar({ csl, statusLeitura: 'citada' });
       }
       await onRecarregar?.();
-      avisar(`Artigo real verificado importado para a Biblioteca: "${itemReal.titulo.slice(0, 50)}…"!`, 'ok');
+      avisar(
+        `Artigo real verificado importado para a Biblioteca: "${itemReal.titulo.slice(0, 50)}…"!`,
+        'ok'
+      );
     } catch (e) {
       avisar(e.message, 'erro');
     }
   };
 
   const copiarSubstituicaoParaWord = (itemReal) => {
-    const primeiroAutor = (itemReal.autores || 'AUTOR').split(/[,;]/)[0].trim().split(/\s+/).pop().toUpperCase();
+    const primeiroAutor = (itemReal.autores || 'AUTOR')
+      .split(/[,;]/)[0]
+      .trim()
+      .split(/\s+/)
+      .pop()
+      .toUpperCase();
     const anoPub = itemReal.ano || 's.d.';
     const citacao = `(${primeiroAutor}, ${anoPub})`;
     const refCompleta = `${itemReal.autores || 'Autor'}. ${itemReal.titulo}. ${itemReal.fonte || ''}, ${anoPub}.${
       itemReal.doi ? ` DOI: https://doi.org/${itemReal.doi}` : ''
     }${itemReal.pmid ? ` PMID: ${itemReal.pmid}` : ''}`;
-    window.api.sistema.copiarTexto(`Citação no texto: ${citacao}\nReferência verificada: ${refCompleta}`);
+    window.api.sistema.copiarTexto(
+      `Citação no texto: ${citacao}\nReferência verificada: ${refCompleta}`
+    );
     avisar(`Citação ${citacao} e referência real copiadas para colar no seu Word!`, 'ok');
   };
 
@@ -954,7 +1267,7 @@ export default function ReverseAuditView({
       `Preciso corrigir uma citação no meu manuscrito científico substituindo uma referência suspeita/incorreta por um artigo científico REAL e verificado.`,
       ``,
       info.numParagrafo ? `• Localização no Word: Parágrafo §${info.numParagrafo}` : '',
-      info.fraseContexto ? `• Frase atual no meu Word: "${info.fraseContexto}"` : '',
+      info.fraseContexto ? `• Frase atual no meu Word: "${info.fraseContexto}&quot;` : '',
       info.refSuspeita ? `• Referência antiga (suspeita/inexistente): ${info.refSuspeita}` : '',
       ``,
       `• NOVO ARTIGO REAL VERIFICADO PARA USAR COMO SUBSTITUTO:`,
@@ -970,7 +1283,10 @@ export default function ReverseAuditView({
       .filter(Boolean)
       .join('\n');
     window.api.sistema.copiarTexto(texto);
-    avisar('Prompt de substituição por artigo real copiado! Cole na sua IA (ChatGPT/Claude/Gemini).', 'ok');
+    avisar(
+      'Prompt de substituição por artigo real copiado! Cole na sua IA (ChatGPT/Claude/Gemini).',
+      'ok'
+    );
   };
 
   const renderPainelBuscaArtigoParecido = (chave) => {
@@ -987,13 +1303,23 @@ export default function ReverseAuditView({
           boxShadow: '0 2px 8px rgba(37, 99, 235, 0.08)',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 8,
+            marginBottom: 8,
+          }}
+        >
           <strong style={{ color: '#1d4ed8', fontSize: 12.5 }}>
             🔎 Buscador de Artigo Científico Real Parecido (PubMed · OpenAlex · Europe PMC)
           </strong>
           <button
             className="btn pequeno fantasma"
-            onClick={() => setBuscasParecidos((ant) => ({ ...ant, [chave]: { ...ant[chave], aberto: false } }))}
+            onClick={() =>
+              setBuscasParecidos((ant) => ({ ...ant, [chave]: { ...ant[chave], aberto: false } }))
+            }
           >
             Fechar ×
           </button>
@@ -1004,7 +1330,10 @@ export default function ReverseAuditView({
             style={{ flex: 1, minWidth: 220, fontSize: 12.5, padding: '5px 9px' }}
             value={st.termo || ''}
             onChange={(e) =>
-              setBuscasParecidos((ant) => ({ ...ant, [chave]: { ...ant[chave], termo: e.target.value } }))
+              setBuscasParecidos((ant) => ({
+                ...ant,
+                [chave]: { ...ant[chave], termo: e.target.value },
+              }))
             }
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
@@ -1019,11 +1348,20 @@ export default function ReverseAuditView({
             onClick={() => executarBuscaParecidoManual(chave, st.fonte, st.termo)}
             disabled={st.carregando}
           >
-            <Icone nome="search" tam={13} /> {st.carregando ? 'Buscando…' : 'Pesquisar Artigos Reais'}
+            <Icone nome="search" tam={13} />{' '}
+            {st.carregando ? 'Buscando…' : 'Pesquisar Artigos Reais'}
           </button>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            marginBottom: 8,
+            flexWrap: 'wrap',
+          }}
+        >
           <span style={{ fontSize: 11.5, color: 'var(--texto-suave)' }}>Base científica:</span>
           {[
             { id: 'openalex', nome: 'OpenAlex (Global + Citações)' },
@@ -1043,7 +1381,8 @@ export default function ReverseAuditView({
 
         {st.carregando ? (
           <p className="dica-texto" style={{ margin: '6px 0' }}>
-            ⏳ Consultando base científica {st.fonte.toUpperCase()} em busca de artigos reais verificados…
+            ⏳ Consultando base científica {st.fonte.toUpperCase()} em busca de artigos reais
+            verificados…
           </p>
         ) : st.erro ? (
           <p className="dica-texto" style={{ color: '#dc2626' }}>
@@ -1051,10 +1390,19 @@ export default function ReverseAuditView({
           </p>
         ) : !st.itens?.length ? (
           <p className="dica-texto">
-            Nenhum artigo encontrado com esses termos exatos. Simplifique as palavras-chave no campo acima e clique em "Pesquisar Artigos Reais".
+            Nenhum artigo encontrado com esses termos exatos. Simplifique as palavras-chave no campo
+            acima e clique em &quot;Pesquisar Artigos Reais&quot;.
           </p>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 310, overflowY: 'auto' }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 6,
+              maxHeight: 310,
+              overflowY: 'auto',
+            }}
+          >
             {st.itens.slice(0, 8).map((it, i) => (
               <div
                 key={it.doi || it.pmid || i}
@@ -1125,7 +1473,10 @@ export default function ReverseAuditView({
     const textoRef = String(itemAudit?.textoOriginal || '').trim();
     const urlMatch = textoRef.match(/https?:\/\/[^\s)>]+/i)?.[0];
     const ehWeb = Boolean(urlMatch) && !/\.pdf(?:$|\?)/i.test(urlMatch);
-    const anoNum = itemAudit?.anoBase && /^\d{4}$/.test(String(itemAudit.anoBase)) ? Number(itemAudit.anoBase) : null;
+    const anoNum =
+      itemAudit?.anoBase && /^\d{4}$/.test(String(itemAudit.anoBase))
+        ? Number(itemAudit.anoBase)
+        : null;
     const cslManual = {
       type: ehWeb ? 'webpage' : 'report',
       title: String(itemAudit?.tituloBuscado || textoRef || 'Fonte institucional').slice(0, 240),
@@ -1168,7 +1519,9 @@ export default function ReverseAuditView({
     try {
       const caminhos = await window.api.dialogo.escolherPdfs();
       if (!caminhos?.length) return false;
-      setEtapa(`Cadastrando fonte e lendo PDF de ${itemAudit.primeiroSobrenome || 'documento'} (${itemAudit.ano || 's.d.'})…`);
+      setEtapa(
+        `Cadastrando fonte e lendo PDF de ${itemAudit.primeiroSobrenome || 'documento'} (${itemAudit.ano || 's.d.'})…`
+      );
       const refId = await garantirRefNaBibliotecaParaCard(itemAudit);
       await window.api.bib.anexarPdf(refId, caminhos[0]);
       const bytesPdf = await window.api.bib.lerPdfBytes(refId);
@@ -1199,7 +1552,7 @@ export default function ReverseAuditView({
                 numParagrafo: oc.numParagrafo,
                 numLinha: oc.numLinha,
                 secaoWord: oc.secao,
-                nota: ver.trechoPdf ? `No PDF (p. ${ver.paginaPdf}): "${ver.trechoPdf}"` : '',
+                nota: ver.trechoPdf ? `No PDF (p. ${ver.paginaPdf}): "${ver.trechoPdf}&quot;` : '',
                 ondeCitei: `${nomeArquivo ? nomeArquivo + ' — ' : ''}${locWord}`,
                 citadoNoTexto: true,
                 criadoEm: new Date().toISOString(),
@@ -1225,7 +1578,8 @@ export default function ReverseAuditView({
       if (opcoes.promoverAutenticidade) {
         patch.statusAutenticidade = 'institucional_tese';
         patch.natureza = 'norma_livro_institucional';
-        patch.alertaAutenticidade = '✅ Apostila / PDF local anexado e verificado manualmente pelo autor.';
+        patch.alertaAutenticidade =
+          '✅ Apostila / PDF local anexado e verificado manualmente pelo autor.';
       }
       atualizarCardNoResultado(itemAudit, idx, patch);
       if (opcoes.idItem) {
@@ -1250,7 +1604,9 @@ export default function ReverseAuditView({
       return;
     }
     try {
-      setEtapa(`Confirmando fonte consultada de ${itemAudit.primeiroSobrenome || 'obra'} na Biblioteca…`);
+      setEtapa(
+        `Confirmando fonte consultada de ${itemAudit.primeiroSobrenome || 'obra'} na Biblioteca…`
+      );
       const refId = await garantirRefNaBibliotecaParaCard(itemAudit);
       await window.api.bib.atualizar(refId, { status: 'citada' });
       await onRecarregar?.();
@@ -1273,7 +1629,9 @@ export default function ReverseAuditView({
     const q = itemAudit.doiOficial
       ? itemAudit.doiOficial
       : `${itemAudit.tituloBuscado || itemAudit.textoOriginal.slice(0, 110)} filetype:pdf`;
-    window.api.sistema.abrirLink(`https://scholar.google.com.br/scholar?q=${encodeURIComponent(q)}`);
+    window.api.sistema.abrirLink(
+      `https://scholar.google.com.br/scholar?q=${encodeURIComponent(q)}`
+    );
     avisar(
       'Google Acadêmico aberto! Baixe o PDF no seu computador e depois clique em "📎 Anexar PDF Baixado do PC".',
       'info'
@@ -1282,7 +1640,9 @@ export default function ReverseAuditView({
 
   const escolherArquivo = async () => {
     try {
-      const arq = await window.api.dialogo ? await window.api.audit.escolherArquivo() : await window.api.audit.escolherArquivo();
+      const arq = (await window.api.dialogo)
+        ? await window.api.audit.escolherArquivo()
+        : await window.api.audit.escolherArquivo();
       if (!arq) return;
       let novoTexto = '';
       if (arq.tipo === 'pdf') {
@@ -1292,7 +1652,9 @@ export default function ReverseAuditView({
           if (arq.caminho && window.api?.audit?.extrairLayoutPdf) {
             layoutPy = await window.api.audit.extrairLayoutPdf(arq.caminho);
           }
-        } catch {}
+        } catch {
+          /* ignorado propositalmente */
+        }
         if (layoutPy?.sucesso && layoutPy?.texto_completo) {
           novoTexto = layoutPy.texto_completo;
         } else {
@@ -1306,7 +1668,11 @@ export default function ReverseAuditView({
           let ultimoNumRef = 0;
           const linhasLimpas = [];
           for (const l of linhasPdf) {
-            if (/^(?:\d+\.?\s*)?(?:refer[êe]ncias(?:\s+bibliogr[áa]ficas)?|bibliografia|references)\s*$/i.test(l.trim())) {
+            if (
+              /^(?:\d+\.?\s*)?(?:refer[êe]ncias(?:\s+bibliogr[áa]ficas)?|bibliografia|references)\s*$/i.test(
+                l.trim()
+              )
+            ) {
               emRefs = true;
               linhasLimpas.push(l);
               continue;
@@ -1319,7 +1685,9 @@ export default function ReverseAuditView({
               while (ultimoNumRef > 0 && g < 10) {
                 g++;
                 const prox = ultimoNumRef + 1;
-                const reProx = new RegExp(`([/.\\)\\s])(${prox})\\.\\s+(?=[A-ZÀ-Ú][A-Za-zÀ-ÿ'’-]{2,})`);
+                const reProx = new RegExp(
+                  `([/.\\)\\s])(${prox})\\.\\s+(?=[A-ZÀ-Ú][A-Za-zÀ-ÿ'’-]{2,})`
+                );
                 const mP = reProx.exec(rest);
                 if (!mP || mP.index < 20) break;
                 linhasLimpas.push(rest.slice(0, mP.index + mP[1].length).trim());
@@ -1344,7 +1712,10 @@ export default function ReverseAuditView({
         textoManuscrito: novoTexto,
         mostrarCaixaTexto: true,
       }));
-      avisar(`Arquivo "${arq.nome}" carregado! Clique em "Executar Auditoria Reversa Completa".`, 'ok');
+      avisar(
+        `Arquivo "${arq.nome}&quot; carregado! Clique em "Executar Auditoria Reversa Completa".`,
+        'ok'
+      );
     } catch (e) {
       avisar(e.message, 'erro');
     }
@@ -1367,7 +1738,10 @@ export default function ReverseAuditView({
 
   const executarAuditoria = async (moduloSobrescrito) => {
     if (!textoManuscrito.trim()) {
-      avisar('Escolha um arquivo (.docx, .pdf, .txt) ou cole o texto do seu trabalho primeiro.', 'info');
+      avisar(
+        'Escolha um arquivo (.docx, .pdf, .txt) ou cole o texto do seu trabalho primeiro.',
+        'info'
+      );
       return;
     }
     const moduloExec = typeof moduloSobrescrito === 'string' ? moduloSobrescrito : moduloAuditoria;
@@ -1380,8 +1754,8 @@ export default function ReverseAuditView({
         moduloExec === 'chamadas'
           ? 'Módulo 1/5 — Analisando citações no texto e referências finais…'
           : moduloExec === 'plagio'
-          ? 'Módulo 4/5 — Preparando análise de plágio com Google Diff Match Patch…'
-          : 'Etapa 1/2 — Extraindo corpo do texto, citações e referências…',
+            ? 'Módulo 4/5 — Preparando análise de plágio com Google Diff Match Patch…'
+            : 'Etapa 1/2 — Extraindo corpo do texto, citações e referências…',
       detalhe: 'Processando manuscrito…',
       atual: 0,
       total: 0,
@@ -1391,8 +1765,8 @@ export default function ReverseAuditView({
         moduloExec === 'chamadas'
           ? 'Módulo 1 — Cruzando chamadas de citação com referências finais…'
           : moduloExec === 'plagio'
-          ? 'Módulo 4 — Analisando sobreposição literal de texto com Google Diff…'
-          : '1/2 — Extraindo citações, cruzando com as referências, checando IA/plágio e baixando PDFs…'
+            ? 'Módulo 4 — Analisando sobreposição literal de texto com Google Diff…'
+            : '1/2 — Extraindo citações, cruzando com as referências, checando IA/plágio e baixando PDFs…'
       );
       const resBase = await window.api.audit.executar({
         texto: textoManuscrito,
@@ -1441,7 +1815,9 @@ export default function ReverseAuditView({
       const totalPdfs = refsComPdf.length;
       let contadorPdf = 0;
 
-      setEtapa('2/2 — Lendo os PDFs página por página para localizar cada citação e checar inconformidades…');
+      setEtapa(
+        '2/2 — Lendo os PDFs página por página para localizar cada citação e checar inconformidades…'
+      );
       setProgresso({
         ativo: true,
         porcentagem: 50,
@@ -1522,7 +1898,9 @@ export default function ReverseAuditView({
                     numParagrafo: oc.numParagrafo,
                     numLinha: oc.numLinha,
                     secaoWord: oc.secao,
-                    nota: ver.trechoPdf ? `No PDF (p. ${ver.paginaPdf}): "${ver.trechoPdf}"` : '',
+                    nota: ver.trechoPdf
+                      ? `No PDF (p. ${ver.paginaPdf}): "${ver.trechoPdf}&quot;`
+                      : '',
                     ondeCitei: `${nomeArquivo ? nomeArquivo + ' — ' : ''}${locWord}`,
                     citadoNoTexto: true,
                     origemAutoAuditor: true,
@@ -1621,7 +1999,9 @@ export default function ReverseAuditView({
     if (!ok) return;
     try {
       await window.api?.audit?.cancelar?.();
-    } catch {}
+    } catch {
+      /* ignorado propositalmente */
+    }
     atualizarRodando(false);
     setEtapa('');
     setProgresso((ant) => ({ ...ant, ativo: false }));
@@ -1629,10 +2009,18 @@ export default function ReverseAuditView({
   };
 
   // Ponte direta Auditoria <-> Biblioteca: salva trecho como Ground Truth ("Trecho Citado")
-  const salvarTrechoCitadoNaBiblioteca = async ({ refItem, pagina = 1, trecho = '', ondeCitei = '' }) => {
+  const salvarTrechoCitadoNaBiblioteca = async ({
+    refItem,
+    pagina = 1,
+    trecho = '',
+    ondeCitei = '',
+  }) => {
     if (!refItem?.id || !trecho.trim()) return false;
     if (somenteLeitura) {
-      avisar('Desative "Auditoria Isolada (Somente Leitura)" para gravar trechos na Biblioteca.', 'aviso');
+      avisar(
+        'Desative "Auditoria Isolada (Somente Leitura)" para gravar trechos na Biblioteca.',
+        'aviso'
+      );
       return false;
     }
     try {
@@ -1640,7 +2028,11 @@ export default function ReverseAuditView({
       const trechoLimpo = String(trecho).trim();
       const pagNum = Math.max(1, Number(pagina) || 1);
       const jaExiste = atuais.some(
-        (g) => g && !g.origemAutoAuditor && Number(g.pagina) === pagNum && String(g.trecho || '').trim() === trechoLimpo
+        (g) =>
+          g &&
+          !g.origemAutoAuditor &&
+          Number(g.pagina) === pagNum &&
+          String(g.trecho || '').trim() === trechoLimpo
       );
       if (!jaExiste) {
         const novoItem = {
@@ -1668,7 +2060,13 @@ export default function ReverseAuditView({
   // Contabiliza e categoriza todas as intercorrências
   const refsNaoCitadasNoTexto = (resultado?.refsMapeadas || []).filter((r) => !r.citadaNoTexto);
   const refsSuspeitasIa = (resultado?.refsMapeadas || []).filter((r) =>
-    ['ia_doi_trocado', 'ia_doi_inexistente', 'ia_autor_adulterado', 'suspeita_ia_fantasma', 'artigo_retratado'].includes(r.statusAutenticidade)
+    [
+      'ia_doi_trocado',
+      'ia_doi_inexistente',
+      'ia_autor_adulterado',
+      'suspeita_ia_fantasma',
+      'artigo_retratado',
+    ].includes(r.statusAutenticidade)
   );
   const alertasAtribuicaoFalsa = resultado?.alertasAtribuicaoFalsa || [];
   const alertasPlagio = resultado?.alertasPlagio || [];
@@ -1687,7 +2085,8 @@ export default function ReverseAuditView({
 
   // Alertas de Metadados / ABNT vs Alertas Metodológicos vs Alertas Estilo IA (Open-Detector) vs Estatística vs Rede vs Metodologia Clínica vs Estilometria vs Predatórias vs ABNT 6023 vs Genômica vs Figuras/Tabelas
   const alertasPrecisao = resultado?.alertasPrecisao || [];
-  const alertasEstiloIa = resultado?.alertasEstiloIa || alertasPrecisao.filter((ap) => ap.tipo === 'estilo_redacao_ia');
+  const alertasEstiloIa =
+    resultado?.alertasEstiloIa || alertasPrecisao.filter((ap) => ap.tipo === 'estilo_redacao_ia');
   const alertasMetadadosAbnt = alertasPrecisao.filter(
     (ap) =>
       ![
@@ -1748,27 +2147,67 @@ export default function ReverseAuditView({
   });
 
   const obrasConformes = (resultado?.refsMapeadas || []).filter(
-    (r) => !['ia_doi_trocado', 'ia_doi_inexistente', 'ia_autor_adulterado', 'suspeita_ia_fantasma', 'artigo_retratado', 'periodico_predatorio_suspeito'].includes(r.statusAutenticidade)
+    (r) =>
+      ![
+        'ia_doi_trocado',
+        'ia_doi_inexistente',
+        'ia_autor_adulterado',
+        'suspeita_ia_fantasma',
+        'artigo_retratado',
+        'periodico_predatorio_suspeito',
+      ].includes(r.statusAutenticidade)
   );
-  const totalConformesComPdf = obrasConformes.filter((o) => o.temPdf || refs.some((x) => x.id === o.refBibId && x.pdf)).length;
+  const totalConformesComPdf = obrasConformes.filter(
+    (o) => o.temPdf || refs.some((x) => x.id === o.refBibId && x.pdf)
+  ).length;
 
   // Itens ativos (subtraindo os marcados como resolvidos ou ignorados pelo autor)
-  const refsSuspeitasIaAtivas = refsSuspeitasIa.filter((r) => !itensResolvidos.has(`ia_${r.refBibId || r.id || r.primeiroSobrenome}`));
-  const alertasAtribuicaoFalsaAtivos = alertasAtribuicaoFalsa.filter((a) => !itensResolvidos.has(`atrib_${a.numParagrafo}_${a.numLinha}`));
-  const alertasPlagioAtivos = alertasPlagio.filter((p) => !itensResolvidos.has(`plagio_${p.numParagrafo}_${p.numLinha}`));
-  const alertasEstatisticosAtivos = alertasEstatisticos.filter((e) => !itensResolvidos.has(`estat_${e.numParagrafo}_${e.numLinha}`));
-  const alertasRedeAtivos = alertasRede.filter((r) => !itensResolvidos.has(`rede_${r.autor || r.periodico}`));
-  const alertasMetodologiaClinicaAtivos = alertasMetodologiaClinica.filter((m) => !itensResolvidos.has(`metod_${m.tipo}`));
-  const alertasFrasesTorturadasAtivos = alertasFrasesTorturadas.filter((f, i) => !itensResolvidos.has(`tort_${f.numParagrafo}_${f.termoDetectado || i}`));
-  const alertasEstilometricosAtivos = alertasEstilometricos.filter((e) => !itensResolvidos.has(`estilo_${e.numParagrafo}_${e.tipo}`));
-  const alertasPredatoriosAtivos = alertasPredatorios.filter((p) => !itensResolvidos.has(`pred_${p.refBibId || p.chaveAutorAno}`));
-  const alertasAbnt6023Ativos = alertasAbnt6023.filter((a) => !itensResolvidos.has(`abnt6023_${a.idxRef}_${a.tipo}`));
-  const alertasCorrupcaoGeneAtivos = alertasCorrupcaoGene.filter((c, i) => !itensResolvidos.has(`gene_${c.numParagrafo}_${c.termoDetectado || i}`));
+  const refsSuspeitasIaAtivas = refsSuspeitasIa.filter(
+    (r) => !itensResolvidos.has(`ia_${r.refBibId || r.id || r.primeiroSobrenome}`)
+  );
+  const alertasAtribuicaoFalsaAtivos = alertasAtribuicaoFalsa.filter(
+    (a) => !itensResolvidos.has(`atrib_${a.numParagrafo}_${a.numLinha}`)
+  );
+  const alertasPlagioAtivos = alertasPlagio.filter(
+    (p) => !itensResolvidos.has(`plagio_${p.numParagrafo}_${p.numLinha}`)
+  );
+  const alertasEstatisticosAtivos = alertasEstatisticos.filter(
+    (e) => !itensResolvidos.has(`estat_${e.numParagrafo}_${e.numLinha}`)
+  );
+  const alertasRedeAtivos = alertasRede.filter(
+    (r) => !itensResolvidos.has(`rede_${r.autor || r.periodico}`)
+  );
+  const alertasMetodologiaClinicaAtivos = alertasMetodologiaClinica.filter(
+    (m) => !itensResolvidos.has(`metod_${m.tipo}`)
+  );
+  const alertasFrasesTorturadasAtivos = alertasFrasesTorturadas.filter(
+    (f, i) => !itensResolvidos.has(`tort_${f.numParagrafo}_${f.termoDetectado || i}`)
+  );
+  const alertasEstilometricosAtivos = alertasEstilometricos.filter(
+    (e) => !itensResolvidos.has(`estilo_${e.numParagrafo}_${e.tipo}`)
+  );
+  const alertasPredatoriosAtivos = alertasPredatorios.filter(
+    (p) => !itensResolvidos.has(`pred_${p.refBibId || p.chaveAutorAno}`)
+  );
+  const alertasAbnt6023Ativos = alertasAbnt6023.filter(
+    (a) => !itensResolvidos.has(`abnt6023_${a.idxRef}_${a.tipo}`)
+  );
+  const alertasCorrupcaoGeneAtivos = alertasCorrupcaoGene.filter(
+    (c, i) => !itensResolvidos.has(`gene_${c.numParagrafo}_${c.termoDetectado || i}`)
+  );
   const alertasFomentoAtivos = alertasFomento.filter((f) => !itensResolvidos.has(`fom_${f.tipo}`));
-  const alertasDesvioTematicoAtivos = alertasDesvioTematico.filter((d) => !itensResolvidos.has(`desvio_${d.numParagrafo}_${d.refBibId}`));
-  const alertasFigurasTabelasAtivos = alertasFigurasTabelas.filter((ft, i) => !itensResolvidos.has(`figtab_${ft.numParagrafo}_${ft.tipo}_${ft.numero || i}`));
-  const citacoesSemReferenciaAtivas = citacoesSemReferencia.filter((c) => !itensResolvidos.has(`orfa_${c.chave}`));
-  const refsNaoCitadasNoTextoAtivas = refsNaoCitadasNoTexto.filter((r) => !itensResolvidos.has(`sobr_${r.refBibId || r.textoOriginal}`));
+  const alertasDesvioTematicoAtivos = alertasDesvioTematico.filter(
+    (d) => !itensResolvidos.has(`desvio_${d.numParagrafo}_${d.refBibId}`)
+  );
+  const alertasFigurasTabelasAtivos = alertasFigurasTabelas.filter(
+    (ft, i) => !itensResolvidos.has(`figtab_${ft.numParagrafo}_${ft.tipo}_${ft.numero || i}`)
+  );
+  const citacoesSemReferenciaAtivas = citacoesSemReferencia.filter(
+    (c) => !itensResolvidos.has(`orfa_${c.chave}`)
+  );
+  const refsNaoCitadasNoTextoAtivas = refsNaoCitadasNoTexto.filter(
+    (r) => !itensResolvidos.has(`sobr_${r.refBibId || r.textoOriginal}`)
+  );
   const obterIdAlertaMeta = (ap) => {
     const sufixoUnico =
       ap.tipo === 'citacao_multipla_intruso' ||
@@ -1778,10 +2217,18 @@ export default function ReverseAuditView({
         : '';
     return `meta_${ap.numParagrafo}_${ap.numLinha}_${ap.tipo}${sufixoUnico}`;
   };
-  const alertasMetadadosAbntAtivos = alertasMetadadosAbnt.filter((ap) => !itensResolvidos.has(obterIdAlertaMeta(ap)));
-  const alertasPdfAtivos = alertasPdf.filter((ap) => !itensResolvidos.has(`pdf_${ap.ref?.refBibId}_${ap.paginaPdf}_${ap.status}`));
-  const alertasMetodologicosAtivos = alertasMetodologicos.filter((ap) => !itensResolvidos.has(`metodologico_${ap.numParagrafo}_${ap.tipo}`));
-  const alertasEstiloIaAtivos = alertasEstiloIa.filter((ap) => !itensResolvidos.has(`estiloia_${ap.numParagrafo}_${ap.numLinha}`));
+  const alertasMetadadosAbntAtivos = alertasMetadadosAbnt.filter(
+    (ap) => !itensResolvidos.has(obterIdAlertaMeta(ap))
+  );
+  const alertasPdfAtivos = alertasPdf.filter(
+    (ap) => !itensResolvidos.has(`pdf_${ap.ref?.refBibId}_${ap.paginaPdf}_${ap.status}`)
+  );
+  const alertasMetodologicosAtivos = alertasMetodologicos.filter(
+    (ap) => !itensResolvidos.has(`metodologico_${ap.numParagrafo}_${ap.tipo}`)
+  );
+  const alertasEstiloIaAtivos = alertasEstiloIa.filter(
+    (ap) => !itensResolvidos.has(`estiloia_${ap.numParagrafo}_${ap.numLinha}`)
+  );
 
   const totalInconformidades =
     refsSuspeitasIaAtivas.length +
@@ -1809,13 +2256,46 @@ export default function ReverseAuditView({
   const exportarWordComComentarios = async () => {
     try {
       const todasInconformidades = [
-        ...refsSuspeitasIaAtivas.map((r) => ({ tipo: 'ALUCINAÇÃO IA', autorCitado: r.primeiroSobrenome, fraseWord: r.ocorrenciasNoTexto?.[0]?.fraseContexto || '', mensagem: r.alertaAutenticidade })),
-        ...alertasAtribuicaoFalsaAtivos.map((a) => ({ tipo: 'ATRIBUIÇÃO TROCADA', numParagrafo: a.numParagrafo, numLinha: a.numLinha, fraseWord: a.fraseWord, mensagem: a.mensagem })),
-        ...alertasPlagioAtivos.map((p) => ({ tipo: 'PLÁGIO / SEM ASPAS', numParagrafo: p.numParagrafo, numLinha: p.numLinha, fraseWord: p.fraseNoWord, mensagem: p.mensagem })),
-        ...alertasFigurasTabelasAtivos.map((f) => ({ tipo: 'FIGURA / TABELA ABNT', numParagrafo: f.numParagrafo, numLinha: f.numLinha, fraseWord: f.fraseWord, mensagem: f.mensagem })),
-        ...citacoesSemReferenciaAtivas.map((c) => ({ tipo: 'CITAÇÃO ÓRFÃ', autorCitado: c.autor, fraseWord: c.ocorrencias?.[0]?.fraseContexto || '', mensagem: `${c.autor} (${c.ano}) citado no texto, mas ausente nas referências finais.` })),
+        ...refsSuspeitasIaAtivas.map((r) => ({
+          tipo: 'ALUCINAÇÃO IA',
+          autorCitado: r.primeiroSobrenome,
+          fraseWord: r.ocorrenciasNoTexto?.[0]?.fraseContexto || '',
+          mensagem: r.alertaAutenticidade,
+        })),
+        ...alertasAtribuicaoFalsaAtivos.map((a) => ({
+          tipo: 'ATRIBUIÇÃO TROCADA',
+          numParagrafo: a.numParagrafo,
+          numLinha: a.numLinha,
+          fraseWord: a.fraseWord,
+          mensagem: a.mensagem,
+        })),
+        ...alertasPlagioAtivos.map((p) => ({
+          tipo: 'PLÁGIO / SEM ASPAS',
+          numParagrafo: p.numParagrafo,
+          numLinha: p.numLinha,
+          fraseWord: p.fraseNoWord,
+          mensagem: p.mensagem,
+        })),
+        ...alertasFigurasTabelasAtivos.map((f) => ({
+          tipo: 'FIGURA / TABELA ABNT',
+          numParagrafo: f.numParagrafo,
+          numLinha: f.numLinha,
+          fraseWord: f.fraseWord,
+          mensagem: f.mensagem,
+        })),
+        ...citacoesSemReferenciaAtivas.map((c) => ({
+          tipo: 'CITAÇÃO ÓRFÃ',
+          autorCitado: c.autor,
+          fraseWord: c.ocorrencias?.[0]?.fraseContexto || '',
+          mensagem: `${c.autor} (${c.ano}) citado no texto, mas ausente nas referências finais.`,
+        })),
         ...alertasMetadadosAbntAtivos,
-        ...alertasPdfAtivos.map((p) => ({ tipo: 'DIVERGÊNCIA PDF', numParagrafo: p.ocorrencia?.numParagrafo, fraseWord: p.ocorrencia?.fraseContexto || '', mensagem: p.mensagem })),
+        ...alertasPdfAtivos.map((p) => ({
+          tipo: 'DIVERGÊNCIA PDF',
+          numParagrafo: p.ocorrencia?.numParagrafo,
+          fraseWord: p.ocorrencia?.fraseContexto || '',
+          mensagem: p.mensagem,
+        })),
       ];
       const res = await window.api.audit.exportarDocxComentarios({
         caminhoDocxOriginal: caminhoArquivo,
@@ -1823,7 +2303,10 @@ export default function ReverseAuditView({
       });
       if (res?.cancelado) return;
       if (res?.ok) {
-        avisar(`Cópia anotada gerada com ${res.totalComentarios} balões de comentário em: ${res.caminhoSaida}`, 'ok');
+        avisar(
+          `Cópia anotada gerada com ${res.totalComentarios} balões de comentário em: ${res.caminhoSaida}`,
+          'ok'
+        );
       }
     } catch (e) {
       avisar('Erro ao exportar comentários para Word: ' + e.message, 'erro');
@@ -1914,7 +2397,7 @@ export default function ReverseAuditView({
         `### [INT-${idx + 1}] ${r.primeiroSobrenome || 'Referência'} (${r.ano || 's.d.'}) — ${fmtLoc(oc0?.numParagrafo, oc0?.numLinha, oc0?.secao || 'Referências')}`,
         `- **Referência:** ${r.textoOriginal}`,
         `- **Achado:** ${r.alertaAutenticidade}`,
-        ...(oc0?.fraseContexto ? [`- **Trecho no texto:** "${oc0.fraseContexto}"`] : []),
+        ...(oc0?.fraseContexto ? [`- **Trecho no texto:** "${oc0.fraseContexto}&quot;`] : []),
         `- **Ação:** Confirmar existência/DOI real ou substituir por fonte verificada.`,
         ``
       );
@@ -1928,7 +2411,10 @@ export default function ReverseAuditView({
         ``
       );
     });
-    adicionarSecao(`1. INTEGRIDADE & AUTENTICIDADE DE FONTES (${refsSuspeitasIaAtivas.length + alertasPredatoriosAtivos.length})`, itensIntegridade);
+    adicionarSecao(
+      `1. INTEGRIDADE & AUTENTICIDADE DE FONTES (${refsSuspeitasIaAtivas.length + alertasPredatoriosAtivos.length})`,
+      itensIntegridade
+    );
 
     // 2. FIDELIDADE SEMÂNTICA, LÓGICA (NLI / GUARDIÃO) & PLÁGIO
     const itensFidelidade = [];
@@ -1937,9 +2423,11 @@ export default function ReverseAuditView({
       qtdFidelidade++;
       itensFidelidade.push(
         `### [SEM-${idx + 1}] Divergência de Conteúdo — ${a.autorCitado || 'Fonte'} (${fmtLoc(a.numParagrafo, a.numLinha, a.secao)})`,
-        `- **Frase:** "${a.fraseWord}"`,
+        `- **Frase:** "${a.fraseWord}&quot;`,
         `- **Achado:** ${a.mensagem}`,
-        ...(a.outroArtigoSugerido ? [`- **Fonte compatível na biblioteca:** ${a.outroArtigoSugerido}`] : []),
+        ...(a.outroArtigoSugerido
+          ? [`- **Fonte compatível na biblioteca:** ${a.outroArtigoSugerido}`]
+          : []),
         `- **Ação:** Alinhar a afirmação ao conteúdo real da fonte ou corrigir a citação.`,
         ``
       );
@@ -1956,7 +2444,7 @@ export default function ReverseAuditView({
         qtdFidelidade++;
         itensFidelidade.push(
           `### [LOG-${idx + 1}] ${String(ap.codigo || ap.tipo || 'MERITO').toUpperCase()} — ${ap.autorCitado || 'Fonte'} (${fmtLoc(ap.numParagrafo, ap.numLinha, ap.secao)})`,
-          ...(ap.fraseWord ? [`- **Frase:** "${ap.fraseWord}"`] : []),
+          ...(ap.fraseWord ? [`- **Frase:** "${ap.fraseWord}&quot;`] : []),
           `- **Achado:** ${ap.mensagem}`,
           `- **Ação:** Revisar polaridade, valor numérico ou vínculo da obra citada.`,
           ``
@@ -1966,8 +2454,8 @@ export default function ReverseAuditView({
       qtdFidelidade++;
       itensFidelidade.push(
         `### [PLAG-${idx + 1}] Similaridade Literal sem Aspas — ${p.autorFonte || 'Fonte'} (${fmtLoc(p.numParagrafo, p.numLinha)})`,
-        `- **Texto no manuscrito:** "${p.fraseNoWord}"`,
-        `- **Trecho na fonte:** "${p.trechoOriginalArtigo}"`,
+        `- **Texto no manuscrito:** "${p.fraseNoWord}&quot;`,
+        `- **Trecho na fonte:** "${p.trechoOriginalArtigo}&quot;`,
         `- **Ação:** Reescrever em paráfrase autoral ou aplicar aspas + página (citação direta).`,
         ``
       );
@@ -1976,7 +2464,7 @@ export default function ReverseAuditView({
       qtdFidelidade++;
       itensFidelidade.push(
         `### [TEMA-${idx + 1}] Desvio Temático — ${dt.autorCitado} (${fmtLoc(dt.numParagrafo, dt.numLinha, dt.secao)})`,
-        `- **Frase:** "${dt.fraseWord}"`,
+        `- **Frase:** "${dt.fraseWord}&quot;`,
         `- **Achado:** ${dt.mensagem} (cosseno TF-IDF: ${dt.similaridadeCosseno})`,
         `- **Ação:** Verificar aderência temática ou trocar pela fonte pertinente.`,
         ``
@@ -1986,8 +2474,10 @@ export default function ReverseAuditView({
       qtdFidelidade++;
       itensFidelidade.push(
         `### [PDF-${idx + 1}] Divergência de Página/Trecho — ${ap.ref.primeiroSobrenome} (${ap.ref.ano}) (${fmtLoc(ap.ocorrencia?.numParagrafo, ap.ocorrencia?.numLinha)})`,
-        `- **Frase:** "${ap.ocorrencia?.fraseContexto || ''}"`,
-        ...(ap.trechoPdf ? [`- **Trecho no PDF (p. ${ap.paginaPdf}):** "${ap.trechoPdf}"`] : []),
+        `- **Frase:** "${ap.ocorrencia?.fraseContexto || ''}&quot;`,
+        ...(ap.trechoPdf
+          ? [`- **Trecho no PDF (p. ${ap.paginaPdf}):** "${ap.trechoPdf}&quot;`]
+          : []),
         `- **Achado:** ${ap.mensagem}`,
         `- **Ação:** Ajustar número de página ou fidelidade do trecho citado.`,
         ``
@@ -2015,7 +2505,7 @@ export default function ReverseAuditView({
         itensConsistencia.push(
           `### [INTRA-${idx + 1}] ${ap.autorCitado || 'Consistência Interna'} (${fmtLoc(ap.numParagrafo, ap.numLinha, ap.secao)})`,
           `- **Achado:** ${ap.mensagem}`,
-          ...(ap.fraseWord ? [`- **Trecho:** "${ap.fraseWord}"`] : []),
+          ...(ap.fraseWord ? [`- **Trecho:** "${ap.fraseWord}&quot;`] : []),
           `- **Ação:** Reconciliar valores entre Resumo, Resultados e Tabelas ou definir a sigla na 1ª menção.`,
           ``
         );
@@ -2033,7 +2523,7 @@ export default function ReverseAuditView({
       qtdConsistencia++;
       itensConsistencia.push(
         `### [GENE-${idx + 1}] Nomenclatura Genômica (${fmtLoc(cg.numParagrafo, cg.numLinha, cg.secao)})`,
-        `- **Detectado:** "${cg.termoDetectado}" → Símbolo HGNC: "${cg.geneAtualHgnc}"`,
+        `- **Detectado:** "${cg.termoDetectado}&quot; → Símbolo HGNC: "${cg.geneAtualHgnc}&quot;`,
         `- **Achado:** ${cg.mensagem}`,
         ``
       );
@@ -2055,20 +2545,26 @@ export default function ReverseAuditView({
         ``
       );
     });
-    adicionarSecao(`3. CONSISTÊNCIA INTERNA, ESTATÍSTICA & METODOLOGIA (${qtdConsistencia})`, itensConsistencia);
+    adicionarSecao(
+      `3. CONSISTÊNCIA INTERNA, ESTATÍSTICA & METODOLOGIA (${qtdConsistencia})`,
+      itensConsistencia
+    );
 
     // 4. RASTREABILIDADE BIDIRECIONAL (TEXTO ↔ REFERÊNCIAS)
     const itensRastreabilidade = [];
     citacoesSemReferenciaAtivas.forEach((c, idx) => {
       const oc0 = c.ocorrencias?.[0];
       itensRastreabilidade.push(
-        `- **[ÓRFÃ-${idx + 1}]** \`${c.autor} (${c.ano})\` — citada ${c.ocorrencias?.length || 1}x (${fmtLoc(oc0?.numParagrafo, oc0?.numLinha)}) sem entrada nas Referências finais.${oc0?.fraseContexto ? ` Trecho: "${oc0.fraseContexto}"` : ''}`
+        `- **[ÓRFÃ-${idx + 1}]** \`${c.autor} (${c.ano})\` — citada ${c.ocorrencias?.length || 1}x (${fmtLoc(oc0?.numParagrafo, oc0?.numLinha)}) sem entrada nas Referências finais.${oc0?.fraseContexto ? ` Trecho: "${oc0.fraseContexto}&quot;` : ''}`
       );
     });
     refsNaoCitadasNoTextoAtivas.forEach((r, idx) => {
       itensRastreabilidade.push(`- **[NÃO-CITADA-${idx + 1}]** ${r.textoOriginal}`);
     });
-    adicionarSecao(`4. RASTREABILIDADE BIDIRECIONAL (TEXTO ↔ REFERÊNCIAS) (${citacoesSemReferenciaAtivas.length + refsNaoCitadasNoTextoAtivas.length})`, itensRastreabilidade);
+    adicionarSecao(
+      `4. RASTREABILIDADE BIDIRECIONAL (TEXTO ↔ REFERÊNCIAS) (${citacoesSemReferenciaAtivas.length + refsNaoCitadasNoTextoAtivas.length})`,
+      itensRastreabilidade
+    );
 
     // 5. NORMAS, ILUSTRAÇÕES & REDAÇÃO
     const itensNormas = [];
@@ -2097,20 +2593,29 @@ export default function ReverseAuditView({
         );
       });
     alertasMetodologicosAtivos.forEach((am, idx) => {
-      itensNormas.push(`- **[ESTRUT-${idx + 1}]** (${fmtLoc(am.numParagrafo, am.numLinha)}) ${am.mensagem}`);
+      itensNormas.push(
+        `- **[ESTRUT-${idx + 1}]** (${fmtLoc(am.numParagrafo, am.numLinha)}) ${am.mensagem}`
+      );
     });
     alertasFrasesTorturadasAtivos.forEach((ft, idx) => {
       itensNormas.push(
-        `- **[TORT-${idx + 1}]** (${fmtLoc(ft.numParagrafo, ft.numLinha)}) "${ft.termoDetectado}" → "${ft.termoCanonica}". ${ft.mensagem}`
+        `- **[TORT-${idx + 1}]** (${fmtLoc(ft.numParagrafo, ft.numLinha)}) "${ft.termoDetectado}&quot; → "${ft.termoCanonica}&quot;. ${ft.mensagem}`
       );
     });
     alertasEstilometricosAtivos.forEach((es, idx) => {
-      itensNormas.push(`- **[ESTILO-${idx + 1}]** (${fmtLoc(es.numParagrafo, es.numLinha)}) ${es.mensagem}`);
+      itensNormas.push(
+        `- **[ESTILO-${idx + 1}]** (${fmtLoc(es.numParagrafo, es.numLinha)}) ${es.mensagem}`
+      );
     });
     alertasEstiloIaAtivos.forEach((ia, idx) => {
-      itensNormas.push(`- **[IA-TXT-${idx + 1}]** (${fmtLoc(ia.numParagrafo, ia.numLinha)}) ${ia.mensagem}`);
+      itensNormas.push(
+        `- **[IA-TXT-${idx + 1}]** (${fmtLoc(ia.numParagrafo, ia.numLinha)}) ${ia.mensagem}`
+      );
     });
-    adicionarSecao(`5. NORMAS BIBLIOGRÁFICAS, ILUSTRAÇÕES & REDAÇÃO (${itensNormas.length})`, itensNormas);
+    adicionarSecao(
+      `5. NORMAS BIBLIOGRÁFICAS, ILUSTRAÇÕES & REDAÇÃO (${itensNormas.length})`,
+      itensNormas
+    );
 
     if (resultado.errosParsingConflito?.length > 0) {
       blocos.push(
@@ -2121,20 +2626,28 @@ export default function ReverseAuditView({
       );
     }
 
-    blocos.push(`## 📥 PARTE 2 — ROL DE OBRAS EM CONFORMIDADE & ADICIONADAS À BIBLIOTECA (${obrasConformes.length} obras · ${totalConformesComPdf} com PDF baixado):`);
+    blocos.push(
+      `## 📥 PARTE 2 — ROL DE OBRAS EM CONFORMIDADE & ADICIONADAS À BIBLIOTECA (${obrasConformes.length} obras · ${totalConformesComPdf} com PDF baixado):`
+    );
     obrasConformes.forEach((r, idx) => {
       const refObj = refs.find((x) => x.id === r.refBibId);
       const temPdfArq = refObj?.pdf || r.temPdf;
       blocos.push(
         `${idx + 1}. **${r.primeiroSobrenome} (${r.ano})** — ${r.tituloOficial || r.tituloBuscado}`
       );
-      blocos.push(`   - Status: Em Conformidade (Autenticada) | ${temPdfArq ? `✓ PDF Completo Disponível (${r.nomeArquivoPdf || refObj?.pdf || 'anexado'})` : '🔒 PDF Fechado/Paywall'}`);
+      blocos.push(
+        `   - Status: Em Conformidade (Autenticada) | ${temPdfArq ? `✓ PDF Completo Disponível (${r.nomeArquivoPdf || refObj?.pdf || 'anexado'})` : '🔒 PDF Fechado/Paywall'}`
+      );
       if (r.doiOficial) blocos.push(`   - DOI Oficial: https://doi.org/${r.doiOficial}`);
-      blocos.push(`   - Citação: ${r.citadaNoTexto ? `Citada ${r.ocorrenciasNoTexto.length}x no texto` : 'Presente na lista final (Consultada)'}`);
+      blocos.push(
+        `   - Citação: ${r.citadaNoTexto ? `Citada ${r.ocorrenciasNoTexto.length}x no texto` : 'Presente na lista final (Consultada)'}`
+      );
     });
     blocos.push(``);
 
-    blocos.push(`## 📚 QUADRO COMPLETO DE CONFERÊNCIA OBRA POR OBRA (${resultado.refsMapeadas.length} referências):`);
+    blocos.push(
+      `## 📚 QUADRO COMPLETO DE CONFERÊNCIA OBRA POR OBRA (${resultado.refsMapeadas.length} referências):`
+    );
     resultado.refsMapeadas.forEach((r, idx) => {
       blocos.push(
         `${idx + 1}. **${r.primeiroSobrenome} (${r.ano})** — ${r.citadaNoTexto ? `Citada ${r.ocorrenciasNoTexto.length}x` : 'NÃO CITADA NO TEXTO'} | Status: ${r.alertaAutenticidade || 'OK'}`
@@ -2142,13 +2655,18 @@ export default function ReverseAuditView({
       blocos.push(`   Referência: ${r.textoOriginal}`);
       const listaOc = r.verificacoesPdf?.length
         ? r.verificacoesPdf
-        : (r.ocorrenciasNoTexto || []).map((o) => ({ ocorrencia: o, mensagem: o.trechoArtigoResumo ? 'Confirmado no resumo' : 'Citado no Word' }));
+        : (r.ocorrenciasNoTexto || []).map((o) => ({
+            ocorrencia: o,
+            mensagem: o.trechoArtigoResumo ? 'Confirmado no resumo' : 'Citado no Word',
+          }));
       listaOc.forEach((v) => {
         const oc = v.ocorrencia || v;
         const tagIntencao = oc.intencao?.rotulo ? ` [${oc.intencao.rotulo}]` : '';
         blocos.push(
-          `   - Word (§${oc.numParagrafo}, Linha ${oc.numLinha})${tagIntencao}: "${oc.fraseContexto}" -> ${v.mensagem || ''}${
-            v.trechoPdf || oc.trechoArtigoResumo ? ` | Trecho no artigo: "${v.trechoPdf || oc.trechoArtigoResumo}"` : ''
+          `   - Word (§${oc.numParagrafo}, Linha ${oc.numLinha})${tagIntencao}: "${oc.fraseContexto}&quot; -> ${v.mensagem || ''}${
+            v.trechoPdf || oc.trechoArtigoResumo
+              ? ` | Trecho no artigo: "${v.trechoPdf || oc.trechoArtigoResumo}&quot;`
+              : ''
           }`
         );
       });
@@ -2167,7 +2685,15 @@ export default function ReverseAuditView({
     );
   };
 
-  const copiarPromptItemIndividualIa = ({ tituloProblema, fraseWord, paragrafoWord, locWord, refTexto, diagnostico, trechoArtigo }) => {
+  const copiarPromptItemIndividualIa = ({
+    tituloProblema,
+    fraseWord,
+    paragrafoWord,
+    locWord,
+    refTexto,
+    diagnostico,
+    trechoArtigo,
+  }) => {
     const prompt = [
       `🤖 ANÁLISE DE CITAÇÃO / REFERÊNCIA CIENTÍFICA NO MEU MANUSCRITO:`,
       ``,
@@ -2175,9 +2701,11 @@ export default function ReverseAuditView({
       locWord ? `• Localização no meu Word: ${locWord}` : '',
       refTexto ? `• Referência citada: ${refTexto}` : '',
       diagnostico ? `• Diagnóstico da Auditoria Forense: ${diagnostico}` : '',
-      fraseWord ? `• Frase escrita no meu Word: "${fraseWord}"` : '',
-      paragrafoWord && paragrafoWord !== fraseWord ? `• Parágrafo completo no Word: "${paragrafoWord}"` : '',
-      trechoArtigo ? `• Trecho encontrado no artigo original: "${trechoArtigo}"` : '',
+      fraseWord ? `• Frase escrita no meu Word: "${fraseWord}&quot;` : '',
+      paragrafoWord && paragrafoWord !== fraseWord
+        ? `• Parágrafo completo no Word: "${paragrafoWord}&quot;`
+        : '',
+      trechoArtigo ? `• Trecho encontrado no artigo original: "${trechoArtigo}&quot;` : '',
       ``,
       `Por favor, avalie este ponto específico:`,
       `1) O que está certo ou errado nesta citação/referência?`,
@@ -2192,9 +2720,17 @@ export default function ReverseAuditView({
 
   const obrasCriticas = (resultado?.refsMapeadas || []).filter(
     (r) =>
-      ['ia_doi_trocado', 'ia_doi_inexistente', 'ia_autor_adulterado', 'suspeita_ia_fantasma', 'artigo_retratado'].includes(r.statusAutenticidade) ||
+      [
+        'ia_doi_trocado',
+        'ia_doi_inexistente',
+        'ia_autor_adulterado',
+        'suspeita_ia_fantasma',
+        'artigo_retratado',
+      ].includes(r.statusAutenticidade) ||
       r.retratado ||
-      alertasAtribuicaoFalsa.some((a) => a.autorCitado?.toLowerCase().includes(r.primeiroSobrenome.toLowerCase()))
+      alertasAtribuicaoFalsa.some((a) =>
+        a.autorCitado?.toLowerCase().includes(r.primeiroSobrenome.toLowerCase())
+      )
   );
 
   const obrasComRessalva = (resultado?.refsMapeadas || []).filter(
@@ -2202,7 +2738,9 @@ export default function ReverseAuditView({
       !obrasCriticas.includes(r) &&
       (!r.citadaNoTexto ||
         r.divergenciaMetadados ||
-        r.verificacoesPdf?.some((v) => v.status === 'nao_encontrado' || v.status === 'divergencia_pagina'))
+        r.verificacoesPdf?.some(
+          (v) => v.status === 'nao_encontrado' || v.status === 'divergencia_pagina'
+        ))
   );
 
   const obrasPlenamenteConformes = (resultado?.refsMapeadas || []).filter(
@@ -2214,14 +2752,24 @@ export default function ReverseAuditView({
     const chaveBuscaCard = `ref_${idx}`;
     const primOc = r.ocorrenciasNoTexto?.[0];
     const ehCritica =
-      ['ia_doi_trocado', 'ia_doi_inexistente', 'ia_autor_adulterado', 'suspeita_ia_fantasma', 'artigo_retratado'].includes(r.statusAutenticidade) ||
+      [
+        'ia_doi_trocado',
+        'ia_doi_inexistente',
+        'ia_autor_adulterado',
+        'suspeita_ia_fantasma',
+        'artigo_retratado',
+      ].includes(r.statusAutenticidade) ||
       r.retratado ||
-      alertasAtribuicaoFalsa.some((a) => a.autorCitado?.toLowerCase().includes(r.primeiroSobrenome.toLowerCase()));
+      alertasAtribuicaoFalsa.some((a) =>
+        a.autorCitado?.toLowerCase().includes(r.primeiroSobrenome.toLowerCase())
+      );
     const ehRessalva =
       !ehCritica &&
       (!r.citadaNoTexto ||
         r.divergenciaMetadados ||
-        r.verificacoesPdf?.some((v) => v.status === 'nao_encontrado' || v.status === 'divergencia_pagina'));
+        r.verificacoesPdf?.some(
+          (v) => v.status === 'nao_encontrado' || v.status === 'divergencia_pagina'
+        ));
 
     return (
       <div
@@ -2231,8 +2779,8 @@ export default function ReverseAuditView({
           borderLeft: ehCritica
             ? '4px solid #dc2626'
             : ehRessalva
-            ? '4px solid #f59e0b'
-            : '4px solid #16a34a',
+              ? '4px solid #f59e0b'
+              : '4px solid #16a34a',
         }}
       >
         <div className="card-historico-topo">
@@ -2245,7 +2793,8 @@ export default function ReverseAuditView({
                 </span>
               ) : (
                 <span style={{ color: '#d97706', fontWeight: 700 }}>
-                  ⚠ INCONFORMIDADE: Está na lista de Referências, mas NUNCA foi citada no texto (marcada como Consultada)
+                  ⚠ INCONFORMIDADE: Está na lista de Referências, mas NUNCA foi citada no texto
+                  (marcada como Consultada)
                 </span>
               )}
               {r.doiOficial && ` · DOI: ${r.doiOficial}`}
@@ -2263,8 +2812,8 @@ export default function ReverseAuditView({
                     r.statusAutenticidade === 'autenticada'
                       ? '#15803d'
                       : r.statusAutenticidade === 'institucional_tese'
-                      ? '#2563eb'
-                      : '#dc2626',
+                        ? '#2563eb'
+                        : '#dc2626',
                 }}
               >
                 {r.alertaAutenticidade}
@@ -2299,7 +2848,9 @@ export default function ReverseAuditView({
                   tituloProblema: `Conferência da referência ${r.primeiroSobrenome} (${r.ano})`,
                   fraseWord: primOc?.fraseContexto,
                   paragrafoWord: primOc?.paragrafoCompleto,
-                  locWord: primOc ? `Parágrafo §${primOc.numParagrafo} · Linha ${primOc.numLinha}` : '',
+                  locWord: primOc
+                    ? `Parágrafo §${primOc.numParagrafo} · Linha ${primOc.numLinha}`
+                    : '',
                   refTexto: r.textoOriginal,
                   diagnostico: r.alertaAutenticidade,
                   trechoArtigo: primOc?.trechoArtigoResumo,
@@ -2377,12 +2928,12 @@ export default function ReverseAuditView({
                 v.status === 'nao_encontrado'
                   ? '#dc2626'
                   : v.status === 'divergencia_pagina'
-                  ? '#d97706'
-                  : v.status === 'scan_sem_texto_ocr'
-                  ? '#64748b'
-                  : v.status === 'resumo'
-                  ? '#2563eb'
-                  : '#15803d';
+                    ? '#d97706'
+                    : v.status === 'scan_sem_texto_ocr'
+                      ? '#64748b'
+                      : v.status === 'resumo'
+                        ? '#2563eb'
+                        : '#15803d';
               return (
                 <div
                   key={i}
@@ -2393,8 +2944,18 @@ export default function ReverseAuditView({
                     borderLeft: `3px solid ${cor}`,
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 8,
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div
+                      style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}
+                    >
                       <span
                         style={{
                           background: '#1e3a8a',
@@ -2408,7 +2969,9 @@ export default function ReverseAuditView({
                         📍 Word: Parágrafo §{oc.numParagrafo || i + 1} · Linha {oc.numLinha || '?'}
                         {oc.secao ? ` · Seção: ${oc.secao}` : ''}
                       </span>
-                      <span style={{ fontWeight: 600, color: cor, fontSize: 12 }}>{v.mensagem}</span>
+                      <span style={{ fontWeight: 600, color: cor, fontSize: 12 }}>
+                        {v.mensagem}
+                      </span>
                     </div>
                     {refObj?.pdf && v.paginaPdf && (
                       <button
@@ -2423,24 +2986,59 @@ export default function ReverseAuditView({
 
                   <div style={{ fontSize: 12.2, marginTop: 5 }}>
                     {oc.intencao?.rotulo && (
-                      <span style={{ display: 'inline-block', marginRight: 6, padding: '1px 7px', borderRadius: 10, background: 'rgba(37, 99, 235, 0.12)', color: '#2563eb', fontSize: 11, fontWeight: 600 }}>
+                      <span
+                        style={{
+                          display: 'inline-block',
+                          marginRight: 6,
+                          padding: '1px 7px',
+                          borderRadius: 10,
+                          background: 'rgba(37, 99, 235, 0.12)',
+                          color: '#2563eb',
+                          fontSize: 11,
+                          fontWeight: 600,
+                        }}
+                      >
                         {oc.intencao.rotulo}
                       </span>
                     )}
-                    <strong>📝 Frase onde você citou no Word:</strong> <em>"{oc.fraseContexto}"</em>
+                    <strong>📝 Frase onde você citou no Word:</strong>{' '}
+                    <em>&quot;{oc.fraseContexto}&quot;</em>
                   </div>
 
                   {oc.proposicoesAtomicas?.length > 1 && (
-                    <details style={{ fontSize: 11.5, marginTop: 4, background: 'rgba(0,0,0,0.02)', padding: '4px 8px', borderRadius: 4, border: '1px solid var(--borda)' }}>
-                      <summary style={{ cursor: 'pointer', fontWeight: 600, color: 'var(--texto)' }}>
-                        🔬 Proposições Atômicas (RefChecker): {oc.proposicoesAtomicas.filter((p) => p.sustentada).length}/{oc.proposicoesAtomicas.length} premissas sustentadas
+                    <details
+                      style={{
+                        fontSize: 11.5,
+                        marginTop: 4,
+                        background: 'rgba(0,0,0,0.02)',
+                        padding: '4px 8px',
+                        borderRadius: 4,
+                        border: '1px solid var(--borda)',
+                      }}
+                    >
+                      <summary
+                        style={{ cursor: 'pointer', fontWeight: 600, color: 'var(--texto)' }}
+                      >
+                        🔬 Proposições Atômicas (RefChecker):{' '}
+                        {oc.proposicoesAtomicas.filter((p) => p.sustentada).length}/
+                        {oc.proposicoesAtomicas.length} premissas sustentadas
                       </summary>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 4 }}>
+                      <div
+                        style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 4 }}
+                      >
                         {oc.proposicoesAtomicas.map((p, idxP) => (
-                          <div key={idxP} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11 }}>
+                          <div
+                            key={idxP}
+                            style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11 }}
+                          >
                             <span>{p.sustentada ? '✅' : '❌'}</span>
-                            <span style={{ color: p.sustentada ? 'inherit' : '#dc2626', fontStyle: p.sustentada ? 'normal' : 'italic' }}>
-                              "{p.proposicao}"
+                            <span
+                              style={{
+                                color: p.sustentada ? 'inherit' : '#dc2626',
+                                fontStyle: p.sustentada ? 'normal' : 'italic',
+                              }}
+                            >
+                              &quot;{p.proposicao}&quot;
                             </span>
                           </div>
                         ))}
@@ -2453,18 +3051,36 @@ export default function ReverseAuditView({
                       <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
                         Ver parágrafo inteiro (§{oc.numParagrafo}) do seu Word
                       </summary>
-                      <div style={{ marginTop: 3, padding: '4px 8px', background: 'var(--painel)', borderRadius: 4 }}>
+                      <div
+                        style={{
+                          marginTop: 3,
+                          padding: '4px 8px',
+                          background: 'var(--painel)',
+                          borderRadius: 4,
+                        }}
+                      >
                         {oc.paragrafoCompleto}
                       </div>
                     </details>
                   )}
 
                   {(v.trechoPdf || oc.trechoArtigoResumo) && (
-                    <div style={{ fontSize: 11.8, color: 'var(--texto)', marginTop: 4, paddingTop: 4, borderTop: '1px dashed var(--borda)' }}>
+                    <div
+                      style={{
+                        fontSize: 11.8,
+                        color: 'var(--texto)',
+                        marginTop: 4,
+                        paddingTop: 4,
+                        borderTop: '1px dashed var(--borda)',
+                      }}
+                    >
                       <strong>
-                        📄 {v.trechoPdf ? `Trecho correspondente no PDF do Artigo (pág. ${v.paginaPdf}):` : 'Trecho correspondente no Artigo (Resumo/PICO):'}
+                        📄{' '}
+                        {v.trechoPdf
+                          ? `Trecho correspondente no PDF do Artigo (pág. ${v.paginaPdf}):`
+                          : 'Trecho correspondente no Artigo (Resumo/PICO):'}
                       </strong>{' '}
-                      "{v.trechoPdf || oc.trechoArtigoResumo}"
+                      &quot;{v.trechoPdf || oc.trechoArtigoResumo}&quot;
                     </div>
                   )}
                 </div>
@@ -2496,25 +3112,37 @@ export default function ReverseAuditView({
             )}
           </p>
         </div>
-        <div className="acoes-topo-buscadores" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div
+          className="acoes-topo-buscadores"
+          style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}
+        >
           <button className="btn secundario" onClick={escolherArquivo} disabled={rodando}>
-            <Icone nome="upload" tam={14} /> {tr('Carregar Arquivo (.docx, .pdf, .txt)', 'Load File (.docx, .pdf, .txt)')}
+            <Icone nome="upload" tam={14} />{' '}
+            {tr('Carregar Arquivo (.docx, .pdf, .txt)', 'Load File (.docx, .pdf, .txt)')}
           </button>
           {resultado && (
             <>
               <button
                 className="btn primario"
                 onClick={copiarPromptCompletoIa}
-                title={tr('Copia o relatório estruturado para revisão externa', 'Copy structured audit report')}
+                title={tr(
+                  'Copia o relatório estruturado para revisão externa',
+                  'Copy structured audit report'
+                )}
               >
                 {tr('Copiar Relatório', 'Copy Report')}
               </button>
               <button
                 className="btn secundario"
                 onClick={() => setMostrarPainelPromptIa((v) => !v)}
-                title={tr('Visualizar e personalizar o relatório antes de copiar', 'Preview and edit report before copying')}
+                title={tr(
+                  'Visualizar e personalizar o relatório antes de copiar',
+                  'Preview and edit report before copying'
+                )}
               >
-                {mostrarPainelPromptIa ? tr('Ocultar Relatório', 'Hide Report') : tr('Editar Relatório', 'Edit Report')}
+                {mostrarPainelPromptIa
+                  ? tr('Ocultar Relatório', 'Hide Report')
+                  : tr('Editar Relatório', 'Edit Report')}
               </button>
             </>
           )}
@@ -2535,13 +3163,11 @@ export default function ReverseAuditView({
               className="btn pequeno fantasma"
               onClick={() => setMostrarCaixaTexto(!mostrarCaixaTexto)}
             >
-              {mostrarCaixaTexto ? tr('Recolher Opções', 'Hide Setup') : tr('Configurar / Texto', 'Setup / Input')}
+              {mostrarCaixaTexto
+                ? tr('Recolher Opções', 'Hide Setup')
+                : tr('Configurar / Texto', 'Setup / Input')}
             </button>
-            <button
-              className="btn pequeno primario"
-              onClick={executarAuditoria}
-              disabled={rodando}
-            >
+            <button className="btn pequeno primario" onClick={executarAuditoria} disabled={rodando}>
               {tr('Refazer', 'Re-run')}
             </button>
             <button
@@ -2608,7 +3234,12 @@ export default function ReverseAuditView({
         rodando={rodando}
       />
 
-      <AuditProgressBar rodando={rodando} progresso={progresso} etapa={etapa} onCancelar={cancelarAuditoriaAtual} />
+      <AuditProgressBar
+        rodando={rodando}
+        progresso={progresso}
+        etapa={etapa}
+        onCancelar={cancelarAuditoriaAtual}
+      />
 
       {resultado && (
         <>
@@ -2647,7 +3278,8 @@ export default function ReverseAuditView({
               <span className="raiox-chip">
                 {tr('Últimos 5 anos', 'Last 5y')}:{' '}
                 <strong>{resultado.raioXBibliometrico.percentualRecentes5Anos}%</strong> (
-                {resultado.raioXBibliometrico.recentes5Anos}/{resultado.raioXBibliometrico.totalReferencias})
+                {resultado.raioXBibliometrico.recentes5Anos}/
+                {resultado.raioXBibliometrico.totalReferencias})
               </span>
               {resultado.raioXBibliometrico.autocitacoes > 0 && (
                 <span className="raiox-chip">
@@ -2678,10 +3310,17 @@ export default function ReverseAuditView({
               {resultado.totalAlertasSuprimidosEditorial > 0 && (
                 <span
                   className="raiox-chip"
-                  title={tr('Alertas suprimidos automaticamente via auditoria_decisoes.json (SHA-256)', 'Alerts automatically suppressed via auditoria_decisoes.json (SHA-256)')}
+                  title={tr(
+                    'Alertas suprimidos automaticamente via auditoria_decisoes.json (SHA-256)',
+                    'Alerts automatically suppressed via auditoria_decisoes.json (SHA-256)'
+                  )}
                 >
-                  🛡️ {tr('Alertas suprimidos por decisão editorial', 'Alerts suppressed by editorial decision')}:{' '}
-                  <strong>{resultado.totalAlertasSuprimidosEditorial}</strong>
+                  🛡️{' '}
+                  {tr(
+                    'Alertas suprimidos por decisão editorial',
+                    'Alerts suppressed by editorial decision'
+                  )}
+                  : <strong>{resultado.totalAlertasSuprimidosEditorial}</strong>
                 </span>
               )}
             </div>
@@ -2699,7 +3338,9 @@ export default function ReverseAuditView({
                   onChange={(e) => setPerfilEditorialId(e.target.value)}
                   className="preflight-select"
                 >
-                  <option value="saude_coletiva_br">Saúde Coletiva Brasil (CSP / RSP / C&amp;SC)</option>
+                  <option value="saude_coletiva_br">
+                    Saúde Coletiva Brasil (CSP / RSP / C&amp;SC)
+                  </option>
                   <option value="icmje_vancouver">Padrão ICMJE / Vancouver</option>
                   <option value="personalizado">Perfil Personalizado</option>
                 </select>
@@ -2711,7 +3352,12 @@ export default function ReverseAuditView({
                         type="number"
                         min={50}
                         value={limitesCustom.maxPalavrasResumo}
-                        onChange={(e) => setLimitesCustom((c) => ({ ...c, maxPalavrasResumo: Number(e.target.value) || 300 }))}
+                        onChange={(e) =>
+                          setLimitesCustom((c) => ({
+                            ...c,
+                            maxPalavrasResumo: Number(e.target.value) || 300,
+                          }))
+                        }
                       />
                     </label>
                     <label>
@@ -2720,7 +3366,12 @@ export default function ReverseAuditView({
                         type="number"
                         min={500}
                         value={limitesCustom.maxPalavrasCorpo}
-                        onChange={(e) => setLimitesCustom((c) => ({ ...c, maxPalavrasCorpo: Number(e.target.value) || 5000 }))}
+                        onChange={(e) =>
+                          setLimitesCustom((c) => ({
+                            ...c,
+                            maxPalavrasCorpo: Number(e.target.value) || 5000,
+                          }))
+                        }
                       />
                     </label>
                     <label>
@@ -2729,7 +3380,12 @@ export default function ReverseAuditView({
                         type="number"
                         min={5}
                         value={limitesCustom.maxReferencias}
-                        onChange={(e) => setLimitesCustom((c) => ({ ...c, maxReferencias: Number(e.target.value) || 50 }))}
+                        onChange={(e) =>
+                          setLimitesCustom((c) => ({
+                            ...c,
+                            maxReferencias: Number(e.target.value) || 50,
+                          }))
+                        }
                       />
                     </label>
                     <label>
@@ -2738,16 +3394,24 @@ export default function ReverseAuditView({
                         type="number"
                         min={1}
                         value={limitesCustom.maxTabelasFiguras}
-                        onChange={(e) => setLimitesCustom((c) => ({ ...c, maxTabelasFiguras: Number(e.target.value) || 6 }))}
+                        onChange={(e) =>
+                          setLimitesCustom((c) => ({
+                            ...c,
+                            maxTabelasFiguras: Number(e.target.value) || 6,
+                          }))
+                        }
                       />
                     </label>
                   </div>
                 )}
-                <span className={`raiox-chip ${preflightEditorial.resumo?.aprovado ? '' : 'raiox-chip-alerta'}`}>
+                <span
+                  className={`raiox-chip ${preflightEditorial.resumo?.aprovado ? '' : 'raiox-chip-alerta'}`}
+                >
                   {preflightEditorial.resumo?.aprovado
                     ? `✓ ${tr('Pronto para submissão', 'Ready for submission')}`
-                    : `⚠ ${preflightEditorial.resumo?.totalPendencias} ${tr('pendência(s)', 'issue(s)')}`}
-                  {' '}({preflightEditorial.resumo?.totalAprovados}/{preflightEditorial.resumo?.totalChecks})
+                    : `⚠ ${preflightEditorial.resumo?.totalPendencias} ${tr('pendência(s)', 'issue(s)')}`}{' '}
+                  ({preflightEditorial.resumo?.totalAprovados}/
+                  {preflightEditorial.resumo?.totalChecks})
                 </span>
               </div>
               <div className="preflight-itens">
@@ -2823,7 +3487,9 @@ export default function ReverseAuditView({
               }}
               onClick={() => setAbaVisualizacao('conformes')}
             >
-              📥 2. {tr('Rol de Obras em Conformidade', 'Compliant Works List')} ({obrasConformes.length} {tr('adicionadas', 'added')} · {totalConformesComPdf} {tr('com PDF', 'with PDF')})
+              📥 2. {tr('Rol de Obras em Conformidade', 'Compliant Works List')} (
+              {obrasConformes.length} {tr('adicionadas', 'added')} · {totalConformesComPdf}{' '}
+              {tr('com PDF', 'with PDF')})
             </button>
             <button
               className={`btn ${abaVisualizacao === 'todas' ? 'primario' : 'fantasma'}`}
@@ -2850,7 +3516,10 @@ export default function ReverseAuditView({
                 ✓ {tr('Nenhuma inconformidade encontrada', 'No issues found')}
               </h3>
               <p style={{ margin: 0, color: 'var(--texto-suave)', fontSize: 13 }}>
-                {tr('Todas as citações no texto possuem referências correspondentes e as fontes avaliadas foram confirmadas sem divergências de conteúdo ou similaridade literal.', 'All in-text citations match reference entries and evaluated sources were verified without content mismatches or literal overlap.')}
+                {tr(
+                  'Todas as citações no texto possuem referências correspondentes e as fontes avaliadas foram confirmadas sem divergências de conteúdo ou similaridade literal.',
+                  'All in-text citations match reference entries and evaluated sources were verified without content mismatches or literal overlap.'
+                )}
               </p>
             </div>
           )}
@@ -2872,7 +3541,14 @@ export default function ReverseAuditView({
                   flexWrap: 'wrap',
                 }}
               >
-                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--texto-suave)', marginRight: 4 }}>
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 700,
+                    color: 'var(--texto-suave)',
+                    marginRight: 4,
+                  }}
+                >
                   {tr('Filtrar apontamentos:', 'Filter findings:')}
                 </span>
                 <button
@@ -2894,7 +3570,8 @@ export default function ReverseAuditView({
                       background: grupoIntercorrenciaAtivo === 'ia' ? '#dc2626' : 'transparent',
                     }}
                   >
-                    {tr('Não localizadas / DOI', 'Unverified / DOI')} ({refsSuspeitasIaAtivas.length})
+                    {tr('Não localizadas / DOI', 'Unverified / DOI')} (
+                    {refsSuspeitasIaAtivas.length})
                   </button>
                 )}
                 {alertasAtribuicaoFalsaAtivos.length > 0 && (
@@ -2906,10 +3583,12 @@ export default function ReverseAuditView({
                       padding: '3px 10px',
                       color: grupoIntercorrenciaAtivo === 'citacao_falsa' ? '#fff' : '#dc2626',
                       borderColor: '#dc2626',
-                      background: grupoIntercorrenciaAtivo === 'citacao_falsa' ? '#dc2626' : 'transparent',
+                      background:
+                        grupoIntercorrenciaAtivo === 'citacao_falsa' ? '#dc2626' : 'transparent',
                     }}
                   >
-                    🚨 {tr('Citação Trocada / Inexistente', 'Swapped / Unsupported Quote')} ({alertasAtribuicaoFalsaAtivos.length})
+                    🚨 {tr('Citação Trocada / Inexistente', 'Swapped / Unsupported Quote')} (
+                    {alertasAtribuicaoFalsaAtivos.length})
                   </button>
                 )}
                 {alertasPlagioAtivos.length > 0 && (
@@ -2936,10 +3615,12 @@ export default function ReverseAuditView({
                       padding: '3px 10px',
                       color: grupoIntercorrenciaAtivo === 'estatistica' ? '#fff' : '#dc2626',
                       borderColor: '#dc2626',
-                      background: grupoIntercorrenciaAtivo === 'estatistica' ? '#dc2626' : 'transparent',
+                      background:
+                        grupoIntercorrenciaAtivo === 'estatistica' ? '#dc2626' : 'transparent',
                     }}
                   >
-                    📊 {tr('Estatística / Statcheck', 'Statistics / Statcheck')} ({alertasEstatisticosAtivos.length})
+                    📊 {tr('Estatística / Statcheck', 'Statistics / Statcheck')} (
+                    {alertasEstatisticosAtivos.length})
                   </button>
                 )}
                 {alertasRedeAtivos.length > 0 && (
@@ -2964,12 +3645,17 @@ export default function ReverseAuditView({
                     style={{
                       fontSize: 11.8,
                       padding: '3px 10px',
-                      color: grupoIntercorrenciaAtivo === 'metodologia_clinica' ? '#fff' : '#dc2626',
+                      color:
+                        grupoIntercorrenciaAtivo === 'metodologia_clinica' ? '#fff' : '#dc2626',
                       borderColor: '#dc2626',
-                      background: grupoIntercorrenciaAtivo === 'metodologia_clinica' ? '#dc2626' : 'transparent',
+                      background:
+                        grupoIntercorrenciaAtivo === 'metodologia_clinica'
+                          ? '#dc2626'
+                          : 'transparent',
                     }}
                   >
-                    🔬 {tr('Metodologia / Ética', 'Methodology / Ethics')} ({alertasMetodologiaClinicaAtivos.length})
+                    🔬 {tr('Metodologia / Ética', 'Methodology / Ethics')} (
+                    {alertasMetodologiaClinicaAtivos.length})
                   </button>
                 )}
                 {alertasFrasesTorturadasAtivos.length > 0 && (
@@ -2981,10 +3667,14 @@ export default function ReverseAuditView({
                       padding: '3px 10px',
                       color: grupoIntercorrenciaAtivo === 'frases_torturadas' ? '#fff' : '#dc2626',
                       borderColor: '#dc2626',
-                      background: grupoIntercorrenciaAtivo === 'frases_torturadas' ? '#dc2626' : 'transparent',
+                      background:
+                        grupoIntercorrenciaAtivo === 'frases_torturadas'
+                          ? '#dc2626'
+                          : 'transparent',
                     }}
                   >
-                    🧟 {tr('Frases Torturadas', 'Tortured Phrases')} ({alertasFrasesTorturadasAtivos.length})
+                    🧟 {tr('Frases Torturadas', 'Tortured Phrases')} (
+                    {alertasFrasesTorturadasAtivos.length})
                   </button>
                 )}
                 {alertasEstilometricosAtivos.length > 0 && (
@@ -2996,7 +3686,8 @@ export default function ReverseAuditView({
                       padding: '3px 10px',
                       color: grupoIntercorrenciaAtivo === 'estilometria' ? '#fff' : '#d97706',
                       borderColor: '#d97706',
-                      background: grupoIntercorrenciaAtivo === 'estilometria' ? '#d97706' : 'transparent',
+                      background:
+                        grupoIntercorrenciaAtivo === 'estilometria' ? '#d97706' : 'transparent',
                     }}
                   >
                     📐 {tr('Estilometria', 'Stylometry')} ({alertasEstilometricosAtivos.length})
@@ -3011,7 +3702,8 @@ export default function ReverseAuditView({
                       padding: '3px 10px',
                       color: grupoIntercorrenciaAtivo === 'predatorias' ? '#fff' : '#dc2626',
                       borderColor: '#dc2626',
-                      background: grupoIntercorrenciaAtivo === 'predatorias' ? '#dc2626' : 'transparent',
+                      background:
+                        grupoIntercorrenciaAtivo === 'predatorias' ? '#dc2626' : 'transparent',
                     }}
                   >
                     🚨 {tr('Predatórias', 'Predatory')} ({alertasPredatoriosAtivos.length})
@@ -3026,7 +3718,8 @@ export default function ReverseAuditView({
                       padding: '3px 10px',
                       color: grupoIntercorrenciaAtivo === 'abnt6023' ? '#fff' : '#d97706',
                       borderColor: '#d97706',
-                      background: grupoIntercorrenciaAtivo === 'abnt6023' ? '#d97706' : 'transparent',
+                      background:
+                        grupoIntercorrenciaAtivo === 'abnt6023' ? '#d97706' : 'transparent',
                     }}
                   >
                     📋 {tr('ABNT 6023', 'ABNT 6023')} ({alertasAbnt6023Ativos.length})
@@ -3041,7 +3734,8 @@ export default function ReverseAuditView({
                       padding: '3px 10px',
                       color: grupoIntercorrenciaAtivo === 'genomica' ? '#fff' : '#dc2626',
                       borderColor: '#dc2626',
-                      background: grupoIntercorrenciaAtivo === 'genomica' ? '#dc2626' : 'transparent',
+                      background:
+                        grupoIntercorrenciaAtivo === 'genomica' ? '#dc2626' : 'transparent',
                     }}
                   >
                     🧬 {tr('Genômica', 'Genomics')} ({alertasCorrupcaoGeneAtivos.length})
@@ -3056,7 +3750,8 @@ export default function ReverseAuditView({
                       padding: '3px 10px',
                       color: grupoIntercorrenciaAtivo === 'fomento' ? '#fff' : '#d97706',
                       borderColor: '#d97706',
-                      background: grupoIntercorrenciaAtivo === 'fomento' ? '#d97706' : 'transparent',
+                      background:
+                        grupoIntercorrenciaAtivo === 'fomento' ? '#d97706' : 'transparent',
                     }}
                   >
                     🏛️ {tr('Fomento', 'Funding')} ({alertasFomentoAtivos.length})
@@ -3071,7 +3766,8 @@ export default function ReverseAuditView({
                       padding: '3px 10px',
                       color: grupoIntercorrenciaAtivo === 'desvio_tematico' ? '#fff' : '#dc2626',
                       borderColor: '#dc2626',
-                      background: grupoIntercorrenciaAtivo === 'desvio_tematico' ? '#dc2626' : 'transparent',
+                      background:
+                        grupoIntercorrenciaAtivo === 'desvio_tematico' ? '#dc2626' : 'transparent',
                     }}
                   >
                     ⚠️ {tr('Desvio Temático', 'Topic Drift')} ({alertasDesvioTematicoAtivos.length})
@@ -3089,7 +3785,8 @@ export default function ReverseAuditView({
                       background: grupoIntercorrenciaAtivo === 'orfa' ? '#b91c1c' : 'transparent',
                     }}
                   >
-                    ❌ {tr('Citações Órfãs', 'Orphan Citations')} ({citacoesSemReferenciaAtivas.length})
+                    ❌ {tr('Citações Órfãs', 'Orphan Citations')} (
+                    {citacoesSemReferenciaAtivas.length})
                   </button>
                 )}
                 {refsNaoCitadasNoTextoAtivas.length > 0 && (
@@ -3101,10 +3798,12 @@ export default function ReverseAuditView({
                       padding: '3px 10px',
                       color: grupoIntercorrenciaAtivo === 'sobrando' ? '#fff' : '#d97706',
                       borderColor: '#d97706',
-                      background: grupoIntercorrenciaAtivo === 'sobrando' ? '#d97706' : 'transparent',
+                      background:
+                        grupoIntercorrenciaAtivo === 'sobrando' ? '#d97706' : 'transparent',
                     }}
                   >
-                    ⚠️ {tr('Referências Não Citadas', 'Uncited References')} ({refsNaoCitadasNoTextoAtivas.length})
+                    ⚠️ {tr('Referências Não Citadas', 'Uncited References')} (
+                    {refsNaoCitadasNoTextoAtivas.length})
                   </button>
                 )}
                 {alertasMetadadosAbntAtivos.length > 0 && (
@@ -3116,10 +3815,12 @@ export default function ReverseAuditView({
                       padding: '3px 10px',
                       color: grupoIntercorrenciaAtivo === 'metadados' ? '#fff' : '#2563eb',
                       borderColor: '#2563eb',
-                      background: grupoIntercorrenciaAtivo === 'metadados' ? '#2563eb' : 'transparent',
+                      background:
+                        grupoIntercorrenciaAtivo === 'metadados' ? '#2563eb' : 'transparent',
                     }}
                   >
-                    📐 {tr('Metadados & ABNT', 'Metadata & ABNT')} ({alertasMetadadosAbntAtivos.length})
+                    📐 {tr('Metadados & ABNT', 'Metadata & ABNT')} (
+                    {alertasMetadadosAbntAtivos.length})
                   </button>
                 )}
                 {alertasPdfAtivos.length > 0 && (
@@ -3146,10 +3847,12 @@ export default function ReverseAuditView({
                       padding: '3px 10px',
                       color: grupoIntercorrenciaAtivo === 'metodologico' ? '#fff' : '#4b5563',
                       borderColor: '#6b7280',
-                      background: grupoIntercorrenciaAtivo === 'metodologico' ? '#4b5563' : 'transparent',
+                      background:
+                        grupoIntercorrenciaAtivo === 'metodologico' ? '#4b5563' : 'transparent',
                     }}
                   >
-                    📌 {tr('Escopo Metodológico', 'Methodological Scope')} ({alertasMetodologicosAtivos.length})
+                    📌 {tr('Escopo Metodológico', 'Methodological Scope')} (
+                    {alertasMetodologicosAtivos.length})
                   </button>
                 )}
                 {alertasEstiloIaAtivos.length > 0 && (
@@ -3161,7 +3864,8 @@ export default function ReverseAuditView({
                       padding: '3px 10px',
                       color: grupoIntercorrenciaAtivo === 'estilo_ia' ? '#fff' : '#8b5cf6',
                       borderColor: '#8b5cf6',
-                      background: grupoIntercorrenciaAtivo === 'estilo_ia' ? '#8b5cf6' : 'transparent',
+                      background:
+                        grupoIntercorrenciaAtivo === 'estilo_ia' ? '#8b5cf6' : 'transparent',
                     }}
                   >
                     🤖 {tr('Redação IA', 'AI Writing')} ({alertasEstiloIaAtivos.length})
@@ -3176,21 +3880,59 @@ export default function ReverseAuditView({
                       padding: '3px 10px',
                       color: grupoIntercorrenciaAtivo === 'figuras_tabelas' ? '#fff' : '#d97706',
                       borderColor: '#d97706',
-                      background: grupoIntercorrenciaAtivo === 'figuras_tabelas' ? '#d97706' : 'transparent',
+                      background:
+                        grupoIntercorrenciaAtivo === 'figuras_tabelas' ? '#d97706' : 'transparent',
                     }}
                   >
-                    🖼️ {tr('Figuras & Tabelas', 'Figures & Tables')} ({alertasFigurasTabelasAtivos.length})
+                    🖼️ {tr('Figuras & Tabelas', 'Figures & Tables')} (
+                    {alertasFigurasTabelasAtivos.length})
                   </button>
                 )}
                 {itensResolvidos.size > 0 && (
-                  <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 11.2, color: '#15803d', fontWeight: 700, background: '#dcfce7', padding: '2px 7px', borderRadius: 4 }}>
+                  <div
+                    style={{
+                      marginLeft: 'auto',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 10,
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: 11.2,
+                        color: '#15803d',
+                        fontWeight: 700,
+                        background: '#dcfce7',
+                        padding: '2px 7px',
+                        borderRadius: 4,
+                      }}
+                    >
                       ✓ {totalResolvidos} {tr('resolvido(s)', 'resolved')}
                     </span>
-                    <span style={{ fontSize: 11.2, color: '#475569', fontWeight: 700, background: '#f1f5f9', padding: '2px 7px', borderRadius: 4 }}>
+                    <span
+                      style={{
+                        fontSize: 11.2,
+                        color: '#475569',
+                        fontWeight: 700,
+                        background: '#f1f5f9',
+                        padding: '2px 7px',
+                        borderRadius: 4,
+                      }}
+                    >
                       🚫 {totalIgnorados} {tr('ignorado(s)', 'ignored')}
                     </span>
-                    <label style={{ fontSize: 11.8, display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer', userSelect: 'none', color: 'var(--texto-suave)' }}>
+                    <label
+                      style={{
+                        fontSize: 11.8,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        cursor: 'pointer',
+                        userSelect: 'none',
+                        color: 'var(--texto-suave)',
+                      }}
+                    >
                       <input
                         type="checkbox"
                         checked={mostrarResolvidos}
@@ -3202,7 +3944,10 @@ export default function ReverseAuditView({
                       className="btn pequeno fantasma"
                       onClick={limparItensResolvidos}
                       style={{ fontSize: 11, padding: '2px 8px', color: 'var(--texto-suave)' }}
-                      title={tr('Restaurar todos os alertas marcados como resolvidos ou ignorados', 'Restore all alerts marked as resolved or ignored')}
+                      title={tr(
+                        'Restaurar todos os alertas marcados como resolvidos ou ignorados',
+                        'Restore all alerts marked as resolved or ignored'
+                      )}
                     >
                       ↺ {tr('Restaurar todos', 'Restore all')}
                     </button>
@@ -3210,1590 +3955,2993 @@ export default function ReverseAuditView({
                 )}
               </div>
 
-          {/* ALERTA A: Fontes Inventadas por IA (Alucinação de ChatGPT / DOI falso / Artigo fantasma) */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'ia') && (mostrarResolvidos ? refsSuspeitasIa.length > 0 : refsSuspeitasIaAtivas.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #dc2626', background: 'rgba(220, 38, 38, 0.04)' }}>
-              <h4 style={{ color: '#dc2626', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
-                <span>🤖 {tr('Fontes Suspeitas ou Não Autenticadas nas Referências', 'Suspicious or Unverified Sources in References')} ({refsSuspeitasIaAtivas.length})</span>
-                <BadgeAlvoAlerta alvo="citacao" />
-              </h4>
-              <p className="texto-suave" style={{ fontSize: 12, marginTop: 0, marginBottom: 10 }}>
-                💡 {tr('Site oficial ou apostila do computador (MS/UFMA/institucional)? Use', 'Official website or local courseware/PDF? Use')}{' '}
-                <strong>📎 {tr('Anexar Apostila/PDF', 'Attach PDF/Handout')}</strong> {tr('ou', 'or')} <strong>🌐 {tr('Confirmar Site/Oficial', 'Confirm Official Site')}</strong> {tr('para salvar na Biblioteca e resolver o alerta automaticamente, ou marque', 'to save in the Library and auto-resolve the alert, or mark')}{' '}
-                <strong>✓ {tr('Resolvido', 'Resolved')}</strong> / <strong>🚫 {tr('Ignorar', 'Ignore')}</strong>.
-              </p>
-              <div className="lista-historico">
-                {refsSuspeitasIa
-                  .filter((r) => mostrarResolvidos || !itensResolvidos.has(`ia_${r.refBibId || r.id || r.primeiroSobrenome}`))
-                  .map((r, i) => {
-                    const idItem = `ia_${r.refBibId || r.id || r.primeiroSobrenome}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    const chaveBusca = `ia_${i}`;
-                    const primOc = r.ocorrenciasNoTexto?.[0];
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: '3px solid #dc2626', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <strong>{r.textoOriginal}</strong>
-                            <div style={{ color: '#dc2626', fontWeight: 700, fontSize: 12.5, marginTop: 4 }}>
-                              {r.alertaAutenticidade}
-                            </div>
-                            {primOc && (
-                              <div style={{ fontSize: 12, marginTop: 4 }}>
-                                <strong>📍 {tr('Onde você citou no Word', 'Where cited in Word')} (§{primOc.numParagrafo}, {tr('Linha', 'Line')} {primOc.numLinha}):</strong>{' '}
-                                <em>"{primOc.fraseContexto}"</em>
-                              </div>
-                            )}
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                              onAbrirWord={primOc ? () => abrirNoWordAtalho(primOc.fraseContexto) : () => abrirNoWordAtalho(r.textoOriginal)}
-                              onAbrirResolver={() =>
-                                setItemEmResolucao({
-                                  idItem,
-                                  alvo: 'citacao',
-                                  categoria: 'ia',
-                                  diagnostico: r.alertaAutenticidade,
-                                  fraseWord: primOc?.fraseContexto || '',
-                                  paragrafoCompleto: primOc?.paragrafoCompleto || '',
-                                  locWord: primOc ? `${tr('Parágrafo', 'Paragraph')} §${primOc.numParagrafo} · ${tr('Linha', 'Line')} ${primOc.numLinha}` : tr('Lista de Referências', 'References List'),
-                                  chaveCitacao: `${r.primeiroSobrenome} (${r.ano})`,
-                                  textoReferencia: r.textoOriginal,
-                                  refBibItem: refs.find((x) => x.id === r.refBibId) || null,
-                                })
-                              }
-                            />
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() => confirmarFonteSiteOuApostilaNoCard(r, idItem, { comPdf: true })}
-                              title={tr('Anexa o PDF/apostila do seu computador na Biblioteca, lê as páginas citadas e marca este alerta como resolvido', 'Attach PDF/handout from your computer to Library, read cited pages, and mark this alert resolved')}
+              {/* ALERTA A: Fontes Inventadas por IA (Alucinação de ChatGPT / DOI falso / Artigo fantasma) */}
+              {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'ia') &&
+                (mostrarResolvidos
+                  ? refsSuspeitasIa.length > 0
+                  : refsSuspeitasIaAtivas.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #dc2626',
+                      background: 'rgba(220, 38, 38, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#dc2626',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                        marginBottom: 4,
+                      }}
+                    >
+                      <span>
+                        🤖{' '}
+                        {tr(
+                          'Fontes Suspeitas ou Não Autenticadas nas Referências',
+                          'Suspicious or Unverified Sources in References'
+                        )}{' '}
+                        ({refsSuspeitasIaAtivas.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="citacao" />
+                    </h4>
+                    <p
+                      className="texto-suave"
+                      style={{ fontSize: 12, marginTop: 0, marginBottom: 10 }}
+                    >
+                      💡{' '}
+                      {tr(
+                        'Site oficial ou apostila do computador (MS/UFMA/institucional)? Use',
+                        'Official website or local courseware/PDF? Use'
+                      )}{' '}
+                      <strong>📎 {tr('Anexar Apostila/PDF', 'Attach PDF/Handout')}</strong>{' '}
+                      {tr('ou', 'or')}{' '}
+                      <strong>🌐 {tr('Confirmar Site/Oficial', 'Confirm Official Site')}</strong>{' '}
+                      {tr(
+                        'para salvar na Biblioteca e resolver o alerta automaticamente, ou marque',
+                        'to save in the Library and auto-resolve the alert, or mark'
+                      )}{' '}
+                      <strong>✓ {tr('Resolvido', 'Resolved')}</strong> /{' '}
+                      <strong>🚫 {tr('Ignorar', 'Ignore')}</strong>.
+                    </p>
+                    <div className="lista-historico">
+                      {refsSuspeitasIa
+                        .filter(
+                          (r) =>
+                            mostrarResolvidos ||
+                            !itensResolvidos.has(`ia_${r.refBibId || r.id || r.primeiroSobrenome}`)
+                        )
+                        .map((r, i) => {
+                          const idItem = `ia_${r.refBibId || r.id || r.primeiroSobrenome}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          const chaveBusca = `ia_${i}`;
+                          const primOc = r.ocorrenciasNoTexto?.[0];
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: '3px solid #dc2626',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
                             >
-                              📎 {tr('Anexar Apostila/PDF', 'Attach PDF/Handout')}
-                            </button>
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() => confirmarFonteSiteOuApostilaNoCard(r, idItem, { comPdf: false })}
-                              title={tr('Confirma esta obra como site/documento institucional válido, salva na Biblioteca e resolve o alerta', 'Confirm this work as a valid website/institutional document, save to Library, and resolve alert')}
-                            >
-                              🌐 {tr('Confirmar Site/Oficial', 'Confirm Official Site')}
-                            </button>
-                            <button
-                              className="btn pequeno primario"
-                              onClick={() =>
-                                abrirBuscaArtigoParecido(chaveBusca, {
-                                  fraseWord: primOc?.fraseContexto || '',
-                                  tituloSugerido: r.tituloBuscado || '',
-                                  textoRef: r.textoOriginal,
-                                  autor: r.primeiroSobrenome,
-                                  numParagrafo: primOc?.numParagrafo || '',
-                                })
-                              }
-                              title={tr('Pesquisa nas bases científicas artigos reais para substituir esta fonte suspeita', 'Search scientific databases for real articles to replace this suspicious source')}
-                            >
-                              🔎 Buscar Parecido
-                            </button>
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: 'Fonte com suspeita de alucinação por IA / não encontrada',
-                                  fraseWord: primOc?.fraseContexto,
-                                  paragrafoWord: primOc?.paragrafoCompleto,
-                                  locWord: primOc ? `Parágrafo §${primOc.numParagrafo} · Linha ${primOc.numLinha}` : '',
-                                  refTexto: r.textoOriginal,
-                                  diagnostico: r.alertaAutenticidade,
-                                })
-                              }
-                            >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                        {renderPainelBuscaArtigoParecido(chaveBusca)}
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
-
-          {/* ALERTA B: Citação que NÃO Existe no Artigo ou foi Atribuída ao Artigo Errado */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'citacao_falsa') && (mostrarResolvidos ? alertasAtribuicaoFalsa.length > 0 : alertasAtribuicaoFalsaAtivos.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #dc2626', background: 'rgba(220, 38, 38, 0.04)' }}>
-              <h4 style={{ color: '#dc2626', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>🚨 Citações Inexistentes no Artigo ou Atribuídas ao Artigo Errado ({alertasAtribuicaoFalsaAtivos.length})</span>
-                <BadgeAlvoAlerta alvo="cruzamento" />
-              </h4>
-              <div className="lista-historico">
-                {alertasAtribuicaoFalsa
-                  .filter((a) => mostrarResolvidos || !itensResolvidos.has(`atrib_${a.numParagrafo}_${a.numLinha}`))
-                  .map((a, i) => {
-                    const idItem = `atrib_${a.numParagrafo}_${a.numLinha}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    const chaveBusca = `falsa_${i}`;
-                    const refObjB = refs.find((x) => x.id === a.refBibId) || null;
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: '3px solid #dc2626', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: '#dc2626', fontSize: 12.8 }}>
-                              {a.mensagem}
-                            </div>
-                            <div style={{ fontSize: 12.2, marginTop: 4 }}>
-                              <strong>📍 Frase no seu Word (Parágrafo §{a.numParagrafo} · Linha {a.numLinha}):</strong>{' '}
-                              <em>"{a.fraseWord}"</em>
-                            </div>
-                            {a.outroArtigoSugerido && (
-                              <div style={{ fontSize: 12, color: '#15803d', fontWeight: 700, marginTop: 4 }}>
-                                💡 Fonte correta identificada na sua biblioteca: {a.outroArtigoSugerido}
-                              </div>
-                            )}
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                              onAbrirWord={() => abrirNoWordAtalho(a.fraseWord)}
-                              onAbrirSplitView={
-                                refObjB?.pdf
-                                  ? () =>
-                                      setDadosSplitView({
-                                        refItem: refObjB,
-                                        paginaInicial: a.paginaPdf || 1,
-                                        fraseWord: a.fraseWord,
-                                        locWord: `Parágrafo §${a.numParagrafo} · Linha ${a.numLinha}`,
-                                        diagnostico: a.mensagem,
-                                      })
-                                  : undefined
-                              }
-                              onAbrirResolver={() =>
-                                setItemEmResolucao({
-                                  idItem,
-                                  alvo: 'cruzamento',
-                                  categoria: 'atribuicao',
-                                  diagnostico: a.mensagem,
-                                  fraseWord: a.fraseWord,
-                                  locWord: `Parágrafo §${a.numParagrafo} · Linha ${a.numLinha}`,
-                                  chaveCitacao: a.autorCitado || '',
-                                  refBibItem: refObjB,
-                                })
-                              }
-                            />
-                            <button
-                              className="btn pequeno primario"
-                              onClick={() =>
-                                abrirBuscaArtigoParecido(chaveBusca, {
-                                  fraseWord: a.fraseWord,
-                                  tituloSugerido: '',
-                                  textoRef: a.autorCitado || '',
-                                  autor: a.autorCitado || '',
-                                  numParagrafo: a.numParagrafo,
-                                })
-                              }
-                            >
-                              🔎 Buscar Parecido
-                            </button>
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: 'Citação não localizada no artigo citado / possível troca de autor',
-                                  fraseWord: a.fraseWord,
-                                  locWord: `Parágrafo §${a.numParagrafo} · Linha ${a.numLinha}`,
-                                  diagnostico: `${a.mensagem}${a.outroArtigoSugerido ? ` | Sugestão na biblioteca: ${a.outroArtigoSugerido}` : ''}`,
-                                })
-                              }
-                            >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                        {renderPainelBuscaArtigoParecido(chaveBusca)}
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
-
-          {/* ALERTA C: Detector de Plágio / Cópia Literal Sem Aspas */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'plagio') && (mostrarResolvidos ? alertasPlagio.length > 0 : alertasPlagioAtivos.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #dc2626', background: 'rgba(220, 38, 38, 0.04)' }}>
-              <h4 style={{ color: '#dc2626', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>🔍 Detector de Plágio e Cópia Literal Sem Aspas ({alertasPlagioAtivos.length})</span>
-                <BadgeAlvoAlerta alvo="cruzamento" />
-              </h4>
-              <div className="lista-historico">
-                {alertasPlagio
-                  .filter((p) => mostrarResolvidos || !itensResolvidos.has(`plagio_${p.numParagrafo}_${p.numLinha}`))
-                  .map((p, i) => {
-                    const idItem = `plagio_${p.numParagrafo}_${p.numLinha}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: '3px solid #dc2626', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: '#dc2626', fontSize: 12.8 }}>
-                              {p.mensagem}
-                            </div>
-                            <div style={{ fontSize: 12.2, marginTop: 5 }}>
-                              <strong>📝 Como está escrito no seu Word (§{p.numParagrafo}, Linha {p.numLinha}):</strong>{' '}
-                              <em>"{p.fraseNoWord}"</em>
-                            </div>
-                            <div style={{ fontSize: 12, marginTop: 4, color: 'var(--texto-suave)' }}>
-                              <strong>📄 Texto original idêntico no artigo de {p.autorFonte}:</strong>{' '}
-                              "{p.trechoOriginalArtigo}"
-                            </div>
-                            {p.trechoCoincidente && (
                               <div
                                 style={{
-                              fontSize: 11.8,
-                              marginTop: 6,
-                              background: 'rgba(239, 68, 68, 0.08)',
-                              border: '1px solid rgba(239, 68, 68, 0.3)',
-                              color: '#b91c1c',
-                              borderRadius: 6,
-                              padding: '6px 10px',
-                            }}
-                          >
-                            <strong>⚡ Sobreposição Literal (Google Diff Match Patch · {p.palavrasCoincidentes || '7+'} palavras idênticas):</strong>
-                            <div style={{ marginTop: 3, fontStyle: 'italic', fontWeight: 600 }}>
-                              "{p.trechoCoincidente}"
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <strong>{r.textoOriginal}</strong>
+                                  <div
+                                    style={{
+                                      color: '#dc2626',
+                                      fontWeight: 700,
+                                      fontSize: 12.5,
+                                      marginTop: 4,
+                                    }}
+                                  >
+                                    {r.alertaAutenticidade}
+                                  </div>
+                                  {primOc && (
+                                    <div style={{ fontSize: 12, marginTop: 4 }}>
+                                      <strong>
+                                        📍 {tr('Onde você citou no Word', 'Where cited in Word')} (§
+                                        {primOc.numParagrafo}, {tr('Linha', 'Line')}{' '}
+                                        {primOc.numLinha}):
+                                      </strong>{' '}
+                                      <em>&quot;{primOc.fraseContexto}&quot;</em>
+                                    </div>
+                                  )}
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    onAbrirWord={
+                                      primOc
+                                        ? () => abrirNoWordAtalho(primOc.fraseContexto)
+                                        : () => abrirNoWordAtalho(r.textoOriginal)
+                                    }
+                                    onAbrirResolver={() =>
+                                      setItemEmResolucao({
+                                        idItem,
+                                        alvo: 'citacao',
+                                        categoria: 'ia',
+                                        diagnostico: r.alertaAutenticidade,
+                                        fraseWord: primOc?.fraseContexto || '',
+                                        paragrafoCompleto: primOc?.paragrafoCompleto || '',
+                                        locWord: primOc
+                                          ? `${tr('Parágrafo', 'Paragraph')} §${primOc.numParagrafo} · ${tr('Linha', 'Line')} ${primOc.numLinha}`
+                                          : tr('Lista de Referências', 'References List'),
+                                        chaveCitacao: `${r.primeiroSobrenome} (${r.ano})`,
+                                        textoReferencia: r.textoOriginal,
+                                        refBibItem: refs.find((x) => x.id === r.refBibId) || null,
+                                      })
+                                    }
+                                  />
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      confirmarFonteSiteOuApostilaNoCard(r, idItem, {
+                                        comPdf: true,
+                                      })
+                                    }
+                                    title={tr(
+                                      'Anexa o PDF/apostila do seu computador na Biblioteca, lê as páginas citadas e marca este alerta como resolvido',
+                                      'Attach PDF/handout from your computer to Library, read cited pages, and mark this alert resolved'
+                                    )}
+                                  >
+                                    📎 {tr('Anexar Apostila/PDF', 'Attach PDF/Handout')}
+                                  </button>
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      confirmarFonteSiteOuApostilaNoCard(r, idItem, {
+                                        comPdf: false,
+                                      })
+                                    }
+                                    title={tr(
+                                      'Confirma esta obra como site/documento institucional válido, salva na Biblioteca e resolve o alerta',
+                                      'Confirm this work as a valid website/institutional document, save to Library, and resolve alert'
+                                    )}
+                                  >
+                                    🌐 {tr('Confirmar Site/Oficial', 'Confirm Official Site')}
+                                  </button>
+                                  <button
+                                    className="btn pequeno primario"
+                                    onClick={() =>
+                                      abrirBuscaArtigoParecido(chaveBusca, {
+                                        fraseWord: primOc?.fraseContexto || '',
+                                        tituloSugerido: r.tituloBuscado || '',
+                                        textoRef: r.textoOriginal,
+                                        autor: r.primeiroSobrenome,
+                                        numParagrafo: primOc?.numParagrafo || '',
+                                      })
+                                    }
+                                    title={tr(
+                                      'Pesquisa nas bases científicas artigos reais para substituir esta fonte suspeita',
+                                      'Search scientific databases for real articles to replace this suspicious source'
+                                    )}
+                                  >
+                                    🔎 Buscar Parecido
+                                  </button>
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema:
+                                          'Fonte com suspeita de alucinação por IA / não encontrada',
+                                        fraseWord: primOc?.fraseContexto,
+                                        paragrafoWord: primOc?.paragrafoCompleto,
+                                        locWord: primOc
+                                          ? `Parágrafo §${primOc.numParagrafo} · Linha ${primOc.numLinha}`
+                                          : '',
+                                        refTexto: r.textoOriginal,
+                                        diagnostico: r.alertaAutenticidade,
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
+                              </div>
+                              {renderPainelBuscaArtigoParecido(chaveBusca)}
                             </div>
-                          </div>
-                        )}
-                      </div>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                        <AcoesResolucaoAlerta
-                          idItem={idItem}
-                          statusAtual={stItem}
-                          onDefinirStatus={definirStatusItem}
-                          onAbrirWord={() => abrirNoWordAtalho(p.fraseNoWord)}
-                          onAbrirResolver={() =>
-                            setItemEmResolucao({
-                              idItem,
-                              alvo: 'cruzamento',
-                              categoria: 'plagio',
-                              diagnostico: p.mensagem,
-                              fraseWord: p.fraseNoWord,
-                              locWord: `Parágrafo §${p.numParagrafo} · Linha ${p.numLinha}`,
-                              trechoCoincidente: p.trechoCoincidente,
-                              trechoOriginalArtigo: p.trechoOriginalArtigo,
-                              autorFonte: p.autorFonte,
-                            })
-                          }
-                        />
-                        <button
-                          className="btn pequeno secundario"
-                          onClick={() =>
-                            copiarPromptItemIndividualIa({
-                              tituloProblema: 'Alerta de Plágio / Cópia Literal sem Aspas',
-                              fraseWord: p.fraseNoWord,
-                              locWord: `Parágrafo §${p.numParagrafo} · Linha ${p.numLinha}`,
-                              refTexto: p.autorFonte,
-                              diagnostico: p.mensagem,
-                              trechoArtigo: p.trechoOriginalArtigo,
-                            })
-                          }
-                        >
-                          Copiar prompt
-                        </button>
-                      </div>
+                          );
+                        })}
                     </div>
                   </div>
-                );
-              })}
-              </div>
-            </div>
-          )}
+                )}
 
-          {/* ALERTA C2: Auditoria Matemática Forense de Resultados Estatísticos (Statcheck) */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'estatistica') && (mostrarResolvidos ? alertasEstatisticos.length > 0 : alertasEstatisticosAtivos.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #dc2626', background: 'rgba(220, 38, 38, 0.04)' }}>
-              <h4 style={{ color: '#dc2626', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>📊 Auditoria Matemática de Resultados Estatísticos · Statcheck ({alertasEstatisticosAtivos.length})</span>
-                <BadgeAlvoAlerta alvo="manuscrito" />
-              </h4>
-              <div className="lista-historico">
-                {alertasEstatisticos
-                  .filter((st) => mostrarResolvidos || !itensResolvidos.has(`estat_${st.numParagrafo}_${st.numLinha}`))
-                  .map((st, i) => {
-                    const idItem = `estat_${st.numParagrafo}_${st.numLinha}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: '3px solid #dc2626', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: '#dc2626', fontSize: 12.8 }}>
-                              {st.mensagem}
-                            </div>
-                            <div style={{ fontSize: 12.2, marginTop: 5 }}>
-                              <strong>📝 Localização no seu Texto (§{st.numParagrafo}, Linha {st.numLinha} · {st.secao}):</strong>{' '}
-                              <em>"{st.fraseWord}"</em>
-                            </div>
-                            <div style={{ fontSize: 12, marginTop: 4, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                              <span><strong>Teste:</strong> <code>{st.textoBruto}</code></span>
-                              <span><strong>p relatado:</strong> <code>{st.pRelatado}</code></span>
-                              <span><strong>p recalculado:</strong> <code style={{ color: '#dc2626', fontWeight: 700 }}>{st.pRecalculado}</code></span>
-                              <span className={`badge ${st.tipo === 'inconsistencia_estatistica_grave' ? 'alerta' : 'pendente'}`} style={{ fontSize: 11 }}>
-                                {st.tipo === 'inconsistencia_estatistica_grave' ? '🚨 Erro Crítico / p-hacking' : '⚠ Inconsistência de Arredondamento'}
-                              </span>
-                            </div>
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                              onAbrirWord={() => abrirNoWordAtalho(st.fraseWord)}
-                              onAbrirResolver={() =>
-                                setItemEmResolucao({
-                                  idItem,
-                                  alvo: 'manuscrito',
-                                  categoria: 'estatistica',
-                                  diagnostico: st.mensagem,
-                                  fraseWord: st.fraseWord,
-                                  locWord: `Parágrafo §${st.numParagrafo} · Linha ${st.numLinha}`,
-                                })
-                              }
-                            />
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: 'Inconsistência Estatística (Statcheck)',
-                                  fraseWord: st.fraseWord,
-                                  locWord: `Parágrafo §${st.numParagrafo} · Linha ${st.numLinha}`,
-                                  refTexto: st.textoBruto,
-                                  diagnostico: st.mensagem,
-                                  trechoArtigo: `Valor relatado: p = ${st.pRelatado} vs Valor recalculado exato: p = ${st.pRecalculado}`,
-                                })
-                              }
+              {/* ALERTA B: Citação que NÃO Existe no Artigo ou foi Atribuída ao Artigo Errado */}
+              {(grupoIntercorrenciaAtivo === 'todas' ||
+                grupoIntercorrenciaAtivo === 'citacao_falsa') &&
+                (mostrarResolvidos
+                  ? alertasAtribuicaoFalsa.length > 0
+                  : alertasAtribuicaoFalsaAtivos.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #dc2626',
+                      background: 'rgba(220, 38, 38, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#dc2626',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        🚨 Citações Inexistentes no Artigo ou Atribuídas ao Artigo Errado (
+                        {alertasAtribuicaoFalsaAtivos.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="cruzamento" />
+                    </h4>
+                    <div className="lista-historico">
+                      {alertasAtribuicaoFalsa
+                        .filter(
+                          (a) =>
+                            mostrarResolvidos ||
+                            !itensResolvidos.has(`atrib_${a.numParagrafo}_${a.numLinha}`)
+                        )
+                        .map((a, i) => {
+                          const idItem = `atrib_${a.numParagrafo}_${a.numLinha}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          const chaveBusca = `falsa_${i}`;
+                          const refObjB = refs.find((x) => x.id === a.refBibId) || null;
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: '3px solid #dc2626',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
                             >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
-
-          {/* ALERTA C3: Auditoria Forense de Redes de Citação e Concentração de Autoria (COPE) */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'rede') && (mostrarResolvidos ? alertasRede.length > 0 : alertasRedeAtivos.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #d97706', background: 'rgba(217, 119, 6, 0.04)' }}>
-              <h4 style={{ color: '#d97706', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>🕸️ Auditoria de Redes de Citação e Concentração de Autoria · COPE ({alertasRedeAtivos.length})</span>
-                <BadgeAlvoAlerta alvo="citacao" />
-              </h4>
-              <div className="lista-historico">
-                {alertasRede
-                  .filter((ar) => mostrarResolvidos || !itensResolvidos.has(`rede_${ar.autor || ar.periodico}`))
-                  .map((ar, i) => {
-                    const idItem = `rede_${ar.autor || ar.periodico}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: '3px solid #d97706', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: '#d97706', fontSize: 12.8 }}>
-                              {ar.mensagem}
-                            </div>
-                            <div style={{ fontSize: 12, marginTop: 4, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                              <span><strong>Alvo:</strong> <code>{ar.autor || ar.periodico}</code></span>
-                              <span><strong>Ocorrências:</strong> <code>{ar.totalObras}</code></span>
-                              <span><strong>Percentual do Corpus:</strong> <code style={{ color: '#d97706', fontWeight: 700 }}>{ar.percentual}%</code></span>
-                            </div>
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                            />
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: 'Concentração de Citações (Diretrizes COPE)',
-                                  fraseWord: `Autor/Veículo concentrado: ${ar.autor || ar.periodico} (${ar.percentual}% do acervo)`,
-                                  locWord: 'Lista de Referências e Citações',
-                                  refTexto: ar.autor || ar.periodico,
-                                  diagnostico: ar.mensagem,
-                                  trechoArtigo: `Total de referências concentradas: ${ar.totalObras}`,
-                                })
-                              }
-                            >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
-
-          {/* ALERTA C4: Auditoria Forense Metodológica e Clínica (PICO / STROBE / CONSORT) */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'metodologia_clinica') && (mostrarResolvidos ? alertasMetodologiaClinica.length > 0 : alertasMetodologiaClinicaAtivos.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #dc2626', background: 'rgba(220, 38, 38, 0.04)' }}>
-              <h4 style={{ color: '#dc2626', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>🔬 Auditoria Metodológica e Ética do SEU Manuscrito · STROBE / CONSORT ({alertasMetodologiaClinicaAtivos.length})</span>
-                <BadgeAlvoAlerta alvo="manuscrito" />
-              </h4>
-              <div className="lista-historico">
-                {alertasMetodologiaClinica
-                  .filter((mc) => mostrarResolvidos || !itensResolvidos.has(`metod_${mc.tipo}`))
-                  .map((mc, i) => {
-                    const idItem = `metod_${mc.tipo}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: '3px solid #dc2626', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: '#dc2626', fontSize: 12.8 }}>
-                              {mc.mensagem}
-                            </div>
-                            <div style={{ fontSize: 12, marginTop: 4, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                              <span><strong>Critério Avaliado no Seu Texto:</strong> <code>{mc.tipo}</code></span>
-                            </div>
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                              rotuloResolver="⚡ Inserir Declaração"
-                              onAbrirResolver={() =>
-                                setItemEmResolucao({
-                                  idItem,
-                                  alvo: 'manuscrito',
-                                  categoria: 'metodologia',
-                                  tipoAlerta: mc.tipo,
-                                  diagnostico: mc.mensagem,
-                                  locWord: 'Corpo / Método do Seu Manuscrito',
-                                })
-                              }
-                            />
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: 'Inconformidade Metodológica / Ética no Seu Manuscrito',
-                                  fraseWord: mc.tipo,
-                                  locWord: 'Seção de Método / Metodologia do Manuscrito',
-                                  refTexto: 'Checklist STROBE / CONSORT / Resoluções CNS',
-                                  diagnostico: mc.mensagem,
-                                  trechoArtigo: 'Adequação necessária no manuscrito',
-                                })
-                              }
-                            >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
-
-          {/* ALERTA C5: Frases Torturadas e Parafraseamento Robótico (Problematic Paper Screener) */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'frases_torturadas') && (mostrarResolvidos ? alertasFrasesTorturadas.length > 0 : alertasFrasesTorturadasAtivos.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #dc2626', background: 'rgba(220, 38, 38, 0.04)' }}>
-              <h4 style={{ color: '#dc2626', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>🧟 Detecção de Sinônimos Robóticos no Seu Texto · Cabanac ({alertasFrasesTorturadasAtivos.length})</span>
-                <BadgeAlvoAlerta alvo="manuscrito" />
-              </h4>
-              <div className="lista-historico">
-                {alertasFrasesTorturadas
-                  .filter((ft, i) => mostrarResolvidos || !itensResolvidos.has(`tort_${ft.numParagrafo}_${ft.termoDetectado || i}`))
-                  .map((ft, i) => {
-                    const idItem = `tort_${ft.numParagrafo}_${ft.termoDetectado || i}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: '3px solid #dc2626', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: '#dc2626', fontSize: 12.8 }}>
-                              {ft.mensagem}
-                            </div>
-                            <div style={{ fontSize: 12, marginTop: 4, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                              <span><strong>Termo Detectado:</strong> <code style={{ color: '#b91c1c', fontWeight: 600 }}>{ft.termoDetectado}</code></span>
-                              <span>➡️ <strong>Termo Canônico:</strong> <code style={{ color: '#16a34a', fontWeight: 600 }}>{ft.termoCanonica}</code></span>
-                            </div>
-                            {ft.fraseWord && (
-                              <div style={{ fontSize: 12, color: 'var(--cor-texto-sub)', marginTop: 6, background: 'rgba(0,0,0,0.02)', padding: '4px 8px', borderRadius: 4 }}>
-                                <strong>Passagem no Seu Word (§{ft.numParagrafo}, L.{ft.numLinha}):</strong> &ldquo;{ft.fraseWord}&rdquo;
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <div
+                                    style={{ fontWeight: 700, color: '#dc2626', fontSize: 12.8 }}
+                                  >
+                                    {a.mensagem}
+                                  </div>
+                                  <div style={{ fontSize: 12.2, marginTop: 4 }}>
+                                    <strong>
+                                      📍 Frase no seu Word (Parágrafo §{a.numParagrafo} · Linha{' '}
+                                      {a.numLinha}):
+                                    </strong>{' '}
+                                    <em>&quot;{a.fraseWord}&quot;</em>
+                                  </div>
+                                  {a.outroArtigoSugerido && (
+                                    <div
+                                      style={{
+                                        fontSize: 12,
+                                        color: '#15803d',
+                                        fontWeight: 700,
+                                        marginTop: 4,
+                                      }}
+                                    >
+                                      💡 Fonte correta identificada na sua biblioteca:{' '}
+                                      {a.outroArtigoSugerido}
+                                    </div>
+                                  )}
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    onAbrirWord={() => abrirNoWordAtalho(a.fraseWord)}
+                                    onAbrirSplitView={
+                                      refObjB?.pdf
+                                        ? () =>
+                                            setDadosSplitView({
+                                              refItem: refObjB,
+                                              paginaInicial: a.paginaPdf || 1,
+                                              fraseWord: a.fraseWord,
+                                              locWord: `Parágrafo §${a.numParagrafo} · Linha ${a.numLinha}`,
+                                              diagnostico: a.mensagem,
+                                            })
+                                        : undefined
+                                    }
+                                    onAbrirResolver={() =>
+                                      setItemEmResolucao({
+                                        idItem,
+                                        alvo: 'cruzamento',
+                                        categoria: 'atribuicao',
+                                        diagnostico: a.mensagem,
+                                        fraseWord: a.fraseWord,
+                                        locWord: `Parágrafo §${a.numParagrafo} · Linha ${a.numLinha}`,
+                                        chaveCitacao: a.autorCitado || '',
+                                        refBibItem: refObjB,
+                                      })
+                                    }
+                                  />
+                                  <button
+                                    className="btn pequeno primario"
+                                    onClick={() =>
+                                      abrirBuscaArtigoParecido(chaveBusca, {
+                                        fraseWord: a.fraseWord,
+                                        tituloSugerido: '',
+                                        textoRef: a.autorCitado || '',
+                                        autor: a.autorCitado || '',
+                                        numParagrafo: a.numParagrafo,
+                                      })
+                                    }
+                                  >
+                                    🔎 Buscar Parecido
+                                  </button>
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema:
+                                          'Citação não localizada no artigo citado / possível troca de autor',
+                                        fraseWord: a.fraseWord,
+                                        locWord: `Parágrafo §${a.numParagrafo} · Linha ${a.numLinha}`,
+                                        diagnostico: `${a.mensagem}${a.outroArtigoSugerido ? ` | Sugestão na biblioteca: ${a.outroArtigoSugerido}` : ''}`,
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
                               </div>
-                            )}
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                              onAbrirWord={() => abrirNoWordAtalho(ft.fraseWord)}
-                              onAbrirResolver={() =>
-                                setItemEmResolucao({
-                                  idItem,
-                                  alvo: 'manuscrito',
-                                  categoria: 'torturada',
-                                  diagnostico: ft.mensagem,
-                                  fraseWord: ft.fraseWord,
-                                  locWord: `§${ft.numParagrafo}, Linha ${ft.numLinha}`,
-                                  termoDetectado: ft.termoDetectado,
-                                  termoCanonica: ft.termoCanonica,
-                                })
-                              }
-                            />
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: 'Frase Torturada / Spin-bot detectado',
-                                  fraseWord: ft.fraseWord,
-                                  locWord: `§${ft.numParagrafo}, Linha ${ft.numLinha} (${ft.secao || 'Corpo'})`,
-                                  refTexto: `Termo canônico: ${ft.termoCanonica}`,
-                                  diagnostico: ft.mensagem,
-                                  trechoArtigo: `Substituir "${ft.termoDetectado}" por "${ft.termoCanonica}"`,
-                                })
-                              }
-                            >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
+                              {renderPainelBuscaArtigoParecido(chaveBusca)}
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
 
-          {/* ALERTA C6: Estilometria Acadêmica e Diversidade Textual */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'estilometria') && (mostrarResolvidos ? alertasEstilometricos.length > 0 : alertasEstilometricosAtivos.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #d97706', background: 'rgba(217, 119, 6, 0.04)' }}>
-              <h4 style={{ color: '#d97706', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>📐 Ritmo e Estilometria da SUA Redação · TTR, Burstiness &amp; Guiraud ({alertasEstilometricosAtivos.length})</span>
-                <BadgeAlvoAlerta alvo="manuscrito" />
-              </h4>
-              <div className="lista-historico">
-                {alertasEstilometricos
-                  .filter((es) => mostrarResolvidos || !itensResolvidos.has(`estilo_${es.numParagrafo}_${es.tipo}`))
-                  .map((es, i) => {
-                    const idItem = `estilo_${es.numParagrafo}_${es.tipo}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: '3px solid #d97706', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: '#d97706', fontSize: 12.8 }}>
-                              {es.mensagem}
-                            </div>
-                            {es.metricas && (
-                              <div style={{ fontSize: 12, marginTop: 4, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                                <span><strong>Burstiness (CV):</strong> {es.metricas.burstiness}</span>
-                                <span><strong>TTR:</strong> {es.metricas.ttr}</span>
-                                <span><strong>Guiraud:</strong> {es.metricas.guiraud}</span>
-                                <span><strong>Flesch:</strong> {es.metricas.fleschLegibilidade}</span>
-                              </div>
-                            )}
-                            {es.fraseWord && (
-                              <div style={{ fontSize: 12, color: 'var(--cor-texto-sub)', marginTop: 6, background: 'rgba(0,0,0,0.02)', padding: '4px 8px', borderRadius: 4 }}>
-                                <strong>Seu Parágrafo (§{es.numParagrafo}, L.{es.numLinha}):</strong> &ldquo;{es.fraseWord}&rdquo;
-                              </div>
-                            )}
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                              onAbrirWord={() => abrirNoWordAtalho(es.fraseWord)}
-                              onAbrirResolver={() =>
-                                setItemEmResolucao({
-                                  idItem,
-                                  alvo: 'manuscrito',
-                                  categoria: 'estilometria',
-                                  diagnostico: es.mensagem,
-                                  fraseWord: es.fraseWord,
-                                  locWord: `§${es.numParagrafo}, Linha ${es.numLinha}`,
-                                })
-                              }
-                            />
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: 'Anomalia Estilométrica / Monotonia Mecânica',
-                                  fraseWord: es.fraseWord,
-                                  locWord: `§${es.numParagrafo}, Linha ${es.numLinha} (${es.secao || 'Corpo'})`,
-                                  refTexto: 'Padrão rítmico e riqueza vocabular acadêmica',
-                                  diagnostico: es.mensagem,
-                                  trechoArtigo: 'Reestruturação sintática para restaurar variação estilométrica humana',
-                                })
-                              }
+              {/* ALERTA C: Detector de Plágio / Cópia Literal Sem Aspas */}
+              {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'plagio') &&
+                (mostrarResolvidos ? alertasPlagio.length > 0 : alertasPlagioAtivos.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #dc2626',
+                      background: 'rgba(220, 38, 38, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#dc2626',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        🔍 Detector de Plágio e Cópia Literal Sem Aspas (
+                        {alertasPlagioAtivos.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="cruzamento" />
+                    </h4>
+                    <div className="lista-historico">
+                      {alertasPlagio
+                        .filter(
+                          (p) =>
+                            mostrarResolvidos ||
+                            !itensResolvidos.has(`plagio_${p.numParagrafo}_${p.numLinha}`)
+                        )
+                        .map((p, i) => {
+                          const idItem = `plagio_${p.numParagrafo}_${p.numLinha}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: '3px solid #dc2626',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
                             >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
-
-          {/* ALERTA C7: Periódicos Predatórios e Revistas Clonadas */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'predatorias') && (mostrarResolvidos ? alertasPredatorios.length > 0 : alertasPredatoriosAtivos.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #dc2626', background: 'rgba(220, 38, 38, 0.04)' }}>
-              <h4 style={{ color: '#dc2626', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>🚨 Fontes Suspeitas · Periódicos Predatórios e Clonados ({alertasPredatoriosAtivos.length})</span>
-                <BadgeAlvoAlerta alvo="citacao" />
-              </h4>
-              <div className="lista-historico">
-                {alertasPredatorios
-                  .filter((ap) => mostrarResolvidos || !itensResolvidos.has(`pred_${ap.refBibId || ap.chaveAutorAno}`))
-                  .map((ap, i) => {
-                    const idItem = `pred_${ap.refBibId || ap.chaveAutorAno}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: '3px solid #dc2626', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: '#dc2626', fontSize: 12.8 }}>
-                              {ap.mensagem}
-                            </div>
-                            <div style={{ fontSize: 12, marginTop: 4, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                              <span><strong>Entidade:</strong> <code style={{ color: '#b91c1c', fontWeight: 600 }}>{ap.nomeDetectado}</code></span>
-                              <span className="badge alerta" style={{ fontSize: 11 }}>
-                                {ap.subtipo}
-                              </span>
-                            </div>
-                            {ap.textoReferencia && (
-                              <div style={{ fontSize: 12, color: 'var(--cor-texto-sub)', marginTop: 6, background: 'rgba(0,0,0,0.02)', padding: '4px 8px', borderRadius: 4 }}>
-                                <strong>Referência:</strong> &ldquo;{ap.textoReferencia}&rdquo;
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <div
+                                    style={{ fontWeight: 700, color: '#dc2626', fontSize: 12.8 }}
+                                  >
+                                    {p.mensagem}
+                                  </div>
+                                  <div style={{ fontSize: 12.2, marginTop: 5 }}>
+                                    <strong>
+                                      📝 Como está escrito no seu Word (§{p.numParagrafo}, Linha{' '}
+                                      {p.numLinha}):
+                                    </strong>{' '}
+                                    <em>&quot;{p.fraseNoWord}&quot;</em>
+                                  </div>
+                                  <div
+                                    style={{
+                                      fontSize: 12,
+                                      marginTop: 4,
+                                      color: 'var(--texto-suave)',
+                                    }}
+                                  >
+                                    <strong>
+                                      📄 Texto original idêntico no artigo de {p.autorFonte}:
+                                    </strong>{' '}
+                                    &quot;{p.trechoOriginalArtigo}&quot;
+                                  </div>
+                                  {p.trechoCoincidente && (
+                                    <div
+                                      style={{
+                                        fontSize: 11.8,
+                                        marginTop: 6,
+                                        background: 'rgba(239, 68, 68, 0.08)',
+                                        border: '1px solid rgba(239, 68, 68, 0.3)',
+                                        color: '#b91c1c',
+                                        borderRadius: 6,
+                                        padding: '6px 10px',
+                                      }}
+                                    >
+                                      <strong>
+                                        ⚡ Sobreposição Literal (Google Diff Match Patch ·{' '}
+                                        {p.palavrasCoincidentes || '7+'} palavras idênticas):
+                                      </strong>
+                                      <div
+                                        style={{
+                                          marginTop: 3,
+                                          fontStyle: 'italic',
+                                          fontWeight: 600,
+                                        }}
+                                      >
+                                        &quot;{p.trechoCoincidente}&quot;
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    onAbrirWord={() => abrirNoWordAtalho(p.fraseNoWord)}
+                                    onAbrirResolver={() =>
+                                      setItemEmResolucao({
+                                        idItem,
+                                        alvo: 'cruzamento',
+                                        categoria: 'plagio',
+                                        diagnostico: p.mensagem,
+                                        fraseWord: p.fraseNoWord,
+                                        locWord: `Parágrafo §${p.numParagrafo} · Linha ${p.numLinha}`,
+                                        trechoCoincidente: p.trechoCoincidente,
+                                        trechoOriginalArtigo: p.trechoOriginalArtigo,
+                                        autorFonte: p.autorFonte,
+                                      })
+                                    }
+                                  />
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema:
+                                          'Alerta de Plágio / Cópia Literal sem Aspas',
+                                        fraseWord: p.fraseNoWord,
+                                        locWord: `Parágrafo §${p.numParagrafo} · Linha ${p.numLinha}`,
+                                        refTexto: p.autorFonte,
+                                        diagnostico: p.mensagem,
+                                        trechoArtigo: p.trechoOriginalArtigo,
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
                               </div>
-                            )}
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                              onAbrirWord={() => abrirNoWordAtalho(ap.nomeDetectado || ap.textoReferencia)}
-                            />
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: 'Citação em Periódico Predatório / Não Idôneo',
-                                  fraseWord: ap.textoReferencia,
-                                  locWord: 'Lista de Referências',
-                                  refTexto: ap.chaveAutorAno,
-                                  diagnostico: ap.mensagem,
-                                  trechoArtigo: 'Substituição recomendada por artigo indexado no SciELO/Scopus',
-                                })
-                              }
-                            >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
 
-          {/* ALERTA C8: Completude Normativa ABNT NBR 6023:2018 */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'abnt6023') && (mostrarResolvidos ? alertasAbnt6023.length > 0 : alertasAbnt6023Ativos.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #d97706', background: 'rgba(217, 119, 6, 0.04)' }}>
-              <h4 style={{ color: '#d97706', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>📋 Inconformidade de Elementos Obrigatórios · ABNT NBR 6023:2018 ({alertasAbnt6023Ativos.length})</span>
-                <BadgeAlvoAlerta alvo="citacao" />
-              </h4>
-              <div className="lista-historico">
-                {alertasAbnt6023
-                  .filter((ab) => mostrarResolvidos || !itensResolvidos.has(`abnt6023_${ab.idxRef}_${ab.tipo}`))
-                  .map((ab, i) => {
-                    const idItem = `abnt6023_${ab.idxRef}_${ab.tipo}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: '3px solid #d97706', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: '#d97706', fontSize: 12.8 }}>
-                              {ab.mensagem}
-                            </div>
-                            <div style={{ fontSize: 12, marginTop: 4, color: 'var(--cor-texto-sub)' }}>
-                              <strong>Sugestão Normativa:</strong> {ab.sugestao}
-                            </div>
-                            {ab.textoReferencia && (
-                              <div style={{ fontSize: 12, color: 'var(--cor-texto-sub)', marginTop: 6, background: 'rgba(0,0,0,0.02)', padding: '4px 8px', borderRadius: 4 }}>
-                                <strong>Entrada:</strong> &ldquo;{ab.textoReferencia}&rdquo;
+              {/* ALERTA C2: Auditoria Matemática Forense de Resultados Estatísticos (Statcheck) */}
+              {(grupoIntercorrenciaAtivo === 'todas' ||
+                grupoIntercorrenciaAtivo === 'estatistica') &&
+                (mostrarResolvidos
+                  ? alertasEstatisticos.length > 0
+                  : alertasEstatisticosAtivos.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #dc2626',
+                      background: 'rgba(220, 38, 38, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#dc2626',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        📊 Auditoria Matemática de Resultados Estatísticos · Statcheck (
+                        {alertasEstatisticosAtivos.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="manuscrito" />
+                    </h4>
+                    <div className="lista-historico">
+                      {alertasEstatisticos
+                        .filter(
+                          (st) =>
+                            mostrarResolvidos ||
+                            !itensResolvidos.has(`estat_${st.numParagrafo}_${st.numLinha}`)
+                        )
+                        .map((st, i) => {
+                          const idItem = `estat_${st.numParagrafo}_${st.numLinha}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: '3px solid #dc2626',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <div
+                                    style={{ fontWeight: 700, color: '#dc2626', fontSize: 12.8 }}
+                                  >
+                                    {st.mensagem}
+                                  </div>
+                                  <div style={{ fontSize: 12.2, marginTop: 5 }}>
+                                    <strong>
+                                      📝 Localização no seu Texto (§{st.numParagrafo}, Linha{' '}
+                                      {st.numLinha} · {st.secao}):
+                                    </strong>{' '}
+                                    <em>&quot;{st.fraseWord}&quot;</em>
+                                  </div>
+                                  <div
+                                    style={{
+                                      fontSize: 12,
+                                      marginTop: 4,
+                                      display: 'flex',
+                                      gap: 12,
+                                      alignItems: 'center',
+                                      flexWrap: 'wrap',
+                                    }}
+                                  >
+                                    <span>
+                                      <strong>Teste:</strong> <code>{st.textoBruto}</code>
+                                    </span>
+                                    <span>
+                                      <strong>p relatado:</strong> <code>{st.pRelatado}</code>
+                                    </span>
+                                    <span>
+                                      <strong>p recalculado:</strong>{' '}
+                                      <code style={{ color: '#dc2626', fontWeight: 700 }}>
+                                        {st.pRecalculado}
+                                      </code>
+                                    </span>
+                                    <span
+                                      className={`badge ${st.tipo === 'inconsistencia_estatistica_grave' ? 'alerta' : 'pendente'}`}
+                                      style={{ fontSize: 11 }}
+                                    >
+                                      {st.tipo === 'inconsistencia_estatistica_grave'
+                                        ? '🚨 Erro Crítico / p-hacking'
+                                        : '⚠ Inconsistência de Arredondamento'}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    onAbrirWord={() => abrirNoWordAtalho(st.fraseWord)}
+                                    onAbrirResolver={() =>
+                                      setItemEmResolucao({
+                                        idItem,
+                                        alvo: 'manuscrito',
+                                        categoria: 'estatistica',
+                                        diagnostico: st.mensagem,
+                                        fraseWord: st.fraseWord,
+                                        locWord: `Parágrafo §${st.numParagrafo} · Linha ${st.numLinha}`,
+                                      })
+                                    }
+                                  />
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema: 'Inconsistência Estatística (Statcheck)',
+                                        fraseWord: st.fraseWord,
+                                        locWord: `Parágrafo §${st.numParagrafo} · Linha ${st.numLinha}`,
+                                        refTexto: st.textoBruto,
+                                        diagnostico: st.mensagem,
+                                        trechoArtigo: `Valor relatado: p = ${st.pRelatado} vs Valor recalculado exato: p = ${st.pRecalculado}`,
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
                               </div>
-                            )}
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                              onAbrirWord={() => abrirNoWordAtalho(ab.textoReferencia)}
-                              onAbrirResolver={() =>
-                                setItemEmResolucao({
-                                  idItem,
-                                  alvo: 'citacao',
-                                  categoria: 'abnt',
-                                  diagnostico: ab.mensagem,
-                                  fraseWord: ab.textoReferencia,
-                                  locWord: 'Lista Final de Referências',
-                                })
-                              }
-                            />
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: 'Inconformidade Normativa ABNT NBR 6023',
-                                  fraseWord: ab.textoReferencia,
-                                  locWord: 'Lista de Referências',
-                                  refTexto: ab.chaveRef,
-                                  diagnostico: ab.mensagem,
-                                  trechoArtigo: ab.sugestao,
-                                })
-                              }
-                            >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
 
-          {/* ALERTA C9: Corrupção Genômica por Planilha */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'genomica') && (mostrarResolvidos ? alertasCorrupcaoGene.length > 0 : alertasCorrupcaoGeneAtivos.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #dc2626', background: 'rgba(220, 38, 38, 0.04)' }}>
-              <h4 style={{ color: '#dc2626', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>🧬 Corrupção de Nomenclatura Genômica · Ziemann / HGNC ({alertasCorrupcaoGeneAtivos.length})</span>
-                <BadgeAlvoAlerta alvo="manuscrito" />
-              </h4>
-              <div className="lista-historico">
-                {alertasCorrupcaoGene
-                  .filter((cg, i) => mostrarResolvidos || !itensResolvidos.has(`gene_${cg.numParagrafo}_${cg.termoDetectado || i}`))
-                  .map((cg, i) => {
-                    const idItem = `gene_${cg.numParagrafo}_${cg.termoDetectado || i}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: '3px solid #dc2626', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: '#dc2626', fontSize: 12.8 }}>
-                              {cg.mensagem}
-                            </div>
-                            <div style={{ fontSize: 12, marginTop: 4, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                              <span><strong>Termo Detectado:</strong> <code style={{ color: '#b91c1c', fontWeight: 600 }}>{cg.termoDetectado}</code></span>
-                              <span>➡️ <strong>Gene Canônico HGNC:</strong> <code style={{ color: '#16a34a', fontWeight: 600 }}>{cg.geneAtualHgnc}</code> ({cg.nomeCompleto})</span>
-                            </div>
-                            {cg.fraseWord && (
-                              <div style={{ fontSize: 12, color: 'var(--cor-texto-sub)', marginTop: 6, background: 'rgba(0,0,0,0.02)', padding: '4px 8px', borderRadius: 4 }}>
-                                <strong>Trecho no Seu Word (§{cg.numParagrafo}, L.{cg.numLinha}):</strong> &ldquo;{cg.fraseWord}&rdquo;
+              {/* ALERTA C3: Auditoria Forense de Redes de Citação e Concentração de Autoria (COPE) */}
+              {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'rede') &&
+                (mostrarResolvidos ? alertasRede.length > 0 : alertasRedeAtivos.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #d97706',
+                      background: 'rgba(217, 119, 6, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#d97706',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        🕸️ Auditoria de Redes de Citação e Concentração de Autoria · COPE (
+                        {alertasRedeAtivos.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="citacao" />
+                    </h4>
+                    <div className="lista-historico">
+                      {alertasRede
+                        .filter(
+                          (ar) =>
+                            mostrarResolvidos ||
+                            !itensResolvidos.has(`rede_${ar.autor || ar.periodico}`)
+                        )
+                        .map((ar, i) => {
+                          const idItem = `rede_${ar.autor || ar.periodico}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: '3px solid #d97706',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <div
+                                    style={{ fontWeight: 700, color: '#d97706', fontSize: 12.8 }}
+                                  >
+                                    {ar.mensagem}
+                                  </div>
+                                  <div
+                                    style={{
+                                      fontSize: 12,
+                                      marginTop: 4,
+                                      display: 'flex',
+                                      gap: 12,
+                                      alignItems: 'center',
+                                      flexWrap: 'wrap',
+                                    }}
+                                  >
+                                    <span>
+                                      <strong>Alvo:</strong> <code>{ar.autor || ar.periodico}</code>
+                                    </span>
+                                    <span>
+                                      <strong>Ocorrências:</strong> <code>{ar.totalObras}</code>
+                                    </span>
+                                    <span>
+                                      <strong>Percentual do Corpus:</strong>{' '}
+                                      <code style={{ color: '#d97706', fontWeight: 700 }}>
+                                        {ar.percentual}%
+                                      </code>
+                                    </span>
+                                  </div>
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                  />
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema:
+                                          'Concentração de Citações (Diretrizes COPE)',
+                                        fraseWord: `Autor/Veículo concentrado: ${ar.autor || ar.periodico} (${ar.percentual}% do acervo)`,
+                                        locWord: 'Lista de Referências e Citações',
+                                        refTexto: ar.autor || ar.periodico,
+                                        diagnostico: ar.mensagem,
+                                        trechoArtigo: `Total de referências concentradas: ${ar.totalObras}`,
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
                               </div>
-                            )}
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                              onAbrirWord={() => abrirNoWordAtalho(cg.fraseWord)}
-                              onAbrirResolver={() =>
-                                setItemEmResolucao({
-                                  idItem,
-                                  alvo: 'manuscrito',
-                                  categoria: 'genomica',
-                                  diagnostico: cg.mensagem,
-                                  fraseWord: cg.fraseWord,
-                                  locWord: `§${cg.numParagrafo}, Linha ${cg.numLinha}`,
-                                  termoDetectado: cg.termoDetectado,
-                                  termoCanonica: cg.geneAtualHgnc,
-                                })
-                              }
-                            />
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: 'Corrupção de Símbolo Gênico por Planilha',
-                                  fraseWord: cg.fraseWord,
-                                  locWord: `§${cg.numParagrafo}, Linha ${cg.numLinha} (${cg.secao || 'Corpo'})`,
-                                  refTexto: `Gene canônico: ${cg.geneAtualHgnc}`,
-                                  diagnostico: cg.mensagem,
-                                  trechoArtigo: `Substituir "${cg.termoDetectado}" por "${cg.geneAtualHgnc}"`,
-                                })
-                              }
-                            >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
 
-          {/* ALERTA C10: Declaração de Fomento e Apoio Institucional */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'fomento') && (mostrarResolvidos ? alertasFomento.length > 0 : alertasFomentoAtivos.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #d97706', background: 'rgba(217, 119, 6, 0.04)' }}>
-              <h4 style={{ color: '#d97706', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>🏛️ Declaração de Fomento e Bolsas no SEU Manuscrito · CAPES ({alertasFomentoAtivos.length})</span>
-                <BadgeAlvoAlerta alvo="manuscrito" />
-              </h4>
-              <div className="lista-historico">
-                {alertasFomento
-                  .filter((af) => mostrarResolvidos || !itensResolvidos.has(`fom_${af.tipo}`))
-                  .map((af, i) => {
-                    const idItem = `fom_${af.tipo}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: '3px solid #d97706', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: '#d97706', fontSize: 12.8 }}>
-                              {af.mensagem}
-                            </div>
-                            <div style={{ fontSize: 12, marginTop: 4, color: 'var(--cor-texto-sub)' }}>
-                              <strong>Sugestão:</strong> {af.sugestao}
-                            </div>
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                              rotuloResolver="⚡ Inserir Declaração"
-                              onAbrirResolver={() =>
-                                setItemEmResolucao({
-                                  idItem,
-                                  alvo: 'manuscrito',
-                                  categoria: 'fomento',
-                                  tipoAlerta: af.tipo,
-                                  diagnostico: af.mensagem,
-                                  locWord: 'Seção de Agradecimentos / Financiamento',
-                                })
-                              }
-                            />
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: 'Conformidade de Declaração de Fomento / CAPES / CNPq',
-                                  fraseWord: af.mensagem,
-                                  locWord: 'Seção de Agradecimentos / Financiamento',
-                                  refTexto: af.agencia || 'Agência de Fomento',
-                                  diagnostico: af.mensagem,
-                                  trechoArtigo: af.sugestao,
-                                })
-                              }
+              {/* ALERTA C4: Auditoria Forense Metodológica e Clínica (PICO / STROBE / CONSORT) */}
+              {(grupoIntercorrenciaAtivo === 'todas' ||
+                grupoIntercorrenciaAtivo === 'metodologia_clinica') &&
+                (mostrarResolvidos
+                  ? alertasMetodologiaClinica.length > 0
+                  : alertasMetodologiaClinicaAtivos.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #dc2626',
+                      background: 'rgba(220, 38, 38, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#dc2626',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        🔬 Auditoria Metodológica e Ética do SEU Manuscrito · STROBE / CONSORT (
+                        {alertasMetodologiaClinicaAtivos.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="manuscrito" />
+                    </h4>
+                    <div className="lista-historico">
+                      {alertasMetodologiaClinica
+                        .filter(
+                          (mc) => mostrarResolvidos || !itensResolvidos.has(`metod_${mc.tipo}`)
+                        )
+                        .map((mc, i) => {
+                          const idItem = `metod_${mc.tipo}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: '3px solid #dc2626',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
                             >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
-
-          {/* ALERTA C11: Desvio Temático de Citação (Claim-Support TF-IDF) */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'desvio_tematico') && (mostrarResolvidos ? alertasDesvioTematico.length > 0 : alertasDesvioTematicoAtivos.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #dc2626', background: 'rgba(220, 38, 38, 0.04)' }}>
-              <h4 style={{ color: '#dc2626', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>⚠️ Desvio Temático entre SUA Afirmação e a Obra Citada ({alertasDesvioTematicoAtivos.length})</span>
-                <BadgeAlvoAlerta alvo="cruzamento" />
-              </h4>
-              <div className="lista-historico">
-                {alertasDesvioTematico
-                  .filter((dt) => mostrarResolvidos || !itensResolvidos.has(`desvio_${dt.numParagrafo}_${dt.refBibId}`))
-                  .map((dt, i) => {
-                    const idItem = `desvio_${dt.numParagrafo}_${dt.refBibId}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    const refObjDt = refs.find((x) => x.id === dt.refBibId) || null;
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: '3px solid #dc2626', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: '#dc2626', fontSize: 12.8 }}>
-                              {dt.mensagem}
-                            </div>
-                            <div style={{ fontSize: 12, marginTop: 4, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                              <span><strong>Citação:</strong> <code>{dt.autorCitado}</code></span>
-                              <span><strong>Similaridade Vetorial:</strong> <code>{dt.similaridadeCosseno}</code></span>
-                            </div>
-                            {dt.fraseWord && (
-                              <div style={{ fontSize: 12, color: 'var(--cor-texto-sub)', marginTop: 6, background: 'rgba(0,0,0,0.02)', padding: '4px 8px', borderRadius: 4 }}>
-                                <strong>Sua Afirmação no Word (§{dt.numParagrafo}, L.{dt.numLinha}):</strong> &ldquo;{dt.fraseWord}&rdquo;
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <div
+                                    style={{ fontWeight: 700, color: '#dc2626', fontSize: 12.8 }}
+                                  >
+                                    {mc.mensagem}
+                                  </div>
+                                  <div
+                                    style={{
+                                      fontSize: 12,
+                                      marginTop: 4,
+                                      display: 'flex',
+                                      gap: 12,
+                                      alignItems: 'center',
+                                      flexWrap: 'wrap',
+                                    }}
+                                  >
+                                    <span>
+                                      <strong>Critério Avaliado no Seu Texto:</strong>{' '}
+                                      <code>{mc.tipo}</code>
+                                    </span>
+                                  </div>
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    rotuloResolver="⚡ Inserir Declaração"
+                                    onAbrirResolver={() =>
+                                      setItemEmResolucao({
+                                        idItem,
+                                        alvo: 'manuscrito',
+                                        categoria: 'metodologia',
+                                        tipoAlerta: mc.tipo,
+                                        diagnostico: mc.mensagem,
+                                        locWord: 'Corpo / Método do Seu Manuscrito',
+                                      })
+                                    }
+                                  />
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema:
+                                          'Inconformidade Metodológica / Ética no Seu Manuscrito',
+                                        fraseWord: mc.tipo,
+                                        locWord: 'Seção de Método / Metodologia do Manuscrito',
+                                        refTexto: 'Checklist STROBE / CONSORT / Resoluções CNS',
+                                        diagnostico: mc.mensagem,
+                                        trechoArtigo: 'Adequação necessária no manuscrito',
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
                               </div>
-                            )}
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                              onAbrirWord={() => abrirNoWordAtalho(dt.fraseWord)}
-                              onAbrirSplitView={
-                                refObjDt?.pdf
-                                  ? () =>
-                                      setDadosSplitView({
-                                        refItem: refObjDt,
-                                        paginaInicial: 1,
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
+              {/* ALERTA C5: Frases Torturadas e Parafraseamento Robótico (Problematic Paper Screener) */}
+              {(grupoIntercorrenciaAtivo === 'todas' ||
+                grupoIntercorrenciaAtivo === 'frases_torturadas') &&
+                (mostrarResolvidos
+                  ? alertasFrasesTorturadas.length > 0
+                  : alertasFrasesTorturadasAtivos.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #dc2626',
+                      background: 'rgba(220, 38, 38, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#dc2626',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        🧟 Detecção de Sinônimos Robóticos no Seu Texto · Cabanac (
+                        {alertasFrasesTorturadasAtivos.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="manuscrito" />
+                    </h4>
+                    <div className="lista-historico">
+                      {alertasFrasesTorturadas
+                        .filter(
+                          (ft, i) =>
+                            mostrarResolvidos ||
+                            !itensResolvidos.has(
+                              `tort_${ft.numParagrafo}_${ft.termoDetectado || i}`
+                            )
+                        )
+                        .map((ft, i) => {
+                          const idItem = `tort_${ft.numParagrafo}_${ft.termoDetectado || i}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: '3px solid #dc2626',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <div
+                                    style={{ fontWeight: 700, color: '#dc2626', fontSize: 12.8 }}
+                                  >
+                                    {ft.mensagem}
+                                  </div>
+                                  <div
+                                    style={{
+                                      fontSize: 12,
+                                      marginTop: 4,
+                                      display: 'flex',
+                                      gap: 12,
+                                      alignItems: 'center',
+                                      flexWrap: 'wrap',
+                                    }}
+                                  >
+                                    <span>
+                                      <strong>Termo Detectado:</strong>{' '}
+                                      <code style={{ color: '#b91c1c', fontWeight: 600 }}>
+                                        {ft.termoDetectado}
+                                      </code>
+                                    </span>
+                                    <span>
+                                      ➡️ <strong>Termo Canônico:</strong>{' '}
+                                      <code style={{ color: '#16a34a', fontWeight: 600 }}>
+                                        {ft.termoCanonica}
+                                      </code>
+                                    </span>
+                                  </div>
+                                  {ft.fraseWord && (
+                                    <div
+                                      style={{
+                                        fontSize: 12,
+                                        color: 'var(--cor-texto-sub)',
+                                        marginTop: 6,
+                                        background: 'rgba(0,0,0,0.02)',
+                                        padding: '4px 8px',
+                                        borderRadius: 4,
+                                      }}
+                                    >
+                                      <strong>
+                                        Passagem no Seu Word (§{ft.numParagrafo}, L.{ft.numLinha}):
+                                      </strong>{' '}
+                                      &ldquo;{ft.fraseWord}&rdquo;
+                                    </div>
+                                  )}
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    onAbrirWord={() => abrirNoWordAtalho(ft.fraseWord)}
+                                    onAbrirResolver={() =>
+                                      setItemEmResolucao({
+                                        idItem,
+                                        alvo: 'manuscrito',
+                                        categoria: 'torturada',
+                                        diagnostico: ft.mensagem,
+                                        fraseWord: ft.fraseWord,
+                                        locWord: `§${ft.numParagrafo}, Linha ${ft.numLinha}`,
+                                        termoDetectado: ft.termoDetectado,
+                                        termoCanonica: ft.termoCanonica,
+                                      })
+                                    }
+                                  />
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema: 'Frase Torturada / Spin-bot detectado',
+                                        fraseWord: ft.fraseWord,
+                                        locWord: `§${ft.numParagrafo}, Linha ${ft.numLinha} (${ft.secao || 'Corpo'})`,
+                                        refTexto: `Termo canônico: ${ft.termoCanonica}`,
+                                        diagnostico: ft.mensagem,
+                                        trechoArtigo: `Substituir "${ft.termoDetectado}&quot; por "${ft.termoCanonica}&quot;`,
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
+              {/* ALERTA C6: Estilometria Acadêmica e Diversidade Textual */}
+              {(grupoIntercorrenciaAtivo === 'todas' ||
+                grupoIntercorrenciaAtivo === 'estilometria') &&
+                (mostrarResolvidos
+                  ? alertasEstilometricos.length > 0
+                  : alertasEstilometricosAtivos.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #d97706',
+                      background: 'rgba(217, 119, 6, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#d97706',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        📐 Ritmo e Estilometria da SUA Redação · TTR, Burstiness &amp; Guiraud (
+                        {alertasEstilometricosAtivos.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="manuscrito" />
+                    </h4>
+                    <div className="lista-historico">
+                      {alertasEstilometricos
+                        .filter(
+                          (es) =>
+                            mostrarResolvidos ||
+                            !itensResolvidos.has(`estilo_${es.numParagrafo}_${es.tipo}`)
+                        )
+                        .map((es, i) => {
+                          const idItem = `estilo_${es.numParagrafo}_${es.tipo}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: '3px solid #d97706',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <div
+                                    style={{ fontWeight: 700, color: '#d97706', fontSize: 12.8 }}
+                                  >
+                                    {es.mensagem}
+                                  </div>
+                                  {es.metricas && (
+                                    <div
+                                      style={{
+                                        fontSize: 12,
+                                        marginTop: 4,
+                                        display: 'flex',
+                                        gap: 12,
+                                        alignItems: 'center',
+                                        flexWrap: 'wrap',
+                                      }}
+                                    >
+                                      <span>
+                                        <strong>Burstiness (CV):</strong> {es.metricas.burstiness}
+                                      </span>
+                                      <span>
+                                        <strong>TTR:</strong> {es.metricas.ttr}
+                                      </span>
+                                      <span>
+                                        <strong>Guiraud:</strong> {es.metricas.guiraud}
+                                      </span>
+                                      <span>
+                                        <strong>Flesch:</strong> {es.metricas.fleschLegibilidade}
+                                      </span>
+                                    </div>
+                                  )}
+                                  {es.fraseWord && (
+                                    <div
+                                      style={{
+                                        fontSize: 12,
+                                        color: 'var(--cor-texto-sub)',
+                                        marginTop: 6,
+                                        background: 'rgba(0,0,0,0.02)',
+                                        padding: '4px 8px',
+                                        borderRadius: 4,
+                                      }}
+                                    >
+                                      <strong>
+                                        Seu Parágrafo (§{es.numParagrafo}, L.{es.numLinha}):
+                                      </strong>{' '}
+                                      &ldquo;{es.fraseWord}&rdquo;
+                                    </div>
+                                  )}
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    onAbrirWord={() => abrirNoWordAtalho(es.fraseWord)}
+                                    onAbrirResolver={() =>
+                                      setItemEmResolucao({
+                                        idItem,
+                                        alvo: 'manuscrito',
+                                        categoria: 'estilometria',
+                                        diagnostico: es.mensagem,
+                                        fraseWord: es.fraseWord,
+                                        locWord: `§${es.numParagrafo}, Linha ${es.numLinha}`,
+                                      })
+                                    }
+                                  />
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema:
+                                          'Anomalia Estilométrica / Monotonia Mecânica',
+                                        fraseWord: es.fraseWord,
+                                        locWord: `§${es.numParagrafo}, Linha ${es.numLinha} (${es.secao || 'Corpo'})`,
+                                        refTexto: 'Padrão rítmico e riqueza vocabular acadêmica',
+                                        diagnostico: es.mensagem,
+                                        trechoArtigo:
+                                          'Reestruturação sintática para restaurar variação estilométrica humana',
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
+              {/* ALERTA C7: Periódicos Predatórios e Revistas Clonadas */}
+              {(grupoIntercorrenciaAtivo === 'todas' ||
+                grupoIntercorrenciaAtivo === 'predatorias') &&
+                (mostrarResolvidos
+                  ? alertasPredatorios.length > 0
+                  : alertasPredatoriosAtivos.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #dc2626',
+                      background: 'rgba(220, 38, 38, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#dc2626',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        🚨 Fontes Suspeitas · Periódicos Predatórios e Clonados (
+                        {alertasPredatoriosAtivos.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="citacao" />
+                    </h4>
+                    <div className="lista-historico">
+                      {alertasPredatorios
+                        .filter(
+                          (ap) =>
+                            mostrarResolvidos ||
+                            !itensResolvidos.has(`pred_${ap.refBibId || ap.chaveAutorAno}`)
+                        )
+                        .map((ap, i) => {
+                          const idItem = `pred_${ap.refBibId || ap.chaveAutorAno}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: '3px solid #dc2626',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <div
+                                    style={{ fontWeight: 700, color: '#dc2626', fontSize: 12.8 }}
+                                  >
+                                    {ap.mensagem}
+                                  </div>
+                                  <div
+                                    style={{
+                                      fontSize: 12,
+                                      marginTop: 4,
+                                      display: 'flex',
+                                      gap: 12,
+                                      alignItems: 'center',
+                                      flexWrap: 'wrap',
+                                    }}
+                                  >
+                                    <span>
+                                      <strong>Entidade:</strong>{' '}
+                                      <code style={{ color: '#b91c1c', fontWeight: 600 }}>
+                                        {ap.nomeDetectado}
+                                      </code>
+                                    </span>
+                                    <span className="badge alerta" style={{ fontSize: 11 }}>
+                                      {ap.subtipo}
+                                    </span>
+                                  </div>
+                                  {ap.textoReferencia && (
+                                    <div
+                                      style={{
+                                        fontSize: 12,
+                                        color: 'var(--cor-texto-sub)',
+                                        marginTop: 6,
+                                        background: 'rgba(0,0,0,0.02)',
+                                        padding: '4px 8px',
+                                        borderRadius: 4,
+                                      }}
+                                    >
+                                      <strong>Referência:</strong> &ldquo;{ap.textoReferencia}
+                                      &rdquo;
+                                    </div>
+                                  )}
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    onAbrirWord={() =>
+                                      abrirNoWordAtalho(ap.nomeDetectado || ap.textoReferencia)
+                                    }
+                                  />
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema:
+                                          'Citação em Periódico Predatório / Não Idôneo',
+                                        fraseWord: ap.textoReferencia,
+                                        locWord: 'Lista de Referências',
+                                        refTexto: ap.chaveAutorAno,
+                                        diagnostico: ap.mensagem,
+                                        trechoArtigo:
+                                          'Substituição recomendada por artigo indexado no SciELO/Scopus',
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
+              {/* ALERTA C8: Completude Normativa ABNT NBR 6023:2018 */}
+              {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'abnt6023') &&
+                (mostrarResolvidos
+                  ? alertasAbnt6023.length > 0
+                  : alertasAbnt6023Ativos.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #d97706',
+                      background: 'rgba(217, 119, 6, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#d97706',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        📋 Inconformidade de Elementos Obrigatórios · ABNT NBR 6023:2018 (
+                        {alertasAbnt6023Ativos.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="citacao" />
+                    </h4>
+                    <div className="lista-historico">
+                      {alertasAbnt6023
+                        .filter(
+                          (ab) =>
+                            mostrarResolvidos ||
+                            !itensResolvidos.has(`abnt6023_${ab.idxRef}_${ab.tipo}`)
+                        )
+                        .map((ab, i) => {
+                          const idItem = `abnt6023_${ab.idxRef}_${ab.tipo}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: '3px solid #d97706',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <div
+                                    style={{ fontWeight: 700, color: '#d97706', fontSize: 12.8 }}
+                                  >
+                                    {ab.mensagem}
+                                  </div>
+                                  <div
+                                    style={{
+                                      fontSize: 12,
+                                      marginTop: 4,
+                                      color: 'var(--cor-texto-sub)',
+                                    }}
+                                  >
+                                    <strong>Sugestão Normativa:</strong> {ab.sugestao}
+                                  </div>
+                                  {ab.textoReferencia && (
+                                    <div
+                                      style={{
+                                        fontSize: 12,
+                                        color: 'var(--cor-texto-sub)',
+                                        marginTop: 6,
+                                        background: 'rgba(0,0,0,0.02)',
+                                        padding: '4px 8px',
+                                        borderRadius: 4,
+                                      }}
+                                    >
+                                      <strong>Entrada:</strong> &ldquo;{ab.textoReferencia}&rdquo;
+                                    </div>
+                                  )}
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    onAbrirWord={() => abrirNoWordAtalho(ab.textoReferencia)}
+                                    onAbrirResolver={() =>
+                                      setItemEmResolucao({
+                                        idItem,
+                                        alvo: 'citacao',
+                                        categoria: 'abnt',
+                                        diagnostico: ab.mensagem,
+                                        fraseWord: ab.textoReferencia,
+                                        locWord: 'Lista Final de Referências',
+                                      })
+                                    }
+                                  />
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema: 'Inconformidade Normativa ABNT NBR 6023',
+                                        fraseWord: ab.textoReferencia,
+                                        locWord: 'Lista de Referências',
+                                        refTexto: ab.chaveRef,
+                                        diagnostico: ab.mensagem,
+                                        trechoArtigo: ab.sugestao,
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
+              {/* ALERTA C9: Corrupção Genômica por Planilha */}
+              {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'genomica') &&
+                (mostrarResolvidos
+                  ? alertasCorrupcaoGene.length > 0
+                  : alertasCorrupcaoGeneAtivos.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #dc2626',
+                      background: 'rgba(220, 38, 38, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#dc2626',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        🧬 Corrupção de Nomenclatura Genômica · Ziemann / HGNC (
+                        {alertasCorrupcaoGeneAtivos.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="manuscrito" />
+                    </h4>
+                    <div className="lista-historico">
+                      {alertasCorrupcaoGene
+                        .filter(
+                          (cg, i) =>
+                            mostrarResolvidos ||
+                            !itensResolvidos.has(
+                              `gene_${cg.numParagrafo}_${cg.termoDetectado || i}`
+                            )
+                        )
+                        .map((cg, i) => {
+                          const idItem = `gene_${cg.numParagrafo}_${cg.termoDetectado || i}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: '3px solid #dc2626',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <div
+                                    style={{ fontWeight: 700, color: '#dc2626', fontSize: 12.8 }}
+                                  >
+                                    {cg.mensagem}
+                                  </div>
+                                  <div
+                                    style={{
+                                      fontSize: 12,
+                                      marginTop: 4,
+                                      display: 'flex',
+                                      gap: 12,
+                                      alignItems: 'center',
+                                      flexWrap: 'wrap',
+                                    }}
+                                  >
+                                    <span>
+                                      <strong>Termo Detectado:</strong>{' '}
+                                      <code style={{ color: '#b91c1c', fontWeight: 600 }}>
+                                        {cg.termoDetectado}
+                                      </code>
+                                    </span>
+                                    <span>
+                                      ➡️ <strong>Gene Canônico HGNC:</strong>{' '}
+                                      <code style={{ color: '#16a34a', fontWeight: 600 }}>
+                                        {cg.geneAtualHgnc}
+                                      </code>{' '}
+                                      ({cg.nomeCompleto})
+                                    </span>
+                                  </div>
+                                  {cg.fraseWord && (
+                                    <div
+                                      style={{
+                                        fontSize: 12,
+                                        color: 'var(--cor-texto-sub)',
+                                        marginTop: 6,
+                                        background: 'rgba(0,0,0,0.02)',
+                                        padding: '4px 8px',
+                                        borderRadius: 4,
+                                      }}
+                                    >
+                                      <strong>
+                                        Trecho no Seu Word (§{cg.numParagrafo}, L.{cg.numLinha}):
+                                      </strong>{' '}
+                                      &ldquo;{cg.fraseWord}&rdquo;
+                                    </div>
+                                  )}
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    onAbrirWord={() => abrirNoWordAtalho(cg.fraseWord)}
+                                    onAbrirResolver={() =>
+                                      setItemEmResolucao({
+                                        idItem,
+                                        alvo: 'manuscrito',
+                                        categoria: 'genomica',
+                                        diagnostico: cg.mensagem,
+                                        fraseWord: cg.fraseWord,
+                                        locWord: `§${cg.numParagrafo}, Linha ${cg.numLinha}`,
+                                        termoDetectado: cg.termoDetectado,
+                                        termoCanonica: cg.geneAtualHgnc,
+                                      })
+                                    }
+                                  />
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema: 'Corrupção de Símbolo Gênico por Planilha',
+                                        fraseWord: cg.fraseWord,
+                                        locWord: `§${cg.numParagrafo}, Linha ${cg.numLinha} (${cg.secao || 'Corpo'})`,
+                                        refTexto: `Gene canônico: ${cg.geneAtualHgnc}`,
+                                        diagnostico: cg.mensagem,
+                                        trechoArtigo: `Substituir "${cg.termoDetectado}&quot; por "${cg.geneAtualHgnc}&quot;`,
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
+              {/* ALERTA C10: Declaração de Fomento e Apoio Institucional */}
+              {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'fomento') &&
+                (mostrarResolvidos
+                  ? alertasFomento.length > 0
+                  : alertasFomentoAtivos.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #d97706',
+                      background: 'rgba(217, 119, 6, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#d97706',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        🏛️ Declaração de Fomento e Bolsas no SEU Manuscrito · CAPES (
+                        {alertasFomentoAtivos.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="manuscrito" />
+                    </h4>
+                    <div className="lista-historico">
+                      {alertasFomento
+                        .filter((af) => mostrarResolvidos || !itensResolvidos.has(`fom_${af.tipo}`))
+                        .map((af, i) => {
+                          const idItem = `fom_${af.tipo}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: '3px solid #d97706',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <div
+                                    style={{ fontWeight: 700, color: '#d97706', fontSize: 12.8 }}
+                                  >
+                                    {af.mensagem}
+                                  </div>
+                                  <div
+                                    style={{
+                                      fontSize: 12,
+                                      marginTop: 4,
+                                      color: 'var(--cor-texto-sub)',
+                                    }}
+                                  >
+                                    <strong>Sugestão:</strong> {af.sugestao}
+                                  </div>
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    rotuloResolver="⚡ Inserir Declaração"
+                                    onAbrirResolver={() =>
+                                      setItemEmResolucao({
+                                        idItem,
+                                        alvo: 'manuscrito',
+                                        categoria: 'fomento',
+                                        tipoAlerta: af.tipo,
+                                        diagnostico: af.mensagem,
+                                        locWord: 'Seção de Agradecimentos / Financiamento',
+                                      })
+                                    }
+                                  />
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema:
+                                          'Conformidade de Declaração de Fomento / CAPES / CNPq',
+                                        fraseWord: af.mensagem,
+                                        locWord: 'Seção de Agradecimentos / Financiamento',
+                                        refTexto: af.agencia || 'Agência de Fomento',
+                                        diagnostico: af.mensagem,
+                                        trechoArtigo: af.sugestao,
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
+              {/* ALERTA C11: Desvio Temático de Citação (Claim-Support TF-IDF) */}
+              {(grupoIntercorrenciaAtivo === 'todas' ||
+                grupoIntercorrenciaAtivo === 'desvio_tematico') &&
+                (mostrarResolvidos
+                  ? alertasDesvioTematico.length > 0
+                  : alertasDesvioTematicoAtivos.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #dc2626',
+                      background: 'rgba(220, 38, 38, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#dc2626',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        ⚠️ Desvio Temático entre SUA Afirmação e a Obra Citada (
+                        {alertasDesvioTematicoAtivos.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="cruzamento" />
+                    </h4>
+                    <div className="lista-historico">
+                      {alertasDesvioTematico
+                        .filter(
+                          (dt) =>
+                            mostrarResolvidos ||
+                            !itensResolvidos.has(`desvio_${dt.numParagrafo}_${dt.refBibId}`)
+                        )
+                        .map((dt, i) => {
+                          const idItem = `desvio_${dt.numParagrafo}_${dt.refBibId}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          const refObjDt = refs.find((x) => x.id === dt.refBibId) || null;
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: '3px solid #dc2626',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <div
+                                    style={{ fontWeight: 700, color: '#dc2626', fontSize: 12.8 }}
+                                  >
+                                    {dt.mensagem}
+                                  </div>
+                                  <div
+                                    style={{
+                                      fontSize: 12,
+                                      marginTop: 4,
+                                      display: 'flex',
+                                      gap: 12,
+                                      alignItems: 'center',
+                                      flexWrap: 'wrap',
+                                    }}
+                                  >
+                                    <span>
+                                      <strong>Citação:</strong> <code>{dt.autorCitado}</code>
+                                    </span>
+                                    <span>
+                                      <strong>Similaridade Vetorial:</strong>{' '}
+                                      <code>{dt.similaridadeCosseno}</code>
+                                    </span>
+                                  </div>
+                                  {dt.fraseWord && (
+                                    <div
+                                      style={{
+                                        fontSize: 12,
+                                        color: 'var(--cor-texto-sub)',
+                                        marginTop: 6,
+                                        background: 'rgba(0,0,0,0.02)',
+                                        padding: '4px 8px',
+                                        borderRadius: 4,
+                                      }}
+                                    >
+                                      <strong>
+                                        Sua Afirmação no Word (§{dt.numParagrafo}, L.{dt.numLinha}):
+                                      </strong>{' '}
+                                      &ldquo;{dt.fraseWord}&rdquo;
+                                    </div>
+                                  )}
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    onAbrirWord={() => abrirNoWordAtalho(dt.fraseWord)}
+                                    onAbrirSplitView={
+                                      refObjDt?.pdf
+                                        ? () =>
+                                            setDadosSplitView({
+                                              refItem: refObjDt,
+                                              paginaInicial: 1,
+                                              fraseWord: dt.fraseWord,
+                                              locWord: `§${dt.numParagrafo}, Linha ${dt.numLinha}`,
+                                              diagnostico: dt.mensagem,
+                                            })
+                                        : undefined
+                                    }
+                                    onAbrirResolver={() =>
+                                      setItemEmResolucao({
+                                        idItem,
+                                        alvo: 'cruzamento',
+                                        categoria: 'atribuicao',
+                                        diagnostico: dt.mensagem,
                                         fraseWord: dt.fraseWord,
                                         locWord: `§${dt.numParagrafo}, Linha ${dt.numLinha}`,
-                                        diagnostico: dt.mensagem,
+                                        chaveCitacao: dt.autorCitado,
+                                        refBibItem: refObjDt,
                                       })
-                                  : undefined
-                              }
-                              onAbrirResolver={() =>
-                                setItemEmResolucao({
-                                  idItem,
-                                  alvo: 'cruzamento',
-                                  categoria: 'atribuicao',
-                                  diagnostico: dt.mensagem,
-                                  fraseWord: dt.fraseWord,
-                                  locWord: `§${dt.numParagrafo}, Linha ${dt.numLinha}`,
-                                  chaveCitacao: dt.autorCitado,
-                                  refBibItem: refObjDt,
-                                })
-                              }
-                            />
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: 'Desvio Temático entre Afirmação e Obra Citada',
-                                  fraseWord: dt.fraseWord,
-                                  locWord: `§${dt.numParagrafo}, Linha ${dt.numLinha}`,
-                                  refTexto: dt.autorCitado,
-                                  diagnostico: dt.mensagem,
-                                  trechoArtigo: dt.sugestao,
-                                })
-                              }
-                            >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
-
-          {/* ALERTA C12: Auditoria de Figuras, Quadros e Tabelas (ABNT NBR 14724 & IBGE) (Evolução 1) */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'figuras_tabelas') && (mostrarResolvidos ? alertasFigurasTabelas.length > 0 : alertasFigurasTabelasAtivos.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #d97706', background: 'rgba(217, 119, 6, 0.04)' }}>
-              <h4 style={{ color: '#d97706', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>🖼️ Auditoria de Figuras, Quadros e Tabelas · ABNT NBR 14724 &amp; IBGE ({alertasFigurasTabelasAtivos.length})</span>
-                <BadgeAlvoAlerta alvo="manuscrito" />
-              </h4>
-              <div className="lista-historico">
-                {alertasFigurasTabelas
-                  .filter((ft, i) => mostrarResolvidos || !itensResolvidos.has(`figtab_${ft.numParagrafo}_${ft.tipo}_${ft.numero || i}`))
-                  .map((ft, i) => {
-                    const idItem = `figtab_${ft.numParagrafo}_${ft.tipo}_${ft.numero || i}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: '3px solid #d97706', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: '#b45309', fontSize: 12.8 }}>
-                              {ft.mensagem}
-                            </div>
-                            <div style={{ fontSize: 12, marginTop: 4, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                              <span><strong>Elemento:</strong> <code>{(ft.elementoTipo || 'Elemento').toUpperCase()} {ft.numero || ''}</code></span>
-                              <span><strong>Norma:</strong> ABNT NBR 14724 / IBGE</span>
-                            </div>
-                            {ft.fraseWord && (
-                              <div style={{ fontSize: 12, color: 'var(--cor-texto-sub)', marginTop: 6, background: 'rgba(0,0,0,0.02)', padding: '4px 8px', borderRadius: 4 }}>
-                                <strong>No Seu Word (§{ft.numParagrafo || '?'}, L.{ft.numLinha || '?'}):</strong> &ldquo;{ft.fraseWord}&rdquo;
+                                    }
+                                  />
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema:
+                                          'Desvio Temático entre Afirmação e Obra Citada',
+                                        fraseWord: dt.fraseWord,
+                                        locWord: `§${dt.numParagrafo}, Linha ${dt.numLinha}`,
+                                        refTexto: dt.autorCitado,
+                                        diagnostico: dt.mensagem,
+                                        trechoArtigo: dt.sugestao,
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
                               </div>
-                            )}
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                              onAbrirWord={() => abrirNoWordAtalho(ft.fraseWord || `${ft.elementoTipo} ${ft.numero}`)}
-                              onAbrirResolver={() =>
-                                setItemEmResolucao({
-                                  idItem,
-                                  alvo: 'manuscrito',
-                                  categoria: 'figuras',
-                                  diagnostico: ft.mensagem,
-                                  fraseWord: ft.fraseWord,
-                                  locWord: `§${ft.numParagrafo || '?'}, Linha ${ft.numLinha || '?'}`,
-                                })
-                              }
-                            />
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: 'Conformidade de Ilustrações / Tabelas (ABNT 14724 / IBGE)',
-                                  fraseWord: ft.fraseWord,
-                                  locWord: `§${ft.numParagrafo || '?'}, Linha ${ft.numLinha || '?'}`,
-                                  diagnostico: ft.mensagem,
-                                })
-                              }
-                            >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
-
-          {/* ALERTA D: Citadas no texto mas ausentes nas Referências (Citações Órfãs) */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'orfa') && (mostrarResolvidos ? resultado.citacoesSemReferencia.length > 0 : citacoesSemReferenciaAtivas.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #dc2626' }}>
-              <h4 style={{ color: '#dc2626', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>❌ Citações no Seu Texto AUSENTES na Lista Final de Referências ({citacoesSemReferenciaAtivas.length})</span>
-                <BadgeAlvoAlerta alvo="cruzamento" />
-              </h4>
-              <div className="lista-historico">
-                {resultado.citacoesSemReferencia
-                  .filter((c) => mostrarResolvidos || !itensResolvidos.has(`orfa_${c.chave}`))
-                  .map((c, idxOrfa) => {
-                    const idItem = `orfa_${c.chave}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    const chaveBusca = `orfa_${idxOrfa}`;
-                    const primOc = c.ocorrencias?.[0];
-                    const refMatchBib = refs.find((x) => {
-                      const t = `${x.csl?.title || ''}`.toLowerCase();
-                      return c.tituloNaBib && t.includes(c.tituloNaBib.toLowerCase().slice(0, 20));
-                    }) || null;
-                    return (
-                      <div key={c.chave} className="card-historico" style={{ opacity: resolvido ? 0.6 : 1 }}>
-                        <div className="card-historico-topo">
-                          <div>
-                            <strong>
-                              {c.autor} ({c.ano}) — aparece {c.ocorrencias.length}x no texto, mas não está nas Referências finais!
-                            </strong>
-                            {c.tituloNaBib && <span className="badge-ja-existe" style={{ marginLeft: 8 }}>Na biblioteca: {c.tituloNaBib}</span>}
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                              rotuloResolver="🛠️ Resolver (Tirar / Inserir Ref no Word)"
-                              onAbrirWord={primOc ? () => abrirNoWordAtalho(primOc.fraseContexto) : undefined}
-                              onAbrirResolver={() =>
-                                setItemEmResolucao({
-                                  idItem,
-                                  alvo: 'cruzamento',
-                                  categoria: 'orfa',
-                                  diagnostico: `A citação ${c.autor} (${c.ano}) aparece no texto, mas não foi encontrada entrada correspondente na lista final de Referências.`,
-                                  fraseWord: primOc?.fraseContexto || '',
-                                  locWord: primOc ? `Parágrafo §${primOc.numParagrafo} · Linha ${primOc.numLinha}` : '',
-                                  chaveCitacao: `${c.autor} (${c.ano})`,
-                                  refBibItem: refMatchBib,
-                                })
-                              }
-                            />
-                            <button
-                              className="btn pequeno primario"
-                              onClick={() =>
-                                abrirBuscaArtigoParecido(chaveBusca, {
-                                  fraseWord: primOc?.fraseContexto || '',
-                                  tituloSugerido: c.tituloNaBib || `${c.autor} ${c.ano}`,
-                                  textoRef: `${c.autor} ${c.ano}`,
-                                  autor: c.autor,
-                                  numParagrafo: primOc?.numParagrafo || '',
-                                })
-                              }
-                            >
-                              🔎 Buscar Fonte Online
-                            </button>
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: `Autor citado no texto (${c.autor}, ${c.ano}) mas ausente na lista final de Referências`,
-                                  fraseWord: primOc?.fraseContexto,
-                                  locWord: primOc ? `Parágrafo §${primOc.numParagrafo} · Linha ${primOc.numLinha}` : '',
-                                  refTexto: `${c.autor} (${c.ano})`,
-                                })
-                              }
-                            >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                        {c.ocorrencias.map((oc, i) => (
-                          <div key={i} className="sub-meta" style={{ marginTop: 4 }}>
-                            <span className="badge-ja-existe" style={{ marginRight: 6 }}>
-                              📍 Parágrafo §{oc.numParagrafo || i + 1} · Linha {oc.numLinha || '?'}
-                              {oc.secao ? ` · ${oc.secao}` : ''}
-                            </span>
-                            <strong>Frase no Word:</strong> <em>"{oc.fraseContexto}"</em>
-                          </div>
-                        ))}
-                        {renderPainelBuscaArtigoParecido(chaveBusca)}
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
-
-          {/* ALERTA E: Referências na Lista Final mas NUNCA Citadas no Texto (Sobrando / Consultadas) */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'sobrando') && (mostrarResolvidos ? refsNaoCitadasNoTexto.length > 0 : refsNaoCitadasNoTextoAtivas.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #d97706', background: 'rgba(217, 119, 6, 0.04)' }}>
-              <h4 style={{ color: '#b45309', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>⚠️ Obras na Lista Final de Referências que NUNCA foram Citadas no Texto ({refsNaoCitadasNoTextoAtivas.length})</span>
-                <BadgeAlvoAlerta alvo="cruzamento" />
-              </h4>
-              <p className="dica-texto" style={{ margin: '2px 0 8px 0' }}>
-                Segundo as normas ABNT NBR 10520 e diretrizes acadêmicas de periódicos, todas as obras listadas nas Referências devem ter sido citadas no corpo do trabalho (ou explicitamente indicadas como bibliografia consultada).
-              </p>
-              <div className="lista-historico">
-                {refsNaoCitadasNoTexto
-                  .filter((r) => mostrarResolvidos || !itensResolvidos.has(`sobr_${r.refBibId || r.textoOriginal}`))
-                  .map((r, i) => {
-                    const idItem = `sobr_${r.refBibId || r.textoOriginal}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    const chaveBusca = `sobrando_${i}`;
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: '3px solid #d97706', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <strong>{r.textoOriginal}</strong>
-                            <div style={{ color: '#b45309', fontWeight: 600, fontSize: 12, marginTop: 4 }}>
-                              ⚠️ Nenhuma citação no formato ({r.primeiroSobrenome}, {r.ano}) foi localizada no texto. (Marcada como Consultada)
                             </div>
-                            {r.doiOficial && <div style={{ fontSize: 11.8, color: 'var(--texto-suave)', marginTop: 2 }}>DOI: {r.doiOficial}</div>}
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                              rotuloResolver="🛠️ Remover / Gerenciar"
-                              onAbrirWord={() => abrirNoWordAtalho(r.textoOriginal)}
-                              onAbrirResolver={() =>
-                                setItemEmResolucao({
-                                  idItem,
-                                  alvo: 'cruzamento',
-                                  categoria: 'sobrando',
-                                  diagnostico: `A obra de ${r.primeiroSobrenome} (${r.ano}) está nas Referências mas nunca foi citada no corpo do manuscrito.`,
-                                  textoReferencia: r.textoOriginal,
-                                  locWord: 'Lista Final de Referências',
-                                })
-                              }
-                            />
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                abrirBuscaArtigoParecido(chaveBusca, {
-                                  fraseWord: '',
-                                  tituloSugerido: r.tituloBuscado || '',
-                                  textoRef: r.textoOriginal,
-                                  autor: r.primeiroSobrenome,
-                                })
-                              }
-                            >
-                              🔎 Parecidos
-                            </button>
-                            <button
-                              className="btn pequeno fantasma"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: `Obra listada nas referências mas nunca citada no manuscrito`,
-                                  refTexto: r.textoOriginal,
-                                  diagnostico: `A obra consta nas Referências, mas não possui nenhuma citação (§) no texto. O que fazer?`,
-                                })
-                              }
-                            >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                        {renderPainelBuscaArtigoParecido(chaveBusca)}
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
 
-          {/* ALERTA F: Divergências de Metadados Oficiais & Norma ABNT NBR */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'metadados') && (mostrarResolvidos ? alertasMetadadosAbnt.length > 0 : alertasMetadadosAbntAtivos.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #2563eb', background: 'rgba(37, 99, 235, 0.04)' }}>
-              <h4 style={{ color: '#1d4ed8', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>📐 {tr('Chamadas de Citação no Seu Texto & ABNT NBR 10520', 'In-Text Citations & Formatting Standards')} ({alertasMetadadosAbntAtivos.length})</span>
-                <BadgeAlvoAlerta alvo="manuscrito" />
-              </h4>
-              <div className="lista-historico">
-                {alertasMetadadosAbnt
-                  .filter((ap) => mostrarResolvidos || !itensResolvidos.has(obterIdAlertaMeta(ap)))
-                  .map((ap, i) => {
-                    const idItem = obterIdAlertaMeta(ap);
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    const ehParcial =
-                      ap.tipo === 'afirmacao_parcialmente_sustentada' ||
-                      ap.tipo === 'citacao_multipla_intruso' ||
-                      String(ap.tipo || '').startsWith('intra_') ||
-                      String(ap.tipo || '').startsWith('guardiao_');
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: ehParcial ? '3px solid #d97706' : '3px solid #2563eb', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: ehParcial ? '#b45309' : '#1e3a8a', fontSize: 12.6 }}>
-                              {ap.mensagem}
-                            </div>
-                            {ap.fraseWord && (
-                              <div style={{ fontSize: 12, marginTop: 4, color: 'var(--texto-suave)' }}>
-                                <strong>📍 Trecho no Seu Word (Parágrafo §{ap.numParagrafo} · Linha {ap.numLinha}):</strong>{' '}
-                                <em>"{ap.fraseWord}"</em>
+              {/* ALERTA C12: Auditoria de Figuras, Quadros e Tabelas (ABNT NBR 14724 & IBGE) (Evolução 1) */}
+              {(grupoIntercorrenciaAtivo === 'todas' ||
+                grupoIntercorrenciaAtivo === 'figuras_tabelas') &&
+                (mostrarResolvidos
+                  ? alertasFigurasTabelas.length > 0
+                  : alertasFigurasTabelasAtivos.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #d97706',
+                      background: 'rgba(217, 119, 6, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#d97706',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        🖼️ Auditoria de Figuras, Quadros e Tabelas · ABNT NBR 14724 &amp; IBGE (
+                        {alertasFigurasTabelasAtivos.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="manuscrito" />
+                    </h4>
+                    <div className="lista-historico">
+                      {alertasFigurasTabelas
+                        .filter(
+                          (ft, i) =>
+                            mostrarResolvidos ||
+                            !itensResolvidos.has(
+                              `figtab_${ft.numParagrafo}_${ft.tipo}_${ft.numero || i}`
+                            )
+                        )
+                        .map((ft, i) => {
+                          const idItem = `figtab_${ft.numParagrafo}_${ft.tipo}_${ft.numero || i}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: '3px solid #d97706',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <div
+                                    style={{ fontWeight: 700, color: '#b45309', fontSize: 12.8 }}
+                                  >
+                                    {ft.mensagem}
+                                  </div>
+                                  <div
+                                    style={{
+                                      fontSize: 12,
+                                      marginTop: 4,
+                                      display: 'flex',
+                                      gap: 12,
+                                      alignItems: 'center',
+                                      flexWrap: 'wrap',
+                                    }}
+                                  >
+                                    <span>
+                                      <strong>Elemento:</strong>{' '}
+                                      <code>
+                                        {(ft.elementoTipo || 'Elemento').toUpperCase()}{' '}
+                                        {ft.numero || ''}
+                                      </code>
+                                    </span>
+                                    <span>
+                                      <strong>Norma:</strong> ABNT NBR 14724 / IBGE
+                                    </span>
+                                  </div>
+                                  {ft.fraseWord && (
+                                    <div
+                                      style={{
+                                        fontSize: 12,
+                                        color: 'var(--cor-texto-sub)',
+                                        marginTop: 6,
+                                        background: 'rgba(0,0,0,0.02)',
+                                        padding: '4px 8px',
+                                        borderRadius: 4,
+                                      }}
+                                    >
+                                      <strong>
+                                        No Seu Word (§{ft.numParagrafo || '?'}, L.
+                                        {ft.numLinha || '?'}):
+                                      </strong>{' '}
+                                      &ldquo;{ft.fraseWord}&rdquo;
+                                    </div>
+                                  )}
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    onAbrirWord={() =>
+                                      abrirNoWordAtalho(
+                                        ft.fraseWord || `${ft.elementoTipo} ${ft.numero}`
+                                      )
+                                    }
+                                    onAbrirResolver={() =>
+                                      setItemEmResolucao({
+                                        idItem,
+                                        alvo: 'manuscrito',
+                                        categoria: 'figuras',
+                                        diagnostico: ft.mensagem,
+                                        fraseWord: ft.fraseWord,
+                                        locWord: `§${ft.numParagrafo || '?'}, Linha ${ft.numLinha || '?'}`,
+                                      })
+                                    }
+                                  />
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema:
+                                          'Conformidade de Ilustrações / Tabelas (ABNT 14724 / IBGE)',
+                                        fraseWord: ft.fraseWord,
+                                        locWord: `§${ft.numParagrafo || '?'}, Linha ${ft.numLinha || '?'}`,
+                                        diagnostico: ft.mensagem,
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
                               </div>
-                            )}
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                              onAbrirWord={() => abrirNoWordAtalho(ap.fraseWord)}
-                              onAbrirResolver={() =>
-                                setItemEmResolucao({
-                                  idItem,
-                                  alvo: 'manuscrito',
-                                  categoria: 'abnt',
-                                  diagnostico: ap.mensagem,
-                                  fraseWord: ap.fraseWord,
-                                  locWord: `Parágrafo §${ap.numParagrafo} · Linha ${ap.numLinha}`,
-                                  chaveCitacao: ap.autorCitado,
-                                })
-                              }
-                            />
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: ehParcial ? 'Ajuste de Premissa Não Sustentada' : 'Ajuste de Metadados / Norma ABNT',
-                                  fraseWord: ap.fraseWord,
-                                  locWord: `Parágrafo §${ap.numParagrafo} · Linha ${ap.numLinha}`,
-                                  refTexto: ap.autorCitado,
-                                  diagnostico: ap.mensagem,
-                                })
-                              }
-                            >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
 
-          {/* ALERTA G: Divergências de Conteúdo e Páginas no PDF do Artigo */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'pdf') && (mostrarResolvidos ? alertasPdf.length > 0 : alertasPdfAtivos.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #7c3aed', background: 'rgba(124, 58, 237, 0.04)' }}>
-              <h4 style={{ color: '#7c3aed', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>📄 Divergências de Conteúdo e Páginas no PDF do Artigo ({alertasPdfAtivos.length})</span>
-                <BadgeAlvoAlerta alvo="cruzamento" />
-              </h4>
-              <div className="lista-historico">
-                {alertasPdf
-                  .filter((ap) => mostrarResolvidos || !itensResolvidos.has(`pdf_${ap.ref?.refBibId}_${ap.paginaPdf}_${ap.status}`))
-                  .map((ap, i) => {
-                    const idItem = `pdf_${ap.ref?.refBibId}_${ap.paginaPdf}_${ap.status}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    const refObj = refs.find((x) => x.id === ap.ref.refBibId);
-                    const objSplit = refObj?.pdf
-                      ? () =>
-                          setDadosSplitView({
-                            refItem: refObj,
-                            paginaInicial: ap.paginaPdf || 1,
-                            fraseWord: ap.ocorrencia?.fraseContexto || '',
-                            paragrafoCompleto: ap.ocorrencia?.paragrafoCompleto || '',
-                            locWord: `Parágrafo §${ap.ocorrencia?.numParagrafo} · Linha ${ap.ocorrencia?.numLinha}`,
-                            diagnostico: ap.mensagem,
-                            trechoPdf: ap.trechoPdf,
-                          })
-                      : undefined;
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: '3px solid #7c3aed', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: '#6d28d9', fontSize: 12.6 }}>
-                              {ap.mensagem}
-                            </div>
-                            <div style={{ fontSize: 12, color: 'var(--texto-suave)', marginTop: 2 }}>
-                              <strong>Obra:</strong> {ap.ref.primeiroSobrenome} ({ap.ref.ano}) — {ap.ref.tituloOficial || ap.ref.tituloBuscado}
-                            </div>
-                            {ap.ocorrencia?.fraseContexto && (
-                              <div style={{ fontSize: 12, marginTop: 4 }}>
-                                <strong>📍 Frase no seu Word (Parágrafo §{ap.ocorrencia.numParagrafo} · Linha {ap.ocorrencia.numLinha}):</strong>{' '}
-                                <em>"{ap.ocorrencia.fraseContexto}"</em>
+              {/* ALERTA D: Citadas no texto mas ausentes nas Referências (Citações Órfãs) */}
+              {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'orfa') &&
+                (mostrarResolvidos
+                  ? resultado.citacoesSemReferencia.length > 0
+                  : citacoesSemReferenciaAtivas.length > 0) && (
+                  <div className="bloco-cofre" style={{ borderLeft: '4px solid #dc2626' }}>
+                    <h4
+                      style={{
+                        color: '#dc2626',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        ❌ Citações no Seu Texto AUSENTES na Lista Final de Referências (
+                        {citacoesSemReferenciaAtivas.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="cruzamento" />
+                    </h4>
+                    <div className="lista-historico">
+                      {resultado.citacoesSemReferencia
+                        .filter((c) => mostrarResolvidos || !itensResolvidos.has(`orfa_${c.chave}`))
+                        .map((c, idxOrfa) => {
+                          const idItem = `orfa_${c.chave}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          const chaveBusca = `orfa_${idxOrfa}`;
+                          const primOc = c.ocorrencias?.[0];
+                          const refMatchBib =
+                            refs.find((x) => {
+                              const t = `${x.csl?.title || ''}`.toLowerCase();
+                              return (
+                                c.tituloNaBib &&
+                                t.includes(c.tituloNaBib.toLowerCase().slice(0, 20))
+                              );
+                            }) || null;
+                          return (
+                            <div
+                              key={c.chave}
+                              className="card-historico"
+                              style={{ opacity: resolvido ? 0.6 : 1 }}
+                            >
+                              <div className="card-historico-topo">
+                                <div>
+                                  <strong>
+                                    {c.autor} ({c.ano}) — aparece {c.ocorrencias.length}x no texto,
+                                    mas não está nas Referências finais!
+                                  </strong>
+                                  {c.tituloNaBib && (
+                                    <span className="badge-ja-existe" style={{ marginLeft: 8 }}>
+                                      Na biblioteca: {c.tituloNaBib}
+                                    </span>
+                                  )}
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    rotuloResolver="🛠️ Resolver (Tirar / Inserir Ref no Word)"
+                                    onAbrirWord={
+                                      primOc
+                                        ? () => abrirNoWordAtalho(primOc.fraseContexto)
+                                        : undefined
+                                    }
+                                    onAbrirResolver={() =>
+                                      setItemEmResolucao({
+                                        idItem,
+                                        alvo: 'cruzamento',
+                                        categoria: 'orfa',
+                                        diagnostico: `A citação ${c.autor} (${c.ano}) aparece no texto, mas não foi encontrada entrada correspondente na lista final de Referências.`,
+                                        fraseWord: primOc?.fraseContexto || '',
+                                        locWord: primOc
+                                          ? `Parágrafo §${primOc.numParagrafo} · Linha ${primOc.numLinha}`
+                                          : '',
+                                        chaveCitacao: `${c.autor} (${c.ano})`,
+                                        refBibItem: refMatchBib,
+                                      })
+                                    }
+                                  />
+                                  <button
+                                    className="btn pequeno primario"
+                                    onClick={() =>
+                                      abrirBuscaArtigoParecido(chaveBusca, {
+                                        fraseWord: primOc?.fraseContexto || '',
+                                        tituloSugerido: c.tituloNaBib || `${c.autor} ${c.ano}`,
+                                        textoRef: `${c.autor} ${c.ano}`,
+                                        autor: c.autor,
+                                        numParagrafo: primOc?.numParagrafo || '',
+                                      })
+                                    }
+                                  >
+                                    🔎 Buscar Fonte Online
+                                  </button>
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema: `Autor citado no texto (${c.autor}, ${c.ano}) mas ausente na lista final de Referências`,
+                                        fraseWord: primOc?.fraseContexto,
+                                        locWord: primOc
+                                          ? `Parágrafo §${primOc.numParagrafo} · Linha ${primOc.numLinha}`
+                                          : '',
+                                        refTexto: `${c.autor} (${c.ano})`,
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
                               </div>
-                            )}
-                            {ap.trechoPdf && (
-                              <div style={{ fontSize: 11.8, marginTop: 4, color: 'var(--texto)' }}>
-                                <strong>📄 Trecho encontrado no PDF (pág. {ap.paginaPdf}):</strong> "{ap.trechoPdf}"
+                              {c.ocorrencias.map((oc, i) => (
+                                <div key={i} className="sub-meta" style={{ marginTop: 4 }}>
+                                  <span className="badge-ja-existe" style={{ marginRight: 6 }}>
+                                    📍 Parágrafo §{oc.numParagrafo || i + 1} · Linha{' '}
+                                    {oc.numLinha || '?'}
+                                    {oc.secao ? ` · ${oc.secao}` : ''}
+                                  </span>
+                                  <strong>Frase no Word:</strong>{' '}
+                                  <em>&quot;{oc.fraseContexto}&quot;</em>
+                                </div>
+                              ))}
+                              {renderPainelBuscaArtigoParecido(chaveBusca)}
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
+              {/* ALERTA E: Referências na Lista Final mas NUNCA Citadas no Texto (Sobrando / Consultadas) */}
+              {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'sobrando') &&
+                (mostrarResolvidos
+                  ? refsNaoCitadasNoTexto.length > 0
+                  : refsNaoCitadasNoTextoAtivas.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #d97706',
+                      background: 'rgba(217, 119, 6, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#b45309',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        ⚠️ Obras na Lista Final de Referências que NUNCA foram Citadas no Texto (
+                        {refsNaoCitadasNoTextoAtivas.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="cruzamento" />
+                    </h4>
+                    <p className="dica-texto" style={{ margin: '2px 0 8px 0' }}>
+                      Segundo as normas ABNT NBR 10520 e diretrizes acadêmicas de periódicos, todas
+                      as obras listadas nas Referências devem ter sido citadas no corpo do trabalho
+                      (ou explicitamente indicadas como bibliografia consultada).
+                    </p>
+                    <div className="lista-historico">
+                      {refsNaoCitadasNoTexto
+                        .filter(
+                          (r) =>
+                            mostrarResolvidos ||
+                            !itensResolvidos.has(`sobr_${r.refBibId || r.textoOriginal}`)
+                        )
+                        .map((r, i) => {
+                          const idItem = `sobr_${r.refBibId || r.textoOriginal}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          const chaveBusca = `sobrando_${i}`;
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: '3px solid #d97706',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <strong>{r.textoOriginal}</strong>
+                                  <div
+                                    style={{
+                                      color: '#b45309',
+                                      fontWeight: 600,
+                                      fontSize: 12,
+                                      marginTop: 4,
+                                    }}
+                                  >
+                                    ⚠️ Nenhuma citação no formato ({r.primeiroSobrenome}, {r.ano})
+                                    foi localizada no texto. (Marcada como Consultada)
+                                  </div>
+                                  {r.doiOficial && (
+                                    <div
+                                      style={{
+                                        fontSize: 11.8,
+                                        color: 'var(--texto-suave)',
+                                        marginTop: 2,
+                                      }}
+                                    >
+                                      DOI: {r.doiOficial}
+                                    </div>
+                                  )}
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    rotuloResolver="🛠️ Remover / Gerenciar"
+                                    onAbrirWord={() => abrirNoWordAtalho(r.textoOriginal)}
+                                    onAbrirResolver={() =>
+                                      setItemEmResolucao({
+                                        idItem,
+                                        alvo: 'cruzamento',
+                                        categoria: 'sobrando',
+                                        diagnostico: `A obra de ${r.primeiroSobrenome} (${r.ano}) está nas Referências mas nunca foi citada no corpo do manuscrito.`,
+                                        textoReferencia: r.textoOriginal,
+                                        locWord: 'Lista Final de Referências',
+                                      })
+                                    }
+                                  />
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      abrirBuscaArtigoParecido(chaveBusca, {
+                                        fraseWord: '',
+                                        tituloSugerido: r.tituloBuscado || '',
+                                        textoRef: r.textoOriginal,
+                                        autor: r.primeiroSobrenome,
+                                      })
+                                    }
+                                  >
+                                    🔎 Parecidos
+                                  </button>
+                                  <button
+                                    className="btn pequeno fantasma"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema: `Obra listada nas referências mas nunca citada no manuscrito`,
+                                        refTexto: r.textoOriginal,
+                                        diagnostico: `A obra consta nas Referências, mas não possui nenhuma citação (§) no texto. O que fazer?`,
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
                               </div>
-                            )}
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                              onAbrirWord={() => abrirNoWordAtalho(ap.ocorrencia?.fraseContexto || '')}
-                              onAbrirSplitView={objSplit}
-                              onAbrirResolver={() =>
-                                setItemEmResolucao({
-                                  idItem,
-                                  alvo: 'cruzamento',
-                                  categoria: 'div_pdf',
-                                  diagnostico: ap.mensagem,
+                              {renderPainelBuscaArtigoParecido(chaveBusca)}
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
+              {/* ALERTA F: Divergências de Metadados Oficiais & Norma ABNT NBR */}
+              {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'metadados') &&
+                (mostrarResolvidos
+                  ? alertasMetadadosAbnt.length > 0
+                  : alertasMetadadosAbntAtivos.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #2563eb',
+                      background: 'rgba(37, 99, 235, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#1d4ed8',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        📐{' '}
+                        {tr(
+                          'Chamadas de Citação no Seu Texto & ABNT NBR 10520',
+                          'In-Text Citations & Formatting Standards'
+                        )}{' '}
+                        ({alertasMetadadosAbntAtivos.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="manuscrito" />
+                    </h4>
+                    <div className="lista-historico">
+                      {alertasMetadadosAbnt
+                        .filter(
+                          (ap) => mostrarResolvidos || !itensResolvidos.has(obterIdAlertaMeta(ap))
+                        )
+                        .map((ap, i) => {
+                          const idItem = obterIdAlertaMeta(ap);
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          const ehParcial =
+                            ap.tipo === 'afirmacao_parcialmente_sustentada' ||
+                            ap.tipo === 'citacao_multipla_intruso' ||
+                            String(ap.tipo || '').startsWith('intra_') ||
+                            String(ap.tipo || '').startsWith('guardiao_');
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: ehParcial ? '3px solid #d97706' : '3px solid #2563eb',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <div
+                                    style={{
+                                      fontWeight: 700,
+                                      color: ehParcial ? '#b45309' : '#1e3a8a',
+                                      fontSize: 12.6,
+                                    }}
+                                  >
+                                    {ap.mensagem}
+                                  </div>
+                                  {ap.fraseWord && (
+                                    <div
+                                      style={{
+                                        fontSize: 12,
+                                        marginTop: 4,
+                                        color: 'var(--texto-suave)',
+                                      }}
+                                    >
+                                      <strong>
+                                        📍 Trecho no Seu Word (Parágrafo §{ap.numParagrafo} · Linha{' '}
+                                        {ap.numLinha}):
+                                      </strong>{' '}
+                                      <em>&quot;{ap.fraseWord}&quot;</em>
+                                    </div>
+                                  )}
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    onAbrirWord={() => abrirNoWordAtalho(ap.fraseWord)}
+                                    onAbrirResolver={() =>
+                                      setItemEmResolucao({
+                                        idItem,
+                                        alvo: 'manuscrito',
+                                        categoria: 'abnt',
+                                        diagnostico: ap.mensagem,
+                                        fraseWord: ap.fraseWord,
+                                        locWord: `Parágrafo §${ap.numParagrafo} · Linha ${ap.numLinha}`,
+                                        chaveCitacao: ap.autorCitado,
+                                      })
+                                    }
+                                  />
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema: ehParcial
+                                          ? 'Ajuste de Premissa Não Sustentada'
+                                          : 'Ajuste de Metadados / Norma ABNT',
+                                        fraseWord: ap.fraseWord,
+                                        locWord: `Parágrafo §${ap.numParagrafo} · Linha ${ap.numLinha}`,
+                                        refTexto: ap.autorCitado,
+                                        diagnostico: ap.mensagem,
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
+              {/* ALERTA G: Divergências de Conteúdo e Páginas no PDF do Artigo */}
+              {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'pdf') &&
+                (mostrarResolvidos ? alertasPdf.length > 0 : alertasPdfAtivos.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #7c3aed',
+                      background: 'rgba(124, 58, 237, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#7c3aed',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        📄 Divergências de Conteúdo e Páginas no PDF do Artigo (
+                        {alertasPdfAtivos.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="cruzamento" />
+                    </h4>
+                    <div className="lista-historico">
+                      {alertasPdf
+                        .filter(
+                          (ap) =>
+                            mostrarResolvidos ||
+                            !itensResolvidos.has(
+                              `pdf_${ap.ref?.refBibId}_${ap.paginaPdf}_${ap.status}`
+                            )
+                        )
+                        .map((ap, i) => {
+                          const idItem = `pdf_${ap.ref?.refBibId}_${ap.paginaPdf}_${ap.status}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          const refObj = refs.find((x) => x.id === ap.ref.refBibId);
+                          const objSplit = refObj?.pdf
+                            ? () =>
+                                setDadosSplitView({
+                                  refItem: refObj,
+                                  paginaInicial: ap.paginaPdf || 1,
                                   fraseWord: ap.ocorrencia?.fraseContexto || '',
                                   paragrafoCompleto: ap.ocorrencia?.paragrafoCompleto || '',
                                   locWord: `Parágrafo §${ap.ocorrencia?.numParagrafo} · Linha ${ap.ocorrencia?.numLinha}`,
-                                  chaveCitacao: `${ap.ref.primeiroSobrenome} (${ap.ref.ano})`,
-                                  refBibItem: refObj,
-                                  trechoOriginalArtigo: ap.trechoPdf,
-                                  paginaPdf: ap.paginaPdf,
+                                  diagnostico: ap.mensagem,
+                                  trechoPdf: ap.trechoPdf,
                                 })
-                              }
-                            />
-                            {refObj?.pdf && (
-                              <button
-                                className="btn pequeno primario"
-                                onClick={() => onAbrirPdfNaPagina(refObj, ap.paginaPdf || 1)}
+                            : undefined;
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: '3px solid #7c3aed',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
                               >
-                                📖 Abrir PDF {ap.paginaPdf ? `na Pág. ${ap.paginaPdf}` : ''}
-                              </button>
-                            )}
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: 'Divergência de Conteúdo / Página no PDF',
-                                  fraseWord: ap.ocorrencia?.fraseContexto,
-                                  locWord: `Parágrafo §${ap.ocorrencia?.numParagrafo} · Linha ${ap.ocorrencia?.numLinha}`,
-                                  refTexto: `${ap.ref.primeiroSobrenome} (${ap.ref.ano})`,
-                                  diagnostico: ap.mensagem,
-                                  trechoArtigo: ap.trechoPdf,
-                                })
-                              }
-                            >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
-
-          {/* ALERTA H: Avisos de Escopo Metodológico e Submissão */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'metodologico') && (mostrarResolvidos ? alertasMetodologicos.length > 0 : alertasMetodologicosAtivos.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #4b5563', background: 'rgba(75, 85, 99, 0.04)' }}>
-              <h4 style={{ color: '#374151', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>📌 Avisos Estruturais e Escala no Seu Manuscrito ({alertasMetodologicosAtivos.length})</span>
-                <BadgeAlvoAlerta alvo="manuscrito" />
-              </h4>
-              <div className="lista-historico">
-                {alertasMetodologicos
-                  .filter((ap) => mostrarResolvidos || !itensResolvidos.has(`metodologico_${ap.numParagrafo}_${ap.tipo}`))
-                  .map((ap, i) => {
-                    const idItem = `metodologico_${ap.numParagrafo}_${ap.tipo}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: '3px solid #6b7280', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: '#1f2937', fontSize: 12.6 }}>
-                              {ap.mensagem}
+                                <div style={{ flex: 1 }}>
+                                  <div
+                                    style={{ fontWeight: 700, color: '#6d28d9', fontSize: 12.6 }}
+                                  >
+                                    {ap.mensagem}
+                                  </div>
+                                  <div
+                                    style={{
+                                      fontSize: 12,
+                                      color: 'var(--texto-suave)',
+                                      marginTop: 2,
+                                    }}
+                                  >
+                                    <strong>Obra:</strong> {ap.ref.primeiroSobrenome} ({ap.ref.ano})
+                                    — {ap.ref.tituloOficial || ap.ref.tituloBuscado}
+                                  </div>
+                                  {ap.ocorrencia?.fraseContexto && (
+                                    <div style={{ fontSize: 12, marginTop: 4 }}>
+                                      <strong>
+                                        📍 Frase no seu Word (Parágrafo §
+                                        {ap.ocorrencia.numParagrafo} · Linha{' '}
+                                        {ap.ocorrencia.numLinha}):
+                                      </strong>{' '}
+                                      <em>&quot;{ap.ocorrencia.fraseContexto}&quot;</em>
+                                    </div>
+                                  )}
+                                  {ap.trechoPdf && (
+                                    <div
+                                      style={{
+                                        fontSize: 11.8,
+                                        marginTop: 4,
+                                        color: 'var(--texto)',
+                                      }}
+                                    >
+                                      <strong>
+                                        📄 Trecho encontrado no PDF (pág. {ap.paginaPdf}):
+                                      </strong>{' '}
+                                      &quot;{ap.trechoPdf}&quot;
+                                    </div>
+                                  )}
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    onAbrirWord={() =>
+                                      abrirNoWordAtalho(ap.ocorrencia?.fraseContexto || '')
+                                    }
+                                    onAbrirSplitView={objSplit}
+                                    onAbrirResolver={() =>
+                                      setItemEmResolucao({
+                                        idItem,
+                                        alvo: 'cruzamento',
+                                        categoria: 'div_pdf',
+                                        diagnostico: ap.mensagem,
+                                        fraseWord: ap.ocorrencia?.fraseContexto || '',
+                                        paragrafoCompleto: ap.ocorrencia?.paragrafoCompleto || '',
+                                        locWord: `Parágrafo §${ap.ocorrencia?.numParagrafo} · Linha ${ap.ocorrencia?.numLinha}`,
+                                        chaveCitacao: `${ap.ref.primeiroSobrenome} (${ap.ref.ano})`,
+                                        refBibItem: refObj,
+                                        trechoOriginalArtigo: ap.trechoPdf,
+                                        paginaPdf: ap.paginaPdf,
+                                      })
+                                    }
+                                  />
+                                  {refObj?.pdf && (
+                                    <button
+                                      className="btn pequeno primario"
+                                      onClick={() => onAbrirPdfNaPagina(refObj, ap.paginaPdf || 1)}
+                                    >
+                                      📖 Abrir PDF {ap.paginaPdf ? `na Pág. ${ap.paginaPdf}` : ''}
+                                    </button>
+                                  )}
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema: 'Divergência de Conteúdo / Página no PDF',
+                                        fraseWord: ap.ocorrencia?.fraseContexto,
+                                        locWord: `Parágrafo §${ap.ocorrencia?.numParagrafo} · Linha ${ap.ocorrencia?.numLinha}`,
+                                        refTexto: `${ap.ref.primeiroSobrenome} (${ap.ref.ano})`,
+                                        diagnostico: ap.mensagem,
+                                        trechoArtigo: ap.trechoPdf,
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
+                              </div>
                             </div>
-                            {ap.fraseWord && (
-                              <div style={{ fontSize: 12, marginTop: 4, color: 'var(--texto-suave)' }}>
-                                <strong>📍 Trecho no Seu Word (Parágrafo §{ap.numParagrafo} · Linha {ap.numLinha}):</strong>{' '}
-                                <em>"{ap.fraseWord}"</em>
-                              </div>
-                            )}
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                              onAbrirWord={() => abrirNoWordAtalho(ap.fraseWord)}
-                              onAbrirResolver={() =>
-                                setItemEmResolucao({
-                                  idItem,
-                                  alvo: 'manuscrito',
-                                  categoria: 'geral',
-                                  diagnostico: ap.mensagem,
-                                  fraseWord: ap.fraseWord,
-                                  locWord: `Parágrafo §${ap.numParagrafo} · Linha ${ap.numLinha}`,
-                                })
-                              }
-                            />
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: 'Aviso de Escopo Metodológico',
-                                  fraseWord: ap.fraseWord,
-                                  locWord: `Parágrafo §${ap.numParagrafo} · Linha ${ap.numLinha}`,
-                                  diagnostico: ap.mensagem,
-                                })
-                              }
-                            >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
 
-          {/* ALERTA H: Marcadores Estilísticos de Redação de IA (Open-Detector) */}
-          {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'estilo_ia') && (mostrarResolvidos ? alertasEstiloIa.length > 0 : alertasEstiloIaAtivos.length > 0) && (
-            <div className="bloco-cofre" style={{ borderLeft: '4px solid #8b5cf6', background: 'rgba(139, 92, 246, 0.04)' }}>
-              <h4 style={{ color: '#8b5cf6', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span>🤖 Marcadores de Redação de IA no Seu Texto (Open-Detector) ({alertasEstiloIaAtivos.length})</span>
-                <BadgeAlvoAlerta alvo="manuscrito" />
-              </h4>
-              <div className="lista-historico">
-                {alertasEstiloIa
-                  .filter((ap) => mostrarResolvidos || !itensResolvidos.has(`estiloia_${ap.numParagrafo}_${ap.numLinha}`))
-                  .map((ap, i) => {
-                    const idItem = `estiloia_${ap.numParagrafo}_${ap.numLinha}`;
-                    const stItem = statusItens[idItem] || null;
-                    const resolvido = !!stItem;
-                    return (
-                      <div key={i} className="card-historico" style={{ borderLeft: '3px solid #8b5cf6', opacity: resolvido ? 0.6 : 1 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: '#6d28d9', fontSize: 12.6 }}>
-                              {ap.mensagem}
+              {/* ALERTA H: Avisos de Escopo Metodológico e Submissão */}
+              {(grupoIntercorrenciaAtivo === 'todas' ||
+                grupoIntercorrenciaAtivo === 'metodologico') &&
+                (mostrarResolvidos
+                  ? alertasMetodologicos.length > 0
+                  : alertasMetodologicosAtivos.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #4b5563',
+                      background: 'rgba(75, 85, 99, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#374151',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        📌 Avisos Estruturais e Escala no Seu Manuscrito (
+                        {alertasMetodologicosAtivos.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="manuscrito" />
+                    </h4>
+                    <div className="lista-historico">
+                      {alertasMetodologicos
+                        .filter(
+                          (ap) =>
+                            mostrarResolvidos ||
+                            !itensResolvidos.has(`metodologico_${ap.numParagrafo}_${ap.tipo}`)
+                        )
+                        .map((ap, i) => {
+                          const idItem = `metodologico_${ap.numParagrafo}_${ap.tipo}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: '3px solid #6b7280',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <div
+                                    style={{ fontWeight: 700, color: '#1f2937', fontSize: 12.6 }}
+                                  >
+                                    {ap.mensagem}
+                                  </div>
+                                  {ap.fraseWord && (
+                                    <div
+                                      style={{
+                                        fontSize: 12,
+                                        marginTop: 4,
+                                        color: 'var(--texto-suave)',
+                                      }}
+                                    >
+                                      <strong>
+                                        📍 Trecho no Seu Word (Parágrafo §{ap.numParagrafo} · Linha{' '}
+                                        {ap.numLinha}):
+                                      </strong>{' '}
+                                      <em>&quot;{ap.fraseWord}&quot;</em>
+                                    </div>
+                                  )}
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    onAbrirWord={() => abrirNoWordAtalho(ap.fraseWord)}
+                                    onAbrirResolver={() =>
+                                      setItemEmResolucao({
+                                        idItem,
+                                        alvo: 'manuscrito',
+                                        categoria: 'geral',
+                                        diagnostico: ap.mensagem,
+                                        fraseWord: ap.fraseWord,
+                                        locWord: `Parágrafo §${ap.numParagrafo} · Linha ${ap.numLinha}`,
+                                      })
+                                    }
+                                  />
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema: 'Aviso de Escopo Metodológico',
+                                        fraseWord: ap.fraseWord,
+                                        locWord: `Parágrafo §${ap.numParagrafo} · Linha ${ap.numLinha}`,
+                                        diagnostico: ap.mensagem,
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
+                              </div>
                             </div>
-                            {ap.fraseWord && (
-                              <div style={{ fontSize: 12, marginTop: 4, color: 'var(--texto-suave)' }}>
-                                <strong>📍 Parágrafo no Seu Word (§{ap.numParagrafo} · Linha {ap.numLinha}):</strong>{' '}
-                                <em>"{ap.fraseWord}"</em>
-                              </div>
-                            )}
-                            {ap.marcadores?.length > 0 && (
-                              <div style={{ marginTop: 6, display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                                {ap.marcadores.map((m, mi) => (
-                                  <span key={mi} className="tag-mini" style={{ background: '#ede9fe', color: '#6d28d9', border: '1px solid #c4b5fd' }}>
-                                    ⚡ "{m}"
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                            <AcoesResolucaoAlerta
-                              idItem={idItem}
-                              statusAtual={stItem}
-                              onDefinirStatus={definirStatusItem}
-                              onAbrirWord={() => abrirNoWordAtalho(ap.fraseWord)}
-                              onAbrirResolver={() =>
-                                setItemEmResolucao({
-                                  idItem,
-                                  alvo: 'manuscrito',
-                                  categoria: 'estilometria',
-                                  diagnostico: ap.mensagem,
-                                  fraseWord: ap.fraseWord,
-                                  locWord: `Parágrafo §${ap.numParagrafo} · Linha ${ap.numLinha}`,
-                                })
-                              }
-                            />
-                            <button
-                              className="btn pequeno secundario"
-                              onClick={() =>
-                                copiarPromptItemIndividualIa({
-                                  tituloProblema: 'Marcadores de Redação por IA (Open-Detector)',
-                                  fraseWord: ap.fraseWord,
-                                  locWord: `Parágrafo §${ap.numParagrafo} · Linha ${ap.numLinha}`,
-                                  diagnostico: ap.mensagem,
-                                })
-                              }
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+
+              {/* ALERTA H: Marcadores Estilísticos de Redação de IA (Open-Detector) */}
+              {(grupoIntercorrenciaAtivo === 'todas' || grupoIntercorrenciaAtivo === 'estilo_ia') &&
+                (mostrarResolvidos
+                  ? alertasEstiloIa.length > 0
+                  : alertasEstiloIaAtivos.length > 0) && (
+                  <div
+                    className="bloco-cofre"
+                    style={{
+                      borderLeft: '4px solid #8b5cf6',
+                      background: 'rgba(139, 92, 246, 0.04)',
+                    }}
+                  >
+                    <h4
+                      style={{
+                        color: '#8b5cf6',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span>
+                        🤖 Marcadores de Redação de IA no Seu Texto (Open-Detector) (
+                        {alertasEstiloIaAtivos.length})
+                      </span>
+                      <BadgeAlvoAlerta alvo="manuscrito" />
+                    </h4>
+                    <div className="lista-historico">
+                      {alertasEstiloIa
+                        .filter(
+                          (ap) =>
+                            mostrarResolvidos ||
+                            !itensResolvidos.has(`estiloia_${ap.numParagrafo}_${ap.numLinha}`)
+                        )
+                        .map((ap, i) => {
+                          const idItem = `estiloia_${ap.numParagrafo}_${ap.numLinha}`;
+                          const stItem = statusItens[idItem] || null;
+                          const resolvido = !!stItem;
+                          return (
+                            <div
+                              key={i}
+                              className="card-historico"
+                              style={{
+                                borderLeft: '3px solid #8b5cf6',
+                                opacity: resolvido ? 0.6 : 1,
+                              }}
                             >
-                              Copiar prompt
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          )}
-          </>
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <div
+                                    style={{ fontWeight: 700, color: '#6d28d9', fontSize: 12.6 }}
+                                  >
+                                    {ap.mensagem}
+                                  </div>
+                                  {ap.fraseWord && (
+                                    <div
+                                      style={{
+                                        fontSize: 12,
+                                        marginTop: 4,
+                                        color: 'var(--texto-suave)',
+                                      }}
+                                    >
+                                      <strong>
+                                        📍 Parágrafo no Seu Word (§{ap.numParagrafo} · Linha{' '}
+                                        {ap.numLinha}):
+                                      </strong>{' '}
+                                      <em>&quot;{ap.fraseWord}&quot;</em>
+                                    </div>
+                                  )}
+                                  {ap.marcadores?.length > 0 && (
+                                    <div
+                                      style={{
+                                        marginTop: 6,
+                                        display: 'flex',
+                                        gap: 4,
+                                        flexWrap: 'wrap',
+                                      }}
+                                    >
+                                      {ap.marcadores.map((m, mi) => (
+                                        <span
+                                          key={mi}
+                                          className="tag-mini"
+                                          style={{
+                                            background: '#ede9fe',
+                                            color: '#6d28d9',
+                                            border: '1px solid #c4b5fd',
+                                          }}
+                                        >
+                                          ⚡ &quot;{m}&quot;
+                                        </span>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    gap: 6,
+                                    flexWrap: 'wrap',
+                                    alignItems: 'center',
+                                  }}
+                                >
+                                  <AcoesResolucaoAlerta
+                                    idItem={idItem}
+                                    statusAtual={stItem}
+                                    onDefinirStatus={definirStatusItem}
+                                    onAbrirWord={() => abrirNoWordAtalho(ap.fraseWord)}
+                                    onAbrirResolver={() =>
+                                      setItemEmResolucao({
+                                        idItem,
+                                        alvo: 'manuscrito',
+                                        categoria: 'estilometria',
+                                        diagnostico: ap.mensagem,
+                                        fraseWord: ap.fraseWord,
+                                        locWord: `Parágrafo §${ap.numParagrafo} · Linha ${ap.numLinha}`,
+                                      })
+                                    }
+                                  />
+                                  <button
+                                    className="btn pequeno secundario"
+                                    onClick={() =>
+                                      copiarPromptItemIndividualIa({
+                                        tituloProblema:
+                                          'Marcadores de Redação por IA (Open-Detector)',
+                                        fraseWord: ap.fraseWord,
+                                        locWord: `Parágrafo §${ap.numParagrafo} · Linha ${ap.numLinha}`,
+                                        diagnostico: ap.mensagem,
+                                      })
+                                    }
+                                  >
+                                    Copiar prompt
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+            </>
           )}
 
-{/* SEÇÃO 2: ROL DE OBRAS EM CONFORMIDADE & INJEÇÃO AUTOMÁTICA NA ÁREA DE TRABALHO */}
+          {/* SEÇÃO 2: ROL DE OBRAS EM CONFORMIDADE & INJEÇÃO AUTOMÁTICA NA ÁREA DE TRABALHO */}
           {(abaVisualizacao === 'conformes' || abaVisualizacao === 'todas') && (
             <div
               className="bloco-cofre"
@@ -4815,7 +6963,12 @@ export default function ReverseAuditView({
               >
                 <div>
                   <h4 style={{ color: '#15803d', margin: 0 }}>
-                    📥 {tr('Rol de Obras em Conformidade & Injeção Automática no Rol de Artigos da Área de Trabalho', 'Compliant Works & Automatic Library Sync')} ({obrasConformes.length})
+                    📥{' '}
+                    {tr(
+                      'Rol de Obras em Conformidade & Injeção Automática no Rol de Artigos da Área de Trabalho',
+                      'Compliant Works & Automatic Library Sync'
+                    )}{' '}
+                    ({obrasConformes.length})
                   </h4>
                   <p className="dica-texto" style={{ margin: '3px 0 0 0' }}>
                     {tr(
@@ -4834,9 +6987,16 @@ export default function ReverseAuditView({
                     className="btn pequeno primario"
                     style={{ background: '#16a34a', borderColor: '#15803d' }}
                     onClick={() => onIrParaBiblioteca('Auditado')}
-                    title={tr('Abre a tela principal de artigos filtrando pelas obras auditadas', 'Open main library filtered by audited works')}
+                    title={tr(
+                      'Abre a tela principal de artigos filtrando pelas obras auditadas',
+                      'Open main library filtered by audited works'
+                    )}
                   >
-                    📂 {tr('Abrir Rol de Artigos na Biblioteca Principal', 'Open Works in Main Library')}
+                    📂{' '}
+                    {tr(
+                      'Abrir Rol de Artigos na Biblioteca Principal',
+                      'Open Works in Main Library'
+                    )}
                   </button>
                 )}
               </div>
@@ -4866,7 +7026,9 @@ export default function ReverseAuditView({
                             {r.tituloOficial || r.tituloBuscado || r.textoOriginal}
                           </div>
                           <div style={{ fontSize: 12, color: 'var(--texto-suave)', marginTop: 2 }}>
-                            <strong>{r.primeiroSobrenome} ({r.ano})</strong>
+                            <strong>
+                              {r.primeiroSobrenome} ({r.ano})
+                            </strong>
                             {r.doiOficial && ` · DOI: ${r.doiOficial}`}
                           </div>
 
@@ -4894,7 +7056,11 @@ export default function ReverseAuditView({
                                   fontWeight: 600,
                                 }}
                               >
-                                § {tr(`Citada ${r.ocorrenciasNoTexto.length}x no texto`, `Cited ${r.ocorrenciasNoTexto.length}x in text`)}
+                                §{' '}
+                                {tr(
+                                  `Citada ${r.ocorrenciasNoTexto.length}x no texto`,
+                                  `Cited ${r.ocorrenciasNoTexto.length}x in text`
+                                )}
                               </span>
                             ) : (
                               <span
@@ -4921,7 +7087,8 @@ export default function ReverseAuditView({
                                   fontWeight: 700,
                                 }}
                               >
-                                📄 {tr('PDF Completo Disponível', 'Full-Text PDF Available')} ({r.nomeArquivoPdf || refObj?.pdf})
+                                📄 {tr('PDF Completo Disponível', 'Full-Text PDF Available')} (
+                                {r.nomeArquivoPdf || refObj?.pdf})
                               </span>
                             ) : (
                               <span
@@ -4933,25 +7100,45 @@ export default function ReverseAuditView({
                                   fontSize: 11,
                                 }}
                               >
-                                🔒 {tr('PDF Fechado / Paywall (Metadados Indexados)', 'Closed PDF / Paywall (Indexed Metadata)')}
+                                🔒{' '}
+                                {tr(
+                                  'PDF Fechado / Paywall (Metadados Indexados)',
+                                  'Closed PDF / Paywall (Indexed Metadata)'
+                                )}
                               </span>
                             )}
                           </div>
 
                           {primOc && (
                             <div style={{ fontSize: 11.8, marginTop: 5, color: 'var(--texto)' }}>
-                              <strong>📍 {tr(`Exemplo de citação (§${primOc.numParagrafo}, Linha ${primOc.numLinha}):`, `Citation example (§${primOc.numParagrafo}, Line ${primOc.numLinha}):`)}</strong>{' '}
-                              <em>"{primOc.fraseContexto}"</em>
+                              <strong>
+                                📍{' '}
+                                {tr(
+                                  `Exemplo de citação (§${primOc.numParagrafo}, Linha ${primOc.numLinha}):`,
+                                  `Citation example (§${primOc.numParagrafo}, Line ${primOc.numLinha}):`
+                                )}
+                              </strong>{' '}
+                              <em>&quot;{primOc.fraseContexto}&quot;</em>
                             </div>
                           )}
                         </div>
 
-                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            gap: 6,
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                          }}
+                        >
                           {refObj?.pdf ? (
                             <button
                               className="btn pequeno primario"
                               onClick={() => onAbrirPdfNaPagina(refObj)}
-                              title={tr('Abrir o PDF no leitor interno', 'Open PDF in internal reader')}
+                              title={tr(
+                                'Abrir o PDF no leitor interno',
+                                'Open PDF in internal reader'
+                              )}
                             >
                               <Icone nome="book" tam={13} /> {tr('Abrir PDF', 'Open PDF')}
                             </button>
@@ -4960,14 +7147,20 @@ export default function ReverseAuditView({
                               <button
                                 className="btn pequeno secundario"
                                 onClick={() => buscarPdfNaWebManual(r)}
-                                title={tr('Pesquisar PDF no Google Acadêmico', 'Search PDF on Google Scholar')}
+                                title={tr(
+                                  'Pesquisar PDF no Google Acadêmico',
+                                  'Search PDF on Google Scholar'
+                                )}
                               >
                                 🌐 {tr('Buscar PDF', 'Find PDF')}
                               </button>
                               <button
                                 className="btn pequeno fantasma"
                                 onClick={() => anexarPdfEVerificarCard(r, i)}
-                                title={tr('Anexar PDF baixado no seu PC', 'Attach local PDF from your computer')}
+                                title={tr(
+                                  'Anexar PDF baixado no seu PC',
+                                  'Attach local PDF from your computer'
+                                )}
                               >
                                 📎 {tr('Anexar PDF', 'Attach PDF')}
                               </button>
@@ -5006,10 +7199,12 @@ export default function ReverseAuditView({
               >
                 <div>
                   <h4 style={{ margin: 0 }}>
-                    Conferência Obra por Obra (Referências × Citações no Texto × Página no PDF do Artigo)
+                    Conferência Obra por Obra (Referências × Citações no Texto × Página no PDF do
+                    Artigo)
                   </h4>
                   <p className="dica-texto" style={{ margin: '2px 0 0 0' }}>
-                    Total de {resultado.refsMapeadas.length} referências mapeadas com cruzamento de parágrafos, linhas e páginas.
+                    Total de {resultado.refsMapeadas.length} referências mapeadas com cruzamento de
+                    parágrafos, linhas e páginas.
                   </p>
                 </div>
 
@@ -5024,7 +7219,9 @@ export default function ReverseAuditView({
                     border: '1px solid var(--borda)',
                   }}
                 >
-                  <span style={{ fontSize: 11.5, color: 'var(--texto-suave)', fontWeight: 600 }}>Agrupamento:</span>
+                  <span style={{ fontSize: 11.5, color: 'var(--texto-suave)', fontWeight: 600 }}>
+                    Agrupamento:
+                  </span>
                   <button
                     className={`chip ${modoAgrupamentoVisaoGeral === 'tipo' ? 'ativo' : ''}`}
                     onClick={() => setModoAgrupamentoVisaoGeral('tipo')}
@@ -5046,16 +7243,35 @@ export default function ReverseAuditView({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                   {/* Grupo 1: Obras Críticas */}
                   {obrasCriticas.length > 0 && (
-                    <div style={{ padding: '12px', borderRadius: 8, background: 'rgba(220, 38, 38, 0.03)', border: '1px solid rgba(220, 38, 38, 0.2)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-                        <span style={{ background: '#dc2626', color: '#fff', padding: '2px 8px', borderRadius: 99, fontSize: 11, fontWeight: 800 }}>
+                    <div
+                      style={{
+                        padding: '12px',
+                        borderRadius: 8,
+                        background: 'rgba(220, 38, 38, 0.03)',
+                        border: '1px solid rgba(220, 38, 38, 0.2)',
+                      }}
+                    >
+                      <div
+                        style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}
+                      >
+                        <span
+                          style={{
+                            background: '#dc2626',
+                            color: '#fff',
+                            padding: '2px 8px',
+                            borderRadius: 99,
+                            fontSize: 11,
+                            fontWeight: 800,
+                          }}
+                        >
                           🚨 CRÍTICA
                         </span>
                         <strong style={{ color: '#dc2626', fontSize: 13.5 }}>
                           Obras Críticas com Intercorrência Grave ({obrasCriticas.length})
                         </strong>
                         <span style={{ fontSize: 11.5, color: 'var(--texto-suave)' }}>
-                          (Fontes não localizadas / Suspeitas de IA / DOI falso / Citação inexistente)
+                          (Fontes não localizadas / Suspeitas de IA / DOI falso / Citação
+                          inexistente)
                         </span>
                       </div>
                       <div className="lista-historico">
@@ -5069,16 +7285,35 @@ export default function ReverseAuditView({
 
                   {/* Grupo 2: Obras com Ressalva */}
                   {obrasComRessalva.length > 0 && (
-                    <div style={{ padding: '12px', borderRadius: 8, background: 'rgba(217, 119, 6, 0.03)', border: '1px solid rgba(217, 119, 6, 0.2)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-                        <span style={{ background: '#d97706', color: '#fff', padding: '2px 8px', borderRadius: 99, fontSize: 11, fontWeight: 800 }}>
+                    <div
+                      style={{
+                        padding: '12px',
+                        borderRadius: 8,
+                        background: 'rgba(217, 119, 6, 0.03)',
+                        border: '1px solid rgba(217, 119, 6, 0.2)',
+                      }}
+                    >
+                      <div
+                        style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}
+                      >
+                        <span
+                          style={{
+                            background: '#d97706',
+                            color: '#fff',
+                            padding: '2px 8px',
+                            borderRadius: 99,
+                            fontSize: 11,
+                            fontWeight: 800,
+                          }}
+                        >
                           ⚠️ RESSALVA
                         </span>
                         <strong style={{ color: '#b45309', fontSize: 13.5 }}>
                           Obras com Ressalva ou Inconformidade Leve ({obrasComRessalva.length})
                         </strong>
                         <span style={{ fontSize: 11.5, color: 'var(--texto-suave)' }}>
-                          (Não citada no texto / Divergência ABNT / Páginas ou trecho não achado no PDF)
+                          (Não citada no texto / Divergência ABNT / Páginas ou trecho não achado no
+                          PDF)
                         </span>
                       </div>
                       <div className="lista-historico">
@@ -5092,9 +7327,27 @@ export default function ReverseAuditView({
 
                   {/* Grupo 3: Obras Plenamente Conformes */}
                   {obrasPlenamenteConformes.length > 0 && (
-                    <div style={{ padding: '12px', borderRadius: 8, background: 'rgba(22, 163, 74, 0.03)', border: '1px solid rgba(22, 163, 74, 0.2)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-                        <span style={{ background: '#16a34a', color: '#fff', padding: '2px 8px', borderRadius: 99, fontSize: 11, fontWeight: 800 }}>
+                    <div
+                      style={{
+                        padding: '12px',
+                        borderRadius: 8,
+                        background: 'rgba(22, 163, 74, 0.03)',
+                        border: '1px solid rgba(22, 163, 74, 0.2)',
+                      }}
+                    >
+                      <div
+                        style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}
+                      >
+                        <span
+                          style={{
+                            background: '#16a34a',
+                            color: '#fff',
+                            padding: '2px 8px',
+                            borderRadius: 99,
+                            fontSize: 11,
+                            fontWeight: 800,
+                          }}
+                        >
                           ✓ 100% CONFORME
                         </span>
                         <strong style={{ color: '#15803d', fontSize: 13.5 }}>

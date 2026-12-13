@@ -32,10 +32,14 @@ function classificarNivelEvidencia(refDoc = {}, refBib = null) {
     .toLowerCase();
 
   const conceitosOa = Array.isArray(csl.concepts || refDoc.concepts)
-    ? (csl.concepts || refDoc.concepts).map((c) => c?.display_name || c || '').join(' ').toLowerCase()
+    ? (csl.concepts || refDoc.concepts)
+        .map((c) => c?.display_name || c || '')
+        .join(' ')
+        .toLowerCase()
     : '';
 
-  const textoBlob = `${refDoc.tituloOficial || refDoc.tituloBuscado || ''} ${csl.title || ''} ${csl.abstract || ''} ${refDoc.textoOriginal || ''} ${pubTypes} ${conceitosOa}`.toLowerCase();
+  const textoBlob =
+    `${refDoc.tituloOficial || refDoc.tituloBuscado || ''} ${csl.title || ''} ${csl.abstract || ''} ${refDoc.textoOriginal || ''} ${pubTypes} ${conceitosOa}`.toLowerCase();
 
   // Nivel 6: Norma Juridica / Portaria SUS / Documento Tecnico Oficial (precede revisoes narrativas)
   if (
@@ -162,7 +166,9 @@ function gerarRaioXBibliometrico({
     const ehAutocitacao = verificarAutocitacao(rm, refBib, autoresManuscrito);
     if (ehAutocitacao) autocitacoes++;
 
-    const ehRetratada = Boolean(rm.retratado || rm.statusAutenticidade === 'artigo_retratado' || refBib?.retratado);
+    const ehRetratada = Boolean(
+      rm.retratado || rm.statusAutenticidade === 'artigo_retratado' || refBib?.retratado
+    );
     if (ehRetratada) retratacoes++;
 
     const temErrata = Boolean(rm.infoRepositorio?.temErrata);
@@ -182,7 +188,8 @@ function gerarRaioXBibliometrico({
   }
 
   for (const slot of contagemPorNivel) {
-    slot.percentual = totalReferencias > 0 ? Math.round((slot.quantidade / totalReferencias) * 1000) / 10 : 0;
+    slot.percentual =
+      totalReferencias > 0 ? Math.round((slot.quantidade / totalReferencias) * 1000) / 10 : 0;
   }
 
   const percentualRecentes5Anos =

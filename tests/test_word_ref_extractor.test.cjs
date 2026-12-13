@@ -62,11 +62,21 @@ async function executar() {
   const extracaoXml = extrairReferenciasDeXml(docXmlSimulado);
   assert.strictEqual(extracaoXml.zoteroCount, 1, 'Deve detectar 1 bloco Zotero');
   assert.strictEqual(extracaoXml.endnoteCount, 1, 'Deve detectar 1 registro EndNote');
-  assert.strictEqual(extracaoXml.itens.length, 2, 'Deve extrair 2 obras distintas (Zotero + EndNote)');
+  assert.strictEqual(
+    extracaoXml.itens.length,
+    2,
+    'Deve extrair 2 obras distintas (Zotero + EndNote)'
+  );
 
   const idsNativos = extrairIdsNativosBibliografia(docXmlSimulado);
-  assert.strictEqual(idsNativos.get('mendonca-2023'), 2, 'Deve contabilizar BIB_REF e BIBLIOGRAFIA_ITEM para o mesmo ID');
-  console.log('✓ 1. Parsing de campos Zotero (fragmentados em instrText), EndNote e BIB_REF validado.');
+  assert.strictEqual(
+    idsNativos.get('mendonca-2023'),
+    2,
+    'Deve contabilizar BIB_REF e BIBLIOGRAFIA_ITEM para o mesmo ID'
+  );
+  console.log(
+    '✓ 1. Parsing de campos Zotero (fragmentados em instrText), EndNote e BIB_REF validado.'
+  );
 
   // 2. Empacotamento .DOCX real temporário e confronto com biblioteca simulada
   const tmpDocx = path.join(os.tmpdir(), `teste_ref_extractor_${Date.now()}.docx`);
@@ -97,8 +107,16 @@ async function executar() {
     const resDocx = await extrairReferenciasDeDocx(tmpDocx, bibSimulada);
     assert.strictEqual(resDocx.origemModo, 'campos_dinamicos');
     assert.strictEqual(resDocx.resumo.totalObrasUnicas, 2);
-    assert.strictEqual(resDocx.resumo.jaNaBiblioteca, 1, 'Mendonça deve bater pelo DOI com a biblioteca');
-    assert.strictEqual(resDocx.resumo.novasParaImportar, 1, 'Carvalho (EndNote) deve aparecer como nova para importar');
+    assert.strictEqual(
+      resDocx.resumo.jaNaBiblioteca,
+      1,
+      'Mendonça deve bater pelo DOI com a biblioteca'
+    );
+    assert.strictEqual(
+      resDocx.resumo.novasParaImportar,
+      1,
+      'Carvalho (EndNote) deve aparecer como nova para importar'
+    );
     console.log('✓ 2. Extração de .DOCX via JSZip e conciliação com biblioteca local validada.');
   } finally {
     await fs.promises.unlink(tmpDocx).catch(() => {});

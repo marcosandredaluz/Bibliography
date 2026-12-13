@@ -19,7 +19,8 @@ const NOMES = {
   'associacao-brasileira-de-normas-tecnicas-ufmg-face-initials': 'ABNT – UFMG (Iniciais)',
   'associacao-brasileira-de-normas-tecnicas-ufrgs': 'ABNT – UFRGS (Nomes Completos)',
   'associacao-brasileira-de-normas-tecnicas-ufrgs-initials': 'ABNT – UFRGS (Iniciais)',
-  'associacao-brasileira-de-normas-tecnicas-ufrgs-note-initials-with-ibid': 'ABNT – UFRGS (Notas c/ Ibid.)',
+  'associacao-brasileira-de-normas-tecnicas-ufrgs-note-initials-with-ibid':
+    'ABNT – UFRGS (Notas c/ Ibid.)',
   'associacao-brasileira-de-normas-tecnicas-ufpr': 'ABNT – UFPR',
   'associacao-brasileira-de-normas-tecnicas-ufs': 'ABNT – UFS (Sergipe)',
   'universidade-do-estado-do-rio-de-janeiro-abnt': 'ABNT – UERJ',
@@ -27,7 +28,8 @@ const NOMES = {
   'universidade-estadual-de-alagoas-abnt': 'ABNT – UNEAL',
   'associacao-brasileira-de-normas-tecnicas-ipea': 'ABNT – IPEA',
   'associacao-brasileira-de-normas-tecnicas-eceme': 'ABNT – ECEME',
-  'associacao-brasileira-de-normas-tecnicas-instituto-meira-mattos': 'ABNT – Instituto Meira Mattos',
+  'associacao-brasileira-de-normas-tecnicas-instituto-meira-mattos':
+    'ABNT – Instituto Meira Mattos',
 
   // Família Vancouver e Área da Saúde / Medicina
   vancouver: 'Vancouver – Padrão NLM/ICMJE (1)',
@@ -72,7 +74,11 @@ function listarEstilos(raizBiblioteca) {
       if (estilos.some((e) => e.id === id)) continue;
       let nome = NOMES[id];
       if (!nome) {
-        try { nome = tituloDoCsl(fs.readFileSync(path.join(dir, f), 'utf8')); } catch { /* ignora */ }
+        try {
+          nome = tituloDoCsl(fs.readFileSync(path.join(dir, f), 'utf8'));
+        } catch {
+          /* ignora */
+        }
       }
       estilos.push({ id, nome: nome || id, origem, arquivo: path.join(dir, f) });
     }
@@ -81,7 +87,8 @@ function listarEstilos(raizBiblioteca) {
   add(path.join(RECURSOS, 'estilos'), 'embutido');
   const ordem = Object.keys(NOMES);
   return estilos.sort((a, b) => {
-    const ia = ordem.indexOf(a.id), ib = ordem.indexOf(b.id);
+    const ia = ordem.indexOf(a.id),
+      ib = ordem.indexOf(b.id);
     if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
     return a.nome.localeCompare(b.nome);
   });
@@ -97,8 +104,17 @@ function lerXml(arquivo) {
   return xml;
 }
 
+const ALIAS_LOCALE = {
+  pt: 'pt-BR',
+  en: 'en-US',
+  es: 'es-ES',
+  fr: 'fr-FR',
+};
+
 function lerLocale(lang) {
-  const tentar = [lang, lang?.split('-')[0] === 'pt' ? 'pt-BR' : null, 'en-US'].filter(Boolean);
+  const bruto = String(lang || '').trim();
+  const base = bruto.split('-')[0].toLowerCase();
+  const tentar = [bruto, ALIAS_LOCALE[base] || null, 'en-US'].filter(Boolean);
   for (const l of tentar) {
     const f = path.join(RECURSOS, 'locales', `locales-${l}.xml`);
     if (fs.existsSync(f)) return lerXml(f);
@@ -125,17 +141,27 @@ function criarMotor(estilo, itens, idioma, formato) {
 function formatar({ itens, estiloId, idioma, raizBiblioteca }) {
   const estilos = listarEstilos(raizBiblioteca);
   const estilo = estilos.find((e) => e.id === estiloId) || estilos[0];
-  if (!itens.length) return { citacao: '', citacaoTexto: '', bibliografiaHtml: '', bibliografiaTexto: '', entradas: [] };
+  if (!itens.length)
+    return {
+      citacao: '',
+      citacaoTexto: '',
+      bibliografiaHtml: '',
+      bibliografiaTexto: '',
+      entradas: [],
+    };
 
   const html = criarMotor(estilo, itens, idioma, 'html');
   const texto = criarMotor(estilo, itens, idioma, 'text');
   const cluster = itens.map((i) => ({ id: i.id }));
 
-  let citacao = '', citacaoTexto = '';
+  let citacao = '',
+    citacaoTexto = '';
   try {
     citacao = html.makeCitationCluster(cluster);
     citacaoTexto = texto.makeCitationCluster(cluster);
-  } catch { /* alguns estilos só de nota podem falhar aqui */ }
+  } catch {
+    /* alguns estilos só de nota podem falhar aqui */
+  }
 
   const bibHtml = html.makeBibliography();
   const bibTexto = texto.makeBibliography();
@@ -160,9 +186,12 @@ async function buscarEstilosOnline(consulta) {
     .toLowerCase()
     .trim();
   if (!cacheArvoreCsl) {
-    const res = await fetch('https://api.github.com/repos/citation-style-language/styles/git/trees/master', {
-      headers: { 'User-Agent': 'Bibliografia/0.2', Accept: 'application/vnd.github+json' },
-    });
+    const res = await fetch(
+      'https://api.github.com/repos/citation-style-language/styles/git/trees/master',
+      {
+        headers: { 'User-Agent': 'Bibliografia/0.2', Accept: 'application/vnd.github+json' },
+      }
+    );
     if (!res.ok) throw new Error(`Falha ao consultar o catálogo online (HTTP ${res.status}).`);
     const json = await res.json();
     cacheArvoreCsl = (json.tree || [])
@@ -187,12 +216,15 @@ async function instalarEstiloOnline(id, raizBiblioteca) {
   let xml = await res.text();
 
   // Se for um estilo dependente (link rel="independent-parent"), baixa o estilo-pai mantendo o título
-  const mPai = xml.match(/rel="independent-parent"\s+href="https?:\/\/www\.zotero\.org\/styles\/([^"]+)"/i) ||
-               xml.match(/href="https?:\/\/www\.zotero\.org\/styles\/([^"]+)"\s+rel="independent-parent"/i);
+  const mPai =
+    xml.match(/rel="independent-parent"\s+href="https?:\/\/www\.zotero\.org\/styles\/([^"]+)"/i) ||
+    xml.match(/href="https?:\/\/www\.zotero\.org\/styles\/([^"]+)"\s+rel="independent-parent"/i);
   const tituloOriginal = tituloDoCsl(xml);
   if (mPai) {
     const paiId = mPai[1];
-    const resPai = await fetch(`https://raw.githubusercontent.com/citation-style-language/styles/master/${paiId}.csl`);
+    const resPai = await fetch(
+      `https://raw.githubusercontent.com/citation-style-language/styles/master/${paiId}.csl`
+    );
     if (resPai.ok) {
       xml = await resPai.text();
       if (tituloOriginal) {
@@ -212,7 +244,8 @@ async function instalarEstiloOnline(id, raizBiblioteca) {
 async function importarArquivoCsl(caminhoOrigem, raizBiblioteca) {
   if (!raizBiblioteca) throw new Error('Nenhuma pasta de biblioteca configurada.');
   const xml = await fs.promises.readFile(caminhoOrigem, 'utf8');
-  if (!xml.includes('<style')) throw new Error('O arquivo selecionado não parece ser um estilo .csl válido.');
+  if (!xml.includes('<style'))
+    throw new Error('O arquivo selecionado não parece ser um estilo .csl válido.');
   const dir = path.join(raizBiblioteca, 'estilos');
   await fs.promises.mkdir(dir, { recursive: true });
   const nomeArq = path.basename(caminhoOrigem).toLowerCase().endsWith('.csl')
@@ -224,4 +257,10 @@ async function importarArquivoCsl(caminhoOrigem, raizBiblioteca) {
   return { id, nome: tituloDoCsl(xml) || id };
 }
 
-module.exports = { listarEstilos, formatar, buscarEstilosOnline, instalarEstiloOnline, importarArquivoCsl };
+module.exports = {
+  listarEstilos,
+  formatar,
+  buscarEstilosOnline,
+  instalarEstiloOnline,
+  importarArquivoCsl,
+};

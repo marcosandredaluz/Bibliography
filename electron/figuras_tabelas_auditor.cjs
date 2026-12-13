@@ -1,9 +1,9 @@
 /**
  * electron/figuras_tabelas_auditor.cjs
- * 
+ *
  * Auditoria Forense e Normativa de Figuras, Quadros e Tabelas.
  * Padrões: ABNT NBR 14724:2011 (itens 5.8 e 5.9), Normas de Apresentação Tabular do IBGE e Vancouver.
- * 
+ *
  * Regras Auditadas:
  * 1. Chamada Obrigatória no Texto (§): Toda ilustração/tabela deve ser citada no corpo do texto.
  * 2. Fonte Obrigatória: Toda ilustração/tabela deve indicar sua fonte ("Fonte: Elaborado pelo autor", "Fonte: BRASIL, 2022").
@@ -24,16 +24,18 @@ const TIPOS_ILUSTRACAO = [
   'fluxograma',
   'fotografia',
   'organograma',
-  'esquema'
+  'esquema',
 ];
 
 // Regex para detectar títulos/legendas de ilustrações e tabelas (tolera número de página residual de PDF antes do rótulo)
 // Ex: "Figura 1 – Distribuição geográfica", "Tabela 2: Casos notificados", "27 Quadro 3: Indicadores"
-const REGEX_TITULO_ELEMENTO = /^(?:\d{1,3}\s+)?(figura|tabela|quadro|gr[aá]fico|mapa|diagrama|fluxograma|fotografia|organograma|esquema)\s+(\d+)[\s.:–—-]+(.+)$/i;
+const REGEX_TITULO_ELEMENTO =
+  /^(?:\d{1,3}\s+)?(figura|tabela|quadro|gr[aá]fico|mapa|diagrama|fluxograma|fotografia|organograma|esquema)\s+(\d+)[\s.:–—-]+(.+)$/i;
 
 // Regex para detectar menções/chamadas no texto
 // Ex: "conforme a Figura 1", "(Tabela 2)", "no Quadro 3", "ver Gráfico 4"
-const REGEX_CHAMADA_TEXTO = /\b(?:conforme|consoante|segundo|como\s+(?:mostra|ilustra|demonstra|apresenta|se\s+observa\s+n[ao])|ver|vide|\()?\s*(figura|tabela|quadro|gr[aá]fico|mapa|diagrama|fluxograma|fotografia|organograma|esquema)\s+(\d+)\b/gi;
+const REGEX_CHAMADA_TEXTO =
+  /\b(?:conforme|consoante|segundo|como\s+(?:mostra|ilustra|demonstra|apresenta|se\s+observa\s+n[ao])|ver|vide|\()?\s*(figura|tabela|quadro|gr[aá]fico|mapa|diagrama|fluxograma|fotografia|organograma|esquema)\s+(\d+)\b/gi;
 
 // Regex para linha de Fonte (inclusive quando colada ao fim de um bloco de tabela/figura em PDF)
 const REGEX_FONTE = /^\s*fonte\s*[:–—-]\s*(.+)$/i;
@@ -43,7 +45,10 @@ const REGEX_FONTE_EMBUTIDA = /\bfonte\s*[:–—-]\s*(.+)$/i;
  * Normaliza o tipo de ilustração para chave canônica
  */
 function normalizarTipo(tipo = '') {
-  const t = String(tipo).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const t = String(tipo)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
   if (t.startsWith('fig')) return 'figura';
   if (t.startsWith('tab')) return 'tabela';
   if (t.startsWith('qua')) return 'quadro';
@@ -94,7 +99,10 @@ function auditarFigurasETabelasDoManuscrito(paragrafosCorpo = []) {
           if (!proxTexto) continue;
           const ehCelula = Boolean(parProx.ehCelulaTabela);
           // Se iniciou outra legenda ou nova seção numerada fora de tabela, interrompe a busca deste elemento
-          if (REGEX_TITULO_ELEMENTO.test(proxTexto) || (!ehCelula && /^\d+(?:\.\d+)*\s+[A-ZÀ-Ú]/.test(proxTexto))) {
+          if (
+            REGEX_TITULO_ELEMENTO.test(proxTexto) ||
+            (!ehCelula && /^\d+(?:\.\d+)*\s+[A-ZÀ-Ú]/.test(proxTexto))
+          ) {
             break;
           }
           const mFonte = proxTexto.match(REGEX_FONTE) || proxTexto.match(REGEX_FONTE_EMBUTIDA);
