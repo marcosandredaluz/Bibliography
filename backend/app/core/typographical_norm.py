@@ -4,25 +4,40 @@ Camada: Core / Domínio
 Responsabilidade: Converter caracteres numéricos de edições e fascículos (ordinais, algarismos romanos,
 zeros à esquerda e suplementos) para valores inteiros padronizados antes da validação.
 """
+
 import re
-from typing import Optional, Union, Dict, Any
+from typing import Any
 
 # Mapa de algarismos romanos para inteiros
-MAPA_ROMANOS = {
-    'I': 1, 'V': 5, 'X': 10, 'L': 50, 'C': 100, 'D': 500, 'M': 1000
-}
+MAPA_ROMANOS = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
 
 # Mapa de numerais por extenso comuns em edições de livros
 NUMERAIS_EXTENSO = {
-    "primeira": 1, "segunda": 2, "terceira": 3, "quarta": 4, "quinta": 5,
-    "sexta": 6, "setima": 7, "sétima": 7, "oitava": 8, "nona": 9, "decima": 10, "décima": 10,
-    "first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6
+    "primeira": 1,
+    "segunda": 2,
+    "terceira": 3,
+    "quarta": 4,
+    "quinta": 5,
+    "sexta": 6,
+    "setima": 7,
+    "sétima": 7,
+    "oitava": 8,
+    "nona": 9,
+    "decima": 10,
+    "décima": 10,
+    "first": 1,
+    "second": 2,
+    "third": 3,
+    "fourth": 4,
+    "fifth": 5,
+    "sixth": 6,
 }
 
-def romano_para_inteiro(romano: str) -> Optional[int]:
+
+def romano_para_inteiro(romano: str) -> int | None:
     """Converte numeral romano (ex: 'IV', 'III', 'XII') para inteiro."""
     romano = (romano or "").strip().upper()
-    if not re.match(r'^[IVXLCDM]+$', romano):
+    if not re.match(r"^[IVXLCDM]+$", romano):
         return None
     total = 0
     prev_val = 0
@@ -35,7 +50,8 @@ def romano_para_inteiro(romano: str) -> Optional[int]:
             prev_val = val
     return total
 
-def normalizar_edicao_para_inteiro(edicao_raw: Any) -> Optional[int]:
+
+def normalizar_edicao_para_inteiro(edicao_raw: Any) -> int | None:
     """
     Normaliza representações textuais de edições para valor inteiro único:
     - '2. ed.' -> 2
@@ -56,7 +72,9 @@ def normalizar_edicao_para_inteiro(edicao_raw: Any) -> Optional[int]:
         return None
 
     # 1. Procura dígitos diretos (ex: '2', '2ª', '3rd', '4th ed')
-    match_digito = re.search(r'\b(\d+)(?:[ªº°]|st|nd|rd|th)?(?:\s*\.?\s*(?:ed|edi[çc][ãa]o|edition))?', txt)
+    match_digito = re.search(
+        r"\b(\d+)(?:[ªº°]|st|nd|rd|th)?(?:\s*\.?\s*(?:ed|edi[çc][ãa]o|edition))?", txt
+    )
     if match_digito:
         return int(match_digito.group(1))
 
@@ -66,7 +84,7 @@ def normalizar_edicao_para_inteiro(edicao_raw: Any) -> Optional[int]:
             return num
 
     # 3. Procura algarismos romanos isolados
-    match_romano = re.search(r'\b([ivxlcdm]+)\b(?:\s*\.?\s*(?:ed|edition))?', txt, re.IGNORECASE)
+    match_romano = re.search(r"\b([ivxlcdm]+)\b(?:\s*\.?\s*(?:ed|edition))?", txt, re.IGNORECASE)
     if match_romano:
         conv = romano_para_inteiro(match_romano.group(1))
         if conv:
@@ -74,7 +92,8 @@ def normalizar_edicao_para_inteiro(edicao_raw: Any) -> Optional[int]:
 
     return None
 
-def normalizar_fasciculo(fasciculo_raw: Any) -> Dict[str, Any]:
+
+def normalizar_fasciculo(fasciculo_raw: Any) -> dict[str, Any]:
     """
     Normaliza representação de fascículo (issue):
     - '04' -> {'numero': 4, 'eh_suplemento': False}
@@ -89,44 +108,35 @@ def normalizar_fasciculo(fasciculo_raw: Any) -> Dict[str, Any]:
     if not txt:
         return {"numero": None, "eh_suplemento": False, "raw": ""}
 
-    eh_supl = bool(re.search(r'\b(suppl|supl|suplemento)\b', txt, re.IGNORECASE))
-    
+    eh_supl = bool(re.search(r"\b(suppl|supl|suplemento)\b", txt, re.IGNORECASE))
+
     # Fascículo duplo/triplo (ex: '3-4' ou '1/2')
-    match_faixa = re.search(r'(\d+)\s*[-/]\s*(\d+)', txt)
+    match_faixa = re.search(r"(\d+)\s*[-/]\s*(\d+)", txt)
     if match_faixa:
         return {
             "numeros": [int(match_faixa.group(1)), int(match_faixa.group(2))],
             "numero_principal": int(match_faixa.group(1)),
             "eh_suplemento": eh_supl,
-            "raw": txt
+            "raw": txt,
         }
 
     # Procura dígito simples removendo zeros à esquerda
-    match_digito = re.search(r'\b0*(\d+)\b', txt)
+    match_digito = re.search(r"\b0*(\d+)\b", txt)
     if match_digito:
-        return {
-            "numero": int(match_digito.group(1)),
-            "eh_suplemento": eh_supl,
-            "raw": txt
-        }
+        return {"numero": int(match_digito.group(1)), "eh_suplemento": eh_supl, "raw": txt}
 
     # Procura algarismo romano
-    match_romano = re.search(r'\b([IVXLCDM]+)\b', txt.upper())
+    match_romano = re.search(r"\b([IVXLCDM]+)\b", txt.upper())
     if match_romano:
         num_rom = romano_para_inteiro(match_romano.group(1))
         if num_rom:
-            return {
-                "numero": num_rom,
-                "eh_suplemento": eh_supl,
-                "raw": txt
-            }
+            return {"numero": num_rom, "eh_suplemento": eh_supl, "raw": txt}
 
     return {"numero": None, "eh_suplemento": eh_supl, "raw": txt}
 
+
 def comparar_campos_numericos(
-    valor_declarado: Any,
-    valor_oficial: Any,
-    tipo_campo: str = "edicao"
+    valor_declarado: Any, valor_oficial: Any, tipo_campo: str = "edicao"
 ) -> bool:
     """
     Compara dois valores tipográficos convertendo-os para inteiros canônicos.
@@ -158,8 +168,8 @@ def comparar_campos_numericos(
     elif tipo_campo == "volume":
         try:
             # Remove zeros à esquerda e compara como inteiros
-            v_decl = int(re.sub(r'\D', '', str(valor_declarado)) or -1)
-            v_ofic = int(re.sub(r'\D', '', str(valor_oficial)) or -1)
+            v_decl = int(re.sub(r"\D", "", str(valor_declarado)) or -1)
+            v_ofic = int(re.sub(r"\D", "", str(valor_oficial)) or -1)
             if v_decl > 0 and v_ofic > 0:
                 return v_decl == v_ofic
         except Exception:

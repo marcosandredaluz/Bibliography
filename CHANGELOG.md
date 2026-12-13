@@ -2,7 +2,7 @@
 
 Todas as mudanças relevantes do projeto Bibliography são documentadas neste arquivo.
 
-## [1.2.1] - Em desenvolvimento (`feat/fase5-bibliometria-local`)
+## [1.2.1] - 2026-12-12 (`feat/fase6-acabamento-i18n`)
 
 ### Fase 6: Acabamento Metodológico, i18n e Integrações Opcionais (`feat/fase6-acabamento-i18n`)
 - **Exportação SVG/PNG dos gráficos RoB 2 / ROBINS-I (`src/components/RiskOfBiasPanel.jsx`, `src/lib/exportar_robsvg.cjs`):**

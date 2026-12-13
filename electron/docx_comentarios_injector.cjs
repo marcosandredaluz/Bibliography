@@ -1,6 +1,6 @@
 /**
  * electron/docx_comentarios_injector.cjs
- * 
+ *
  * Injetor Nativo de Comentários e Balões de Revisão no Microsoft Word (.DOCX).
  * Adiciona anotações forenses nativas do Word (OpenXML) para cada inconformidade
  * detectada pela auditoria reversa, permitindo revisão direta no Microsoft Word / LibreOffice.
@@ -27,7 +27,7 @@ function escaparXml(str = '') {
 
 /**
  * Injeta comentários nativos do Word no arquivo .docx a partir dos alertas da auditoria
- * 
+ *
  * @param {string|Buffer} docxEntrada - Caminho do arquivo .docx original ou Buffer
  * @param {string} docxSaida - Caminho onde salvar o arquivo anotado
  * @param {Array} inconformidades - Lista de alertas da auditoria reversa
@@ -37,9 +37,7 @@ async function injetarComentariosNoDocx(docxEntrada, docxSaida, inconformidades 
   if (!docxEntrada) throw new Error('Documento .docx de entrada não especificado.');
   if (!docxSaida) throw new Error('Caminho de saída para o .docx não especificado.');
 
-  const bufferEntrada = Buffer.isBuffer(docxEntrada)
-    ? docxEntrada
-    : fs.readFileSync(docxEntrada);
+  const bufferEntrada = Buffer.isBuffer(docxEntrada) ? docxEntrada : fs.readFileSync(docxEntrada);
 
   const zip = await JSZip.loadAsync(bufferEntrada);
 
@@ -90,33 +88,39 @@ async function injetarComentariosNoDocx(docxEntrada, docxSaida, inconformidades 
   // 3. Itera sobre parágrafos <w:p> no document.xml
   // Regex para capturar tags <w:p ...>...</w:p>
   let paragrafoAtualIdx = 0;
-  documentXml = documentXml.replace(/(<w:p(?:\s[^>]*)?>)([\s\S]*?)(<\/w:p>)/g, (match, tagAbertura, corpoParagrafo, tagFechamento) => {
-    paragrafoAtualIdx++;
-    const alertasDoP = alertasPorParagrafo.get(paragrafoAtualIdx) || [];
+  documentXml = documentXml.replace(
+    /(<w:p(?:\s[^>]*)?>)([\s\S]*?)(<\/w:p>)/g,
+    (match, tagAbertura, corpoParagrafo, tagFechamento) => {
+      paragrafoAtualIdx++;
+      const alertasDoP = alertasPorParagrafo.get(paragrafoAtualIdx) || [];
 
-    // Também verifica se o texto do parágrafo casa com frases de outros alertas
-    for (const alerta of alertasValidos) {
-      if (alerta.numParagrafo === 0 && alerta.fraseWord && corpoParagrafo.includes(alerta.fraseWord)) {
-        if (!alertasDoP.includes(alerta)) alertasDoP.push(alerta);
+      // Também verifica se o texto do parágrafo casa com frases de outros alertas
+      for (const alerta of alertasValidos) {
+        if (
+          alerta.numParagrafo === 0 &&
+          alerta.fraseWord &&
+          corpoParagrafo.includes(alerta.fraseWord)
+        ) {
+          if (!alertasDoP.includes(alerta)) alertasDoP.push(alerta);
+        }
       }
-    }
 
-    if (alertasDoP.length === 0) {
-      return match;
-    }
+      if (alertasDoP.length === 0) {
+        return match;
+      }
 
-    let pModificado = corpoParagrafo;
+      let pModificado = corpoParagrafo;
 
-    for (const al of alertasDoP) {
-      const cId = contadorId++;
-      const dataIso = new Date().toISOString();
-      const autorAnotacao = 'Auditor Forense (Bibliografia)';
-      const tituloProblema = al.tituloProblema || al.tipo || 'INCONFORMIDADE';
-      const mensagemProblema = al.mensagem || al.diagnostico || '';
-      const sugestao = al.sugestao ? `\n💡 Sugestão de Correção: ${al.sugestao}` : '';
+      for (const al of alertasDoP) {
+        const cId = contadorId++;
+        const dataIso = new Date().toISOString();
+        const autorAnotacao = 'Auditor Forense (Bibliografia)';
+        const tituloProblema = al.tituloProblema || al.tipo || 'INCONFORMIDADE';
+        const mensagemProblema = al.mensagem || al.diagnostico || '';
+        const sugestao = al.sugestao ? `\n💡 Sugestão de Correção: ${al.sugestao}` : '';
 
-      // Constrói o bloco de comentário no word/comments.xml
-      const xmlComentario = `  <w:comment w:id="${cId}" w:author="${escaparXml(autorAnotacao)}" w:date="${dataIso}" w:initials="AF">
+        // Constrói o bloco de comentário no word/comments.xml
+        const xmlComentario = `  <w:comment w:id="${cId}" w:author="${escaparXml(autorAnotacao)}" w:date="${dataIso}" w:initials="AF">
     <w:p>
       <w:pPr><w:pStyle w:val="CommentText"/></w:pPr>
       <w:r>
@@ -132,17 +136,18 @@ async function injetarComentariosNoDocx(docxEntrada, docxSaida, inconformidades 
       </w:r>
     </w:p>
   </w:comment>`;
-      novosComentariosXml.push(xmlComentario);
+        novosComentariosXml.push(xmlComentario);
 
-      // Injeta marcas de comentário no corpo do parágrafo
-      const marcaInicio = `<w:commentRangeStart w:id="${cId}"/>`;
-      const marcaFim = `<w:commentRangeEnd w:id="${cId}"/><w:r><w:rPr><w:rStyle w:val="CommentReference"/></w:rPr><w:commentReference w:id="${cId}"/></w:r>`;
+        // Injeta marcas de comentário no corpo do parágrafo
+        const marcaInicio = `<w:commentRangeStart w:id="${cId}"/>`;
+        const marcaFim = `<w:commentRangeEnd w:id="${cId}"/><w:r><w:rPr><w:rStyle w:val="CommentReference"/></w:rPr><w:commentReference w:id="${cId}"/></w:r>`;
 
-      pModificado = `${marcaInicio}${pModificado}${marcaFim}`;
+        pModificado = `${marcaInicio}${pModificado}${marcaFim}`;
+      }
+
+      return `${tagAbertura}${pModificado}${tagFechamento}`;
     }
-
-    return `${tagAbertura}${pModificado}${tagFechamento}`;
-  });
+  );
 
   // Se nenhum parágrafo específico foi casado por índice, anexa ao primeiro parágrafo
   if (novosComentariosXml.length === 0 && alertasValidos.length > 0) {

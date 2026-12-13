@@ -134,7 +134,10 @@ export function detectarGruposDuplicados(refs = []) {
       .sort((a, b) => ordemTipo[a.tipo] - ordemTipo[b.tipo])[0] || { tipo: 'titulo', valor: '' };
     const ordenados = [...itens].sort((a, b) => pontuarCompletude(b) - pontuarCompletude(a));
     grupos.push({
-      id: ordenados.map((x) => x.id).sort().join('|'),
+      id: ordenados
+        .map((x) => x.id)
+        .sort()
+        .join('|'),
       criterioTipo: criterio.tipo,
       criterioValor: criterio.valor,
       itens: ordenados,
@@ -149,12 +152,21 @@ export function detectarGruposDuplicados(refs = []) {
  * Calcula todas as caixas do fluxograma PRISMA 2020 a partir da biblioteca.
  * @param {{ refs: object[], totalIdentificadosBases?: number, gruposDuplicados?: object[] }} entrada
  */
-export function calcularFluxoPrisma2020({ refs = [], totalIdentificadosBases = 0, gruposDuplicados = null } = {}) {
+export function calcularFluxoPrisma2020({
+  refs = [],
+  totalIdentificadosBases = 0,
+  gruposDuplicados = null,
+} = {}) {
   const lista = Array.isArray(refs) ? refs : [];
-  const grupos = Array.isArray(gruposDuplicados) ? gruposDuplicados : detectarGruposDuplicados(lista);
+  const grupos = Array.isArray(gruposDuplicados)
+    ? gruposDuplicados
+    : detectarGruposDuplicados(lista);
 
   const duplicatasRemovidas = lista.reduce((s, r) => s + (Number(r.duplicatasMescladas) || 0), 0);
-  const duplicatasPendentes = grupos.reduce((s, g) => s + (g.copias?.length || Math.max(0, (g.itens?.length || 0) - 1)), 0);
+  const duplicatasPendentes = grupos.reduce(
+    (s, g) => s + (g.copias?.length || Math.max(0, (g.itens?.length || 0) - 1)),
+    0
+  );
   const totalHist = Number(totalIdentificadosBases) || 0;
   const baseBiblioteca = lista.length + duplicatasRemovidas;
   const registrosIdentificados = totalHist > 0 ? totalHist : baseBiblioteca;
@@ -233,12 +245,17 @@ const fmt = (n) => Number(n || 0).toLocaleString('pt-BR');
 
 function linhasMotivos(motivos, prefixo = '      - ') {
   const e = Object.entries(motivos || {});
-  return e.length ? e.map(([k, v]) => `${prefixo}${k}: ${v}`) : [`${prefixo}(nenhum motivo registrado)`];
+  return e.length
+    ? e.map(([k, v]) => `${prefixo}${k}: ${v}`)
+    : [`${prefixo}(nenhum motivo registrado)`];
 }
 
 /** Resumo em texto puro, para colar no Word. */
 export function gerarRelatorioPrismaTexto(f) {
-  const fonte = f.identificacao.fonteContagem === 'historico' ? 'histórico de buscas' : 'biblioteca + duplicatas removidas';
+  const fonte =
+    f.identificacao.fonteContagem === 'historico'
+      ? 'histórico de buscas'
+      : 'biblioteca + duplicatas removidas';
   const linhas = [
     'FLUXOGRAMA PRISMA 2020 (PAGE et al., 2021): RESUMO QUANTITATIVO',
     '================================================================',
@@ -271,7 +288,8 @@ export function gerarRelatorioPrismaTexto(f) {
 
 /** Tabela Markdown com as caixas do fluxograma. */
 export function gerarTabelaPrismaMarkdown(f) {
-  const mot = (motivos) => Object.entries(motivos || {}).map(([m, n]) => `| ↳ Motivo | ${n} | ${m} |`);
+  const mot = (motivos) =>
+    Object.entries(motivos || {}).map(([m, n]) => `| ↳ Motivo | ${n} | ${m} |`);
   return [
     '| Fase PRISMA 2020 | n | Caixa do fluxograma |',
     '| :--- | :---: | :--- |',

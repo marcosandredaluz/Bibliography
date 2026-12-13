@@ -51,7 +51,9 @@ function slug(texto, max = 40) {
 }
 
 const PALAVRAS_VAZIAS = new Set(
-  'a o as os um uma de da do das dos e em no na nos nas para por com sem sobre the of and in on for to an at from with'.split(' ')
+  'a o as os um uma de da do das dos e em no na nos nas para por com sem sobre the of and in on for to an at from with'.split(
+    ' '
+  )
 );
 
 function gerarIdBase(csl) {
@@ -80,15 +82,19 @@ class Biblioteca {
 
   async iniciar() {
     for (const d of PASTAS) await fsp.mkdir(this.p(d), { recursive: true });
-    if (!fs.existsSync(this.p('colecoes.json'))) await escreverJson(this.p('colecoes.json'), { colecoes: [] });
-    if (!fs.existsSync(this.p('LEIA-ME.txt'))) await fsp.writeFile(this.p('LEIA-ME.txt'), LEIA_ME, 'utf8');
+    if (!fs.existsSync(this.p('colecoes.json')))
+      await escreverJson(this.p('colecoes.json'), { colecoes: [] });
+    if (!fs.existsSync(this.p('LEIA-ME.txt')))
+      await fsp.writeFile(this.p('LEIA-ME.txt'), LEIA_ME, 'utf8');
     await this.carregarTudo();
   }
 
   async carregarTudo() {
     this.refs.clear();
     this.conflitos = [];
-    const arquivos = (await fsp.readdir(this.p('referencias'))).filter((f) => f.toLowerCase().endsWith('.json'));
+    const arquivos = (await fsp.readdir(this.p('referencias'))).filter((f) =>
+      f.toLowerCase().endsWith('.json')
+    );
     await Promise.all(
       arquivos.map(async (f) => {
         const id = f.slice(0, -5);
@@ -138,7 +144,8 @@ class Biblioteca {
 
   idUnico(base) {
     let id = base;
-    for (let n = 2; this.refs.has(id) || fs.existsSync(this.p('referencias', `${id}.json`)); n++) id = `${base}-${n}`;
+    for (let n = 2; this.refs.has(id) || fs.existsSync(this.p('referencias', `${id}.json`)); n++)
+      id = `${base}-${n}`;
     return id;
   }
 
@@ -193,7 +200,9 @@ class Biblioteca {
     if (ref.citekey && ref.citekeyFixa) {
       ref.citekey = sanitizarCitekey(ref.citekey);
     } else {
-      const baseCk = ref.citekey ? sanitizarCitekey(ref.citekey) : gerarCitekeyBase(ref.csl, this.padraoCitekey);
+      const baseCk = ref.citekey
+        ? sanitizarCitekey(ref.citekey)
+        : gerarCitekeyBase(ref.csl, this.padraoCitekey);
       ref.citekey = garantirCitekeyUnica(baseCk, usadasLower);
     }
     return this.salvar(ref);
@@ -213,11 +222,18 @@ class Biblioteca {
           .map((r) => String(r.citekey || '').toLowerCase())
           .filter(Boolean)
       );
-      ref.citekey = garantirCitekeyUnica(gerarCitekeyBase(ref.csl, this.padraoCitekey), usadasLower);
+      ref.citekey = garantirCitekeyUnica(
+        gerarCitekeyBase(ref.csl, this.padraoCitekey),
+        usadasLower
+      );
     }
-    if (patch.status === 'consultada' && atual.status !== 'consultada' && !atual.lidoEm) ref.lidoEm = new Date().toISOString();
+    if (patch.status === 'consultada' && atual.status !== 'consultada' && !atual.lidoEm)
+      ref.lidoEm = new Date().toISOString();
     // Se acabou de receber textoExtraido do PDF ou novo abstract/DOI, atualiza PICO e Notas automaticamente
-    if ((patch.textoExtraido && !atual.textoExtraido) || (patch.csl && (!ref.pico?.p || !ref.notas || !ref.insights))) {
+    if (
+      (patch.textoExtraido && !atual.textoExtraido) ||
+      (patch.csl && (!ref.pico?.p || !ref.notas || !ref.insights))
+    ) {
       try {
         const auto = await gerarInsightsCompletos(ref, { consultarOnline: false });
         ref.csl = { ...auto.csl, id };
@@ -225,7 +241,9 @@ class Biblioteca {
         ref.pico = auto.pico;
         ref.notas = auto.notas;
         ref.insights = auto.insights;
-      } catch { /* ignora */ }
+      } catch {
+        /* ignora */
+      }
     }
     return this.salvar(ref);
   }
@@ -286,7 +304,8 @@ class Biblioteca {
     const lixeira = this.p('lixeira');
     const json = this.p('referencias', `${id}.json`);
     if (fs.existsSync(json)) await this.mover(json, lixeira);
-    if (ref.pdf && fs.existsSync(this.p('pdfs', ref.pdf))) await this.mover(this.p('pdfs', ref.pdf), lixeira);
+    if (ref.pdf && fs.existsSync(this.p('pdfs', ref.pdf)))
+      await this.mover(this.p('pdfs', ref.pdf), lixeira);
     const grifos = this.p('grifos', `${id}.json`);
     if (fs.existsSync(grifos)) await this.mover(grifos, lixeira);
     this.refs.delete(id);
@@ -297,7 +316,8 @@ class Biblioteca {
     const ref = this.refs.get(id);
     if (!ref) throw new Error('Referência não encontrada');
     let nome = `${id}.pdf`;
-    for (let n = 2; fs.existsSync(this.p('pdfs', nome)) && nome !== ref.pdf; n++) nome = `${id}-${n}.pdf`;
+    for (let n = 2; fs.existsSync(this.p('pdfs', nome)) && nome !== ref.pdf; n++)
+      nome = `${id}-${n}.pdf`;
     const destino = this.p('pdfs', nome);
     if (path.resolve(origem).toLowerCase() !== path.resolve(destino).toLowerCase()) {
       await copiarArquivoAtomico(origem, destino);
@@ -354,9 +374,13 @@ class Biblioteca {
     for (const f of arqs) {
       try {
         lista.push(JSON.parse(await fsp.readFile(path.join(dir, f), 'utf8')));
-      } catch { /* ignora */ }
+      } catch {
+        /* ignora */
+      }
     }
-    return lista.sort((a, b) => String(b.sincronizadoEm || '').localeCompare(String(a.sincronizadoEm || '')));
+    return lista.sort((a, b) =>
+      String(b.sincronizadoEm || '').localeCompare(String(a.sincronizadoEm || ''))
+    );
   }
 
   /**
@@ -436,7 +460,9 @@ class Biblioteca {
       notas,
       status: melhorStatus,
       duplicatasMescladas,
-      naoDuplicatas: [...naoDuplicatas].filter((x) => x !== idPrincipal && !idsDuplicados.includes(x)).sort(),
+      naoDuplicatas: [...naoDuplicatas]
+        .filter((x) => x !== idPrincipal && !idsDuplicados.includes(x))
+        .sort(),
     });
   }
 
@@ -502,7 +528,10 @@ class Biblioteca {
       const csl = ref.csl || {};
       const pendencias = [];
 
-      const temAutor = Array.isArray(csl.author) && csl.author.length > 0 && (csl.author[0].family || csl.author[0].literal);
+      const temAutor =
+        Array.isArray(csl.author) &&
+        csl.author.length > 0 &&
+        (csl.author[0].family || csl.author[0].literal);
       if (!temAutor) pendencias.push('Falta Autor (elemento essencial ABNT)');
 
       const ano = csl.issued?.['date-parts']?.[0]?.[0];

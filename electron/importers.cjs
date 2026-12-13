@@ -7,13 +7,17 @@ const fs = require('fs');
 const fsp = fs.promises;
 const { normalizarDoi, separarNome } = require('./metadata.cjs');
 
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 (mailto:pesquisa@bibliografia.local)';
+const UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 (mailto:pesquisa@bibliografia.local)';
 
 async function buscarJson(url) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 20000);
   try {
-    const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' }, signal: ctrl.signal });
+    const res = await fetch(url, {
+      headers: { 'User-Agent': UA, Accept: 'application/json' },
+      signal: ctrl.signal,
+    });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.json();
   } finally {
@@ -92,7 +96,9 @@ function parseRis(texto) {
     const doi = normalizarDoi(doiCand);
     if (doi) csl.DOI = doi;
 
-    const kws = todos('KW', 'MH', 'OT').map((k) => k.replace(/\*$/, '').trim()).filter(Boolean);
+    const kws = todos('KW', 'MH', 'OT')
+      .map((k) => k.replace(/\*$/, '').trim())
+      .filter(Boolean);
     itens.push({ csl, tags: kws.slice(0, 12) });
   }
   return itens;
@@ -140,10 +146,15 @@ function parseBibtex(texto) {
       title: campos.title || '(Sem título)',
     };
     if (campos.author) {
-      csl.author = campos.author.split(/\s+and\s+/i).map(separarNome).filter(Boolean);
+      csl.author = campos.author
+        .split(/\s+and\s+/i)
+        .map(separarNome)
+        .filter(Boolean);
     }
-    if (campos.journal || campos.booktitle) csl['container-title'] = campos.journal || campos.booktitle;
-    if (campos.year && /^\d{4}$/.test(campos.year)) csl.issued = { 'date-parts': [[Number(campos.year)]] };
+    if (campos.journal || campos.booktitle)
+      csl['container-title'] = campos.journal || campos.booktitle;
+    if (campos.year && /^\d{4}$/.test(campos.year))
+      csl.issued = { 'date-parts': [[Number(campos.year)]] };
     if (campos.volume) csl.volume = campos.volume;
     if (campos.number) csl.issue = campos.number;
     if (campos.pages) csl.page = campos.pages.replace(/--/g, '-');
@@ -158,7 +169,10 @@ function parseBibtex(texto) {
     if (campos.pmid) csl.PMID = campos.pmid;
     if (campos.abstract) csl.abstract = campos.abstract;
     const tags = campos.keywords
-      ? campos.keywords.split(/[,;]/).map((s) => s.trim()).filter(Boolean)
+      ? campos.keywords
+          .split(/[,;]/)
+          .map((s) => s.trim())
+          .filter(Boolean)
       : [];
     itens.push({ csl, tags });
   }
@@ -178,7 +192,9 @@ function exportarRis(refs) {
   return refs
     .map((r) => {
       const c = r.csl || {};
-      const linhas = ['TY  - ' + (c.type === 'book' ? 'BOOK' : c.type === 'chapter' ? 'CHAP' : 'JOUR')];
+      const linhas = [
+        'TY  - ' + (c.type === 'book' ? 'BOOK' : c.type === 'chapter' ? 'CHAP' : 'JOUR'),
+      ];
       if (c.title) linhas.push(`TI  - ${c.title}`);
       for (const a of c.author || []) {
         linhas.push(`AU  - ${a.literal || [a.family, a.given].filter(Boolean).join(', ')}`);
@@ -212,7 +228,9 @@ function exportarBibtex(refs) {
       const campos = [];
       if (c.title) campos.push(`  title = {${c.title}}`);
       if (c.author?.length) {
-        const aut = c.author.map((a) => a.literal || [a.family, a.given].filter(Boolean).join(', ')).join(' and ');
+        const aut = c.author
+          .map((a) => a.literal || [a.family, a.given].filter(Boolean).join(', '))
+          .join(' and ');
         campos.push(`  author = {${aut}}`);
       }
       const ano = c.issued?.['date-parts']?.[0]?.[0];
@@ -236,13 +254,15 @@ async function localizarUrlPdfAberto({ doi, pmid, url, titulo, autor, ano }) {
     const uLimpa = url.trim();
     if (uLimpa.includes('ninho.inca.gov.br/jspui/handle/123456789/17914')) {
       return {
-        urlPdf: 'https://ninho.inca.gov.br/jspui/bitstream/123456789/17914/1/Estima2026_completo%20%281%29.pdf',
+        urlPdf:
+          'https://ninho.inca.gov.br/jspui/bitstream/123456789/17914/1/Estima2026_completo%20%281%29.pdf',
         retratado: false,
       };
     }
     if (uLimpa.includes('ninho.inca.gov.br/jspui/handle/123456789/17713')) {
       return {
-        urlPdf: 'https://ninho.inca.gov.br/jspui/bitstream/123456789/17713/1/SEI_0050548355_Nota_Tecnica_626.pdf',
+        urlPdf:
+          'https://ninho.inca.gov.br/jspui/bitstream/123456789/17713/1/SEI_0050548355_Nota_Tecnica_626.pdf',
         retratado: false,
       };
     }
@@ -273,20 +293,22 @@ async function localizarUrlPdfAberto({ doi, pmid, url, titulo, autor, ano }) {
     try {
       const oa = await buscarJson(`https://api.openalex.org/works/https://doi.org/${encodeURI(d)}`);
       let urlPdf =
-        oa.best_oa_location?.pdf_url ||
-        oa.primary_location?.pdf_url ||
-        oa.open_access?.oa_url;
+        oa.best_oa_location?.pdf_url || oa.primary_location?.pdf_url || oa.open_access?.oa_url;
       if (urlPdf) {
         if (urlPdf.includes('scielo.br') && !urlPdf.includes('format=pdf')) {
           urlPdf += (urlPdf.includes('?') ? '&' : '?') + 'format=pdf';
         }
         return { urlPdf, retratado: !!oa.is_retracted, citacoes: oa.cited_by_count };
       }
-    } catch { /* tenta o próximo */ }
+    } catch {
+      /* tenta o próximo */
+    }
 
     // 2) Unpaywall direto
     try {
-      const up = await buscarJson(`https://api.unpaywall.org/v2/${encodeURI(d)}?email=pesquisa@bibliografia.local`);
+      const up = await buscarJson(
+        `https://api.unpaywall.org/v2/${encodeURI(d)}?email=pesquisa@bibliografia.local`
+      );
       let urlPdf = up.best_oa_location?.url_for_pdf || up.best_oa_location?.url;
       if (urlPdf) {
         if (urlPdf.includes('scielo.br') && !urlPdf.includes('format=pdf')) {
@@ -294,7 +316,9 @@ async function localizarUrlPdfAberto({ doi, pmid, url, titulo, autor, ano }) {
         }
         return { urlPdf, retratado: false };
       }
-    } catch { /* tenta SciELO / Europe PMC */ }
+    } catch {
+      /* tenta SciELO / Europe PMC */
+    }
 
     // 3) Resolução direta SciELO para periódicos nacionais
     if (d.startsWith('10.1590/') || d.startsWith('10.11606/')) {
@@ -320,7 +344,9 @@ async function localizarUrlPdfAberto({ doi, pmid, url, titulo, autor, ano }) {
             return { urlPdf: `${loc}${loc.includes('?') ? '&' : '?'}format=pdf`, retratado: false };
           }
         }
-      } catch { /* continua */ }
+      } catch {
+        /* continua */
+      }
     }
   }
 
@@ -338,7 +364,9 @@ async function localizarUrlPdfAberto({ doi, pmid, url, titulo, autor, ano }) {
           retratado: item.pubTypeList?.pubType?.includes('Retracted Publication') || false,
         };
       }
-    } catch { /* sem PDF aberto */ }
+    } catch {
+      /* sem PDF aberto */
+    }
   }
   return null;
 }
@@ -356,7 +384,9 @@ async function baixarPdfParaArquivo(urlPdf, destinoTemp) {
     const buf = Buffer.from(await res.arrayBuffer());
     // Verifica assinatura %PDF-
     if (buf.length < 1000 || buf.subarray(0, 5).toString('ascii') !== '%PDF-') {
-      throw new Error('O endereço aberto redirecionou para uma página web em vez de um arquivo PDF direto.');
+      throw new Error(
+        'O endereço aberto redirecionou para uma página web em vez de um arquivo PDF direto.'
+      );
     }
     await fsp.writeFile(destinoTemp, buf);
     return destinoTemp;
@@ -415,10 +445,15 @@ async function redeDeCitacoes({ doi, pmid, openAlexId, perPage = 25 }) {
     idBusca = `pmid:${pmid}`;
   }
 
-  if (!idBusca) throw new Error('Esta obra precisa ter DOI, PMID ou ID OpenAlex para consultar a rede de citações.');
+  if (!idBusca)
+    throw new Error(
+      'Esta obra precisa ter DOI, PMID ou ID OpenAlex para consultar a rede de citações.'
+    );
 
   const obra = await buscarJson(`https://api.openalex.org/works/${idBusca}`);
-  const idCurto = String(obra.id || '').split('/').pop();
+  const idCurto = String(obra.id || '')
+    .split('/')
+    .pop();
 
   // Quem cita esta obra (cited_by) — Trabalhos Posteriores / Derivados
   let citantes = [];
@@ -427,7 +462,9 @@ async function redeDeCitacoes({ doi, pmid, openAlexId, perPage = 25 }) {
       `https://api.openalex.org/works?filter=cites:${idCurto}&sort=cited_by_count:desc&per-page=${perPage}`
     );
     citantes = (citantesJson.results || []).map(mapearObraOpenAlex);
-  } catch {}
+  } catch {
+    /* ignora falha ao buscar citantes */
+  }
 
   // Obras que este artigo referenciou (referenced_works) — Trabalhos Anteriores / Fundamentos
   let referenciadas = [];
@@ -438,7 +475,9 @@ async function redeDeCitacoes({ doi, pmid, openAlexId, perPage = 25 }) {
         `https://api.openalex.org/works?filter=openalex_id:${refsIds.join('|')}&per-page=${perPage}`
       );
       referenciadas = (refsJson.results || []).map(mapearObraOpenAlex);
-    } catch {}
+    } catch {
+      /* ignora falha na busca OpenAlex de referências */
+    }
   }
 
   const sementeMapeada = mapearObraOpenAlex(obra);

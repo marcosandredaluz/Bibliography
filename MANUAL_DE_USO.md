@@ -17,7 +17,7 @@ A navegação principal fica fixa na barra lateral esquerda (*Activity Rail*):
 - **PRISMA:** Remoção de duplicatas, triagem de títulos e resumos, diagramação PRISMA 2020 e painel de Risco de Viés (Cochrane RoB 2 / ROBINS-I).
 - **Grafo:** Exploração de referências anteriores e posteriores (*backward/forward chaining*) e caderno de síntese.
 - **Tutorial:** Guia passo a passo interativo e versão textual do manual.
-- **Rodapé da barra lateral:** Alternância de idioma (`PT` / `EN`), tema Claro/Escuro e janela de **Versão e Diagnóstico do Sistema**.
+- **Rodapé da barra lateral:** Alternância de idioma (`PT` / `EN`, com pacotes i18n em `src/locales/` para `pt-BR`, `en`, `es` e `fr`), tema Claro/Escuro e janela de **Versão e Diagnóstico do Sistema**.
 
 ---
 
@@ -36,6 +36,7 @@ A navegação principal fica fixa na barra lateral esquerda (*Activity Rail*):
 ### Opção C — Cadastro rápido por DOI, PMID ou ISBN
 1. Na barra de ferramentas da Biblioteca, abra **+ Novo Item** e escolha **Colar DOI / PMID / ISBN**.
 2. Informe o identificador (ex.: `10.1590/...`, `32109013` ou ISBN) e confirme. Os metadados são preenchidos automaticamente.
+3. **Conector opcional `zotero/translation-server`:** Para captura complementar de metadados regionais (como SciELO e BVS), você pode configurar opcionalmente um servidor externo `zotero/translation-server` (desligado por padrão; requer URL própria, ex.: container local). A integração ocorre exclusivamente via HTTP (`POST /web` e `POST /search`), sem empacotar código de tradutores externos, e degrada de forma segura quando o serviço está offline.
 
 ### Opção D — Importar PDFs ou arquivos RIS / BibTeX do computador
 - **Arquivos soltos:** clique em **+ Novo Item -> Adicionar Arquivos PDF** (ou arraste os arquivos para a janela).
@@ -101,9 +102,9 @@ Na aba **PRISMA**:
    - **Modo:** escolha **Revisor único** ou **Dois revisores independentes**. No modo com dois revisores, cada pessoa informa o próprio nome e vê apenas a própria fila, sem a decisão da outra. Quando as duas concordam, a decisão é aplicada; divergências e respostas **Talvez** vão para **Conflitos entre revisores**, resolvidos por consenso ou por um terceiro revisor, com justificativa registrada. O painel mostra a concordância observada e o kappa de Cohen. O cegamento vale na interface: quem abre os arquivos da biblioteca consegue ler as decisões gravadas.
    - **Priorização:** com ao menos um registro incluído e um excluído, um modelo local (TF-IDF com Naive Bayes, inspirado no ASReview) ordena a fila pela relevância provável e mostra os termos que pesaram. O modelo só reordena a fila, nunca inclui nem exclui registros.
    - **Critério de parada:** o sistema avisa quando há muitos irrelevantes seguidos (padrão: 50 ou 5% da biblioteca, o que for maior). É apenas uma sugestão; a regra de parada precisa estar descrita no protocolo da revisão. Logo abaixo da fila, a seção **Avaliação do texto completo** lista os registros aprovados na triagem: escolha **Incluir na revisão**, **Excluir (texto completo)** com o motivo selecionado ou **Não recuperado** quando o texto completo não puder ser obtido.
-3. **Diagrama PRISMA 2020:** visualize e exporte o fluxograma (Page et al., 2021) com as fases Identificação, Triagem e Incluídos. As caixas mostram registros identificados, duplicatas removidas, registros triados e excluídos, relatórios buscados, não recuperados, avaliados quanto à elegibilidade e excluídos com motivos, e estudos incluídos na revisão. Referências citadas no manuscrito aparecem como informação complementar, pois citar não equivale a incluir na revisão. Pendências (duplicatas não mescladas, triagem ou decisões de texto completo em aberto) são exibidas como avisos.
+3. **Diagrama PRISMA 2020:** visualize, valide contra o esquema oficial (verificando caixas obrigatórias e consistência interna em `electron/prisma_validator.cjs`) e exporte o fluxograma (Page et al., 2021) com as fases Identificação, Triagem e Incluídos. As caixas mostram registros identificados, duplicatas removidas, registros triados e excluídos, relatórios buscados, não recuperados, avaliados quanto à elegibilidade e excluídos com motivos, e estudos incluídos na revisão. Referências citadas no manuscrito aparecem como informação complementar, pois citar não equivale a incluir na revisão. Pendências (duplicatas não mescladas, triagem ou decisões de texto completo em aberto) são exibidas como avisos.
    - Registros descartados antes desta versão, sem fase registrada, são contados como excluídos na triagem. Referências com status Citada sem decisão explícita são contadas como incluídas, para manter a compatibilidade.
-4. **Risco de Viés (RoB 2 / ROBINS-I):** gere avaliações iniciais estruturadas por domínio com âncoras de evidência, que permanecem obrigatoriamente em `pending_human_review` até confirmação manual de um revisor e registro em log encadeado por SHA-256.
+4. **Risco de Viés (RoB 2 / ROBINS-I) e Exportação Gráfica (SVG / PNG):** gere avaliações iniciais estruturadas por domínio com âncoras de evidência, que permanecem obrigatoriamente em `pending_human_review` até confirmação manual de um revisor e registro em log encadeado por SHA-256. Os gráficos de **Risco de Viés (RoB 2 / ROBINS-I)** e do fluxograma **PRISMA 2020** são gerados em formato vetorial `SVG` (incluídos também no Pacote de Submissão `.zip` para preparação de figuras `SVG`/`PNG` de publicação).
 
 ---
 

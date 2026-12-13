@@ -38,7 +38,9 @@ console.log('✓ 1. updated-by (Retraction Watch) detectado com record-id e DOI 
 
 // 2. Retratação declarada pela própria editora
 const pub = extrairRetratacaoCrossref({
-  'updated-by': [{ DOI: '10.1000/notice.1', type: 'retraction', label: 'Retraction', source: 'publisher' }],
+  'updated-by': [
+    { DOI: '10.1000/notice.1', type: 'retraction', label: 'Retraction', source: 'publisher' },
+  ],
 });
 assert.strictEqual(pub.retratado, true);
 assert.match(pub.fonte, /editora|publisher/i);
@@ -49,17 +51,33 @@ const aviso = extrairRetratacaoCrossref({
   DOI: '10.1177/17588359231172420',
   title: ['Retraction Notice'],
   'update-to': [
-    { DOI: '10.1177/1758835920922055', type: 'retraction', label: 'Retraction', source: 'publisher' },
+    {
+      DOI: '10.1177/1758835920922055',
+      type: 'retraction',
+      label: 'Retraction',
+      source: 'publisher',
+    },
   ],
 });
-assert.strictEqual(aviso.retratado, false, 'o aviso de retratação não pode ser sinalizado como artigo retratado');
+assert.strictEqual(
+  aviso.retratado,
+  false,
+  'o aviso de retratação não pode ser sinalizado como artigo retratado'
+);
 assert.strictEqual(aviso.ehAvisoDeRetratacao, true);
 assert.strictEqual(aviso.doiArtigoRetratado, '10.1177/1758835920922055');
 console.log('✓ 3. Aviso de retratação (update-to) não gera falso positivo.');
 
 // 4. Expressão de preocupação: alerta, mas não retratação
 const eoc = extrairRetratacaoCrossref({
-  'updated-by': [{ DOI: '10.1000/eoc.1', type: 'expression_of_concern', label: 'Expression of Concern', source: 'publisher' }],
+  'updated-by': [
+    {
+      DOI: '10.1000/eoc.1',
+      type: 'expression_of_concern',
+      label: 'Expression of Concern',
+      source: 'publisher',
+    },
+  ],
 });
 assert.strictEqual(eoc.retratado, false);
 assert.strictEqual(eoc.expressaoDePreocupacao, true);
@@ -67,7 +85,9 @@ console.log('✓ 4. Expressão de preocupação sinalizada separadamente.');
 
 // 5. Correção / errata: informativo
 const cor = extrairRetratacaoCrossref({
-  'updated-by': [{ DOI: '10.1000/cor.1', type: 'correction', label: 'Correction', source: 'publisher' }],
+  'updated-by': [
+    { DOI: '10.1000/cor.1', type: 'correction', label: 'Correction', source: 'publisher' },
+  ],
 });
 assert.strictEqual(cor.retratado, false);
 assert.strictEqual(cor.corrigido, true);
@@ -84,7 +104,11 @@ console.log('✓ 6. Withdrawal/removal tratados como despublicação.');
 // 7. Compatibilidade: is-retracted, título RETRACTED e registro limpo
 assert.strictEqual(extrairRetratacaoCrossref({ 'is-retracted': true }).retratado, true);
 assert.strictEqual(extrairRetratacaoCrossref({ title: ['RETRACTED: Fake trial'] }).retratado, true);
-const limpo = extrairRetratacaoCrossref({ title: 'Valid trial outcomes', 'update-to': [], 'updated-by': [] });
+const limpo = extrairRetratacaoCrossref({
+  title: 'Valid trial outcomes',
+  'update-to': [],
+  'updated-by': [],
+});
 assert.strictEqual(limpo.retratado, false);
 assert.strictEqual(limpo.ehAvisoDeRetratacao, false);
 assert.deepStrictEqual(limpo.atualizacoes, []);
@@ -93,7 +117,8 @@ console.log('✓ 7. Compatibilidade com is-retracted, título e registros sem at
 
 // 8. Variante com sublinhado (updated_by) vinda de caches antigos
 assert.strictEqual(
-  extrairRetratacaoCrossref({ updated_by: [{ type: 'retraction', source: 'publisher' }] }).retratado,
+  extrairRetratacaoCrossref({ updated_by: [{ type: 'retraction', source: 'publisher' }] })
+    .retratado,
   true
 );
 console.log('✓ 8. Variante updated_by aceita.');

@@ -8,12 +8,64 @@
 'use strict';
 
 const STOPWORDS_TITULO = new Set([
-  'a', 'o', 'as', 'os', 'um', 'uma', 'uns', 'umas',
-  'de', 'da', 'do', 'das', 'dos', 'e', 'em', 'no', 'na', 'nos', 'nas',
-  'para', 'por', 'com', 'sem', 'sobre', 'entre', 'ao', 'aos',
-  'the', 'an', 'of', 'and', 'in', 'on', 'for', 'to', 'at', 'from', 'with', 'by', 'into',
-  'el', 'la', 'los', 'las', 'un', 'una', 'del', 'y', 'en', 'con',
-  'le', 'les', 'des', 'du', 'et', 'dans', 'pour', 'sur',
+  'a',
+  'o',
+  'as',
+  'os',
+  'um',
+  'uma',
+  'uns',
+  'umas',
+  'de',
+  'da',
+  'do',
+  'das',
+  'dos',
+  'e',
+  'em',
+  'no',
+  'na',
+  'nos',
+  'nas',
+  'para',
+  'por',
+  'com',
+  'sem',
+  'sobre',
+  'entre',
+  'ao',
+  'aos',
+  'the',
+  'an',
+  'of',
+  'and',
+  'in',
+  'on',
+  'for',
+  'to',
+  'at',
+  'from',
+  'with',
+  'by',
+  'into',
+  'el',
+  'la',
+  'los',
+  'las',
+  'un',
+  'una',
+  'del',
+  'y',
+  'en',
+  'con',
+  'le',
+  'les',
+  'des',
+  'du',
+  'et',
+  'dans',
+  'pour',
+  'sur',
 ]);
 
 function removerAcentos(texto) {
@@ -62,7 +114,10 @@ function extrairTituloCurto(csl = {}, maxPalavras = 1) {
     .filter(Boolean);
   if (!palavras.length) return 'semtitulo';
   const significativas = palavras.filter((p) => !STOPWORDS_TITULO.has(p));
-  const escolhidas = (significativas.length ? significativas : palavras).slice(0, Math.max(1, maxPalavras));
+  const escolhidas = (significativas.length ? significativas : palavras).slice(
+    0,
+    Math.max(1, maxPalavras)
+  );
   return escolhidas.join('');
 }
 
@@ -171,7 +226,9 @@ function atribuirCitekeysBiblioteca(refs = [], opcoes = {}) {
   }
 
   // Third pass: generate and disambiguate remaining citekeys deterministically
-  const pendentes = lista.filter((r) => !resultado.has(r.id)).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  const pendentes = lista
+    .filter((r) => !resultado.has(r.id))
+    .sort((a, b) => String(a.id).localeCompare(String(b.id)));
   for (const ref of pendentes) {
     const base = gerarCitekeyBase(ref.csl || {}, padrao);
     const unica = garantirCitekeyUnica(base, usadasLower);

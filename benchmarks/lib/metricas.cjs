@@ -59,7 +59,9 @@ function metricasClassificacao(classes, ouro, previsto) {
     }
     porClasse[c] = { ...prf(tp, fp, fn), suporte: tp + fn };
   }
-  const macroF1 = arredondar(classes.reduce((s, c) => s + porClasse[c].f1, 0) / (classes.length || 1));
+  const macroF1 = arredondar(
+    classes.reduce((s, c) => s + porClasse[c].f1, 0) / (classes.length || 1)
+  );
   return { n, acuracia: arredondar(dividir(acertos, n)), macroF1, porClasse, matriz };
 }
 
@@ -106,7 +108,8 @@ function sha256Arquivo(caminho) {
   try {
     const buf = Buffer.alloc(1 << 20);
     let lidos;
-    while ((lidos = fs.readSync(fd, buf, 0, buf.length, null)) > 0) h.update(buf.subarray(0, lidos));
+    while ((lidos = fs.readSync(fd, buf, 0, buf.length, null)) > 0)
+      h.update(buf.subarray(0, lidos));
   } finally {
     fs.closeSync(fd);
   }
@@ -115,7 +118,9 @@ function sha256Arquivo(caminho) {
 
 /** Formata numero com virgula decimal (pt-BR) para os relatorios. */
 function fmt(x, casas = 3) {
-  return arredondar(Number(x) || 0, casas).toFixed(casas).replace('.', ',');
+  return arredondar(Number(x) || 0, casas)
+    .toFixed(casas)
+    .replace('.', ',');
 }
 
 module.exports = {

@@ -4,12 +4,14 @@ Camada: Core / Domínio
 Responsabilidade: Varrer documento original completo (discussão, resultados e tabelas)
 sempre que a validação pelo resumo (Abstract) for insatisfatória.
 """
+
 import os
 import re
-from typing import List, Dict, Any, Optional
+from typing import Any
 
 from .pdf_layout_pipeline import extrair_layout_e_tabelas_pdf
-from .semantic_inference import MultilingualSemanticInference, extrair_entidades_numericas
+from .semantic_inference import MultilingualSemanticInference
+
 
 class FullTextEscalationScanner:
     """
@@ -21,17 +23,19 @@ class FullTextEscalationScanner:
     def __init__(self):
         self.semantic_engine = MultilingualSemanticInference()
 
-    def extrair_texto_integral_pdf(self, caminho_pdf: str, usar_docling: bool = False) -> Dict[str, Any]:
+    def extrair_texto_integral_pdf(
+        self, caminho_pdf: str, usar_docling: bool = False
+    ) -> dict[str, Any]:
         """Extrai texto multi-coluna, tabelas, rodapés e DOIs sem dependências AGPL (PyMuPDF/fitz removido)."""
         return extrair_layout_e_tabelas_pdf(caminho_pdf, usar_docling=usar_docling)
 
     def validar_em_dois_estagios(
         self,
         afirmacao_citada: str,
-        resumo_abstract: Optional[str],
-        caminho_pdf_integral: Optional[str] = None,
-        texto_integral_direto: Optional[str] = None
-    ) -> Dict[str, Any]:
+        resumo_abstract: str | None,
+        caminho_pdf_integral: str | None = None,
+        texto_integral_direto: str | None = None,
+    ) -> dict[str, Any]:
         """
         Dois Estágios de Verificação:
         - 1º Estágio: Resumo
@@ -49,7 +53,7 @@ class FullTextEscalationScanner:
                     "score_cosseno": resultado_resumo["score_cosseno"],
                     "evidencia": resumo_abstract[:300] + "...",
                     "secao_encontrada": "Abstract / Resumo",
-                    "mensagem": "✓ Citação validada satisfatoriamente no Resumo do artigo."
+                    "mensagem": "✓ Citação validada satisfatoriamente no Resumo do artigo.",
                 }
 
         # --- ESTÁGIO 2: Escalação para Texto Integral (Discussão, Resultados e Tabelas) ---
@@ -68,7 +72,7 @@ class FullTextEscalationScanner:
             return {
                 "validado": False,
                 "estagio": "falha_extracao",
-                "mensagem": "Não foi possível validar pelo resumo e o texto integral do PDF não está acessível."
+                "mensagem": "Não foi possível validar pelo resumo e o texto integral do PDF não está acessível.",
             }
 
         # 2.1 Varredura nas Tabelas extraídas
@@ -83,7 +87,7 @@ class FullTextEscalationScanner:
                     "score_cosseno": res_tab["score_cosseno"],
                     "evidencia": tab["conteudo"],
                     "secao_encontrada": f"Tabela (Pág. {tab.get('pagina', '?')})",
-                    "mensagem": f"✓ Citação comprovada nos dados tabulares (Pág. {tab.get('pagina')})."
+                    "mensagem": f"✓ Citação comprovada nos dados tabulares (Pág. {tab.get('pagina')}).",
                 }
 
         # 2.2 Fatiamento em janelas deslizantes (chunks) com sobreposição
@@ -100,9 +104,9 @@ class FullTextEscalationScanner:
             if res_p["aprovado"]:
                 # Identifica se é seção de discussão ou resultados
                 secao = "Texto Integral"
-                if re.search(r'\b(discuss[ãa]o|discussion)\b', p, re.I):
+                if re.search(r"\b(discuss[ãa]o|discussion)\b", p, re.I):
                     secao = "Discussão"
-                elif re.search(r'\b(resultado|results)\b', p, re.I):
+                elif re.search(r"\b(resultado|results)\b", p, re.I):
                     secao = "Resultados"
 
                 return {
@@ -111,7 +115,7 @@ class FullTextEscalationScanner:
                     "score_cosseno": res_p["score_cosseno"],
                     "evidencia": p[:350] + "...",
                     "secao_encontrada": secao,
-                    "mensagem": f"✓ Citação comprovada no texto integral (Seção: {secao})."
+                    "mensagem": f"✓ Citação comprovada no texto integral (Seção: {secao}).",
                 }
 
         # Se após escanear o texto completo não houver validação
@@ -119,5 +123,5 @@ class FullTextEscalationScanner:
             "validado": False,
             "estagio": "rejeitado_apos_texto_integral",
             "maior_score_cosseno": round(maior_score, 4),
-            "mensagem": "🚨 A afirmação citada não possui respaldo nem no resumo, nem nas tabelas ou discussão do texto integral."
+            "mensagem": "🚨 A afirmação citada não possui respaldo nem no resumo, nem nas tabelas ou discussão do texto integral.",
         }

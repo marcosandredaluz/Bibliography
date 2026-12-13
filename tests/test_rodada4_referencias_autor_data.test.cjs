@@ -57,23 +57,35 @@ const BLOCO_ELIFE = [
 ].join('\n');
 
 const PRIMEIROS_ESPERADOS = [
-  'Augusto', 'Bielecki', 'Bliska', 'Bolton', 'Bozza', 'Brasaemle', 'Cermelli', 'Lucca', 'Fernandes', 'Xu',
+  'Augusto',
+  'Bielecki',
+  'Bliska',
+  'Bolton',
+  'Bozza',
+  'Brasaemle',
+  'Cermelli',
+  'Lucca',
+  'Fernandes',
+  'Xu',
 ];
 
 // ---------------------------------------------------------------------------
 // Validacao de linha
 // ---------------------------------------------------------------------------
-caso('1. aceita referencias autor e data em caixa mista (uma ou varias iniciais, particulas)', () => {
-  const aceitas = [
-    'Bliska JB, Casadevall A. 2009. Intracellular pathogenic bacteria and fungi. Nat Rev Microbiol 7:165–171.',
-    'Bielecki J, Youngman P, Connelly P, Portnoy DA. 1990. Bacillus subtilis expressing a haemolysin gene. Nature 345:175–176.',
-    'De Lucca AJ, Heden LO, Ingber B, Bhatnagar D. 2011. Antifungal properties of wheat histones. J Agric Food Chem 59:6933–6939.',
-    'van der Waals JD, Smith A. 2010. A title about molecular forces. J Chem 1:2–3.',
-    'Le Maréchal P, Chaby R. 2003. Histones as binding molecules. Biochemistry 42:3929–3938.',
-    "O'Brien KM, Smith J. 2015. Another reference title here. PLOS ONE 10:e0123456.",
-  ];
-  for (const l of aceitas) assert.ok(auditor.ehLinhaReferenciaValida(l), `deveria aceitar: ${l}`);
-});
+caso(
+  '1. aceita referencias autor e data em caixa mista (uma ou varias iniciais, particulas)',
+  () => {
+    const aceitas = [
+      'Bliska JB, Casadevall A. 2009. Intracellular pathogenic bacteria and fungi. Nat Rev Microbiol 7:165–171.',
+      'Bielecki J, Youngman P, Connelly P, Portnoy DA. 1990. Bacillus subtilis expressing a haemolysin gene. Nature 345:175–176.',
+      'De Lucca AJ, Heden LO, Ingber B, Bhatnagar D. 2011. Antifungal properties of wheat histones. J Agric Food Chem 59:6933–6939.',
+      'van der Waals JD, Smith A. 2010. A title about molecular forces. J Chem 1:2–3.',
+      'Le Maréchal P, Chaby R. 2003. Histones as binding molecules. Biochemistry 42:3929–3938.',
+      "O'Brien KM, Smith J. 2015. Another reference title here. PLOS ONE 10:e0123456.",
+    ];
+    for (const l of aceitas) assert.ok(auditor.ehLinhaReferenciaValida(l), `deveria aceitar: ${l}`);
+  }
+);
 
 caso('2. aceita APA em caixa mista com ano entre parenteses', () => {
   const aceitas = [
@@ -102,7 +114,8 @@ caso('4. regressao: texto narrativo e legendas com ano continuam rejeitados', ()
     'esta seção descreve os dados de 2020 coletados nas unidades básicas de saúde.',
     'Dev Comp Immunol 28:127–138, published in 2004 by the society.',
   ];
-  for (const l of rejeitadas) assert.ok(!auditor.ehLinhaReferenciaValida(l), `deveria rejeitar: ${l}`);
+  for (const l of rejeitadas)
+    assert.ok(!auditor.ehLinhaReferenciaValida(l), `deveria rejeitar: ${l}`);
 });
 
 // ---------------------------------------------------------------------------
@@ -116,87 +129,159 @@ caso('5. segmenta o bloco eLife em uma entrada por referencia, sem colar vizinha
     `esperava ${PRIMEIROS_ESPERADOS.length} entradas, veio ${linhasReferencias.length}:\n${linhasReferencias.join('\n')}`
   );
   assert.ok(linhasReferencias[1].startsWith('Bielecki J,'));
-  assert.ok(/Biochemistry 42:3929–3938\.$/.test(linhasReferencias[0]), 'Augusto nao pode absorver Bielecki');
+  assert.ok(
+    /Biochemistry 42:3929–3938\.$/.test(linhasReferencias[0]),
+    'Augusto nao pode absorver Bielecki'
+  );
   assert.ok(/46842\.$/.test(linhasReferencias[5]), 'a pagina quebrada fica na mesma entrada');
-  assert.ok(/Oncorhynchus mykiss\. Dev Comp Immunol 28:127–138\.$/.test(linhasReferencias[8]), 'linha "II, a histone" e continuacao');
-  assert.ok(/^Xu Y, .*Ma K, Lin S\. 2012\./.test(linhasReferencias[9]), 'lista longa de autores quebrada fica junta');
+  assert.ok(
+    /Oncorhynchus mykiss\. Dev Comp Immunol 28:127–138\.$/.test(linhasReferencias[8]),
+    'linha "II, a histone" e continuacao'
+  );
+  assert.ok(
+    /^Xu Y, .*Ma K, Lin S\. 2012\./.test(linhasReferencias[9]),
+    'lista longa de autores quebrada fica junta'
+  );
 });
 
-caso('6. regressao: "Sobrenome AB," no meio de lista de autores sem ano ainda nao inicia nova referencia', () => {
-  const ini = auditor.ehInicioNovaReferencia;
-  assert.strictEqual(typeof ini, 'function', 'ehInicioNovaReferencia precisa ser exportada para teste');
-  assert.ok(!ini('Ma K, Lin S. 2012. A long author list.', 'Xu Y, Zhang Z, Wang Q, Li P,'));
-  assert.ok(ini('Bielecki J, Youngman P. 1990. Title.', 'Augusto LA, Chaby R. 2003. Histones. Biochemistry 42:3929–3938.'));
-  assert.ok(ini('De Lucca AJ, Heden LO. 2011. Title.', 'Cermelli S. 2006. The proteome. Curr Biol 16:1783–1795.'));
-  assert.ok(!ini('II, a histone H1-derived antimicrobial peptide,', 'Fernandes JM, Smith VJ. 2004. Isolation of oncorhyncin'));
-  assert.ok(!ini('Essent Fatty Acids 82:243–250.', 'Bozza PT, Viola JP. 2010. Lipid droplets. Prostaglandins Leukot'));
-});
+caso(
+  '6. regressao: "Sobrenome AB," no meio de lista de autores sem ano ainda nao inicia nova referencia',
+  () => {
+    const ini = auditor.ehInicioNovaReferencia;
+    assert.strictEqual(
+      typeof ini,
+      'function',
+      'ehInicioNovaReferencia precisa ser exportada para teste'
+    );
+    assert.ok(!ini('Ma K, Lin S. 2012. A long author list.', 'Xu Y, Zhang Z, Wang Q, Li P,'));
+    assert.ok(
+      ini(
+        'Bielecki J, Youngman P. 1990. Title.',
+        'Augusto LA, Chaby R. 2003. Histones. Biochemistry 42:3929–3938.'
+      )
+    );
+    assert.ok(
+      ini(
+        'De Lucca AJ, Heden LO. 2011. Title.',
+        'Cermelli S. 2006. The proteome. Curr Biol 16:1783–1795.'
+      )
+    );
+    assert.ok(
+      !ini(
+        'II, a histone H1-derived antimicrobial peptide,',
+        'Fernandes JM, Smith VJ. 2004. Isolation of oncorhyncin'
+      )
+    );
+    assert.ok(
+      !ini(
+        'Essent Fatty Acids 82:243–250.',
+        'Bozza PT, Viola JP. 2010. Lipid droplets. Prostaglandins Leukot'
+      )
+    );
+  }
+);
 
 // ---------------------------------------------------------------------------
 // Campos
 // ---------------------------------------------------------------------------
 caso('7. titulo autor e data: o ano depois dos autores nao vira titulo', () => {
   const f = auditor.extrairAutorETituloDeReferencia;
-  const a = f('Augusto LA, Decottignies P, Synguelakis M, Nicaise M, Le Maréchal P, Chaby R. 2003. Histones: a novel class of lipopolysaccharide-binding molecules. Biochemistry 42:3929–3938.');
+  const a = f(
+    'Augusto LA, Decottignies P, Synguelakis M, Nicaise M, Le Maréchal P, Chaby R. 2003. Histones: a novel class of lipopolysaccharide-binding molecules. Biochemistry 42:3929–3938.'
+  );
   assert.strictEqual(a.primeiroSobrenome, 'Augusto');
-  assert.strictEqual(a.tituloExtraido, 'Histones: a novel class of lipopolysaccharide-binding molecules');
-  const b = f('Bliska JB, Casadevall A. 2009b. Intracellular pathogenic bacteria and fungi. Nat Rev Microbiol 7:165–171.');
+  assert.strictEqual(
+    a.tituloExtraido,
+    'Histones: a novel class of lipopolysaccharide-binding molecules'
+  );
+  const b = f(
+    'Bliska JB, Casadevall A. 2009b. Intracellular pathogenic bacteria and fungi. Nat Rev Microbiol 7:165–171.'
+  );
   assert.strictEqual(b.tituloExtraido, 'Intracellular pathogenic bacteria and fungi');
-  const apa = f('Smith, J. A., & Doe, B. (2010). A study of something important. Journal of Things, 12(3), 45–67.');
+  const apa = f(
+    'Smith, J. A., & Doe, B. (2010). A study of something important. Journal of Things, 12(3), 45–67.'
+  );
   assert.strictEqual(apa.tituloExtraido, 'A study of something important');
 });
 
 caso('8. regressao: titulos ABNT e Vancouver numerado nao mudam', () => {
   const f = auditor.extrairAutorETituloDeReferencia;
   assert.strictEqual(
-    f('SILVA, J. A.; SOUZA, M. Título da obra em português. Revista X, v. 2, n. 3, p. 10-20, 2019.').tituloExtraido,
+    f('SILVA, J. A.; SOUZA, M. Título da obra em português. Revista X, v. 2, n. 3, p. 10-20, 2019.')
+      .tituloExtraido,
     'Título da obra em português'
   );
   assert.strictEqual(
-    f('1. Smith J, Doe A. A numbered Vancouver reference title. Lancet. 2018;391:100-10.').tituloExtraido,
+    f('1. Smith J, Doe A. A numbered Vancouver reference title. Lancet. 2018;391:100-10.')
+      .tituloExtraido,
     'A numbered Vancouver reference title'
   );
 });
 
-caso('9. analisarLinhasReferencias devolve todas as entradas do bloco eLife com autor, ano, titulo e DOI', () => {
-  const { linhasReferencias } = auditor.dividirCorpoEReferencias(BLOCO_ELIFE);
-  const ents = auditor.analisarLinhasReferencias(linhasReferencias, null);
-  assert.deepStrictEqual(ents.map((e) => e.primeiroSobrenome), PRIMEIROS_ESPERADOS);
-  assert.deepStrictEqual(ents.map((e) => e.ano), ['2003', '1990', '2009', '1997', '2010', '2004', '2006', '2011', '2004', '2012']);
-  assert.ok(ents.every((e) => e.tituloBuscado && !/^(?:19|20)\d\d/.test(e.tituloBuscado)), 'nenhum titulo pode ser so o ano');
-  assert.strictEqual(ents[9].doi, '10.1016/j.cell.2012.01.001');
-});
+caso(
+  '9. analisarLinhasReferencias devolve todas as entradas do bloco eLife com autor, ano, titulo e DOI',
+  () => {
+    const { linhasReferencias } = auditor.dividirCorpoEReferencias(BLOCO_ELIFE);
+    const ents = auditor.analisarLinhasReferencias(linhasReferencias, null);
+    assert.deepStrictEqual(
+      ents.map((e) => e.primeiroSobrenome),
+      PRIMEIROS_ESPERADOS
+    );
+    assert.deepStrictEqual(
+      ents.map((e) => e.ano),
+      ['2003', '1990', '2009', '1997', '2010', '2004', '2006', '2011', '2004', '2012']
+    );
+    assert.ok(
+      ents.every((e) => e.tituloBuscado && !/^(?:19|20)\d\d/.test(e.tituloBuscado)),
+      'nenhum titulo pode ser so o ano'
+    );
+    assert.strictEqual(ents[9].doi, '10.1016/j.cell.2012.01.001');
+  }
+);
 
 // ---------------------------------------------------------------------------
 // Benchmark (subconjunto da bancada, metas fixadas antes da correcao)
 // ---------------------------------------------------------------------------
-caso('10. benchmark em 8 PDFs eLife: segmentacao F1 >= 0,80; autor >= 0,70; ano >= 0,75; titulo >= 0,50', async () => {
-  const pipeline = require('../benchmarks/extracao_referencias/pipeline_atual.cjs');
-  const avaliacao = require('../benchmarks/extracao_referencias/avaliacao.cjs');
-  const { montarOuro } = require('../benchmarks/extracao_referencias/ouro_jats.cjs');
-  const dirCorpus = path.join(__dirname, 'bancada', 'corpus', 'reais', 'reais');
-  const dirJats = path.join(__dirname, 'bancada', 'src', 'elife');
-  if (!fs.existsSync(dirCorpus) || !fs.existsSync(dirJats)) {
-    console.log('   (aviso: corpus da bancada ausente; caso ignorado)');
-    return;
+caso(
+  '10. benchmark em 8 PDFs eLife: segmentacao F1 >= 0,80; autor >= 0,70; ano >= 0,75; titulo >= 0,50',
+  async () => {
+    const pipeline = require('../benchmarks/extracao_referencias/pipeline_atual.cjs');
+    const avaliacao = require('../benchmarks/extracao_referencias/avaliacao.cjs');
+    const { montarOuro } = require('../benchmarks/extracao_referencias/ouro_jats.cjs');
+    const dirCorpus = path.join(__dirname, 'bancada', 'corpus', 'reais', 'reais');
+    const dirJats = path.join(__dirname, 'bancada', 'src', 'elife');
+    if (!fs.existsSync(dirCorpus) || !fs.existsSync(dirJats)) {
+      console.log('   (aviso: corpus da bancada ausente; caso ignorado)');
+      return;
+    }
+    const gabs = fs
+      .readdirSync(dirCorpus)
+      .filter((n) => n.endsWith('_limpo.gabarito.json'))
+      .sort()
+      .slice(0, 8);
+    assert.strictEqual(gabs.length, 8);
+    const contagens = [];
+    for (const g of gabs) {
+      const gab = JSON.parse(fs.readFileSync(path.join(dirCorpus, g), 'utf8'));
+      const ouro = montarOuro(fs.readFileSync(path.join(dirJats, gab.fonte), 'utf8'), gab);
+      const texto = await pipeline.extrairTextoComPdfjs(
+        path.join(dirCorpus, g.replace('.gabarito.json', '.pdf'))
+      );
+      contagens.push(
+        avaliacao.avaliarDocumento(ouro, pipeline.extrairDoTexto(texto), {
+          camposSuportados: pipeline.CAMPOS_SUPORTADOS,
+        })
+      );
+    }
+    const m = avaliacao.metricasDeContagens(avaliacao.somarContagens(contagens));
+    const resumo = `seg ${m.segmentacao.f1.toFixed(3)} autor ${m.campos.primeiroAutor.f1.toFixed(3)} ano ${m.campos.ano.f1.toFixed(3)} titulo ${m.campos.titulo.f1.toFixed(3)}`;
+    console.log(`   (${resumo})`);
+    assert.ok(m.segmentacao.f1 >= 0.8, resumo);
+    assert.ok(m.campos.primeiroAutor.f1 >= 0.7, resumo);
+    assert.ok(m.campos.ano.f1 >= 0.75, resumo);
+    assert.ok(m.campos.titulo.f1 >= 0.5, resumo);
   }
-  const gabs = fs.readdirSync(dirCorpus).filter((n) => n.endsWith('_limpo.gabarito.json')).sort().slice(0, 8);
-  assert.strictEqual(gabs.length, 8);
-  const contagens = [];
-  for (const g of gabs) {
-    const gab = JSON.parse(fs.readFileSync(path.join(dirCorpus, g), 'utf8'));
-    const ouro = montarOuro(fs.readFileSync(path.join(dirJats, gab.fonte), 'utf8'), gab);
-    const texto = await pipeline.extrairTextoComPdfjs(path.join(dirCorpus, g.replace('.gabarito.json', '.pdf')));
-    contagens.push(avaliacao.avaliarDocumento(ouro, pipeline.extrairDoTexto(texto), { camposSuportados: pipeline.CAMPOS_SUPORTADOS }));
-  }
-  const m = avaliacao.metricasDeContagens(avaliacao.somarContagens(contagens));
-  const resumo = `seg ${m.segmentacao.f1.toFixed(3)} autor ${m.campos.primeiroAutor.f1.toFixed(3)} ano ${m.campos.ano.f1.toFixed(3)} titulo ${m.campos.titulo.f1.toFixed(3)}`;
-  console.log(`   (${resumo})`);
-  assert.ok(m.segmentacao.f1 >= 0.8, resumo);
-  assert.ok(m.campos.primeiroAutor.f1 >= 0.7, resumo);
-  assert.ok(m.campos.ano.f1 >= 0.75, resumo);
-  assert.ok(m.campos.titulo.f1 >= 0.5, resumo);
-});
+);
 
 (async () => {
   console.log('--- RODADA 4: REFERENCIAS AUTOR E DATA ---');

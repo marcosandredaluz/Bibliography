@@ -52,7 +52,8 @@ export function rotulosDaBiblioteca(refs = [], { revisor = null } = {}) {
     if (!r?.id) continue;
     if (r.status === 'consultada' || r.status === 'citada') relevantes.push(r.id);
     else if (r.status === 'descartada') {
-      if (r.faseExclusao === 'texto_completo' || r.faseExclusao === 'nao_recuperado') relevantes.push(r.id);
+      if (r.faseExclusao === 'texto_completo' || r.faseExclusao === 'nao_recuperado')
+        relevantes.push(r.id);
       else irrelevantes.push(r.id);
     } else if (r.status === 'a_ler' && revisor) {
       const d = r.triagem?.decisoes?.[revisor]?.decisao;
@@ -90,7 +91,10 @@ export function treinarModelo(docs) {
     }
   }
   const V = df.size || 1;
-  const logPrior = [Math.log((nDocs[0] + 1) / (nDocs[0] + nDocs[1] + 2)), Math.log((nDocs[1] + 1) / (nDocs[0] + nDocs[1] + 2))];
+  const logPrior = [
+    Math.log((nDocs[0] + 1) / (nDocs[0] + nDocs[1] + 2)),
+    Math.log((nDocs[1] + 1) / (nDocs[0] + nDocs[1] + 2)),
+  ];
   const logP = (c, t) => Math.log(((massa[c].get(t) || 0) + 1) / (total[c] + V));
 
   return (tf) => {
@@ -120,8 +124,15 @@ export function treinarModelo(docs) {
  * Ordena a fila pendente ("a_ler") pela probabilidade estimada de relevância.
  * Não altera nenhuma referência.
  */
-export function priorizarFila({ refs = [], revisor = null, minimoPorClasse = 1, fila = null } = {}) {
-  const pendentes = (Array.isArray(fila) ? fila : refs.filter((r) => r?.status === 'a_ler')).filter((r) => r?.id);
+export function priorizarFila({
+  refs = [],
+  revisor = null,
+  minimoPorClasse = 1,
+  fila = null,
+} = {}) {
+  const pendentes = (Array.isArray(fila) ? fila : refs.filter((r) => r?.status === 'a_ler')).filter(
+    (r) => r?.id
+  );
   const { relevantes, irrelevantes } = rotulosDaBiblioteca(refs, { revisor });
   const treino = { relevantes: relevantes.length, irrelevantes: irrelevantes.length };
   if (relevantes.length < minimoPorClasse || irrelevantes.length < minimoPorClasse) {
@@ -137,14 +148,26 @@ export function priorizarFila({ refs = [], revisor = null, minimoPorClasse = 1, 
   for (const id of irrelevantes) rotulo.set(id, 0);
   const docs = refs
     .filter((r) => r?.id)
-    .map((r) => ({ id: r.id, tf: contar(tokenizar(textoDaRef(r))), rotulo: rotulo.has(r.id) ? rotulo.get(r.id) : null }));
+    .map((r) => ({
+      id: r.id,
+      tf: contar(tokenizar(textoDaRef(r))),
+      rotulo: rotulo.has(r.id) ? rotulo.get(r.id) : null,
+    }));
   const tfPorId = new Map(docs.map((d) => [d.id, d.tf]));
   const pontuar = treinarModelo(docs);
   const pendentesNaoRotulados = pendentes.filter((r) => !rotulo.has(r.id));
   const ordenados = pendentesNaoRotulados
-    .map((ref, i) => ({ ref, i, ...pontuar(tfPorId.get(ref.id) || contar(tokenizar(textoDaRef(ref)))) }))
+    .map((ref, i) => ({
+      ref,
+      i,
+      ...pontuar(tfPorId.get(ref.id) || contar(tokenizar(textoDaRef(ref)))),
+    }))
     .sort((a, b) => b.pontuacao - a.pontuacao || a.i - b.i)
-    .map(({ ref, pontuacao, termos }) => ({ ref, pontuacao: Math.round(pontuacao * 10000) / 10000, termos }));
+    .map(({ ref, pontuacao, termos }) => ({
+      ref,
+      pontuacao: Math.round(pontuacao * 10000) / 10000,
+      termos,
+    }));
   return {
     modeloAtivo: true,
     motivo: `Modelo treinado com ${relevantes.length} relevante(s) e ${irrelevantes.length} irrelevante(s).`,
@@ -163,13 +186,15 @@ export function avaliarParada({ refs = [], limiarConsecutivo = null } = {}) {
     .slice()
     .sort((a, b) => (a.triadoEm < b.triadoEm ? -1 : a.triadoEm > b.triadoEm ? 1 : 0));
   const pendentes = refs.filter((r) => r?.status === 'a_ler').length;
-  const limiar = Number.isFinite(limiarConsecutivo) && limiarConsecutivo > 0
-    ? limiarConsecutivo
-    : Math.max(50, Math.ceil(0.05 * refs.length));
+  const limiar =
+    Number.isFinite(limiarConsecutivo) && limiarConsecutivo > 0
+      ? limiarConsecutivo
+      : Math.max(50, Math.ceil(0.05 * refs.length));
   let consecutivos = 0;
   for (let i = triados.length - 1; i >= 0; i--) {
     const r = triados[i];
-    const irrelevante = r.status === 'descartada' && !['texto_completo', 'nao_recuperado'].includes(r.faseExclusao);
+    const irrelevante =
+      r.status === 'descartada' && !['texto_completo', 'nao_recuperado'].includes(r.faseExclusao);
     if (!irrelevante) break;
     consecutivos += 1;
   }

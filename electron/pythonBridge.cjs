@@ -54,7 +54,17 @@ async function iniciarBackendPythonSilencioso() {
       try {
         const proc = spawn(
           cmd,
-          ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(PYTHON_PORT), '--log-level', 'warning'],
+          [
+            '-m',
+            'uvicorn',
+            'app.main:app',
+            '--host',
+            '127.0.0.1',
+            '--port',
+            String(PYTHON_PORT),
+            '--log-level',
+            'warning',
+          ],
           {
             cwd: BACKEND_DIR,
             env: {
@@ -88,7 +98,9 @@ async function iniciarBackendPythonSilencioso() {
         }
         try {
           proc.kill();
-        } catch {}
+        } catch {
+          /* ignora falha ao encerrar processo Python */
+        }
       } catch {
         /* tenta próximo binário Python */
       }
@@ -105,7 +117,9 @@ function encerrarBackendPython() {
   if (processoPython) {
     try {
       processoPython.kill();
-    } catch {}
+    } catch {
+      /* ignora falha ao encerrar processo Python */
+    }
     processoPython = null;
   }
 }
@@ -155,7 +169,9 @@ async function extrairLayoutViaBridgeDireto(caminhoPdfAbs, timeoutMs = 15000) {
           try {
             const parsed = JSON.parse(stdout.trim());
             if (parsed && parsed.sucesso) return resolve(parsed);
-          } catch {}
+          } catch {
+            /* ignora falha ao parsear saída JSON do Python */
+          }
           resolve(null);
         }
       );

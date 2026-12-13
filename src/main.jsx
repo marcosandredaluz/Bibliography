@@ -15,7 +15,9 @@ window.__removerSplash = function removerSplash() {
     setTimeout(() => {
       try {
         s.remove();
-      } catch {}
+      } catch {
+        /* ignorado propositalmente */
+      }
     }, 450);
   }
 };
@@ -32,14 +34,18 @@ class ErrorBoundary extends Component {
     try {
       const splash = document.getElementById('splash-screen');
       if (splash) splash.remove();
-    } catch {}
+    } catch {
+      /* ignorado propositalmente */
+    }
     return { temErro: true, erro: error };
   }
   componentDidCatch(error, errorInfo) {
     try {
       const splash = document.getElementById('splash-screen');
       if (splash) splash.remove();
-    } catch {}
+    } catch {
+      /* ignorado propositalmente */
+    }
     console.error('Erro na aplicação capturado pelo ErrorBoundary:', error, errorInfo);
   }
   render() {
@@ -72,7 +78,8 @@ class ErrorBoundary extends Component {
             <div style={{ fontSize: 44, marginBottom: 14 }}>⚠️</div>
             <h2 style={{ margin: '0 0 10px', fontSize: 20 }}>Recuperação de Inicialização</h2>
             <p style={{ color: '#94a3b8', fontSize: 14, margin: '0 0 20px', lineHeight: 1.6 }}>
-              Ocorreu um imprevisto durante o carregamento da interface. Você pode recarregar a aplicação com segurança.
+              Ocorreu um imprevisto durante o carregamento da interface. Você pode recarregar a
+              aplicação com segurança.
             </p>
             {this.state.erro && (
               <pre

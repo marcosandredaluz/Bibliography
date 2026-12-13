@@ -1,6 +1,6 @@
 /**
  * tests/test_tortured_phrases.test.cjs
- * 
+ *
  * Bateria de Testes Unitários para Detecção de Frases Torturadas (Problematic Paper Screener).
  */
 
@@ -13,7 +13,8 @@ console.log('--- INICIANDO TESTES DE DETECÇÃO DE FRASES TORTURADAS (CABANAC / 
 
 // 1. Identificação de Frases Torturadas Médicas
 {
-  const textoMedico = 'O estudo avaliou pacientes com doença metabólica de glicose e desordem maligna de mama.';
+  const textoMedico =
+    'O estudo avaliou pacientes com doença metabólica de glicose e desordem maligna de mama.';
   const res = detector.analisarFrasesTorturadas(textoMedico);
   assert.strictEqual(res.length, 2, 'Deve identificar 2 frases torturadas médicas');
   assert.strictEqual(res[0].termoCanonica, 'Diabetes Mellitus');
@@ -23,21 +24,39 @@ console.log('--- INICIANDO TESTES DE DETECÇÃO DE FRASES TORTURADAS (CABANAC / 
 
 // 2. Identificação de Frases Torturadas de IA e Computação
 {
-  const textoIa = 'Utilizou-se um modelo de consciência contrafeita baseado em aprendizado profundo e informação colossal.';
+  const textoIa =
+    'Utilizou-se um modelo de consciência contrafeita baseado em aprendizado profundo e informação colossal.';
   const res = detector.analisarFrasesTorturadas(textoIa);
   assert.strictEqual(res.length, 3, 'Deve identificar 3 frases torturadas de IA');
-  assert.strictEqual(res[0].termoCanonica, 'Inteligência Artificial (Artificial Intelligence - AI)');
+  assert.strictEqual(
+    res[0].termoCanonica,
+    'Inteligência Artificial (Artificial Intelligence - AI)'
+  );
   assert.strictEqual(res[1].termoCanonica, 'Aprendizado Profundo (Deep Learning)');
   assert.strictEqual(res[2].termoCanonica, 'Big Data / Macrodados');
-  console.log('✓ 2. IA e Computação: Frases torturadas de AI, Deep Learning e Big Data identificadas.');
+  console.log(
+    '✓ 2. IA e Computação: Frases torturadas de AI, Deep Learning e Big Data identificadas.'
+  );
 }
 
 // 3. Auditoria em Nível de Manuscrito
 {
   const paragrafos = [
-    { texto: 'Na introdução discutiu-se a consciência falsificada em saúde.', numParagrafo: 1, numLinha: 2 },
-    { texto: 'No método, realizou-se uma organização básica irregular.', numParagrafo: 2, numLinha: 5 },
-    { texto: 'Texto com redação científica autêntica sobre epidemiologia e vigilância.', numParagrafo: 3, numLinha: 8 }
+    {
+      texto: 'Na introdução discutiu-se a consciência falsificada em saúde.',
+      numParagrafo: 1,
+      numLinha: 2,
+    },
+    {
+      texto: 'No método, realizou-se uma organização básica irregular.',
+      numParagrafo: 2,
+      numLinha: 5,
+    },
+    {
+      texto: 'Texto com redação científica autêntica sobre epidemiologia e vigilância.',
+      numParagrafo: 3,
+      numLinha: 8,
+    },
   ];
 
   const auditado = detector.auditarFrasesTorturadasDoManuscrito(paragrafos);

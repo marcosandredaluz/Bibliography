@@ -28,7 +28,10 @@ function disponivel() {
 function listar() {
   const { contas } = ler();
   return Object.fromEntries(
-    Object.entries(contas).map(([id, c]) => [id, { usuario: c.usuario || '', notas: c.notas || '', temSenha: !!c.senha }])
+    Object.entries(contas).map(([id, c]) => [
+      id,
+      { usuario: c.usuario || '', notas: c.notas || '', temSenha: !!c.senha },
+    ])
   );
 }
 
@@ -39,7 +42,8 @@ function salvar(id, { usuario, senha, notas }) {
   if (senha !== undefined) {
     if (senha === '') delete nova.senha;
     else {
-      if (!disponivel()) throw new Error('Criptografia do Windows indisponível; a senha não foi salva.');
+      if (!disponivel())
+        throw new Error('Criptografia do Windows indisponível; a senha não foi salva.');
       nova.senha = safeStorage.encryptString(senha).toString('base64');
     }
   }

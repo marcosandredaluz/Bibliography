@@ -1,9 +1,9 @@
 /**
  * similarity_tiling.cjs
- * 
+ *
  * Implementação do algoritmo RKR-GST (Running Karp-Rabin Greedy String Tiling),
  * a técnica central empregada pelo JPlag (Prechelt, Malpohl & Philippsen, 2002).
- * 
+ *
  * Propósito:
  * Detecção de plágio estrutural e mosaico independente da ordem linear das orações.
  * Enquanto algoritmos de diff linear (como Diff Match Patch) tratam inversão de orações
@@ -16,7 +16,7 @@
 
 /**
  * Executa o algoritmo Greedy String Tiling entre duas sequências de palavras/tokens.
- * 
+ *
  * @param {string[]|string} entradaA Texto ou array de tokens do documento A (ex: manuscrito)
  * @param {string[]|string} entradaB Texto ou array de tokens do documento B (ex: artigo científico)
  * @param {number} minTileLength Comprimento mínimo de um bloco/tile (padrão: 7 palavras)
@@ -25,10 +25,16 @@
 function executarGreedyStringTiling(entradaA, entradaB, minTileLength = 7) {
   const tokensA = Array.isArray(entradaA)
     ? entradaA
-    : String(entradaA || '').trim().split(/\s+/).filter(Boolean);
+    : String(entradaA || '')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
   const tokensB = Array.isArray(entradaB)
     ? entradaB
-    : String(entradaB || '').trim().split(/\s+/).filter(Boolean);
+    : String(entradaB || '')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
 
   const lenA = tokensA.length;
   const lenB = tokensB.length;

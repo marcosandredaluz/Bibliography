@@ -1,9 +1,9 @@
 /**
  * electron/rede_citacoes_forense.cjs
- * 
+ *
  * Módulo de Auditoria Forense de Redes de Citação, Concentração de Autoria e Cartéis.
  * Inspirado nas diretrizes COPE (Committee on Publication Ethics), ICMJE e cliente OpenAlex (PyAlex).
- * 
+ *
  * Funcionalidades:
  * 1. Análise de Concentração de Autoria:
  *    - Detecta viés de favorecimento e autocitação desproporcional quando um autor/grupo
@@ -44,7 +44,18 @@ function analisarConcentracaoAutores(refsMapeadas = []) {
     if (!chave || chave === 'desconhecido' || chave.length < 2) continue;
 
     // Ignora termos institucionais muito genéricos para não gerar falso positivo em saúde pública
-    if (['brasil', 'organizacao', 'ministerio', 'secretaria', 'instituto', 'conselho', 'diretrizes', 'national'].includes(chave)) {
+    if (
+      [
+        'brasil',
+        'organizacao',
+        'ministerio',
+        'secretaria',
+        'instituto',
+        'conselho',
+        'diretrizes',
+        'national',
+      ].includes(chave)
+    ) {
       continue;
     }
 
@@ -140,7 +151,11 @@ function analisarDiversidadePeriodicos(refsMapeadas = []) {
 /**
  * Auditoria Forense Integrada da Rede de Citações do Manuscrito.
  */
-function auditarRedeCitacoesDoManuscrito({ refsMapeadas = [], gruposCitacao = new Map(), paragrafosCorpo = [] } = {}) {
+function auditarRedeCitacoesDoManuscrito({
+  refsMapeadas = [],
+  gruposCitacao = new Map(),
+  paragrafosCorpo = [],
+} = {}) {
   const analiseAutores = analisarConcentracaoAutores(refsMapeadas);
   const analisePeriodicos = analisarDiversidadePeriodicos(refsMapeadas);
 

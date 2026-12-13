@@ -25,12 +25,37 @@ function normalizarChave(s) {
 // ---------- 5. Dicionário Semântico Bilíngue (PT ↔ EN) para Verificação de Fidelidade Científica ----------
 function decodificarEntidadesHtmlTexto(str) {
   const mapaNomeadas = {
-    aacute: 'á', aacute_u: 'Á', agrave: 'à', acirc: 'â', atilde: 'ã', auml: 'ä',
-    eacute: 'é', egrave: 'è', ecirc: 'ê', euml: 'ë',
-    iacute: 'í', igrave: 'ì', icirc: 'î', iuml: 'ï',
-    oacute: 'ó', ograve: 'ò', ocirc: 'ô', otilde: 'õ', ouml: 'ö',
-    uacute: 'ú', ugrave: 'ù', ucirc: 'û', uuml: 'ü',
-    ccedil: 'ç', ntilde: 'ñ', nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'",
+    aacute: 'á',
+    aacute_u: 'Á',
+    agrave: 'à',
+    acirc: 'â',
+    atilde: 'ã',
+    auml: 'ä',
+    eacute: 'é',
+    egrave: 'è',
+    ecirc: 'ê',
+    euml: 'ë',
+    iacute: 'í',
+    igrave: 'ì',
+    icirc: 'î',
+    iuml: 'ï',
+    oacute: 'ó',
+    ograve: 'ò',
+    ocirc: 'ô',
+    otilde: 'õ',
+    ouml: 'ö',
+    uacute: 'ú',
+    ugrave: 'ù',
+    ucirc: 'û',
+    uuml: 'ü',
+    ccedil: 'ç',
+    ntilde: 'ñ',
+    nbsp: ' ',
+    amp: '&',
+    lt: '<',
+    gt: '>',
+    quot: '"',
+    apos: "'",
   };
   return String(str || '')
     .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
@@ -55,61 +80,547 @@ const EQUIVALENCIAS_SUPORTE_GENERICO_PT_EN = [
   ['excede', 'exceder', 'superar', 'exceed', 'exceeded'],
   ['esperado', 'esperados', 'expected'],
   ['exames', 'exame', 'exams', 'examination', 'tests'],
-  ['populacao', 'populacional', 'population', 'women', 'mulheres', 'children', 'criancas', 'infants', 'childhood', 'infantil'],
-  ['publico', 'publica', 'publicos', 'public', 'sus', 'national health system', 'unified health system'],
+  [
+    'populacao',
+    'populacional',
+    'population',
+    'women',
+    'mulheres',
+    'children',
+    'criancas',
+    'infants',
+    'childhood',
+    'infantil',
+  ],
+  [
+    'publico',
+    'publica',
+    'publicos',
+    'public',
+    'sus',
+    'national health system',
+    'unified health system',
+  ],
   ['tratamento', 'terapia', 'terapeutico', 'treatment', 'therapy', 'therapeutic'],
-  ['estabelecimentos', 'servicos', 'hospitais', 'unidades', 'services', 'hospitals', 'facilities', 'units', 'health centers', 'clinics'],
+  [
+    'estabelecimentos',
+    'servicos',
+    'hospitais',
+    'unidades',
+    'services',
+    'hospitals',
+    'facilities',
+    'units',
+    'health centers',
+    'clinics',
+  ],
   ['mortalidade', 'obitos', 'mortality', 'deaths', 'survival', 'sobrevida'],
-  ['revisao', 'sistematica', 'escopo', 'integrativa', 'systematic', 'review', 'scoping', 'meta-analysis'],
-  ['determinantes', 'determinante', 'fatores', 'condicionantes', 'determinants', 'factors', 'drivers', 'predictors', 'associated', 'correlates'],
+  [
+    'revisao',
+    'sistematica',
+    'escopo',
+    'integrativa',
+    'systematic',
+    'review',
+    'scoping',
+    'meta-analysis',
+  ],
+  [
+    'determinantes',
+    'determinante',
+    'fatores',
+    'condicionantes',
+    'determinants',
+    'factors',
+    'drivers',
+    'predictors',
+    'associated',
+    'correlates',
+  ],
 ];
 
 // Grupos conceituais temáticos específicos (PT ↔ EN)
 const EQUIVALENCIAS_PT_EN = [
   // Oncologia & Rastreamento Mamográfico
   ['rastreamento', 'rastrear', 'rastreadas', 'screening', 'screened'],
-  ['mamografia', 'mamografico', 'mamograficos', 'mammography', 'mammographic', 'mammograms', 'mammogram', 'breast lesions', 'lesoes mamarias', 'cancer de mama', 'breast cancer'],
+  [
+    'mamografia',
+    'mamografico',
+    'mamograficos',
+    'mammography',
+    'mammographic',
+    'mammograms',
+    'mammogram',
+    'breast lesions',
+    'lesoes mamarias',
+    'cancer de mama',
+    'breast cancer',
+  ],
   ['cobertura', 'coberturas', 'coverage', 'uptake', 'vaccination coverage', 'coverage rate'],
-  ['seguimento', 'acompanhamento', 'monitoramento', 'follow-up', 'followup', 'monitoring', 'surveillance', 'vigilancia'],
-  ['perda de seguimento', 'abandono', 'evasao', 'falha', 'loss to follow-up', 'loss to followup', 'lost to follow-up', 'dropout', 'delayed', 'failure', 'inadequate', 'incomplete', 'incompletude'],
+  [
+    'seguimento',
+    'acompanhamento',
+    'monitoramento',
+    'follow-up',
+    'followup',
+    'monitoring',
+    'surveillance',
+    'vigilancia',
+  ],
+  [
+    'perda de seguimento',
+    'abandono',
+    'evasao',
+    'falha',
+    'loss to follow-up',
+    'loss to followup',
+    'lost to follow-up',
+    'dropout',
+    'delayed',
+    'failure',
+    'inadequate',
+    'incomplete',
+    'incompletude',
+  ],
   ['benigna', 'benignas', 'benigno', 'benign'],
   ['lesao', 'lesoes', 'lesion', 'lesions', 'abnormal', 'alterados'],
-  ['atraso', 'atrasos', 'demora', 'intervalo', 'oportunidade', 'delay', 'delays', 'time interval', 'waiting', 'timeliness', 'missed opportunities'],
+  [
+    'atraso',
+    'atrasos',
+    'demora',
+    'intervalo',
+    'oportunidade',
+    'delay',
+    'delays',
+    'time interval',
+    'waiting',
+    'timeliness',
+    'missed opportunities',
+  ],
   ['itinerario', 'trajetoria', 'percurso', 'fluxo', 'pathway', 'pathways', 'flow', 'trajectories'],
   ['agendamento', 'marcacao', 'regulado', 'regulacao', 'scheduling', 'regulation', 'appointment'],
   ['encaminhamento', 'referencia', 'referral', 'refer', 'referred'],
-  ['contrarreferencia', 'retorno', 'devolucao', 'counter-referral', 'reply', 'feedback', 'returning'],
-  ['atencao primaria', 'unidade basica', 'primary care', 'primary health care', 'phc', 'family health'],
+  [
+    'contrarreferencia',
+    'retorno',
+    'devolucao',
+    'counter-referral',
+    'reply',
+    'feedback',
+    'returning',
+  ],
+  [
+    'atencao primaria',
+    'unidade basica',
+    'primary care',
+    'primary health care',
+    'phc',
+    'family health',
+  ],
   ['especializada', 'especialista', 'especialistas', 'specialized', 'specialist', 'specialists'],
-  ['coordenacao', 'continuidade', 'integralidade', 'coordination', 'continuity', 'integrality', 'comprehensive'],
-  ['tendencia', 'crescimento', 'espacial', 'temporal', 'trend', 'spatial', 'clusters', 'macrorregiao'],
+  [
+    'coordenacao',
+    'continuidade',
+    'integralidade',
+    'coordination',
+    'continuity',
+    'integrality',
+    'comprehensive',
+  ],
+  [
+    'tendencia',
+    'crescimento',
+    'espacial',
+    'temporal',
+    'trend',
+    'spatial',
+    'clusters',
+    'macrorregiao',
+  ],
   ['estadio', 'avancado', 'avancados', 'stage', 'advanced'],
-  ['prontuario', 'alertas', 'comunicacao', 'records', 'alerts', 'miscommunication', 'retrieval', 'paper', 'phone'],
+  [
+    'prontuario',
+    'alertas',
+    'comunicacao',
+    'records',
+    'alerts',
+    'miscommunication',
+    'retrieval',
+    'paper',
+    'phone',
+  ],
 
   // Imunização, Vacinação, Epidemiologia & Determinantes Sociais/Comportamentais
-  ['vacina', 'vacinas', 'vacinacao', 'vacinal', 'vacinais', 'imunizacao', 'imunizacoes', 'imunobiologico', 'imunobiologicos', 'pni', 'vaccine', 'vaccines', 'vaccination', 'immunization', 'immunisation', 'inoculation', 'doses', 'booster', 'national immunization program'],
-  ['hesitacao', 'recusa', 'resistencia vacinal', 'adesao vacinal', 'adesao a vacinacao', 'adesao a imunizacao', 'aceitacao vacinal', '5as', 'hesitancy', 'refusal', 'reluctance', 'vaccine acceptance', 'vaccine adherence', 'immunization adherence', 'confidence', 'complacency', 'convenience'],
-  ['distais', 'intermediarios', 'proximais', 'determinantes distais', 'determinantes proximais', 'hierarquico', 'hierarquica', 'multinivel', 'modelo conceitual', 'conceptual framework', 'hierarchical', 'multilevel', 'distal determinants', 'proximal determinants', 'intermediate determinants', 'distal factors', 'proximal factors'],
-  ['socioeconomicos', 'socioeconomico', 'socioeconomica', 'demograficos', 'estruturais', 'renda', 'riqueza', 'pobreza', 'socioeconomic', 'demographic', 'structural', 'income', 'wealth', 'poverty', 'quintiles', 'social class', 'inequalities', 'disparities', 'desigualdades'],
-  ['escolaridade', 'educacao', 'instrucao', 'alfabetizacao', 'materna', 'pais', 'cuidadores', 'education', 'educational', 'literacy', 'schooling', 'maternal', 'mother', 'parents', 'parental', 'caregivers'],
-  ['moradia', 'habitacao', 'residencia', 'territorio', 'rural', 'urbana', 'indigena', 'indigenas', 'migrantes', 'imigrantes', 'housing', 'living', 'residence', 'household', 'urban', 'rural', 'indigenous', 'newcomers', 'immigrants', 'migrants', 'districts'],
-  ['gestao', 'governanca', 'politica', 'politicas', 'financiamento', 'orcamento', 'investimento', 'management', 'governance', 'policy', 'policies', 'political', 'financing', 'funding', 'health system', 'sistema de saude'],
-  ['acesso', 'acessibilidade', 'barreiras', 'obstaculos', 'disponibilidade', 'horario', 'transporte', 'access to', 'immunization access', 'healthcare access', 'service access', 'accessibility', 'barriers', 'obstacles', 'availability', 'convenience', 'opening hours', 'transport'],
-  ['desabastecimento', 'estoque', 'insumos', 'cadeia de frio', 'logistica', 'falta', 'shortage', 'shortages', 'supply', 'stockout', 'cold chain', 'logistics', 'distribution'],
-  ['profissionais', 'equipe', 'trabalhadores', 'capacitacao', 'treinamento', 'qualificacao', 'recomendacao', 'workforce', 'health workers', 'healthcare workers', 'providers', 'professionals', 'staff', 'training', 'recommendation', 'counseling'],
-  ['comportamentais', 'comportamento', 'culturais', 'cultural', 'estilo de vida', 'individual', 'individuais', 'crencas', 'atitudes', 'percepcao', 'salutismo', 'behavioral', 'behavioural', 'behavior', 'cultural', 'lifestyle', 'individual', 'beliefs', 'attitudes', 'perceptions', 'healthism', 'psychological'],
-  ['desinformacao', 'fake news', 'infodemia', 'redes sociais', 'midia', 'internet', 'medo', 'eventos adversos', 'seguranca', 'misinformation', 'disinformation', 'social media', 'media', 'fear', 'adverse events', 'side effects', 'safety', 'conspiracy', 'trust'],
+  [
+    'vacina',
+    'vacinas',
+    'vacinacao',
+    'vacinal',
+    'vacinais',
+    'imunizacao',
+    'imunizacoes',
+    'imunobiologico',
+    'imunobiologicos',
+    'pni',
+    'vaccine',
+    'vaccines',
+    'vaccination',
+    'immunization',
+    'immunisation',
+    'inoculation',
+    'doses',
+    'booster',
+    'national immunization program',
+  ],
+  [
+    'hesitacao',
+    'recusa',
+    'resistencia vacinal',
+    'adesao vacinal',
+    'adesao a vacinacao',
+    'adesao a imunizacao',
+    'aceitacao vacinal',
+    '5as',
+    'hesitancy',
+    'refusal',
+    'reluctance',
+    'vaccine acceptance',
+    'vaccine adherence',
+    'immunization adherence',
+    'confidence',
+    'complacency',
+    'convenience',
+  ],
+  [
+    'distais',
+    'intermediarios',
+    'proximais',
+    'determinantes distais',
+    'determinantes proximais',
+    'hierarquico',
+    'hierarquica',
+    'multinivel',
+    'modelo conceitual',
+    'conceptual framework',
+    'hierarchical',
+    'multilevel',
+    'distal determinants',
+    'proximal determinants',
+    'intermediate determinants',
+    'distal factors',
+    'proximal factors',
+  ],
+  [
+    'socioeconomicos',
+    'socioeconomico',
+    'socioeconomica',
+    'demograficos',
+    'estruturais',
+    'renda',
+    'riqueza',
+    'pobreza',
+    'socioeconomic',
+    'demographic',
+    'structural',
+    'income',
+    'wealth',
+    'poverty',
+    'quintiles',
+    'social class',
+    'inequalities',
+    'disparities',
+    'desigualdades',
+  ],
+  [
+    'escolaridade',
+    'educacao',
+    'instrucao',
+    'alfabetizacao',
+    'materna',
+    'pais',
+    'cuidadores',
+    'education',
+    'educational',
+    'literacy',
+    'schooling',
+    'maternal',
+    'mother',
+    'parents',
+    'parental',
+    'caregivers',
+  ],
+  [
+    'moradia',
+    'habitacao',
+    'residencia',
+    'territorio',
+    'rural',
+    'urbana',
+    'indigena',
+    'indigenas',
+    'migrantes',
+    'imigrantes',
+    'housing',
+    'living',
+    'residence',
+    'household',
+    'urban',
+    'rural',
+    'indigenous',
+    'newcomers',
+    'immigrants',
+    'migrants',
+    'districts',
+  ],
+  [
+    'gestao',
+    'governanca',
+    'politica',
+    'politicas',
+    'financiamento',
+    'orcamento',
+    'investimento',
+    'management',
+    'governance',
+    'policy',
+    'policies',
+    'political',
+    'financing',
+    'funding',
+    'health system',
+    'sistema de saude',
+  ],
+  [
+    'acesso',
+    'acessibilidade',
+    'barreiras',
+    'obstaculos',
+    'disponibilidade',
+    'horario',
+    'transporte',
+    'access to',
+    'immunization access',
+    'healthcare access',
+    'service access',
+    'accessibility',
+    'barriers',
+    'obstacles',
+    'availability',
+    'convenience',
+    'opening hours',
+    'transport',
+  ],
+  [
+    'desabastecimento',
+    'estoque',
+    'insumos',
+    'cadeia de frio',
+    'logistica',
+    'falta',
+    'shortage',
+    'shortages',
+    'supply',
+    'stockout',
+    'cold chain',
+    'logistics',
+    'distribution',
+  ],
+  [
+    'profissionais',
+    'equipe',
+    'trabalhadores',
+    'capacitacao',
+    'treinamento',
+    'qualificacao',
+    'recomendacao',
+    'workforce',
+    'health workers',
+    'healthcare workers',
+    'providers',
+    'professionals',
+    'staff',
+    'training',
+    'recommendation',
+    'counseling',
+  ],
+  [
+    'comportamentais',
+    'comportamento',
+    'culturais',
+    'cultural',
+    'estilo de vida',
+    'individual',
+    'individuais',
+    'crencas',
+    'atitudes',
+    'percepcao',
+    'salutismo',
+    'behavioral',
+    'behavioural',
+    'behavior',
+    'cultural',
+    'lifestyle',
+    'individual',
+    'beliefs',
+    'attitudes',
+    'perceptions',
+    'healthism',
+    'psychological',
+  ],
+  [
+    'desinformacao',
+    'fake news',
+    'infodemia',
+    'redes sociais',
+    'midia',
+    'internet',
+    'medo',
+    'eventos adversos',
+    'seguranca',
+    'misinformation',
+    'disinformation',
+    'social media',
+    'media',
+    'fear',
+    'adverse events',
+    'side effects',
+    'safety',
+    'conspiracy',
+    'trust',
+  ],
 
   // Metodologia de Planejamento, Matriz de Priorização & Avaliação de Programas (CDC / Saúde Coletiva)
-  ['priorizacao', 'priorizar', 'prioridades', 'matriz', 'criterios', 'pontuacao', 'escore', 'prioritization', 'priority', 'priorities', 'matrix', 'criteria', 'scoring', 'ranking', 'decision', 'problem'],
-  ['magnitude', 'transcendencia', 'vulnerabilidade', 'viabilidade', 'exequibilidade', 'aceitabilidade', 'sustentabilidade', 'custo', 'feasibility', 'acceptability', 'sustainability', 'vulnerability', 'severity', 'impact', 'cost', 'resources'],
-  ['avaliacao', 'avaliar', 'implementacao', 'fidelidade', 'teoria de mudanca', 'avaliacao de processo', 'intervencao', 'entrega do programa', 'evaluation', 'evaluate', 'implementation', 'fidelity', 'theory of change', 'process evaluation', 'health intervention', 'program intervention', 'intervention delivery', 'program delivery', 'service delivery', 'delivered'],
+  [
+    'priorizacao',
+    'priorizar',
+    'prioridades',
+    'matriz',
+    'criterios',
+    'pontuacao',
+    'escore',
+    'prioritization',
+    'priority',
+    'priorities',
+    'matrix',
+    'criteria',
+    'scoring',
+    'ranking',
+    'decision',
+    'problem',
+  ],
+  [
+    'magnitude',
+    'transcendencia',
+    'vulnerabilidade',
+    'viabilidade',
+    'exequibilidade',
+    'aceitabilidade',
+    'sustentabilidade',
+    'custo',
+    'feasibility',
+    'acceptability',
+    'sustainability',
+    'vulnerability',
+    'severity',
+    'impact',
+    'cost',
+    'resources',
+  ],
+  [
+    'avaliacao',
+    'avaliar',
+    'implementacao',
+    'fidelidade',
+    'teoria de mudanca',
+    'avaliacao de processo',
+    'intervencao',
+    'entrega do programa',
+    'evaluation',
+    'evaluate',
+    'implementation',
+    'fidelity',
+    'theory of change',
+    'process evaluation',
+    'health intervention',
+    'program intervention',
+    'intervention delivery',
+    'program delivery',
+    'service delivery',
+    'delivered',
+  ],
 
   // Informática em Saúde, Interoperabilidade, Qualidade de Dados & Evidências Quantitativas
-  ['controle', 'grupo controle', 'comparacao', 'referencia', 'control', 'control group', 'baseline', 'comparison'],
-  ['aumentar', 'aumento', 'aumentaram', 'subir', 'subiram', 'elevacao', 'cair', 'queda', 'reduzir', 'reducao', 'increase', 'increased', 'increases', 'rise', 'rose', 'decrease', 'decreased', 'reduction'],
-  ['acuracia', 'completude', 'precisao', 'rigidez', 'tempo', 'sobrecarga', 'accuracy', 'completeness', 'precision', 'rigid', 'rigidity', 'time', 'workflow', 'burden'],
-  ['integrado', 'integracao', 'integrados', 'interoperabilidade', 'desatualizado', 'desatualizados', 'subnotificacao', 'sub-registrado', 'tempo real', 'heterogeneo', 'fragmentacao', 'fragmentados', 'integrated', 'integration', 'interoperability', 'outdated', 'underreported', 'underreporting', 'real-time', 'realtime', 'heterogeneous', 'fragmented', 'fragmentation'],
+  [
+    'controle',
+    'grupo controle',
+    'comparacao',
+    'referencia',
+    'control',
+    'control group',
+    'baseline',
+    'comparison',
+  ],
+  [
+    'aumentar',
+    'aumento',
+    'aumentaram',
+    'subir',
+    'subiram',
+    'elevacao',
+    'cair',
+    'queda',
+    'reduzir',
+    'reducao',
+    'increase',
+    'increased',
+    'increases',
+    'rise',
+    'rose',
+    'decrease',
+    'decreased',
+    'reduction',
+  ],
+  [
+    'acuracia',
+    'completude',
+    'precisao',
+    'rigidez',
+    'tempo',
+    'sobrecarga',
+    'accuracy',
+    'completeness',
+    'precision',
+    'rigid',
+    'rigidity',
+    'time',
+    'workflow',
+    'burden',
+  ],
+  [
+    'integrado',
+    'integracao',
+    'integrados',
+    'interoperabilidade',
+    'desatualizado',
+    'desatualizados',
+    'subnotificacao',
+    'sub-registrado',
+    'tempo real',
+    'heterogeneo',
+    'fragmentacao',
+    'fragmentados',
+    'integrated',
+    'integration',
+    'interoperability',
+    'outdated',
+    'underreported',
+    'underreporting',
+    'real-time',
+    'realtime',
+    'heterogeneous',
+    'fragmented',
+    'fragmentation',
+  ],
 ];
 
 const CACHE_REGEX_FRONTEIRA = new Map();
@@ -185,7 +696,8 @@ function verificarCompatibilidadeBilingue(fraseWord, textoArtigo) {
 
   const totalGruposConsiderados =
     gruposEspecificosNaFrase.length > 0
-      ? gruposEspecificosNaFrase.length + (gruposEspecificosConfirmados > 0 ? gruposGenericosNaFrase.length : 0)
+      ? gruposEspecificosNaFrase.length +
+        (gruposEspecificosConfirmados > 0 ? gruposGenericosNaFrase.length : 0)
       : gruposGenericosNaFrase.length;
 
   // 3) Radicais diretos (5 letras) com fronteira de palavra e exclusão de cognatos médicos genéricos
@@ -207,7 +719,10 @@ function verificarCompatibilidadeBilingue(fraseWord, textoArtigo) {
     ? Math.round((gruposConfirmadosNoArtigo / totalGruposConsiderados) * 100)
     : 0;
   const pctRadicais = radicais.length ? Math.round((acertosRadicais / radicais.length) * 100) : 0;
-  const bonusNumerico = numerosFrase.length > 0 && acertosNumericos > 0 ? Math.round((acertosNumericos / numerosFrase.length) * 100) : 0;
+  const bonusNumerico =
+    numerosFrase.length > 0 && acertosNumericos > 0
+      ? Math.round((acertosNumericos / numerosFrase.length) * 100)
+      : 0;
 
   const scoreFinal = Math.max(pctConceitos, pctRadicais, bonusNumerico);
   return {
@@ -302,7 +817,8 @@ function selecionarMelhorTrechoArtigo(fraseWord, sentencasArtigo) {
 
     const totalGruposConsiderados =
       gruposEspecificosNaFrase.length > 0
-        ? gruposEspecificosNaFrase.length + (gruposEspecificosConfirmados > 0 ? gruposGenericosNaFrase.length : 0)
+        ? gruposEspecificosNaFrase.length +
+          (gruposEspecificosConfirmados > 0 ? gruposGenericosNaFrase.length : 0)
         : gruposGenericosNaFrase.length;
 
     let acertosRadicais = 0;
@@ -324,7 +840,9 @@ function selecionarMelhorTrechoArtigo(fraseWord, sentencasArtigo) {
       : 0;
     const pctRadicais = radicais.length ? Math.round((acertosRadicais / radicais.length) * 100) : 0;
     const bonusNumerico =
-      numerosFrase.length > 0 && acertosNumericos > 0 ? Math.round((acertosNumericos / numerosFrase.length) * 100) : 0;
+      numerosFrase.length > 0 && acertosNumericos > 0
+        ? Math.round((acertosNumericos / numerosFrase.length) * 100)
+        : 0;
     const score = Math.max(pctConceitos, pctRadicais, bonusNumerico);
     const pontos = score + acertosNumericos * 35 + gruposConfirmadosNoArtigo * 15;
 
@@ -482,8 +1000,8 @@ async function analisarPlagioComDiffMatchPatch(paragrafosCorpo, corpusArtigos) {
       '$1\u0000 '
     );
     const frases = textoProtegido
-      .split(/(?<=[.!?])\s+/)
-      .map((f) => f.replace(/\u0000/g, '.').trim())
+      .split(/(?<=[.!?])\s+/) // eslint-disable-line no-control-regex
+      .map((f) => f.replace(/\u0000/g, '.').trim()) // eslint-disable-line no-control-regex
       .filter((f) => f.length >= 40);
 
     for (const frase of frases) {
@@ -516,7 +1034,10 @@ async function analisarPlagioComDiffMatchPatch(paragrafosCorpo, corpusArtigos) {
 
         for (const [op, data] of diffs) {
           if (op === 0) {
-            const palavrasBloco = data.trim().split(/\s+/).filter((w) => w.length >= 3);
+            const palavrasBloco = data
+              .trim()
+              .split(/\s+/)
+              .filter((w) => w.length >= 3);
             if (palavrasBloco.length >= minPalavrasIdenticas) {
               if (data.length > maiorBlocoIdentico.length) {
                 maiorBlocoIdentico = data.trim();
@@ -529,7 +1050,10 @@ async function analisarPlagioComDiffMatchPatch(paragrafosCorpo, corpusArtigos) {
 
         // Avaliação complementar com Greedy String Tiling (RKR-GST / JPlag) para captura de fragmentos transpostos/mosaico
         const resGst = executarGreedyStringTiling(fraseNorm, sentArtNorm, minPalavrasIdenticas);
-        if (resGst.maiorBlocoIdentico && resGst.maiorBlocoIdentico.length > maiorBlocoIdentico.length) {
+        if (
+          resGst.maiorBlocoIdentico &&
+          resGst.maiorBlocoIdentico.length > maiorBlocoIdentico.length
+        ) {
           maiorBlocoIdentico = resGst.maiorBlocoIdentico;
         }
         if (resGst.totalCoincidentWords > totalPalavrasIguais) {
@@ -540,66 +1064,70 @@ async function analisarPlagioComDiffMatchPatch(paragrafosCorpo, corpusArtigos) {
         }
 
         if (maiorBlocoIdentico.length >= 40 && totalPalavrasIguais >= minPalavrasIdenticas) {
-            // Isenta nomes próprios de sociedades, diretrizes, periódicos, comitês e entidades institucionais
-            const ehEntidadePropria =
-              /\b(?:international\s+society|society\s+for\s+human\s+and\s+animal|world\s+health\s+organization|centers\s+for\s+disease\s+control|national\s+library\s+of\s+medicine|instituto\s+brasileiro\s+de\s+geografia|sistema\s+[uú]nico\s+de\s+sa[uú]de|rede\s+nacional\s+de\s+dados\s+em\s+sa[uú]de|conselho\s+nacional\s+de\s+sa[uú]de|comit[eê]\s+de\s+[eé]tica\s+em\s+pesquisa|termo\s+de\s+consentimento|guia\s+de\s+vigil[aâ]ncia|protocolo\s+cl[ií]nico|morbidity\s+and\s+mortality\s+weekly\s+report|guidelines\s+working\s+group)\b/i.test(
-                maiorBlocoIdentico.trim()
-              );
-            if (ehEntidadePropria) continue;
+          // Isenta nomes próprios de sociedades, diretrizes, periódicos, comitês e entidades institucionais
+          const ehEntidadePropria =
+            /\b(?:international\s+society|society\s+for\s+human\s+and\s+animal|world\s+health\s+organization|centers\s+for\s+disease\s+control|national\s+library\s+of\s+medicine|instituto\s+brasileiro\s+de\s+geografia|sistema\s+[uú]nico\s+de\s+sa[uú]de|rede\s+nacional\s+de\s+dados\s+em\s+sa[uú]de|conselho\s+nacional\s+de\s+sa[uú]de|comit[eê]\s+de\s+[eé]tica\s+em\s+pesquisa|termo\s+de\s+consentimento|guia\s+de\s+vigil[aâ]ncia|protocolo\s+cl[ií]nico|morbidity\s+and\s+mortality\s+weekly\s+report|guidelines\s+working\s+group)\b/i.test(
+              maiorBlocoIdentico.trim()
+            );
+          if (ehEntidadePropria) continue;
 
-            const citouAutorNoParagrafo =
-              (art.chaveAutor && normalizarChave(par.texto).includes(art.chaveAutor)) ||
-              /\[\d+(?:\s*[,;–—-]\s*\d+)*\]|\(\s*[A-ZÀ-Ú][^)]*\d{4}/.test(par.texto);
-            let tipo = 'plagio_sem_citacao';
-            let rotulo = '🚨 PLÁGIO DIRETO / CÓPIA LITERAL NÃO ATRIBUÍDA';
+          const citouAutorNoParagrafo =
+            (art.chaveAutor && normalizarChave(par.texto).includes(art.chaveAutor)) ||
+            /\[\d+(?:\s*[,;–—-]\s*\d+)*\]|\(\s*[A-ZÀ-Ú][^)]*\d{4}/.test(par.texto);
+          let tipo = 'plagio_sem_citacao';
+          let rotulo = '🚨 PLÁGIO DIRETO / CÓPIA LITERAL NÃO ATRIBUÍDA';
 
-            if (citouAutorNoParagrafo) {
-              if (temAspas) {
-                // Se tem aspas e citou a fonte (autor-data ou número Vancouver), é citação direta legítima! Ignora falso alarme!
-                continue;
-              } else if (blocosIguais >= 2) {
-                tipo = 'plagio_mosaico';
-                rotulo = '🚨 PLÁGIO MOSAICO (Cópia com Pequenas Alterações Sem Aspas)';
-              } else {
-                tipo = 'copia_sem_aspas';
-                rotulo = '🚨 CÓPIA LITERAL SEM ASPAS (Trecho Copiado Textualmente Sem Indicar Página)';
-              }
+          if (citouAutorNoParagrafo) {
+            if (temAspas) {
+              // Se tem aspas e citou a fonte (autor-data ou número Vancouver), é citação direta legítima! Ignora falso alarme!
+              continue;
+            } else if (blocosIguais >= 2) {
+              tipo = 'plagio_mosaico';
+              rotulo = '🚨 PLÁGIO MOSAICO (Cópia com Pequenas Alterações Sem Aspas)';
+            } else {
+              tipo = 'copia_sem_aspas';
+              rotulo =
+                '🚨 CÓPIA LITERAL SEM ASPAS (Trecho Copiado Textualmente Sem Indicar Página)';
             }
-
-            const palavrasFrase = fraseNorm.split(/\s+/).length;
-            const pctSimilaridade = Math.min(100, Math.round((totalPalavrasIguais / Math.max(palavrasFrase, 1)) * 100));
-
-            const trechoDestacado = diffs
-              .filter(([op]) => op === 0 || op === -1)
-              .map(([op, text]) => ({
-                tipo: op === 0 ? 'coincidente' : 'diferente',
-                texto: text,
-              }));
-
-            alertas.push({
-              numParagrafo: par.numParagrafo,
-              numLinha: par.numLinha,
-              secao: par.secao,
-              tipoPlagio: tipo,
-              rotulo,
-              similaridade: Math.max(pctSimilaridade, 85),
-              palavrasCoincidentes: totalPalavrasIguais,
-              autorFonte: `${art.autor} (${art.ano})`,
-              tituloFonte: art.titulo,
-              fraseNoWord: frase,
-              trechoCoincidente: maiorBlocoIdentico,
-              trechoOriginalArtigo: sent.original,
-              trechoDestacado,
-              mensagem: citouAutorNoParagrafo
-                ? `${rotulo} (${totalPalavrasIguais} palavras idênticas): No Parágrafo §${par.numParagrafo} (Linha ${par.numLinha}), você citou ${art.autor} (${art.ano}), mas copiou o trecho textualmente do PDF sem colocar entre "aspas" e sem indicar a página (p. X). Trecho copiado: "${maiorBlocoIdentico.slice(0, 85)}…"`
-                : `${rotulo} (${totalPalavrasIguais} palavras idênticas): No Parágrafo §${par.numParagrafo} (Linha ${par.numLinha}), este trecho é idêntico ao artigo de ${art.autor} (${art.ano}), mas você não citou a fonte neste parágrafo! Trecho copiado: "${maiorBlocoIdentico.slice(0, 85)}…"`,
-            });
-            detectouParaEstaFrase = true;
-            break;
           }
+
+          const palavrasFrase = fraseNorm.split(/\s+/).length;
+          const pctSimilaridade = Math.min(
+            100,
+            Math.round((totalPalavrasIguais / Math.max(palavrasFrase, 1)) * 100)
+          );
+
+          const trechoDestacado = diffs
+            .filter(([op]) => op === 0 || op === -1)
+            .map(([op, text]) => ({
+              tipo: op === 0 ? 'coincidente' : 'diferente',
+              texto: text,
+            }));
+
+          alertas.push({
+            numParagrafo: par.numParagrafo,
+            numLinha: par.numLinha,
+            secao: par.secao,
+            tipoPlagio: tipo,
+            rotulo,
+            similaridade: Math.max(pctSimilaridade, 85),
+            palavrasCoincidentes: totalPalavrasIguais,
+            autorFonte: `${art.autor} (${art.ano})`,
+            tituloFonte: art.titulo,
+            fraseNoWord: frase,
+            trechoCoincidente: maiorBlocoIdentico,
+            trechoOriginalArtigo: sent.original,
+            trechoDestacado,
+            mensagem: citouAutorNoParagrafo
+              ? `${rotulo} (${totalPalavrasIguais} palavras idênticas): No Parágrafo §${par.numParagrafo} (Linha ${par.numLinha}), você citou ${art.autor} (${art.ano}), mas copiou o trecho textualmente do PDF sem colocar entre "aspas" e sem indicar a página (p. X). Trecho copiado: "${maiorBlocoIdentico.slice(0, 85)}…"`
+              : `${rotulo} (${totalPalavrasIguais} palavras idênticas): No Parágrafo §${par.numParagrafo} (Linha ${par.numLinha}), este trecho é idêntico ao artigo de ${art.autor} (${art.ano}), mas você não citou a fonte neste parágrafo! Trecho copiado: "${maiorBlocoIdentico.slice(0, 85)}…"`,
+          });
+          detectouParaEstaFrase = true;
+          break;
         }
       }
     }
+  }
   return alertas;
 }
 

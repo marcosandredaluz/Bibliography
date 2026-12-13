@@ -12,11 +12,32 @@ const assert = require('assert');
   const autor = (family) => [{ family, given: 'A.' }];
   const ano = (y) => ({ 'date-parts': [[y]] });
 
-  const a = r('a', { title: 'Telemonitoring in breast cancer care: a systematic review', author: autor('Silva'), issued: ano(2021), page: '101-110', 'container-title': 'Journal of Telemedicine' });
+  const a = r('a', {
+    title: 'Telemonitoring in breast cancer care: a systematic review',
+    author: autor('Silva'),
+    issued: ano(2021),
+    page: '101-110',
+    'container-title': 'Journal of Telemedicine',
+  });
   // Mesmo estudo com erro de digitação vindo de outra base: escapa da regra exata do nível 1
-  const b = r('b', { title: 'Telemonitoring in breast-cancer care - a sytematic review.', author: autor('Silva'), issued: ano(2021), page: '101', 'container-title': 'J Telemed' });
-  const c = r('c', { title: 'Telemonitoring in heart failure care: a randomized trial', author: autor('Souza'), issued: ano(2015), 'container-title': 'Cardiology Today' });
-  const e = r('e', { title: 'Mammography screening uptake in rural Brazil', author: autor('Lima'), issued: ano(2020) });
+  const b = r('b', {
+    title: 'Telemonitoring in breast-cancer care - a sytematic review.',
+    author: autor('Silva'),
+    issued: ano(2021),
+    page: '101',
+    'container-title': 'J Telemed',
+  });
+  const c = r('c', {
+    title: 'Telemonitoring in heart failure care: a randomized trial',
+    author: autor('Souza'),
+    issued: ano(2015),
+    'container-title': 'Cardiology Today',
+  });
+  const e = r('e', {
+    title: 'Mammography screening uptake in rural Brazil',
+    author: autor('Lima'),
+    issued: ano(2020),
+  });
 
   // 1. Similaridade de título robusta a pontuação, hífen e caixa
   assert.ok(d.similaridadeTitulo(a.csl.title, b.csl.title) > 0.9);
@@ -45,13 +66,20 @@ const assert = require('assert');
   const exato2 = r('ex2', { title: 'Another title entirely different here', DOI: '10.9/Z' });
   const lista = [a, b, c, e, exato1, exato2];
   const cands = d.encontrarCandidatosAproximados(lista);
-  assert.deepStrictEqual(cands.map((p) => [p.a.id, p.b.id].sort().join('|')), ['a|b']);
+  assert.deepStrictEqual(
+    cands.map((p) => [p.a.id, p.b.id].sort().join('|')),
+    ['a|b']
+  );
   assert.ok(cands[0].score >= 0.85 && cands[0].componentes);
   const marcado = d.marcarNaoDuplicatas(a, b);
   assert.deepStrictEqual(marcado[a.id].naoDuplicatas, ['b']);
   assert.deepStrictEqual(marcado[b.id].naoDuplicatas, ['a']);
   const lista2 = [{ ...a, ...marcado[a.id] }, { ...b, ...marcado[b.id] }, c, e];
-  assert.strictEqual(d.encontrarCandidatosAproximados(lista2).length, 0, 'par marcado como distinto não volta');
+  assert.strictEqual(
+    d.encontrarCandidatosAproximados(lista2).length,
+    0,
+    'par marcado como distinto não volta'
+  );
   console.log('✓ 4. Pares exatos ficam no nível 1; decisões "não são duplicatas" são lembradas.');
 
   // 5. Determinismo e escala
@@ -60,14 +88,23 @@ const assert = require('assert');
     d.encontrarCandidatosAproximados([...lista].reverse()).map((p) => p.score)
   );
   const muitos = [];
-  for (let i = 0; i < 2000; i++) muitos.push(r(`m${i}`, { title: `Distinct study number ${i} about topic ${i % 37} and factor ${i * 7}`, author: autor(`Autor${i}`), issued: ano(2000 + (i % 20)) }));
+  for (let i = 0; i < 2000; i++)
+    muitos.push(
+      r(`m${i}`, {
+        title: `Distinct study number ${i} about topic ${i % 37} and factor ${i * 7}`,
+        author: autor(`Autor${i}`),
+        issued: ano(2000 + (i % 20)),
+      })
+    );
   const t0 = Date.now();
   d.encontrarCandidatosAproximados(muitos);
   assert.ok(Date.now() - t0 < 8000, 'deve rodar em tempo aceitável em 2.000 registros');
   console.log('✓ 5. Resultado determinístico e com blocagem eficiente.');
 
   // 6. Mesclar em lote só com confirmação explícita e apenas nível 1
-  const plano = d.planejarMesclaEmLote([{ id: 'g1', itens: [exato1, exato2], principalSugerido: exato1, copias: [exato2] }]);
+  const plano = d.planejarMesclaEmLote([
+    { id: 'g1', itens: [exato1, exato2], principalSugerido: exato1, copias: [exato2] },
+  ]);
   assert.strictEqual(plano.totalCopias, 1);
   assert.match(plano.mensagemConfirmacao, /1/);
   assert.match(plano.mensagemConfirmacao, /n[aã]o pode ser desfeit|irrevers/i);

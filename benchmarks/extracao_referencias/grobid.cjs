@@ -49,7 +49,8 @@ async function extrairComGrobid(pdf, opcoes = {}) {
     } finally {
       if (timer) clearTimeout(timer);
     }
-    if (!resposta.ok) return { disponivel: false, erro: `HTTP ${resposta.status}`, referencias: [] };
+    if (!resposta.ok)
+      return { disponivel: false, erro: `HTTP ${resposta.status}`, referencias: [] };
     const tei = await resposta.text();
     return { disponivel: true, tei, referencias: lerReferenciasTei(tei) };
   } catch (e) {

@@ -64,7 +64,8 @@ function removerProjetoRecente(caminho) {
 function sugestoesDePasta() {
   const home = os.homedir();
   const out = [];
-  const oneDrive = process.env.OneDrive || process.env.OneDriveCommercial || path.join(home, 'OneDrive');
+  const oneDrive =
+    process.env.OneDrive || process.env.OneDriveCommercial || path.join(home, 'OneDrive');
 
   // 1. Sugestão prioritária oficial na nuvem OneDrive
   if (oneDrive) {
@@ -98,7 +99,9 @@ function sugestoesDePasta() {
           }
         }
       }
-    } catch {}
+    } catch {
+      /* ignora falha ao listar pastas OneDrive */
+    }
   }
 
   return out.slice(0, 3);
@@ -107,7 +110,7 @@ function sugestoesDePasta() {
 function obterProjetosRecentes() {
   const cfg = carregar();
   let lista = Array.isArray(cfg.projetosRecentes) ? cfg.projetosRecentes : [];
-  
+
   // Se houver menos de 10 projetos na lista histórica, completa com pastas acadêmicas detectadas
   if (lista.length < 10) {
     const existentes = new Set(lista.map((x) => path.resolve(x.caminho).toLowerCase()));
@@ -115,7 +118,7 @@ function obterProjetosRecentes() {
       lista.unshift({
         nome: path.basename(cfg.libraryPath),
         caminho: path.resolve(cfg.libraryPath),
-        ultimoAcesso: new Date().toISOString()
+        ultimoAcesso: new Date().toISOString(),
       });
       existentes.add(path.resolve(cfg.libraryPath).toLowerCase());
     }
@@ -128,7 +131,7 @@ function obterProjetosRecentes() {
           nome: s.nome,
           caminho: path.resolve(s.caminho),
           ultimoAcesso: null,
-          autoDetectado: true
+          autoDetectado: true,
         });
         existentes.add(norm);
         if (lista.length >= 10) break;
@@ -149,4 +152,12 @@ function obterTokenApiLocal() {
   return cfg.localApiToken;
 }
 
-module.exports = { carregar, salvar, registrarProjetoRecente, removerProjetoRecente, sugestoesDePasta, obterProjetosRecentes, obterTokenApiLocal };
+module.exports = {
+  carregar,
+  salvar,
+  registrarProjetoRecente,
+  removerProjetoRecente,
+  sugestoesDePasta,
+  obterProjetosRecentes,
+  obterTokenApiLocal,
+};

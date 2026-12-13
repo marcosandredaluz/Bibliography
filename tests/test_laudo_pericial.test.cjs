@@ -1,13 +1,16 @@
 /**
  * tests/test_laudo_pericial.test.cjs
- * 
+ *
  * Testes unitários para o gerador de Laudo Pericial em HTML/PDF imprimível.
  */
 
 'use strict';
 
 const assert = require('assert');
-const { gerarHtmlLaudoPericial, calcularHashIntegridade } = require('../electron/laudo_pericial_generator.cjs');
+const {
+  gerarHtmlLaudoPericial,
+  calcularHashIntegridade,
+} = require('../electron/laudo_pericial_generator.cjs');
 
 console.log('--- TESTANDO GERADOR DE LAUDO PERICIAL ---');
 
@@ -55,15 +58,22 @@ const html = gerarHtmlLaudoPericial(mockResultado, {
 assert(html.includes('Laudo Pericial de Auditoria Bibliográfica'), 'Deve conter o título do laudo');
 assert(html.includes('Teste_Artigo_Academico.docx'), 'Deve conter o nome do arquivo');
 assert(html.includes('ALVARES'), 'Deve conter os autores das referências mapeadas');
-assert(html.includes('atribuicao_falsa') || html.includes('ATRIBUICAO FALSA'), 'Deve listar os alertas ativos');
+assert(
+  html.includes('atribuicao_falsa') || html.includes('ATRIBUICAO FALSA'),
+  'Deve listar os alertas ativos'
+);
 assert(html.includes('SHA-256:'), 'Deve incluir a assinatura digital SHA-256');
 
-console.log('✓ 1. Geração do Laudo Pericial em HTML com resumo e 16 dimensões validada com sucesso.');
+console.log(
+  '✓ 1. Geração do Laudo Pericial em HTML com resumo e 16 dimensões validada com sucesso.'
+);
 
 // 2. Hash de integridade
 const hash = calcularHashIntegridade('conteudo de teste');
 assert.strictEqual(hash.length, 64, 'Hash SHA-256 deve ter 64 caracteres hexadecimais');
-console.log('✓ 2. Cálculo determinístico de integridade criptográfica SHA-256 validado com sucesso.');
+console.log(
+  '✓ 2. Cálculo determinístico de integridade criptográfica SHA-256 validado com sucesso.'
+);
 
 // 3. Itens marcados como resolvidos/ignorados NÃO acompanham o relatório
 const htmlComResolvido = gerarHtmlLaudoPericial(mockResultado, {
@@ -79,7 +89,9 @@ assert(
   htmlComResolvido.includes('Nenhuma pendência ativa'),
   'Laudo com todas as pendências resolvidas deve indicar conformidade sem pendências ativas'
 );
-console.log('✓ 3. Exclusão de itens marcados como resolvidos no Laudo Pericial validada com sucesso.');
+console.log(
+  '✓ 3. Exclusão de itens marcados como resolvidos no Laudo Pericial validada com sucesso.'
+);
 
 console.log('\n================================================================');
 console.log('🎉 TODOS OS TESTES DE LAUDO PERICIAL PASSARAM COM SUCESSO!');

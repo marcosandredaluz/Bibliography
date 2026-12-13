@@ -53,8 +53,12 @@ function vereditoPorArgmax(probs) {
 
 /** Entrada exatamente como o aplicativo monta para o pipeline (premissa [SEP] hipotese). */
 function montarEntradaApp(premissa, hipotese) {
-  const h = String(hipotese || '').trim().slice(0, 900);
-  const p = String(premissa || '').trim().slice(0, 1200);
+  const h = String(hipotese || '')
+    .trim()
+    .slice(0, 900);
+  const p = String(premissa || '')
+    .trim()
+    .slice(0, 1200);
   return `${p} [SEP] ${h}`;
 }
 
@@ -82,19 +86,34 @@ function montarPares(claims, corpus, opcoes = {}) {
   const pares = [];
   for (const c of claims || []) {
     const evidencia = c.evidence || {};
-    const ids = new Set([...(c.cited_doc_ids || []).map(Number), ...Object.keys(evidencia).map(Number)]);
+    const ids = new Set([
+      ...(c.cited_doc_ids || []).map(Number),
+      ...Object.keys(evidencia).map(Number),
+    ]);
     for (const docId of [...ids].sort((a, b) => a - b)) {
       const doc = corpus.get(docId);
       if (!doc) continue;
-      const sentencas = Array.isArray(doc.abstract) ? doc.abstract.map((s) => String(s).trim()) : [];
+      const sentencas = Array.isArray(doc.abstract)
+        ? doc.abstract.map((s) => String(s).trim())
+        : [];
       const racionais = evidencia[docId] || evidencia[String(docId)] || [];
       const rotulo = racionais.length ? mapearRotuloSciFact(racionais[0].label) : 'NEI';
       let premissa;
       if (modo === 'resumo') {
-        premissa = [String(doc.title || '').trim().replace(/\.$/, '') + '.', ...sentencas].join(' ').trim();
+        premissa = [
+          String(doc.title || '')
+            .trim()
+            .replace(/\.$/, '') + '.',
+          ...sentencas,
+        ]
+          .join(' ')
+          .trim();
       } else if (racionais.length) {
         const idx = [...new Set(racionais.flatMap((r) => r.sentences || []))].sort((a, b) => a - b);
-        premissa = idx.map((i) => sentencas[i]).filter(Boolean).join(' ');
+        premissa = idx
+          .map((i) => sentencas[i])
+          .filter(Boolean)
+          .join(' ');
       } else {
         const sorteio = metricas.embaralharDeterministico(
           sentencas.map((_, i) => i),
@@ -107,7 +126,13 @@ function montarPares(claims, corpus, opcoes = {}) {
           .join(' ');
       }
       if (!premissa) continue;
-      pares.push({ claimId: Number(c.id), docId, hipotese: String(c.claim || '').trim(), premissa, rotulo });
+      pares.push({
+        claimId: Number(c.id),
+        docId,
+        hipotese: String(c.claim || '').trim(),
+        premissa,
+        rotulo,
+      });
     }
   }
   pares.sort((a, b) => a.claimId - b.claimId || a.docId - b.docId);
@@ -116,7 +141,11 @@ function montarPares(claims, corpus, opcoes = {}) {
 
 function arredondarProbs(p) {
   const r = (x) => Math.round((Number(x) || 0) * 1e6) / 1e6;
-  return { entailment: r(p?.entailment), neutral: r(p?.neutral), contradiction: r(p?.contradiction) };
+  return {
+    entailment: r(p?.entailment),
+    neutral: r(p?.neutral),
+    contradiction: r(p?.contradiction),
+  };
 }
 
 /**
@@ -126,7 +155,9 @@ function arredondarProbs(p) {
  */
 async function avaliarPares(pares, classificador, opcoes = {}) {
   const limiar = typeof opcoes.limiarContradicao === 'number' ? opcoes.limiarContradicao : 0.72;
-  const limiares = [...new Set([...(opcoes.limiares || LIMIARES_CURVA), limiar])].sort((a, b) => a - b);
+  const limiares = [...new Set([...(opcoes.limiares || LIMIARES_CURVA), limiar])].sort(
+    (a, b) => a - b
+  );
   const aoProgredir = typeof opcoes.aoProgredir === 'function' ? opcoes.aoProgredir : null;
   const previsoes = [];
   let falhas = 0;
@@ -207,7 +238,9 @@ function gerarRelatorio(resultado, meta = {}) {
   const L = [];
   L.push('# Benchmark SciFact do NLI ONNX');
   L.push('');
-  L.push('Mede o Cross-Encoder NLI usado na conferência de afirmações contra o conjunto SciFact, com três rótulos: SUPPORTS (a fonte sustenta), REFUTES (a fonte contradiz) e NEI (a fonte não traz informação suficiente).');
+  L.push(
+    'Mede o Cross-Encoder NLI usado na conferência de afirmações contra o conjunto SciFact, com três rótulos: SUPPORTS (a fonte sustenta), REFUTES (a fonte contradiz) e NEI (a fonte não traz informação suficiente).'
+  );
   L.push('');
   L.push('## Configuração');
   L.push('');
@@ -216,18 +249,26 @@ function gerarRelatorio(resultado, meta = {}) {
   L.push(`| Modelo | \`${meta.modelo || 'não informado'}\` |`);
   if (meta.sha256Modelo) L.push(`| SHA-256 do modelo | \`${meta.sha256Modelo}\` |`);
   L.push(`| Partição | ${meta.split || 'não informada'} |`);
-  L.push(`| Modo da premissa | ${meta.modo === 'resumo' ? 'resumo completo (título e resumo)' : 'racional oráculo (sentenças anotadas; NEI com sentenças sorteadas)'} |`);
-  L.push(`| Formato de entrada | ${meta.formato === 'par' ? 'par de textos do tokenizador (text, text_pair)' : 'igual ao aplicativo: premissa [SEP] hipótese'} |`);
+  L.push(
+    `| Modo da premissa | ${meta.modo === 'resumo' ? 'resumo completo (título e resumo)' : 'racional oráculo (sentenças anotadas; NEI com sentenças sorteadas)'} |`
+  );
+  L.push(
+    `| Formato de entrada | ${meta.formato === 'par' ? 'par de textos do tokenizador (text, text_pair)' : 'igual ao aplicativo: premissa [SEP] hipótese'} |`
+  );
   L.push(`| Semente | ${meta.semente ?? 'não informada'} |`);
   if (meta.limite) L.push(`| Limite de pares | ${meta.limite} |`);
   if (meta.arquivos) {
     for (const [k, v] of Object.entries(meta.arquivos)) L.push(`| SHA-256 de ${k} | \`${v}\` |`);
   }
-  L.push(`| Pares avaliados | ${resultado.previsoes.length} de ${resultado.nPares} (falhas: ${resultado.falhas}) |`);
+  L.push(
+    `| Pares avaliados | ${resultado.previsoes.length} de ${resultado.nPares} (falhas: ${resultado.falhas}) |`
+  );
   L.push('');
   L.push('## Resultado');
   L.push('');
-  L.push(`- Acurácia: ${f(m.acuracia)} (IC 95% de Wilson: ${f(resultado.ic95Acuracia[0])} a ${f(resultado.ic95Acuracia[1])})`);
+  L.push(
+    `- Acurácia: ${f(m.acuracia)} (IC 95% de Wilson: ${f(resultado.ic95Acuracia[0])} a ${f(resultado.ic95Acuracia[1])})`
+  );
   L.push(`- macro-F1: ${f(m.macroF1)}`);
   L.push('');
   L.push('| Classe | Precisão | Revocação | F1 | Suporte |');
@@ -246,25 +287,41 @@ function gerarRelatorio(resultado, meta = {}) {
   L.push('## Alerta de contradição');
   L.push('');
   const ac = resultado.alertaContradicao;
-  L.push(`O aplicativo marca contradição quando a probabilidade de contradição é de pelo menos ${f(ac.limiar, 2)}. Tratando REFUTES como classe positiva, esse alerta teve precisão ${f(ac.precisao)}, revocação ${f(ac.revocacao)} e F1 ${f(ac.f1)} (${ac.alertas} alertas).`);
+  L.push(
+    `O aplicativo marca contradição quando a probabilidade de contradição é de pelo menos ${f(ac.limiar, 2)}. Tratando REFUTES como classe positiva, esse alerta teve precisão ${f(ac.precisao)}, revocação ${f(ac.revocacao)} e F1 ${f(ac.f1)} (${ac.alertas} alertas).`
+  );
   L.push('');
   L.push('| Limiar | Alertas | Precisão | Revocação | F1 |');
   L.push('|---|---|---|---|---|');
   for (const c of resultado.curvaContradicao) {
-    L.push(`| ${f(c.limiar, 2)} | ${c.alertas} | ${f(c.precisao)} | ${f(c.revocacao)} | ${f(c.f1)} |`);
+    L.push(
+      `| ${f(c.limiar, 2)} | ${c.alertas} | ${f(c.precisao)} | ${f(c.revocacao)} | ${f(c.f1)} |`
+    );
   }
   L.push('');
   L.push('## Limitações');
   L.push('');
-  L.push('- O SciFact está em inglês nos dois lados do par. No aplicativo, a afirmação costuma estar em português e a fonte em inglês, então este número não substitui um teste bilíngue.');
-  L.push('- No modo racional, as sentenças que sustentam ou contradizem são dadas (racional oráculo). Isso mede só o classificador, sem a etapa de recuperação de trechos, e tende a dar números mais altos que o uso real.');
-  L.push('- As premissas NEI do modo racional são sorteadas do resumo pela semente; outra semente muda um pouco o resultado.');
-  L.push('- O resultado serve para comparar versões do modelo e escolher limiares. Ele não autoriza nenhuma decisão automática: o veredito continua sujeito à revisão humana.');
+  L.push(
+    '- O SciFact está em inglês nos dois lados do par. No aplicativo, a afirmação costuma estar em português e a fonte em inglês, então este número não substitui um teste bilíngue.'
+  );
+  L.push(
+    '- No modo racional, as sentenças que sustentam ou contradizem são dadas (racional oráculo). Isso mede só o classificador, sem a etapa de recuperação de trechos, e tende a dar números mais altos que o uso real.'
+  );
+  L.push(
+    '- As premissas NEI do modo racional são sorteadas do resumo pela semente; outra semente muda um pouco o resultado.'
+  );
+  L.push(
+    '- O resultado serve para comparar versões do modelo e escolher limiares. Ele não autoriza nenhuma decisão automática: o veredito continua sujeito à revisão humana.'
+  );
   L.push('');
   L.push('## Dados, licenças e citação');
   L.push('');
-  L.push('- Afirmações e anotações (`claims_*.jsonl`): CC BY 4.0. Resumos (`corpus.jsonl`): ODC-By 1.0, do S2ORC. Os dados não fazem parte do repositório.');
-  L.push('- Wadden D, Lin S, Lo K, Wang LL, van Zuylen M, Cohan A, Hajishirzi H. Fact or Fiction: Verifying Scientific Claims. EMNLP 2020. https://aclanthology.org/2020.emnlp-main.609/');
+  L.push(
+    '- Afirmações e anotações (`claims_*.jsonl`): CC BY 4.0. Resumos (`corpus.jsonl`): ODC-By 1.0, do S2ORC. Os dados não fazem parte do repositório.'
+  );
+  L.push(
+    '- Wadden D, Lin S, Lo K, Wang LL, van Zuylen M, Cohan A, Hajishirzi H. Fact or Fiction: Verifying Scientific Claims. EMNLP 2020. https://aclanthology.org/2020.emnlp-main.609/'
+  );
   L.push('- Conjunto: https://github.com/allenai/scifact');
   L.push('');
   return { json, markdown: L.join('\n') };

@@ -9,7 +9,8 @@ function garantirCaminhoContido(raiz, sub, p = path) {
   const sep = p === path.win32 ? (s) => s.toLowerCase() : (s) => s;
   const rel = p.relative(sep(r), sep(alvo));
   if (rel === '') return alvo;
-  if (rel.startsWith('..') || p.isAbsolute(rel)) throw new Error('acesso negado: fora da pasta da biblioteca');
+  if (rel.startsWith('..') || p.isAbsolute(rel))
+    throw new Error('acesso negado: fora da pasta da biblioteca');
   return alvo;
 }
 
@@ -20,8 +21,12 @@ if (require.main === module) {
   const casos = require(require('path').resolve(process.argv[2]));
   const out = casos.map((c) => {
     const p = c.plataforma === 'win32' ? path.win32 : path.posix;
-    try { garantirCaminhoContido(c.raiz, c.sub, p); return { id: c.id, veredito: 'permitir' }; }
-    catch { return { id: c.id, veredito: 'negar' }; }
+    try {
+      garantirCaminhoContido(c.raiz, c.sub, p);
+      return { id: c.id, veredito: 'permitir' };
+    } catch {
+      return { id: c.id, veredito: 'negar' };
+    }
   });
   console.log(JSON.stringify(out));
 }

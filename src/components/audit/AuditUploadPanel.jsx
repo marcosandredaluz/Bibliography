@@ -38,40 +38,58 @@ export default function AuditUploadPanel({
     {
       id: 'chamadas',
       label: tr('Citações × Referências', 'Citations vs. Refs'),
-      desc: tr('Cruza chamadas no corpo do texto com a lista final sem baixar PDFs.', 'Cross-check body citations vs. reference list.'),
+      desc: tr(
+        'Cruza chamadas no corpo do texto com a lista final sem baixar PDFs.',
+        'Cross-check body citations vs. reference list.'
+      ),
     },
     {
       id: 'autenticidade',
       label: tr('Bases & DOIs', 'Databases & DOIs'),
-      desc: tr('Autentica referências em Crossref, PubMed, OpenAlex e repositórios.', 'Verify DOIs/PMIDs against Crossref, PubMed, OpenAlex.'),
+      desc: tr(
+        'Autentica referências em Crossref, PubMed, OpenAlex e repositórios.',
+        'Verify DOIs/PMIDs against Crossref, PubMed, OpenAlex.'
+      ),
     },
     {
       id: 'paginas',
       label: tr('Páginas & Aspas', 'Quotes & Pages'),
-      desc: tr('Confere páginas indicadas e trechos entre aspas contra os PDFs originais.', 'Verify quoted text and page numbers against PDFs.'),
+      desc: tr(
+        'Confere páginas indicadas e trechos entre aspas contra os PDFs originais.',
+        'Verify quoted text and page numbers against PDFs.'
+      ),
     },
     {
       id: 'plagio',
       label: tr('Similaridade', 'Literal Overlap'),
-      desc: tr('Verifica blocos idênticos sem aspas em comparação com os PDFs.', 'Literal overlap screening against PDFs.'),
+      desc: tr(
+        'Verifica blocos idênticos sem aspas em comparação com os PDFs.',
+        'Literal overlap screening against PDFs.'
+      ),
     },
     {
       id: 'semantica',
       label: tr('Semântica PDF', 'Semantic PDF'),
-      desc: tr('Avalia aderência temática PT↔EN usando método lexical e modelo ONNX local.', 'Bilingual lexical/ONNX claim support audit.'),
+      desc: tr(
+        'Avalia aderência temática PT↔EN usando método lexical e modelo ONNX local.',
+        'Bilingual lexical/ONNX claim support audit.'
+      ),
     },
     {
       id: 'estilo_ia',
       label: tr('Estilo', 'Stylometry'),
-      desc: tr('Analisa monotonia sintática e marcadores de redação padronizada.', 'Syntactic monotony and style indicators.'),
+      desc: tr(
+        'Analisa monotonia sintática e marcadores de redação padronizada.',
+        'Syntactic monotony and style indicators.'
+      ),
     },
   ];
 
   const textoBotaoRodar = rodando
     ? tr('Auditando…', 'Auditing…')
     : moduloAuditoria === 'todos'
-    ? tr('Iniciar Auditoria', 'Start Audit')
-    : `${tr('Auditar:', 'Run:')} ${modos.find((m) => m.id === moduloAuditoria)?.label || ''}`;
+      ? tr('Iniciar Auditoria', 'Start Audit')
+      : `${tr('Auditar:', 'Run:')} ${modos.find((m) => m.id === moduloAuditoria)?.label || ''}`;
 
   const exibirCaixaTexto = !nomeArquivo || mostrarTextoBruto;
   const totalChars = (textoManuscrito || '').length;
@@ -86,7 +104,8 @@ export default function AuditUploadPanel({
             <div>
               <strong>{nomeArquivo}</strong>
               <span className="audit-file-size">
-                {totalChars.toLocaleString('pt-BR')} {tr('caracteres carregados', 'characters loaded')}
+                {totalChars.toLocaleString('pt-BR')}{' '}
+                {tr('caracteres carregados', 'characters loaded')}
               </span>
             </div>
           </div>
@@ -95,7 +114,9 @@ export default function AuditUploadPanel({
             className="btn pequeno fantasma"
             onClick={() => setMostrarTextoBruto((v) => !v)}
           >
-            {mostrarTextoBruto ? tr('Ocultar texto ▴', 'Hide text ▴') : tr('Ver ou editar texto ▾', 'View or edit text ▾')}
+            {mostrarTextoBruto
+              ? tr('Ocultar texto ▴', 'Hide text ▴')
+              : tr('Ver ou editar texto ▾', 'View or edit text ▾')}
           </button>
         </div>
       )}
@@ -104,8 +125,14 @@ export default function AuditUploadPanel({
         <label className="campo">
           <span className="campo-rotulo">
             {nomeArquivo
-              ? tr('Texto extraído (editável se necessário):', 'Extracted text (editable if needed):')
-              : tr('Cole o texto do manuscrito (com a lista de Referências ao final) ou carregue um arquivo acima:', 'Paste your manuscript text (with References at the end) or load a file above:')}
+              ? tr(
+                  'Texto extraído (editável se necessário):',
+                  'Extracted text (editable if needed):'
+                )
+              : tr(
+                  'Cole o texto do manuscrito (com a lista de Referências ao final) ou carregue um arquivo acima:',
+                  'Paste your manuscript text (with References at the end) or load a file above:'
+                )}
           </span>
           <textarea
             rows={nomeArquivo ? 5 : 6}
@@ -129,11 +156,7 @@ export default function AuditUploadPanel({
           </code>
         </div>
         <div className="audit-folder-actions">
-          <button
-            type="button"
-            className="btn fantasma pequeno"
-            onClick={escolherPastaDestino}
-          >
+          <button type="button" className="btn fantasma pequeno" onClick={escolherPastaDestino}>
             {tr('Alterar…', 'Change…')}
           </button>
           {resultado?.refsMapeadas?.length > 0 && (
@@ -177,8 +200,16 @@ export default function AuditUploadPanel({
               onChange={(e) => setBuscarEBaixar(e.target.checked)}
               disabled={moduloAuditoria === 'chamadas' || moduloAuditoria === 'estilo_ia'}
             />
-            <span style={{ opacity: moduloAuditoria === 'chamadas' || moduloAuditoria === 'estilo_ia' ? 0.55 : 1 }}>
-              {tr('Consultar bases online e baixar PDFs gratuitos', 'Query online APIs & fetch open PDFs')}
+            <span
+              style={{
+                opacity:
+                  moduloAuditoria === 'chamadas' || moduloAuditoria === 'estilo_ia' ? 0.55 : 1,
+              }}
+            >
+              {tr(
+                'Consultar bases online e baixar PDFs gratuitos',
+                'Query online APIs & fetch open PDFs'
+              )}
             </span>
           </label>
           <label
@@ -196,7 +227,12 @@ export default function AuditUploadPanel({
             <span>{tr('Auditoria isolada (somente leitura)', 'Isolated audit (read-only)')}</span>
           </label>
         </div>
-        <button type="button" className="btn primario" onClick={() => executarAuditoria(moduloAuditoria)} disabled={rodando}>
+        <button
+          type="button"
+          className="btn primario"
+          onClick={() => executarAuditoria(moduloAuditoria)}
+          disabled={rodando}
+        >
           <Icone nome="search" tam={15} /> {textoBotaoRodar}
         </button>
       </div>

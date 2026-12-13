@@ -33,13 +33,13 @@ function lerArgs(argv) {
     const k = argv[i];
     const v = argv[i + 1];
     if (k === '--ajuda' || k === '-h' || k === '--help') a.ajuda = true;
-    else if (k === '--corpus') (a.corpus = v), i++;
-    else if (k === '--jats') (a.jats = v), i++;
-    else if (k === '--variante') (a.variante = v), i++;
-    else if (k === '--grobid') (a.grobid = v), i++;
-    else if (k === '--tei-dir') (a.teiDir = v), i++;
-    else if (k === '--limite') (a.limite = Number(v)), i++;
-    else if (k === '--saida') (a.saida = v), i++;
+    else if (k === '--corpus') ((a.corpus = v), i++);
+    else if (k === '--jats') ((a.jats = v), i++);
+    else if (k === '--variante') ((a.variante = v), i++);
+    else if (k === '--grobid') ((a.grobid = v), i++);
+    else if (k === '--tei-dir') ((a.teiDir = v), i++);
+    else if (k === '--limite') ((a.limite = Number(v)), i++);
+    else if (k === '--saida') ((a.saida = v), i++);
     else throw new Error(`Opcao desconhecida: ${k}`);
   }
   return a;
@@ -59,7 +59,9 @@ async function principal() {
   const { lerReferenciasTei } = require('./tei.cjs');
   const { gerarRelatorioExtracao } = require('./relatorio.cjs');
 
-  const dirCorpus = path.resolve(args.corpus || path.join(RAIZ, 'tests', 'bancada', 'corpus', 'reais', 'reais'));
+  const dirCorpus = path.resolve(
+    args.corpus || path.join(RAIZ, 'tests', 'bancada', 'corpus', 'reais', 'reais')
+  );
   const dirJats = path.resolve(args.jats || path.join(RAIZ, 'tests', 'bancada', 'src', 'elife'));
   const sufixo = `_${args.variante}.gabarito.json`;
   let gabaritos = fs
@@ -95,7 +97,10 @@ async function principal() {
     const gabarito = JSON.parse(fs.readFileSync(arqGab, 'utf8'));
     const arqJats = path.join(dirJats, gabarito.fonte || `${id.split('_')[0]}.xml`);
     if (!fs.existsSync(arqPdf) || !fs.existsSync(arqJats)) continue;
-    listaHash.push(`${path.basename(arqPdf)}:${metricas.sha256Arquivo(arqPdf)}`, `${nomeGab}:${metricas.sha256Arquivo(arqGab)}`);
+    listaHash.push(
+      `${path.basename(arqPdf)}:${metricas.sha256Arquivo(arqPdf)}`,
+      `${nomeGab}:${metricas.sha256Arquivo(arqGab)}`
+    );
     const ouro = montarOuro(fs.readFileSync(arqJats, 'utf8'), gabarito);
     totalOuro += ouro.length;
     const linha = { id, referenciasOuro: ouro.length };
@@ -103,7 +108,9 @@ async function principal() {
     try {
       const { referencias, extratorTexto } = await pipelineAtual.extrairDoPdf(arqPdf);
       extratoresTexto[extratorTexto] = (extratoresTexto[extratorTexto] || 0) + 1;
-      const c = avaliacao.avaliarDocumento(ouro, referencias, { camposSuportados: pipelineAtual.CAMPOS_SUPORTADOS });
+      const c = avaliacao.avaliarDocumento(ouro, referencias, {
+        camposSuportados: pipelineAtual.CAMPOS_SUPORTADOS,
+      });
       contagensAtual.push(c);
       linha.atual = { extratorTexto, extraidas: referencias.length, ...c.segmentacao };
     } catch (e) {
@@ -158,9 +165,15 @@ async function principal() {
               documentos: contagensGrobid.length,
               falhas: falhasGrobid,
               contagens: avaliacao.somarContagens(contagensGrobid),
-              versao: usarGrobid === 'tei' ? `TEI em ${path.basename(path.resolve(args.teiDir))}` : args.grobid,
+              versao:
+                usarGrobid === 'tei'
+                  ? `TEI em ${path.basename(path.resolve(args.teiDir))}`
+                  : args.grobid,
             }
-          : { disponivel: false, motivo: usarGrobid ? 'nenhum documento processado' : motivoGrobid },
+          : {
+              disponivel: false,
+              motivo: usarGrobid ? 'nenhum documento processado' : motivoGrobid,
+            },
     },
     porDocumento,
   };

@@ -21,7 +21,11 @@ function obterAuditor() {
 
 function limparDoi(doi) {
   if (!doi) return null;
-  return String(doi).trim().replace(/[\s.,;:)\]]+$/, '') || null;
+  return (
+    String(doi)
+      .trim()
+      .replace(/[\s.,;:)\]]+$/, '') || null
+  );
 }
 
 function converterEntrada(e) {
@@ -46,7 +50,11 @@ function extrairDoTexto(texto) {
 async function extrairTextoComPdfjs(caminho, maxChars = 150000) {
   const fs = require('fs');
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(caminho)), isEvalSupported: false, verbosity: 0 }).promise;
+  const doc = await pdfjs.getDocument({
+    data: new Uint8Array(fs.readFileSync(caminho)),
+    isEvalSupported: false,
+    verbosity: 0,
+  }).promise;
   try {
     const partes = [];
     let acumulado = 0;
@@ -64,7 +72,11 @@ async function extrairTextoComPdfjs(caminho, maxChars = 150000) {
     }
     return partes.join('\n\n').slice(0, maxChars);
   } finally {
-    try { await doc.destroy(); } catch {}
+    try {
+      await doc.destroy();
+    } catch {
+      /* ignorado propositalmente */
+    }
   }
 }
 
@@ -75,7 +87,9 @@ async function extrairTextoComPdfjs(caminho, maxChars = 150000) {
  * qual extrator de texto foi usado.
  */
 async function extrairDoPdf(caminho) {
-  const { extrairTextoPdfNoNode } = require(path.join(RAIZ, 'electron', 'audit', 'pdf_snapshot.cjs'));
+  const { extrairTextoPdfNoNode } = require(
+    path.join(RAIZ, 'electron', 'audit', 'pdf_snapshot.cjs')
+  );
   let texto = await extrairTextoPdfNoNode(caminho);
   let extratorTexto = 'aplicativo';
   if (!String(texto || '').trim()) {

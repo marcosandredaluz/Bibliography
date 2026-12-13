@@ -20,7 +20,11 @@
     "test:calibracao": "node test-calibracao-massiva.mjs && node test-redteam-bateria-03.mjs && node test-licao-01.mjs",
     "test:benchmark": "node tests/run_golden_benchmark.cjs",
     "csl:check": "node scripts/sync_csl.cjs --check",
-    "csl:sync": "node scripts/sync_csl.cjs"
+    "csl:sync": "node scripts/sync_csl.cjs",
+    "lint": "eslint --ext .js,.jsx,.cjs,mjs src electron scripts tests",
+    "lint:fix": "eslint --ext .js,.jsx,.cjs,mjs src electron scripts tests --fix",
+    "format": "prettier --write \"src/**/*.{js,jsx,cjs,mjs}\" \"electron/**/*.{js,jsx,cjs,mjs}\" \"scripts/**/*.{js,jsx,cjs,mjs}\" \"tests/**/*.{js,jsx,cjs,mjs}\"",
+    "format:check": "prettier --check \"src/**/*.{js,jsx,cjs,mjs}\" \"electron/**/*.{js,jsx,cjs,mjs}\" \"scripts/**/*.{js,jsx,cjs,mjs}\" \"tests/**/*.{js,jsx,cjs,mjs}\""
   },
   "dependencies": {
     "@citation-js/core": "^0.9.0",
@@ -35,7 +39,13 @@
     "concurrently": "^10.0.6",
     "electron": "^44.9.2",
     "electron-builder": "^26.15.3",
+    "eslint": "^8.57.1",
+    "eslint-config-prettier": "^9.1.2",
+    "eslint-plugin-prettier": "^5.5.7",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^4.6.2",
     "pdfjs-dist": "^6.4.299",
+    "prettier": "^3.10.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "vite": "^8.3.4",

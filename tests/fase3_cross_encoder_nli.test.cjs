@@ -43,7 +43,7 @@ async function runTests() {
     }
     return [
       { label: 'neutral', score: 0.85 },
-      { label: 'entailment', score: 0.10 },
+      { label: 'entailment', score: 0.1 },
       { label: 'contradiction', score: 0.05 },
     ];
   };
@@ -76,7 +76,8 @@ async function runTests() {
   assert.strictEqual(resRealEntail.disponivel, true);
   assert.strictEqual(resRealEntail.contradicaoDetectada, false);
   assert(
-    resRealEntail.melhorBloco.probabilidades.entailment > resRealEntail.melhorBloco.probabilidades.contradiction,
+    resRealEntail.melhorBloco.probabilidades.entailment >
+      resRealEntail.melhorBloco.probabilidades.contradiction,
     `Esperado entailment > contradiction, obtido: ${JSON.stringify(resRealEntail.melhorBloco.probabilidades)}`
   );
 
@@ -95,7 +96,11 @@ async function runTests() {
     ]
   );
   assert.strictEqual(resRealContra1.disponivel, true);
-  assert.deepStrictEqual(resRealContra1, resRealContra2, 'Inferência real NLI deve ser 100% determinística');
+  assert.deepStrictEqual(
+    resRealContra1,
+    resRealContra2,
+    'Inferência real NLI deve ser 100% determinística'
+  );
   assert.strictEqual(
     resRealContra1.contradicaoDetectada,
     true,
@@ -118,7 +123,8 @@ async function runTests() {
           csl: {
             id: 'ref-nli-2024',
             type: 'article-journal',
-            title: 'Multicenter randomized trial of antihypertensive telemonitoring and mortality outcomes',
+            title:
+              'Multicenter randomized trial of antihypertensive telemonitoring and mortality outcomes',
             author: [{ family: 'Nunes', given: 'Rafael' }],
             issued: { 'date-parts': [[2024]] },
             DOI: '10.1001/nli.2024.001',
@@ -148,7 +154,9 @@ async function runTests() {
     `auditarManuscrito deve emitir alerta CONTRADICAO_LOGICA_NLI, recebido: ${JSON.stringify(resAudit.alertasNliContradicao)}`
   );
   assert(
-    resAudit.alertasPrecisao.some((a) => a.tipo === 'contradicao_logica_nli' && a.codigo === 'CONTRADICAO_LOGICA_NLI'),
+    resAudit.alertasPrecisao.some(
+      (a) => a.tipo === 'contradicao_logica_nli' && a.codigo === 'CONTRADICAO_LOGICA_NLI'
+    ),
     'Alerta CONTRADICAO_LOGICA_NLI deve constar em alertasPrecisao'
   );
   console.log('✓ Integração aditiva em auditarManuscrito (CONTRADICAO_LOGICA_NLI) passed');

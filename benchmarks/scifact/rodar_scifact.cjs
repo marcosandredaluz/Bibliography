@@ -42,14 +42,14 @@ function lerArgs(argv) {
     const k = argv[i];
     const v = argv[i + 1];
     if (k === '--ajuda' || k === '-h' || k === '--help') a.ajuda = true;
-    else if (k === '--dados') (a.dados = v), i++;
-    else if (k === '--split') (a.split = v), i++;
-    else if (k === '--modo') (a.modo = v), i++;
-    else if (k === '--formato') (a.formato = v), i++;
-    else if (k === '--semente') (a.semente = Number(v)), i++;
-    else if (k === '--limite') (a.limite = Number(v)), i++;
-    else if (k === '--modelo') (a.modelo = v), i++;
-    else if (k === '--saida') (a.saida = v), i++;
+    else if (k === '--dados') ((a.dados = v), i++);
+    else if (k === '--split') ((a.split = v), i++);
+    else if (k === '--modo') ((a.modo = v), i++);
+    else if (k === '--formato') ((a.formato = v), i++);
+    else if (k === '--semente') ((a.semente = Number(v)), i++);
+    else if (k === '--limite') ((a.limite = Number(v)), i++);
+    else if (k === '--modelo') ((a.modelo = v), i++);
+    else if (k === '--saida') ((a.saida = v), i++);
     else throw new Error(`Opcao desconhecida: ${k}`);
   }
   return a;
@@ -66,7 +66,10 @@ async function criarClassificador(formato, raizModelo) {
   const onnx = require(path.join(RAIZ, 'electron', 'semantic_onnx.cjs'));
   const local = onnx.localizarModeloNliNosCaminhos([raizModelo]);
   if (!local) throw new Error(`Modelo NLI nao encontrado em ${raizModelo}`);
-  const pipe = await onnx.obterClassificadorNli({ raizesBusca: [raizModelo], ignorarSingleton: true });
+  const pipe = await onnx.obterClassificadorNli({
+    raizesBusca: [raizModelo],
+    ignorarSingleton: true,
+  });
   if (!pipe) throw new Error('Falha ao carregar o pipeline NLI (@huggingface/transformers)');
   const arquivoModelo = path.join(
     local.rootDir,
@@ -77,7 +80,11 @@ async function criarClassificador(formato, raizModelo) {
 
   let classificar;
   if (formato === 'par') {
-    const id2label = pipe.model?.config?.id2label || { 0: 'entailment', 1: 'neutral', 2: 'contradiction' };
+    const id2label = pipe.model?.config?.id2label || {
+      0: 'entailment',
+      1: 'neutral',
+      2: 'contradiction',
+    };
     classificar = async (premissa, hipotese) => {
       const entradas = await pipe.tokenizer(String(premissa).slice(0, 1200), {
         text_pair: String(hipotese).slice(0, 900),
@@ -98,7 +105,9 @@ async function criarClassificador(formato, raizModelo) {
   } else {
     // Caminho do aplicativo: avaliarSustentacaoNliTop3 com um unico bloco
     classificar = async (premissa, hipotese) => {
-      const r = await onnx.avaliarSustentacaoNliTop3(hipotese, [premissa], { classificadorCustom: pipe });
+      const r = await onnx.avaliarSustentacaoNliTop3(hipotese, [premissa], {
+        classificadorCustom: pipe,
+      });
       if (!r.disponivel || !r.avaliacoes.length) return null;
       return r.avaliacoes[0].probabilidades;
     };
@@ -116,7 +125,8 @@ async function principal() {
     process.stderr.write('Informe --dados <pasta>. Use --ajuda para ver as opcoes.\n');
     return 2;
   }
-  if (!['racional', 'resumo'].includes(args.modo)) throw new Error('--modo deve ser racional ou resumo');
+  if (!['racional', 'resumo'].includes(args.modo))
+    throw new Error('--modo deve ser racional ou resumo');
   if (!['app', 'par'].includes(args.formato)) throw new Error('--formato deve ser app ou par');
 
   const metricas = require('../lib/metricas.cjs');
@@ -124,7 +134,8 @@ async function principal() {
 
   const arqClaims = path.join(args.dados, `claims_${args.split}.jsonl`);
   const arqCorpus = path.join(args.dados, 'corpus.jsonl');
-  for (const f of [arqClaims, arqCorpus]) if (!fs.existsSync(f)) throw new Error(`Arquivo ausente: ${f}`);
+  for (const f of [arqClaims, arqCorpus])
+    if (!fs.existsSync(f)) throw new Error(`Arquivo ausente: ${f}`);
 
   const claims = scifact.lerJsonl(fs.readFileSync(arqClaims, 'utf8'));
   const corpus = scifact.indexarCorpus(scifact.lerJsonl(fs.readFileSync(arqCorpus, 'utf8')));
@@ -137,12 +148,19 @@ async function principal() {
   }
 
   const raizModelo = path.resolve(args.modelo || path.join(RAIZ, 'calibration_gate'));
-  const { classificar, modeloId, arquivoModelo } = await criarClassificador(args.formato, raizModelo);
+  const { classificar, modeloId, arquivoModelo } = await criarClassificador(
+    args.formato,
+    raizModelo
+  );
 
   let versaoTransformers = null;
   try {
-    versaoTransformers = require(path.join(RAIZ, 'node_modules', '@huggingface', 'transformers', 'package.json')).version;
-  } catch {}
+    versaoTransformers = require(
+      path.join(RAIZ, 'node_modules', '@huggingface', 'transformers', 'package.json')
+    ).version;
+  } catch {
+    /* ignorado propositalmente */
+  }
 
   const inicio = Date.now();
   const resultado = await scifact.avaliarPares(pares, classificar, {

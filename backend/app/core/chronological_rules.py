@@ -4,7 +4,9 @@ Camada: Core / Domínio
 Responsabilidade: Resolver conflitos entre datas de depósito eletrônico preliminar (Epub Ahead of Print)
 e ano de lançamento do fascículo impresso definitivo.
 """
-from typing import Dict, Any, List, Set, Optional
+
+from typing import Any
+
 
 class ChronologicalValidator:
     """
@@ -15,7 +17,7 @@ class ChronologicalValidator:
     """
 
     @classmethod
-    def extrair_anos_crossref(cls, crossref_item: Dict[str, Any]) -> Dict[str, Optional[int]]:
+    def extrair_anos_crossref(cls, crossref_item: dict[str, Any]) -> dict[str, int | None]:
         """Extrai ano online e ano impresso a partir da estrutura da API do Crossref."""
         ano_online = None
         ano_print = None
@@ -45,14 +47,10 @@ class ChronologicalValidator:
             except (ValueError, TypeError):
                 pass
 
-        return {
-            "ano_online": ano_online,
-            "ano_print": ano_print,
-            "ano_issued": ano_issued
-        }
+        return {"ano_online": ano_online, "ano_print": ano_print, "ano_issued": ano_issued}
 
     @classmethod
-    def extrair_anos_pubmed(cls, pubmed_article: Dict[str, Any]) -> Dict[str, Optional[int]]:
+    def extrair_anos_pubmed(cls, pubmed_article: dict[str, Any]) -> dict[str, int | None]:
         """Extrai datas de publicação eletrônica e impressa a partir do registro do PubMed."""
         ano_epub = None
         ano_print = None
@@ -77,19 +75,16 @@ class ChronologicalValidator:
             except Exception:
                 pass
 
-        return {
-            "ano_pubmed_epub": ano_epub,
-            "ano_pubmed_print": ano_print
-        }
+        return {"ano_pubmed_epub": ano_epub, "ano_pubmed_print": ano_print}
 
     @classmethod
     def validar_ano_com_tolerancia(
         cls,
         ano_declarado: Any,
-        crossref_data: Optional[Dict[str, Any]] = None,
-        pubmed_data: Optional[Dict[str, Any]] = None,
-        tolerancia_max_anos: int = 1
-    ) -> Dict[str, Any]:
+        crossref_data: dict[str, Any] | None = None,
+        pubmed_data: dict[str, Any] | None = None,
+        tolerancia_max_anos: int = 1,
+    ) -> dict[str, Any]:
         """
         Valida o ano declarado no manuscrito com tolerância para discrepâncias
         entre publicação preliminar online e fascículo impresso.
@@ -98,12 +93,9 @@ class ChronologicalValidator:
             # Limpa e converte ano declarado para inteiro (ex: '2021a' -> 2021)
             ano_limpo = int(str(ano_declarado).strip()[:4])
         except (ValueError, TypeError):
-            return {
-                "valido": False,
-                "motivo": f"Ano declarado inválido: '{ano_declarado}'"
-            }
+            return {"valido": False, "motivo": f"Ano declarado inválido: '{ano_declarado}'"}
 
-        anos_validos: Set[int] = set()
+        anos_validos: set[int] = set()
         detalhes_fontes = {}
 
         if crossref_data:
@@ -123,15 +115,23 @@ class ChronologicalValidator:
         if not anos_validos:
             return {
                 "valido": True,
-                "aviso": "Nenhum metadado de data encontrado para confirmação oficial; mantido sem veto."
+                "aviso": "Nenhum metadado de data encontrado para confirmação oficial; mantido sem veto.",
             }
 
         # 1. Correspondência exata em qualquer uma das datas autoritativas
         if ano_limpo in anos_validos:
             tipo_data = "impresso"
-            if crossref_data and ano_limpo == crossref_data.get("published-online", {}).get("date-parts", [[None]])[0][0]:
+            if (
+                crossref_data
+                and ano_limpo
+                == crossref_data.get("published-online", {}).get("date-parts", [[None]])[0][0]
+            ):
                 tipo_data = "depósito eletrônico preliminar (Online Ahead of Print / Epub)"
-            elif crossref_data and ano_limpo == crossref_data.get("published-print", {}).get("date-parts", [[None]])[0][0]:
+            elif (
+                crossref_data
+                and ano_limpo
+                == crossref_data.get("published-print", {}).get("date-parts", [[None]])[0][0]
+            ):
                 tipo_data = "fascículo impresso definitivo (Print Issue)"
 
             return {
@@ -139,7 +139,7 @@ class ChronologicalValidator:
                 "ano_validado": ano_limpo,
                 "tipo_compatibilidade": tipo_data,
                 "anos_oficiais_reconhecidos": sorted(list(anos_validos)),
-                "mensagem": f"✓ Ano {ano_limpo} validado com sucesso via {tipo_data}."
+                "mensagem": f"✓ Ano {ano_limpo} validado com sucesso via {tipo_data}.",
             }
 
         # 2. Tolerância Cronológica (diferença de até 1 ano entre depósito online e publicação)
@@ -154,7 +154,7 @@ class ChronologicalValidator:
                 "aviso": (
                     f"⚠️ Coerência Cronológica com Tolerância: O ano citado ({ano_limpo}) difere em apenas {menor_diferenca} ano "
                     f"do registro oficial ({ano_oficial_proximo}), situação típica de transição Epub Ahead of Print -> Volume Impresso."
-                )
+                ),
             }
 
         return {
@@ -162,5 +162,5 @@ class ChronologicalValidator:
             "ano_declarado": ano_limpo,
             "anos_oficiais_reconhecidos": sorted(list(anos_validos)),
             "detalhes": detalhes_fontes,
-            "mensagem": f"🚨 Conflito de Datas: O ano citado ({ano_limpo}) não corresponde a nenhuma das datas oficiais registradas ({sorted(list(anos_validos))})."
+            "mensagem": f"🚨 Conflito de Datas: O ano citado ({ano_limpo}) não corresponde a nenhuma das datas oficiais registradas ({sorted(list(anos_validos))}).",
         }

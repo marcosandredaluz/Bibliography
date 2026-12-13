@@ -12,7 +12,10 @@ const {
   carregarDecisoesEditoriais,
   salvarDecisaoEditorial,
 } = require('../electron/audit/decision_memory.cjs');
-const { PERFIS_EDITORIAIS, executarPreflightEditorial } = require('../electron/editorial_preflight.cjs');
+const {
+  PERFIS_EDITORIAIS,
+  executarPreflightEditorial,
+} = require('../electron/editorial_preflight.cjs');
 const {
   criarZipBuffer,
   lerEntradasZip,
@@ -49,8 +52,16 @@ async function runTests() {
     });
 
     assert.strictEqual(h1.length, 64, 'Assinatura deve ser SHA-256 hexadecimal de 64 caracteres');
-    assert.strictEqual(h1, h1Repetido, 'Assinatura SHA-256 deve ser determinística após normalização');
-    assert.notStrictEqual(h1, h2, 'Alterar 1 palavra da frase deve alterar imediatamente o hash SHA-256');
+    assert.strictEqual(
+      h1,
+      h1Repetido,
+      'Assinatura SHA-256 deve ser determinística após normalização'
+    );
+    assert.notStrictEqual(
+      h1,
+      h2,
+      'Alterar 1 palavra da frase deve alterar imediatamente o hash SHA-256'
+    );
 
     const bibSimples = {
       refs: new Map([
@@ -105,7 +116,10 @@ async function runTests() {
       justificativa: 'Sigla operacional interna mantida intencionalmente para relatório.',
     });
     assert.strictEqual(salvo.ok, true);
-    assert(fs.existsSync(path.join(tmpDir, NOME_ARQUIVO_DECISOES)), 'auditoria_decisoes.json deve ser gravado na pasta do projeto');
+    assert(
+      fs.existsSync(path.join(tmpDir, NOME_ARQUIVO_DECISOES)),
+      'auditoria_decisoes.json deve ser gravado na pasta do projeto'
+    );
     const recarregado = carregarDecisoesEditoriais(tmpDir);
     assert(recarregado.decisoes[salvo.hash], 'Decisão salva deve ser recarregada do disco');
 
@@ -121,7 +135,11 @@ async function runTests() {
       !resComDecisao.alertasIntraDocumento.some((a) => a.sigla === 'XPTZ'),
       'Alerta XPTZ deve ser suprimido quando assinatura SHA-256 consta em auditoria_decisoes.json'
     );
-    assert.strictEqual(resComDecisao.totalAlertasSuprimidosEditorial, 1, 'Deve contabilizar exatamente 1 alerta suprimido');
+    assert.strictEqual(
+      resComDecisao.totalAlertasSuprimidosEditorial,
+      1,
+      'Deve contabilizar exatamente 1 alerta suprimido'
+    );
 
     // Execução 3 (1 palavra alterada na frase): alerta XPTZ deve ser REATIVADO automaticamente
     const resFraseEditada = await auditarManuscrito({
@@ -136,18 +154,25 @@ async function runTests() {
       'Alterar 1 palavra da frase deve reativar imediatamente o alerta XPTZ'
     );
     assert.strictEqual(resFraseEditada.totalAlertasSuprimidosEditorial, 0);
-    console.log('✓ Memória de Decisão Editorial (SHA-256 + supressão + reativação ao editar 1 palavra) passed');
+    console.log(
+      '✓ Memória de Decisão Editorial (SHA-256 + supressão + reativação ao editar 1 palavra) passed'
+    );
 
     // ------------------------------------------------------------------
     // 2. Perfil de Periódico Alvo / Pre-Flight Editorial
     // ------------------------------------------------------------------
-    assert(PERFIS_EDITORIAIS.icmje_vancouver && PERFIS_EDITORIAIS.saude_coletiva_br && PERFIS_EDITORIAIS.personalizado);
+    assert(
+      PERFIS_EDITORIAIS.icmje_vancouver &&
+        PERFIS_EDITORIAIS.saude_coletiva_br &&
+        PERFIS_EDITORIAIS.personalizado
+    );
 
     const textoExcedido = [
       'Resumo',
       'palavra '.repeat(280),
       'Introdução',
-      'texto '.repeat(120) + ' Conforme Tabela 1, Tabela 2, Tabela 3, Figura 1, Figura 2 e Quadro 1.',
+      'texto '.repeat(120) +
+        ' Conforme Tabela 1, Tabela 2, Tabela 3, Figura 1, Figura 2 e Quadro 1.',
       'Referências',
       ...Array.from({ length: 45 }, (_, i) => `AUTOR${i + 1}, A. Artigo ${i + 1}. 2024.`),
     ].join('\n');
@@ -156,13 +181,29 @@ async function runTests() {
       texto: textoExcedido,
       perfilId: 'icmje_vancouver',
     });
-    assert.strictEqual(preIcmje.resumo.aprovado, false, 'Manuscrito excedendo limites e sem ética deve reprovar no ICMJE');
+    assert.strictEqual(
+      preIcmje.resumo.aprovado,
+      false,
+      'Manuscrito excedendo limites e sem ética deve reprovar no ICMJE'
+    );
     assert.strictEqual(preIcmje.itens.find((i) => i.id === 'palavras_resumo').status, 'excedido');
     assert.strictEqual(preIcmje.itens.find((i) => i.id === 'max_referencias').status, 'excedido');
-    assert.strictEqual(preIcmje.itens.find((i) => i.id === 'max_tabelas_figuras').status, 'excedido');
-    assert.strictEqual(preIcmje.itens.find((i) => i.id === 'declaracao_cep_caae').status, 'excedido');
-    assert.strictEqual(preIcmje.itens.find((i) => i.id === 'declaracao_conflito').status, 'excedido');
-    assert.strictEqual(preIcmje.itens.find((i) => i.id === 'disponibilidade_dados').status, 'excedido');
+    assert.strictEqual(
+      preIcmje.itens.find((i) => i.id === 'max_tabelas_figuras').status,
+      'excedido'
+    );
+    assert.strictEqual(
+      preIcmje.itens.find((i) => i.id === 'declaracao_cep_caae').status,
+      'excedido'
+    );
+    assert.strictEqual(
+      preIcmje.itens.find((i) => i.id === 'declaracao_conflito').status,
+      'excedido'
+    );
+    assert.strictEqual(
+      preIcmje.itens.find((i) => i.id === 'disponibilidade_dados').status,
+      'excedido'
+    );
 
     const textoConforme = [
       'Resumo',
@@ -182,9 +223,15 @@ async function runTests() {
       texto: textoConforme,
       perfilId: 'saude_coletiva_br',
     });
-    assert.strictEqual(preCsp.resumo.aprovado, true, `Manuscrito conforme deve aprovar no perfil Saúde Coletiva Brasil: ${JSON.stringify(preCsp.itens)}`);
+    assert.strictEqual(
+      preCsp.resumo.aprovado,
+      true,
+      `Manuscrito conforme deve aprovar no perfil Saúde Coletiva Brasil: ${JSON.stringify(preCsp.itens)}`
+    );
     assert.strictEqual(preCsp.metricas.caae, '1234567890123456');
-    console.log('✓ Pre-Flight Editorial (ICMJE/Vancouver + Saúde Coletiva Brasil + limites + declarações éticas) passed');
+    console.log(
+      '✓ Pre-Flight Editorial (ICMJE/Vancouver + Saúde Coletiva Brasil + limites + declarações éticas) passed'
+    );
 
     // ------------------------------------------------------------------
     // 3. Gerador de Pacote de Submissão (.zip) com Limpeza Double-Blind do .docx
@@ -222,7 +269,10 @@ async function runTests() {
       { nome: 'word/document.xml', conteudo: docXmlComCampos },
       { nome: 'docProps/core.xml', conteudo: coreXmlComAutor },
       { nome: 'docProps/app.xml', conteudo: appXmlComInstituicao },
-      { nome: 'word/comments.xml', conteudo: '<w:comments><w:comment w:author="Dr. Fulano"/></w:comments>' },
+      {
+        nome: 'word/comments.xml',
+        conteudo: '<w:comments><w:comment w:author="Dr. Fulano"/></w:comments>',
+      },
     ]);
 
     const caminhoZipSaida = path.join(tmpDir, 'Pacote_Submissao_Teste.zip');
@@ -232,7 +282,13 @@ async function runTests() {
       limparDocxCego: true,
       incluirPrismaRobSvg: true,
       incluirResumoAuditoria: true,
-      metricasPrisma: { identificados: 120, duplicatasRemovidas: 20, triados: 100, excluidos: 65, incluidos: 35 },
+      metricasPrisma: {
+        identificados: 120,
+        duplicatasRemovidas: 20,
+        triados: 100,
+        excluidos: 65,
+        incluidos: 35,
+      },
       avaliacoesRob: [
         { julgamentoGeral: 'Baixo risco' },
         { julgamentoGeral: 'Algumas preocupações' },
@@ -253,32 +309,72 @@ async function runTests() {
 
     const entradasZip = lerEntradasZip(fs.readFileSync(caminhoZipSaida));
     const nomesNoZip = entradasZip.map((e) => e.nome);
-    assert(nomesNoZip.includes('Manuscrito_Teste_Revisao_Cega.docx'), 'Pacote deve conter cópia limpa do .docx');
-    assert(nomesNoZip.includes('Figuras/PRISMA_2020_Fluxograma.svg'), 'Pacote deve conter PRISMA 2020 em SVG');
-    assert(nomesNoZip.includes('Figuras/Risco_de_Vies_RoB2_ROBINSI.svg'), 'Pacote deve conter gráfico RoB em SVG');
-    assert(nomesNoZip.includes('Resumo_Conformidade_Auditoria.md'), 'Pacote deve conter resumo técnico de conformidade');
+    assert(
+      nomesNoZip.includes('Manuscrito_Teste_Revisao_Cega.docx'),
+      'Pacote deve conter cópia limpa do .docx'
+    );
+    assert(
+      nomesNoZip.includes('Figuras/PRISMA_2020_Fluxograma.svg'),
+      'Pacote deve conter PRISMA 2020 em SVG'
+    );
+    assert(
+      nomesNoZip.includes('Figuras/Risco_de_Vies_RoB2_ROBINSI.svg'),
+      'Pacote deve conter gráfico RoB em SVG'
+    );
+    assert(
+      nomesNoZip.includes('Resumo_Conformidade_Auditoria.md'),
+      'Pacote deve conter resumo técnico de conformidade'
+    );
 
     // Inspeciona o .docx interno limpo para revisão cega
     const docxLimpoEntry = entradasZip.find((e) => e.nome === 'Manuscrito_Teste_Revisao_Cega.docx');
     const entradasDocxLimpo = lerEntradasZip(docxLimpoEntry.conteudo);
-    const docXmlLimpo = entradasDocxLimpo.find((e) => e.nome === 'word/document.xml').conteudo.toString('utf8');
-    const coreXmlLimpo = entradasDocxLimpo.find((e) => e.nome === 'docProps/core.xml').conteudo.toString('utf8');
-    const appXmlLimpo = entradasDocxLimpo.find((e) => e.nome === 'docProps/app.xml').conteudo.toString('utf8');
+    const docXmlLimpo = entradasDocxLimpo
+      .find((e) => e.nome === 'word/document.xml')
+      .conteudo.toString('utf8');
+    const coreXmlLimpo = entradasDocxLimpo
+      .find((e) => e.nome === 'docProps/core.xml')
+      .conteudo.toString('utf8');
+    const appXmlLimpo = entradasDocxLimpo
+      .find((e) => e.nome === 'docProps/app.xml')
+      .conteudo.toString('utf8');
 
     assert(!docXmlLimpo.includes('<w:fldChar'), 'Campos dinâmicos <w:fldChar> devem ser removidos');
     assert(!docXmlLimpo.includes('<w:instrText'), 'Instruções <w:instrText> devem ser removidas');
-    assert(!docXmlLimpo.includes('<w:fldSimple'), 'Campos <w:fldSimple> devem ser convertidos em texto plano');
+    assert(
+      !docXmlLimpo.includes('<w:fldSimple'),
+      'Campos <w:fldSimple> devem ser convertidos em texto plano'
+    );
     assert(docXmlLimpo.includes('(SILVA, 2023)'), 'Texto visível da citação deve ser preservado');
 
-    assert(!coreXmlLimpo.includes('Dr. Fulano de Tal'), 'Nome do autor (dc:creator) deve ser removido');
-    assert(!coreXmlLimpo.includes('Dra. Sicrana Pesquisadora'), 'Último editor (cp:lastModifiedBy) deve ser removido');
-    assert(!appXmlLimpo.includes('Universidade Secreta'), 'Empresa/instituição (Company) deve ser removida');
-    assert(!entradasDocxLimpo.some((e) => e.nome === 'word/comments.xml'), 'word/comments.xml deve ser removido para revisão cega');
+    assert(
+      !coreXmlLimpo.includes('Dr. Fulano de Tal'),
+      'Nome do autor (dc:creator) deve ser removido'
+    );
+    assert(
+      !coreXmlLimpo.includes('Dra. Sicrana Pesquisadora'),
+      'Último editor (cp:lastModifiedBy) deve ser removido'
+    );
+    assert(
+      !appXmlLimpo.includes('Universidade Secreta'),
+      'Empresa/instituição (Company) deve ser removida'
+    );
+    assert(
+      !entradasDocxLimpo.some((e) => e.nome === 'word/comments.xml'),
+      'word/comments.xml deve ser removido para revisão cega'
+    );
 
-    const prismaSvg = entradasZip.find((e) => e.nome === 'Figuras/PRISMA_2020_Fluxograma.svg').conteudo.toString('utf8');
-    assert(prismaSvg.includes('<svg') && prismaSvg.includes('n = 120') && prismaSvg.includes('n = 35'), 'SVG PRISMA deve refletir métricas reais');
+    const prismaSvg = entradasZip
+      .find((e) => e.nome === 'Figuras/PRISMA_2020_Fluxograma.svg')
+      .conteudo.toString('utf8');
+    assert(
+      prismaSvg.includes('<svg') && prismaSvg.includes('n = 120') && prismaSvg.includes('n = 35'),
+      'SVG PRISMA deve refletir métricas reais'
+    );
 
-    console.log('✓ Gerador de Pacote de Submissão (.zip + limpeza double-blind .docx + SVGs PRISMA/RoB + resumo) passed');
+    console.log(
+      '✓ Gerador de Pacote de Submissão (.zip + limpeza double-blind .docx + SVGs PRISMA/RoB + resumo) passed'
+    );
     console.log('ALL FASE 4 TESTS PASSED');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });

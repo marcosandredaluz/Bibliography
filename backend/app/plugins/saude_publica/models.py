@@ -2,8 +2,8 @@
 Tabelas Satélites de Saúde Pública (SUS, PCDT, HL7 FHIR)
 Camada: Plugins / Saúde Pública
 """
+
 import sqlite3
-from typing import Dict, Any
 
 DDL_PORTARIAS_SUS = """
 CREATE TABLE IF NOT EXISTS tb_portarias_sus (
@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS tb_guias_hl7_fhir (
     versao_guia TEXT
 );
 """
+
 
 def criar_tabelas_saude(db_conn: sqlite3.Connection):
     cursor = db_conn.cursor()

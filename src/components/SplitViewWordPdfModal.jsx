@@ -45,16 +45,24 @@ export default function SplitViewWordPdfModal({
       try {
         const bytes = await window.api.bib.lerPdfBytes(refItem.id);
         if (cancelado) return;
-        const dados = bytes instanceof Uint8Array ? new Uint8Array(bytes) : new Uint8Array(bytes || []);
+        const dados =
+          bytes instanceof Uint8Array ? new Uint8Array(bytes) : new Uint8Array(bytes || []);
         const tarefa = pdfjs.getDocument({ data: dados, isEvalSupported: false });
         const d = await tarefa.promise;
         if (cancelado) {
-          try { if (typeof d?.destroy === 'function') await d.destroy(); } catch {}
+          try {
+            if (typeof d?.destroy === 'function') await d.destroy();
+          } catch {
+            /* ignorado propositalmente */
+          }
           return;
         }
         setDocPdf(d);
         setNumPaginas(d.numPages);
-        const pagAlvo = Math.min(Math.max(1, Number(dadosComparacao?.paginaInicial) || 1), d.numPages);
+        const pagAlvo = Math.min(
+          Math.max(1, Number(dadosComparacao?.paginaInicial) || 1),
+          d.numPages
+        );
         setPaginaAtual(pagAlvo);
       } catch (e) {
         if (!cancelado) setErroPdf(e.message || 'Erro ao carregar PDF');
@@ -62,7 +70,9 @@ export default function SplitViewWordPdfModal({
         if (!cancelado) setCarregandoPdf(false);
       }
     })();
-    return () => { cancelado = true; };
+    return () => {
+      cancelado = true;
+    };
   }, [refItem?.id]);
 
   // Renderiza página atual no canvas
@@ -93,14 +103,18 @@ export default function SplitViewWordPdfModal({
                 viewport: vp,
               });
               await tl.render();
-            } catch {}
+            } catch {
+              /* ignorado propositalmente */
+            }
           }
         }
       } catch (e) {
         console.error('Erro ao renderizar PDF no SplitView:', e);
       }
     })();
-    return () => { cancelado = true; };
+    return () => {
+      cancelado = true;
+    };
   }, [docPdf, paginaAtual, escala]);
 
   const buscarPalavraNoPdf = async (e) => {
@@ -128,14 +142,18 @@ export default function SplitViewWordPdfModal({
       if (achados.length > 0) {
         setPaginaAtual(achados[0].pagina);
       }
-    } catch {}
+    } catch {
+      /* ignorado propositalmente */
+    }
     setBuscandoNoPdf(false);
   };
 
   if (!dadosComparacao) return null;
 
   const tituloRef = semHtml(refItem?.csl?.title) || dadosComparacao.tituloObra || 'Obra Citada';
-  const autorAno = refItem ? `${autoresResumo(refItem.csl)} (${ano(refItem.csl)})` : (dadosComparacao.autorAno || '');
+  const autorAno = refItem
+    ? `${autoresResumo(refItem.csl)} (${ano(refItem.csl)})`
+    : dadosComparacao.autorAno || '';
 
   return (
     <div
@@ -172,17 +190,27 @@ export default function SplitViewWordPdfModal({
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <strong style={{ fontSize: 14.5, color: 'var(--texto)' }}>
-                ⚖️ {tr('Comparador Lado a Lado: Seu Manuscrito Word ↔ Artigo Original (PDF)', 'Side-by-Side Comparator: Your Word Manuscript ↔ Original Article (PDF)')}
+                ⚖️{' '}
+                {tr(
+                  'Comparador Lado a Lado: Seu Manuscrito Word ↔ Artigo Original (PDF)',
+                  'Side-by-Side Comparator: Your Word Manuscript ↔ Original Article (PDF)'
+                )}
               </strong>
               <span
                 className="tag-mini"
-                style={{ background: 'rgba(13, 148, 136, 0.12)', color: '#0f766e', border: '1px solid rgba(13, 148, 136, 0.3)', fontWeight: 700 }}
+                style={{
+                  background: 'rgba(13, 148, 136, 0.12)',
+                  color: '#0f766e',
+                  border: '1px solid rgba(13, 148, 136, 0.3)',
+                  fontWeight: 700,
+                }}
               >
                 🔗 {tr('Cruzamento Forense', 'Forensic Cross-Check')}
               </span>
             </div>
             <div style={{ fontSize: 12, color: 'var(--texto-suave)', marginTop: 2 }}>
-              <strong>{tr('Obra de Referência:', 'Reference Work:')}</strong> {autorAno} — {tituloRef}
+              <strong>{tr('Obra de Referência:', 'Reference Work:')}</strong> {autorAno} —{' '}
+              {tituloRef}
             </div>
           </div>
 
@@ -195,7 +223,10 @@ export default function SplitViewWordPdfModal({
                   onFechar();
                   onAbrirPdfLeitor(refItem, paginaAtual);
                 }}
-                title={tr('Abrir este PDF completo no leitor interno direto nesta página', 'Open full PDF in internal reader at this page')}
+                title={tr(
+                  'Abrir este PDF completo no leitor interno direto nesta página',
+                  'Open full PDF in internal reader at this page'
+                )}
               >
                 📄 {tr(`Abrir PDF (Pág. ${paginaAtual})`, `Open PDF (P. ${paginaAtual})`)}
               </button>
@@ -213,11 +244,7 @@ export default function SplitViewWordPdfModal({
               </button>
             )}
             {onAbrirNoWord && (
-              <button
-                type="button"
-                className="btn pequeno secundario"
-                onClick={onAbrirNoWord}
-              >
+              <button type="button" className="btn pequeno secundario" onClick={onAbrirNoWord}>
                 📂 {tr('Ir para o Ponto no Word', 'Go to Spot in Word')}
               </button>
             )}
@@ -269,7 +296,11 @@ export default function SplitViewWordPdfModal({
                   borderRadius: 4,
                 }}
               >
-                📝 {tr('Lado Esquerdo: O que está escrito no seu Word', 'Left Pane: What is written in Word')}
+                📝{' '}
+                {tr(
+                  'Lado Esquerdo: O que está escrito no seu Word',
+                  'Left Pane: What is written in Word'
+                )}
               </span>
               {dadosComparacao.locWord && (
                 <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--texto-suave)' }}>
@@ -306,32 +337,50 @@ export default function SplitViewWordPdfModal({
                 color: 'var(--texto)',
               }}
             >
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--texto-suave)', textTransform: 'uppercase', marginBottom: 6 }}>
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color: 'var(--texto-suave)',
+                  textTransform: 'uppercase',
+                  marginBottom: 6,
+                }}
+              >
                 {tr('Trecho citado no manuscrito:', 'Cited passage in manuscript:')}
               </div>
-              <div style={{ borderLeft: '3px solid #2563eb', paddingLeft: 10, fontStyle: 'italic' }}>
-                "{dadosComparacao.fraseWord || dadosComparacao.paragrafoCompleto}"
+              <div
+                style={{ borderLeft: '3px solid #2563eb', paddingLeft: 10, fontStyle: 'italic' }}
+              >
+                &quot;{dadosComparacao.fraseWord || dadosComparacao.paragrafoCompleto}&quot;
               </div>
             </div>
 
-            {dadosComparacao.paragrafoCompleto && dadosComparacao.paragrafoCompleto !== dadosComparacao.fraseWord && (
-              <div
-                style={{
-                  background: 'var(--painel)',
-                  border: '1px solid var(--borda)',
-                  borderRadius: 8,
-                  padding: 14,
-                  fontSize: 12.5,
-                  lineHeight: 1.6,
-                  color: 'var(--texto-suave)',
-                }}
-              >
-                <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', marginBottom: 4 }}>
-                  {tr('Parágrafo completo no Word:', 'Full paragraph in Word:')}
+            {dadosComparacao.paragrafoCompleto &&
+              dadosComparacao.paragrafoCompleto !== dadosComparacao.fraseWord && (
+                <div
+                  style={{
+                    background: 'var(--painel)',
+                    border: '1px solid var(--borda)',
+                    borderRadius: 8,
+                    padding: 14,
+                    fontSize: 12.5,
+                    lineHeight: 1.6,
+                    color: 'var(--texto-suave)',
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      marginBottom: 4,
+                    }}
+                  >
+                    {tr('Parágrafo completo no Word:', 'Full paragraph in Word:')}
+                  </div>
+                  {dadosComparacao.paragrafoCompleto}
                 </div>
-                {dadosComparacao.paragrafoCompleto}
-              </div>
-            )}
+              )}
 
             {dadosComparacao.trechoPdf && (
               <div
@@ -345,15 +394,28 @@ export default function SplitViewWordPdfModal({
                 }}
               >
                 <strong style={{ color: '#15803d', fontSize: 11.5 }}>
-                  ✅ {tr('Passagem mais próxima localizada automaticamente no PDF:', 'Closest passage automatically matched in PDF:')}
+                  ✅{' '}
+                  {tr(
+                    'Passagem mais próxima localizada automaticamente no PDF:',
+                    'Closest passage automatically matched in PDF:'
+                  )}
                 </strong>
                 <div style={{ marginTop: 4, fontStyle: 'italic', color: 'var(--texto)' }}>
-                  "{dadosComparacao.trechoPdf}"
+                  &quot;{dadosComparacao.trechoPdf}&quot;
                 </div>
               </div>
             )}
 
-            <div style={{ marginTop: 'auto', paddingTop: 12, borderTop: '1px solid var(--borda)', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div
+              style={{
+                marginTop: 'auto',
+                paddingTop: 12,
+                borderTop: '1px solid var(--borda)',
+                display: 'flex',
+                gap: 8,
+                flexWrap: 'wrap',
+              }}
+            >
               {onSalvarTrechoCitado && refItem?.id && (
                 <button
                   type="button"
@@ -361,8 +423,14 @@ export default function SplitViewWordPdfModal({
                   disabled={salvandoTrecho || somenteLeitura}
                   title={
                     somenteLeitura
-                      ? tr('Desative o modo Somente Leitura para gravar Trecho Citado na Biblioteca', 'Disable Read-Only mode to save Cited Excerpt to Library')
-                      : tr('Salva o trecho do PDF nesta página como Trecho Citado (Ground Truth) na Biblioteca', 'Save this excerpt and page as Cited Excerpt Ground Truth in Library')
+                      ? tr(
+                          'Desative o modo Somente Leitura para gravar Trecho Citado na Biblioteca',
+                          'Disable Read-Only mode to save Cited Excerpt to Library'
+                        )
+                      : tr(
+                          'Salva o trecho do PDF nesta página como Trecho Citado (Ground Truth) na Biblioteca',
+                          'Save this excerpt and page as Cited Excerpt Ground Truth in Library'
+                        )
                   }
                   style={{
                     background: trechoSalvoOk ? '#dbeafe' : 'rgba(37, 99, 235, 0.1)',
@@ -371,7 +439,11 @@ export default function SplitViewWordPdfModal({
                     fontWeight: 700,
                   }}
                   onClick={async () => {
-                    const txt = dadosComparacao.trechoPdf || dadosComparacao.fraseWord || dadosComparacao.paragrafoCompleto || '';
+                    const txt =
+                      dadosComparacao.trechoPdf ||
+                      dadosComparacao.fraseWord ||
+                      dadosComparacao.paragrafoCompleto ||
+                      '';
                     if (!txt.trim()) return;
                     setSalvandoTrecho(true);
                     try {
@@ -390,16 +462,24 @@ export default function SplitViewWordPdfModal({
                   {trechoSalvoOk
                     ? `✓ ${tr(`Trecho Salvo (Pág. ${paginaAtual})`, `Excerpt Saved (P. ${paginaAtual})`)}`
                     : salvandoTrecho
-                    ? tr('Salvando…', 'Saving…')
-                    : `📌 ${tr(`Salvar Trecho Citado (Pág. ${paginaAtual})`, `Save Cited Excerpt (P. ${paginaAtual})`)}`}
+                      ? tr('Salvando…', 'Saving…')
+                      : `📌 ${tr(`Salvar Trecho Citado (Pág. ${paginaAtual})`, `Save Cited Excerpt (P. ${paginaAtual})`)}`}
                 </button>
               )}
               {onMarcarResolvido && (
                 <button
                   type="button"
                   className="btn pequeno"
-                  style={{ background: '#dcfce7', color: '#15803d', borderColor: '#86efac', fontWeight: 700 }}
-                  onClick={() => { onMarcarResolvido(); onFechar(); }}
+                  style={{
+                    background: '#dcfce7',
+                    color: '#15803d',
+                    borderColor: '#86efac',
+                    fontWeight: 700,
+                  }}
+                  onClick={() => {
+                    onMarcarResolvido();
+                    onFechar();
+                  }}
                 >
                   ✓ {tr('Já Corrigi / Resolvido', 'Fixed / Resolved')}
                 </button>
@@ -408,7 +488,10 @@ export default function SplitViewWordPdfModal({
                 <button
                   type="button"
                   className="btn pequeno secundario"
-                  onClick={() => { onMarcarIgnorado(); onFechar(); }}
+                  onClick={() => {
+                    onMarcarIgnorado();
+                    onFechar();
+                  }}
                 >
                   🚫 {tr('Falso Positivo / Ignorar Alerta', 'False Positive / Ignore Alert')}
                 </button>
@@ -417,7 +500,14 @@ export default function SplitViewWordPdfModal({
           </div>
 
           {/* DIREITA: VISUALIZADOR DO PDF AUTÊNTICO */}
-          <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0, background: '#334155' }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              minHeight: 0,
+              background: '#334155',
+            }}
+          >
             {/* Controles do PDF + Busca no PDF */}
             <div
               style={{
@@ -451,7 +541,13 @@ export default function SplitViewWordPdfModal({
                       const val = parseInt(e.target.value, 10);
                       if (val >= 1 && val <= numPaginas) setPaginaAtual(val);
                     }}
-                    style={{ width: 48, textAlign: 'center', padding: '2px 4px', borderRadius: 4, border: '1px solid var(--borda)' }}
+                    style={{
+                      width: 48,
+                      textAlign: 'center',
+                      padding: '2px 4px',
+                      borderRadius: 4,
+                      border: '1px solid var(--borda)',
+                    }}
                   />{' '}
                   / {numPaginas || '—'}
                 </span>
@@ -482,14 +578,27 @@ export default function SplitViewWordPdfModal({
                 </button>
               </div>
 
-              <form onSubmit={buscarPalavraNoPdf} style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+              <form
+                onSubmit={buscarPalavraNoPdf}
+                style={{ display: 'flex', gap: 4, alignItems: 'center' }}
+              >
                 <input
                   value={termoBuscaPdf}
                   onChange={(e) => setTermoBuscaPdf(e.target.value)}
                   placeholder="Buscar palavra dentro deste PDF…"
-                  style={{ fontSize: 11.8, padding: '3px 8px', width: 205, borderRadius: 4, border: '1px solid var(--borda)' }}
+                  style={{
+                    fontSize: 11.8,
+                    padding: '3px 8px',
+                    width: 205,
+                    borderRadius: 4,
+                    border: '1px solid var(--borda)',
+                  }}
                 />
-                <button type="submit" className="btn pequeno primario" disabled={buscandoNoPdf || !docPdf}>
+                <button
+                  type="submit"
+                  className="btn pequeno primario"
+                  disabled={buscandoNoPdf || !docPdf}
+                >
                   {buscandoNoPdf ? '…' : '🔎 Buscar no PDF'}
                 </button>
               </form>
@@ -528,15 +637,38 @@ export default function SplitViewWordPdfModal({
               </div>
             )}
 
-            <div style={{ flex: 1, overflow: 'auto', padding: 16, display: 'flex', justifyContent: 'center', alignItems: 'flex-start' }}>
+            <div
+              style={{
+                flex: 1,
+                overflow: 'auto',
+                padding: 16,
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'flex-start',
+              }}
+            >
               {carregandoPdf ? (
                 <div style={{ color: '#fff', padding: 40 }}>Carregando arquivo PDF…</div>
               ) : erroPdf ? (
-                <div style={{ color: '#fecaca', background: 'rgba(153, 27, 27, 0.4)', padding: 20, borderRadius: 8 }}>
+                <div
+                  style={{
+                    color: '#fecaca',
+                    background: 'rgba(153, 27, 27, 0.4)',
+                    padding: 20,
+                    borderRadius: 8,
+                  }}
+                >
                   {erroPdf}
                 </div>
               ) : (
-                <div className="pagina-pdf-container" style={{ position: 'relative', boxShadow: '0 8px 24px rgba(0,0,0,0.4)', background: '#fff' }}>
+                <div
+                  className="pagina-pdf-container"
+                  style={{
+                    position: 'relative',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
+                    background: '#fff',
+                  }}
+                >
                   <canvas ref={canvasRef} />
                   <div ref={textLayerRef} className="textLayer" />
                 </div>

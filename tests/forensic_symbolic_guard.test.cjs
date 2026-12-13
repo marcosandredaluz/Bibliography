@@ -10,16 +10,25 @@ const { extrairRetratacaoCrossref } = require('../electron/metadata.cjs');
 
 // 1. Inversão de Polaridade (NegEx PT/EN com proteção à preposição portuguesa "no")
 assert.strictEqual(
-  detectarPolaridadeNegativa('No significant association was found between exposure and mortality.'),
+  detectarPolaridadeNegativa(
+    'No significant association was found between exposure and mortality.'
+  ),
   true
 );
-assert.strictEqual(detectarPolaridadeNegativa('Não houve diferença estatística entre os grupos.'), true);
 assert.strictEqual(
-  detectarPolaridadeNegativa('O telemonitoramento no ensaio multicêntrico elevou a adesão para 84,5%.'),
+  detectarPolaridadeNegativa('Não houve diferença estatística entre os grupos.'),
+  true
+);
+assert.strictEqual(
+  detectarPolaridadeNegativa(
+    'O telemonitoramento no ensaio multicêntrico elevou a adesão para 84,5%.'
+  ),
   false
 );
 assert.strictEqual(
-  detectarPolaridadeNegativa('Vaccine hesitancy reflects a lack of confidence with or without hesitation.'),
+  detectarPolaridadeNegativa(
+    'Vaccine hesitancy reflects a lack of confidence with or without hesitation.'
+  ),
   false
 );
 
@@ -34,18 +43,25 @@ assert(div && div.divergente && div.tipo === 'percentual');
 
 // 3. Apud oculto nos primeiros 18% do PDF (Introdução)
 assert.strictEqual(
-  verificarApudOcultoNaIntroducao('Prior trials noted adverse events (Johnson et al., 2018).', 0.12),
+  verificarApudOcultoNaIntroducao(
+    'Prior trials noted adverse events (Johnson et al., 2018).',
+    0.12
+  ),
   true
 );
 assert.strictEqual(
-  verificarApudOcultoNaIntroducao('Prior trials noted adverse events (Johnson et al., 2018).', 0.55),
+  verificarApudOcultoNaIntroducao(
+    'Prior trials noted adverse events (Johnson et al., 2018).',
+    0.55
+  ),
   false
 );
 
 const alertas = auditarPareamentoSimbolico({
   fraseManuscrito: 'O tratamento reduziu em 45,0% o desfecho primário (n=450).',
-  blocoPdf: 'No significant difference was observed, with 12.0% reduction (n=450) citing (Doe, 2019).',
-  posicaoRelativaNoTexto: 0.10,
+  blocoPdf:
+    'No significant difference was observed, with 12.0% reduction (n=450) citing (Doe, 2019).',
+  posicaoRelativaNoTexto: 0.1,
 });
 const codigos = alertas.map((a) => a.codigo);
 assert(codigos.includes('INVERSAO_POLARIDADE_NEGEX'));
@@ -56,7 +72,9 @@ assert(codigos.includes('POSSIVEL_APUD_INTRODUCAO'));
 // O artigo retratado traz `updated-by`; `update-to` identifica o AVISO de retratação.
 const retCrossmark = extrairRetratacaoCrossref({
   'is-retracted': false,
-  'updated-by': [{ type: 'retraction', label: 'Retraction', DOI: '10.1000/ret.1', source: 'publisher' }],
+  'updated-by': [
+    { type: 'retraction', label: 'Retraction', DOI: '10.1000/ret.1', source: 'publisher' },
+  ],
 });
 assert.strictEqual(retCrossmark.retratado, true);
 

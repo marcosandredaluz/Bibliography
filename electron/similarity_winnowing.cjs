@@ -1,8 +1,8 @@
 /**
  * similarity_winnowing.cjs
- * 
+ *
  * Implementação formal do algoritmo Winnowing (Schleimer, Wilkerson & Aiken - MOSS, Stanford University).
- * 
+ *
  * Propósito:
  * Indexação e triagem de altíssima performance para detecção de similaridade de texto e código.
  * Com complexidade O(N) na indexação e O(1) médio por consulta de hash, garante matematicamente
@@ -24,12 +24,12 @@ function hashString32(str) {
     hash ^= str.charCodeAt(i);
     hash = Math.imul(hash, 16777619);
   }
-  return (hash >>> 0);
+  return hash >>> 0;
 }
 
 /**
  * Calcula os hashes de todos os k-gramas de uma sequência de palavras usando Rolling Hash (Rabin-Karp).
- * 
+ *
  * @param {string[]} palavras Array de palavras/tokens já normalizados
  * @param {number} k Tamanho do k-grama (padrão: 4 palavras)
  * @returns {number[]} Array com o hash de cada k-grama contíguo
@@ -76,7 +76,7 @@ function calcularHashesKGramas(palavras, k = 4) {
  * Executa a seleção por janela deslizante (Winnowing).
  * Seleciona o valor mínimo de hash em cada janela de tamanho w.
  * Em caso de empate, seleciona a ocorrência mais à direita para maximizar o avanço da janela.
- * 
+ *
  * @param {string[]} palavras Array de palavras normalizadas
  * @param {number} k Tamanho do shingle/k-grama (ex: 4)
  * @param {number} t Comprimento mínimo de garantia (ex: 7)
@@ -188,8 +188,9 @@ class IndiceWinnowing {
    */
   consultarCandidatos(palavrasFrase) {
     if (!palavrasFrase) return new Map();
-    const tokens = (Array.isArray(palavrasFrase) ? palavrasFrase : String(palavrasFrase).split(/\s+/))
-      .filter((w) => w.length >= 2);
+    const tokens = (
+      Array.isArray(palavrasFrase) ? palavrasFrase : String(palavrasFrase).split(/\s+/)
+    ).filter((w) => w.length >= 2);
     if (tokens.length < this.k) return new Map();
 
     const fps = extrairFingerprintsWinnowing(tokens, this.k, this.t);

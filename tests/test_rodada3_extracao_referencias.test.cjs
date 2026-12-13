@@ -81,13 +81,22 @@ caso('2. JATS: campos de cada referencia, primeiro article-title, collab como au
 caso('3. gabarito so com referencias renderizadas e campos visiveis no texto do PDF', () => {
   const gabarito = {
     referencias: [
-      { indice: 0, item: 'bib1', texto: 'Le Maréchal P, Chaby R. 2003a. Histones: a novel class & more. Biochemistry 42:3929–3938.' },
+      {
+        indice: 0,
+        item: 'bib1',
+        texto:
+          'Le Maréchal P, Chaby R. 2003a. Histones: a novel class & more. Biochemistry 42:3929–3938.',
+      },
       { indice: 1, item: 'bib2', texto: 'WHO. 1999. A book title. Pub.' },
     ],
   };
   const ouro = ouroJats.montarOuro(jatsMinimo, gabarito);
   assert.strictEqual(ouro.length, 2, 'bib3 nao aparece no PDF e fica fora');
-  assert.strictEqual(ouro[0].doi, null, 'DOI que nao aparece no texto renderizado nao entra no gabarito');
+  assert.strictEqual(
+    ouro[0].doi,
+    null,
+    'DOI que nao aparece no texto renderizado nao entra no gabarito'
+  );
   assert.strictEqual(ouro[0].titulo, 'Histones: a novel class & more');
   assert.strictEqual(ouro[0].volume, '42');
   assert.strictEqual(ouro[1].primeiroAutor, 'WHO');
@@ -101,7 +110,10 @@ caso('4. gabarito real elife-00003 (44 referencias), se o corpus estiver present
     console.log('   (corpus eLife ausente; caso ignorado)');
     return;
   }
-  const ouro = ouroJats.montarOuro(fs.readFileSync(xmlPath, 'utf8'), JSON.parse(fs.readFileSync(gabPath, 'utf8')));
+  const ouro = ouroJats.montarOuro(
+    fs.readFileSync(xmlPath, 'utf8'),
+    JSON.parse(fs.readFileSync(gabPath, 'utf8'))
+  );
   assert.strictEqual(ouro.length, 44);
   assert.strictEqual(ouro[0].primeiroAutor, 'Augusto');
   assert.strictEqual(ouro[0].ano, '2003');
@@ -147,17 +159,59 @@ caso('5. TEI: biblStruct de artigo e de livro no mesmo esquema do gabarito', () 
 // Alinhamento e metricas por campo
 // ---------------------------------------------------------------------------
 const ouroAval = [
-  { id: 'g1', primeiroAutor: 'Augusto', ano: '2003', titulo: 'Histones a novel class of lipopolysaccharide binding molecules', periodico: 'Biochemistry', volume: '42', paginaInicial: '3929', doi: null },
-  { id: 'g2', primeiroAutor: 'Bielecki', ano: '1990', titulo: 'Bacillus subtilis expressing a haemolysin gene', periodico: 'Nature', volume: '345', paginaInicial: '175', doi: '10.1038/345175a0' },
-  { id: 'g3', primeiroAutor: 'Bliska', ano: '2009', titulo: 'Intracellular pathogenic bacteria and fungi', periodico: 'Nat Rev Microbiol', volume: '7', paginaInicial: '165', doi: null },
+  {
+    id: 'g1',
+    primeiroAutor: 'Augusto',
+    ano: '2003',
+    titulo: 'Histones a novel class of lipopolysaccharide binding molecules',
+    periodico: 'Biochemistry',
+    volume: '42',
+    paginaInicial: '3929',
+    doi: null,
+  },
+  {
+    id: 'g2',
+    primeiroAutor: 'Bielecki',
+    ano: '1990',
+    titulo: 'Bacillus subtilis expressing a haemolysin gene',
+    periodico: 'Nature',
+    volume: '345',
+    paginaInicial: '175',
+    doi: '10.1038/345175a0',
+  },
+  {
+    id: 'g3',
+    primeiroAutor: 'Bliska',
+    ano: '2009',
+    titulo: 'Intracellular pathogenic bacteria and fungi',
+    periodico: 'Nat Rev Microbiol',
+    volume: '7',
+    paginaInicial: '165',
+    doi: null,
+  },
 ];
 const previstoAval = [
   // titulo com erro de digitacao, mesmo assim alinhado e correto pela tolerancia
-  { primeiroAutor: 'Augusto', ano: '2003', titulo: 'Histones: a novel clas of lipopolysaccharide-binding molecules', doi: null },
+  {
+    primeiroAutor: 'Augusto',
+    ano: '2003',
+    titulo: 'Histones: a novel clas of lipopolysaccharide-binding molecules',
+    doi: null,
+  },
   // ano errado e DOI com prefixo e caixa diferente, que deve ser normalizado
-  { primeiroAutor: 'BIELECKI', ano: '1991', titulo: 'Bacillus subtilis expressing a haemolysin gene.', doi: 'https://doi.org/10.1038/345175A0.' },
+  {
+    primeiroAutor: 'BIELECKI',
+    ano: '1991',
+    titulo: 'Bacillus subtilis expressing a haemolysin gene.',
+    doi: 'https://doi.org/10.1038/345175A0.',
+  },
   // referencia espuria
-  { primeiroAutor: 'Ninguem', ano: '2020', titulo: 'Texto do rodape lido como referencia', doi: null },
+  {
+    primeiroAutor: 'Ninguem',
+    ano: '2020',
+    titulo: 'Texto do rodape lido como referencia',
+    doi: null,
+  },
 ];
 
 caso('6. alinhamento guloso e deterministico entre gabarito e previsto', () => {
@@ -172,13 +226,19 @@ caso('6. alinhamento guloso e deterministico entre gabarito e previsto', () => {
 });
 
 caso('7. P, R e F1 de segmentacao e por campo; campo nao suportado fica fora', () => {
-  const c = avaliacao.avaliarDocumento(ouroAval, previstoAval, { camposSuportados: ['primeiroAutor', 'ano', 'titulo', 'doi'] });
+  const c = avaliacao.avaliarDocumento(ouroAval, previstoAval, {
+    camposSuportados: ['primeiroAutor', 'ano', 'titulo', 'doi'],
+  });
   assert.deepStrictEqual(c.segmentacao, { tp: 2, fp: 1, fn: 1 });
   assert.deepStrictEqual(c.campos.primeiroAutor, { tp: 2, fp: 1, fn: 1 });
   assert.deepStrictEqual(c.campos.ano, { tp: 1, fp: 2, fn: 2 });
   assert.deepStrictEqual(c.campos.titulo, { tp: 2, fp: 1, fn: 1 });
   assert.deepStrictEqual(c.campos.doi, { tp: 1, fp: 0, fn: 0 });
-  assert.strictEqual(c.campos.periodico, undefined, 'campo nao extraido pelo pipeline nao e avaliado');
+  assert.strictEqual(
+    c.campos.periodico,
+    undefined,
+    'campo nao extraido pelo pipeline nao e avaliado'
+  );
   const m = avaliacao.metricasDeContagens(avaliacao.somarContagens([c, c]));
   assert.ok(quase(m.segmentacao.precisao, 0.6667));
   assert.ok(quase(m.segmentacao.revocacao, 0.6667));
@@ -187,7 +247,10 @@ caso('7. P, R e F1 de segmentacao e por campo; campo nao suportado fica fora', (
 });
 
 caso('8. normalizacao por campo', () => {
-  assert.strictEqual(avaliacao.normalizarCampo('doi', ' https://dx.doi.org/10.1000/ABC.1. '), '10.1000/abc.1');
+  assert.strictEqual(
+    avaliacao.normalizarCampo('doi', ' https://dx.doi.org/10.1000/ABC.1. '),
+    '10.1000/abc.1'
+  );
   assert.strictEqual(avaliacao.normalizarCampo('primeiroAutor', 'Le Maréchal'), 'lemarechal');
   assert.strictEqual(avaliacao.normalizarCampo('ano', '2003a'), '2003');
   assert.strictEqual(avaliacao.normalizarCampo('paginaInicial', 'e1002'), 'e1002');
@@ -197,22 +260,33 @@ caso('8. normalizacao por campo', () => {
 // ---------------------------------------------------------------------------
 // Pipeline atual do aplicativo
 // ---------------------------------------------------------------------------
-caso('9. pipeline atual: usa dividirCorpoEReferencias e analisarLinhasReferencias do auditor', () => {
-  const texto = [
-    'INTRODUÇÃO',
-    'Texto do corpo citando Silva (2020) e Souza (2019).',
-    '',
-    'REFERÊNCIAS',
-    'SILVA, J. A. Avaliação de sistemas de informação em saúde. Revista Brasileira de Saúde, v. 10, n. 2, p. 1-10, 2020. DOI: 10.1590/abc.2020.1.',
-    'SOUZA, M. B. Interoperabilidade na atenção primária. Cadernos de Saúde Pública, v. 35, 2019.',
-  ].join('\n');
-  const refs = pipelineAtual.extrairDoTexto(texto);
-  assert.strictEqual(refs.length, 2);
-  assert.deepStrictEqual(refs.map((r) => r.ano), ['2020', '2019']);
-  assert.strictEqual(refs[0].doi, '10.1590/abc.2020.1');
-  assert.ok(/silva/i.test(refs[0].primeiroAutor));
-  assert.deepStrictEqual(pipelineAtual.CAMPOS_SUPORTADOS, ['primeiroAutor', 'ano', 'titulo', 'doi']);
-});
+caso(
+  '9. pipeline atual: usa dividirCorpoEReferencias e analisarLinhasReferencias do auditor',
+  () => {
+    const texto = [
+      'INTRODUÇÃO',
+      'Texto do corpo citando Silva (2020) e Souza (2019).',
+      '',
+      'REFERÊNCIAS',
+      'SILVA, J. A. Avaliação de sistemas de informação em saúde. Revista Brasileira de Saúde, v. 10, n. 2, p. 1-10, 2020. DOI: 10.1590/abc.2020.1.',
+      'SOUZA, M. B. Interoperabilidade na atenção primária. Cadernos de Saúde Pública, v. 35, 2019.',
+    ].join('\n');
+    const refs = pipelineAtual.extrairDoTexto(texto);
+    assert.strictEqual(refs.length, 2);
+    assert.deepStrictEqual(
+      refs.map((r) => r.ano),
+      ['2020', '2019']
+    );
+    assert.strictEqual(refs[0].doi, '10.1590/abc.2020.1');
+    assert.ok(/silva/i.test(refs[0].primeiroAutor));
+    assert.deepStrictEqual(pipelineAtual.CAMPOS_SUPORTADOS, [
+      'primeiroAutor',
+      'ano',
+      'titulo',
+      'doi',
+    ]);
+  }
+);
 
 // ---------------------------------------------------------------------------
 // Cliente GROBID (servico externo, opcional)
@@ -257,18 +331,29 @@ caso('11. GROBID fora do ar vira "nao executado", sem numeros inventados', async
 // Relatorio
 // ---------------------------------------------------------------------------
 caso('12. relatorio deterministico; GROBID ausente aparece como nao executado', () => {
-  const c = avaliacao.avaliarDocumento(ouroAval, previstoAval, { camposSuportados: pipelineAtual.CAMPOS_SUPORTADOS });
+  const c = avaliacao.avaliarDocumento(ouroAval, previstoAval, {
+    camposSuportados: pipelineAtual.CAMPOS_SUPORTADOS,
+  });
   const entrada = {
     corpus: { documentos: 1, referenciasOuro: 3, sha256Lista: 'abc' },
     extratores: {
-      atual: { disponivel: true, documentos: 1, falhas: 0, contagens: avaliacao.somarContagens([c]), camposSuportados: pipelineAtual.CAMPOS_SUPORTADOS },
+      atual: {
+        disponivel: true,
+        documentos: 1,
+        falhas: 0,
+        contagens: avaliacao.somarContagens([c]),
+        camposSuportados: pipelineAtual.CAMPOS_SUPORTADOS,
+      },
       grobid: { disponivel: false, motivo: 'servico nao respondeu em http://localhost:8070' },
     },
   };
   const a = relatorio.gerarRelatorioExtracao(entrada);
   const b = relatorio.gerarRelatorioExtracao(entrada);
   assert.strictEqual(a.json, b.json);
-  assert.ok(/GROBID[^\n]*não executado/i.test(a.markdown), 'markdown deve dizer que o GROBID nao foi executado');
+  assert.ok(
+    /GROBID[^\n]*não executado/i.test(a.markdown),
+    'markdown deve dizer que o GROBID nao foi executado'
+  );
   assert.ok(!/NaN|undefined/.test(a.markdown));
   for (const termo of ['Segmentação', 'primeiroAutor', 'titulo', 'doi', 'Apache-2.0', 'eLife']) {
     assert.ok(a.markdown.includes(termo), `markdown sem "${termo}"`);

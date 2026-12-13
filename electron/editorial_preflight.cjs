@@ -77,7 +77,11 @@ function separarSecoesParaPreflight(texto = '') {
     const t = linha.trim();
     if (!t) continue;
 
-    if (/^(?:\d+\.?\s*)?(?:refer[êe]ncias(?:\s+bibliogr[áa]ficas)?|bibliografia|references)\s*$/i.test(t)) {
+    if (
+      /^(?:\d+\.?\s*)?(?:refer[êe]ncias(?:\s+bibliogr[áa]ficas)?|bibliografia|references)\s*$/i.test(
+        t
+      )
+    ) {
       estado = 'referencias';
       continue;
     }
@@ -90,7 +94,11 @@ function separarSecoesParaPreflight(texto = '') {
       estado = 'resumo';
       continue;
     }
-    if (/^(?:\d+\.?\s*)?(?:introdu[çc][ãa]o|introduction|m[ée]todos?|metodologia|methods?|resultados?|results?|discuss[ãa]o|discussion|conclus[ãa]o|conclusions?|considera[çc][õo]es\s+finais)\b/i.test(t)) {
+    if (
+      /^(?:\d+\.?\s*)?(?:introdu[çc][ãa]o|introduction|m[ée]todos?|metodologia|methods?|resultados?|results?|discuss[ãa]o|discussion|conclus[ãa]o|conclusions?|considera[çc][õo]es\s+finais)\b/i.test(
+        t
+      )
+    ) {
       estado = 'corpo';
       linhasCorpo.push(t);
       continue;
@@ -149,7 +157,9 @@ function executarPreflightEditorial({
   const perfil = {
     ...base,
     ...Object.fromEntries(
-      Object.entries(limitesPersonalizados || {}).filter(([, v]) => v !== undefined && v !== null && v !== '')
+      Object.entries(limitesPersonalizados || {}).filter(
+        ([, v]) => v !== undefined && v !== null && v !== ''
+      )
     ),
   };
 
@@ -171,7 +181,9 @@ function executarPreflightEditorial({
     textoParaEtica
   );
 
-  const temCepOuCaae = Boolean(audClinica.etica?.mencaoCep || audClinica.etica?.caae || audClinica.etica?.aprovadoCep);
+  const temCepOuCaae = Boolean(
+    audClinica.etica?.mencaoCep || audClinica.etica?.caae || audClinica.etica?.aprovadoCep
+  );
   const temConflito = Boolean(audClinica.transparencia?.temConflitoInteresse);
   const temFinanciamento = Boolean(audClinica.transparencia?.temFinanciamento);
   const temDisponibilidadeDados = verificarDisponibilidadeDados(textoParaEtica);
@@ -183,13 +195,18 @@ function executarPreflightEditorial({
       rotulo: 'Palavras no Resumo / Abstract',
       valorAtual: palavrasResumo,
       limite: Number(perfil.maxPalavrasResumo),
-      status: palavrasResumo === 0 ? 'alerta' : palavrasResumo <= Number(perfil.maxPalavrasResumo) ? 'ok' : 'excedido',
+      status:
+        palavrasResumo === 0
+          ? 'alerta'
+          : palavrasResumo <= Number(perfil.maxPalavrasResumo)
+            ? 'ok'
+            : 'excedido',
       mensagem:
         palavrasResumo === 0
           ? 'Seção Resumo/Abstract não detectada isoladamente no texto.'
           : palavrasResumo <= Number(perfil.maxPalavrasResumo)
-          ? `${palavrasResumo} / ${perfil.maxPalavrasResumo} palavras (dentro do limite).`
-          : `Resumo excede o teto do perfil (${palavrasResumo} palavras; limite: ${perfil.maxPalavrasResumo}).`,
+            ? `${palavrasResumo} / ${perfil.maxPalavrasResumo} palavras (dentro do limite).`
+            : `Resumo excede o teto do perfil (${palavrasResumo} palavras; limite: ${perfil.maxPalavrasResumo}).`,
     },
     {
       id: 'palavras_corpo',

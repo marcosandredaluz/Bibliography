@@ -1,12 +1,12 @@
-from .citation_regex import CitationExtractorABNT
-from .semantic_inference import MultilingualSemanticInference, extrair_entidades_numericas
-from .fulltext_scanner import FullTextEscalationScanner
 from .chronological_rules import ChronologicalValidator
+from .citation_regex import CitationExtractorABNT
+from .fulltext_scanner import FullTextEscalationScanner
+from .semantic_inference import MultilingualSemanticInference, extrair_entidades_numericas
 from .typographical_norm import (
+    comparar_campos_numericos,
     normalizar_edicao_para_inteiro,
     normalizar_fasciculo,
     romano_para_inteiro,
-    comparar_campos_numericos
 )
 
 __all__ = [
@@ -18,5 +18,5 @@ __all__ = [
     "normalizar_edicao_para_inteiro",
     "normalizar_fasciculo",
     "romano_para_inteiro",
-    "comparar_campos_numericos"
+    "comparar_campos_numericos",
 ]

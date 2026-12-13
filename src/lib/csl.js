@@ -10,7 +10,7 @@ export const statusPorId = Object.fromEntries(STATUS.map((s) => [s.id, s]));
 export const rotuloStatus = (id, idioma = 'pt-BR') => {
   const s = statusPorId[id];
   if (!s) return id;
-  return idioma === 'en' ? (s.nomeEn || s.nome) : s.nome;
+  return idioma === 'en' ? s.nomeEn || s.nome : s.nome;
 };
 
 export const TIPOS = [
@@ -32,7 +32,7 @@ export const tipoPorId = Object.fromEntries(TIPOS.map((t) => [t.id, t]));
 export const rotuloTipo = (id, idioma = 'pt-BR') => {
   const t = tipoPorId[id];
   if (!t) return id;
-  return idioma === 'en' ? (t.nomeEn || t.nome) : t.nome;
+  return idioma === 'en' ? t.nomeEn || t.nome : t.nome;
 };
 
 // Campos exibidos no editor, por tipo. [campo CSL, rótulo]
@@ -58,14 +58,50 @@ const C = {
 export const CAMPOS_POR_TIPO = {
   'article-journal': [C.container, C.volume, C.issue, C.page, C.doi, C.issn, C.url],
   book: [C.edition, C.place, C.publisher, C.pages, C.collection, C.isbn, C.doi, C.url],
-  chapter: [['container-title', 'Título do livro'], C.edition, C.place, C.publisher, C.page, C.isbn, C.doi, C.url],
-  'paper-conference': [['container-title', 'Anais / proceedings'], C.event, C.eventPlace, C.place, C.publisher, C.page, C.doi, C.url],
-  thesis: [['genre', 'Grau (ex.: Tese (Doutorado em Educação))'], ['publisher', 'Instituição'], C.place, C.pages, C.url],
+  chapter: [
+    ['container-title', 'Título do livro'],
+    C.edition,
+    C.place,
+    C.publisher,
+    C.page,
+    C.isbn,
+    C.doi,
+    C.url,
+  ],
+  'paper-conference': [
+    ['container-title', 'Anais / proceedings'],
+    C.event,
+    C.eventPlace,
+    C.place,
+    C.publisher,
+    C.page,
+    C.doi,
+    C.url,
+  ],
+  thesis: [
+    ['genre', 'Grau (ex.: Tese (Doutorado em Educação))'],
+    ['publisher', 'Instituição'],
+    C.place,
+    C.pages,
+    C.url,
+  ],
   report: [['publisher', 'Instituição'], C.place, C.number, C.collection, C.doi, C.url],
   webpage: [['container-title', 'Nome do site'], C.url],
-  'article-newspaper': [['container-title', 'Jornal'], C.place, C.page, ['section', 'Caderno/seção'], C.url],
+  'article-newspaper': [
+    ['container-title', 'Jornal'],
+    C.place,
+    C.page,
+    ['section', 'Caderno/seção'],
+    C.url,
+  ],
   'article-magazine': [['container-title', 'Revista'], C.volume, C.issue, C.page, C.url],
-  legislation: [['container-title', 'Publicação (ex.: Diário Oficial da União)'], C.number, C.place, C.page, C.url],
+  legislation: [
+    ['container-title', 'Publicação (ex.: Diário Oficial da União)'],
+    C.number,
+    C.place,
+    C.page,
+    C.url,
+  ],
   standard: [['publisher', 'Órgão (ex.: ABNT)'], C.number, C.place, C.url],
   dataset: [C.publisher, ['version', 'Versão'], C.doi, C.url],
   document: [C.container, C.publisher, C.place, C.page, C.doi, C.url],
@@ -159,7 +195,9 @@ export function textoDeBusca(ref) {
   return normalizar(
     [
       c.title,
-      (c.author || []).map((a) => `${a.family || ''} ${a.given || ''} ${a.literal || ''}`).join(' '),
+      (c.author || [])
+        .map((a) => `${a.family || ''} ${a.given || ''} ${a.literal || ''}`)
+        .join(' '),
       ano(c),
       c['container-title'],
       c.publisher,

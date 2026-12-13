@@ -2,9 +2,10 @@
 Detecção Estilométrica de Texto Acadêmico Gerado por IA (Open-Detector adaptado para PT-BR)
 Camada: Validation Engine
 """
-from typing import List, Dict, Any, Tuple
 
-MARCADORES_IA: List[Tuple[str, int]] = [
+from typing import Any
+
+MARCADORES_IA: list[tuple[str, int]] = [
     ("imperativo ressaltar", 2),
     ("desempenha um papel crucial", 2),
     ("desempenham um papel crucial", 2),
@@ -28,11 +29,12 @@ MARCADORES_IA: List[Tuple[str, int]] = [
     ("em suma", 1),
 ]
 
+
 class OpenDetectorStylometry:
     """Detecta jargões sintéticos e marcadores hiper-frequentes em textos gerados por LLMs."""
 
     @classmethod
-    def analisar_paragrafo(cls, texto: str, num_paragrafo: int = 1) -> Dict[str, Any]:
+    def analisar_paragrafo(cls, texto: str, num_paragrafo: int = 1) -> dict[str, Any]:
         p_lower = texto.lower()
         achados = []
         pontos = 0
@@ -47,5 +49,5 @@ class OpenDetectorStylometry:
             "pontos_ia": pontos,
             "eh_suspeito": eh_suspeito,
             "termos_detectados": achados,
-            "gravidade": "estilo_ia" if eh_suspeito else "normal"
+            "gravidade": "estilo_ia" if eh_suspeito else "normal",
         }

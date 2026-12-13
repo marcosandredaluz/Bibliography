@@ -1,6 +1,6 @@
 /**
  * tests/test_docx_surgical_editor.test.cjs
- * 
+ *
  * Testes unitários para o Editor Cirúrgico Nativo .DOCX (OpenXML Run-Span Surgery).
  */
 
@@ -43,10 +43,19 @@ async function rodarTestes() {
     { limparPontuacao: true }
   );
   assert.strictEqual(resRemCit.alteracoes, 1, 'Deve realizar exatamente 1 alteração');
-  assert(resRemCit.xml.includes('<w:i/>'), 'Deve preservar a tag de itálico em Sporothrix brasiliensis');
+  assert(
+    resRemCit.xml.includes('<w:i/>'),
+    'Deve preservar a tag de itálico em Sporothrix brasiliensis'
+  );
   assert(!resRemCit.xml.includes('Exemplo Citado'), 'Citação deve ter sido removida');
-  assert(resRemCit.xml.includes('surtos graves, exigindo') || resRemCit.xml.includes('surtos graves , exigindo') === false, 'Pontuação limpa');
-  console.log('✓ 1. Remoção cirúrgica de citação entre múltiplos runs XML preservando itálico validada.');
+  assert(
+    resRemCit.xml.includes('surtos graves, exigindo') ||
+      resRemCit.xml.includes('surtos graves , exigindo') === false,
+    'Pontuação limpa'
+  );
+  console.log(
+    '✓ 1. Remoção cirúrgica de citação entre múltiplos runs XML preservando itálico validada.'
+  );
 
   // 2. Inserção alfabética na seção REFERÊNCIAS herdando <w:pPr> e <w:rPr>
   const resInsRef = editor.inserirReferenciaEmDocumentXml(
@@ -57,8 +66,14 @@ async function rodarTestes() {
   const idxAlvares = resInsRef.xml.indexOf('ALVARES');
   const idxMartins = resInsRef.xml.indexOf('MARTINS');
   const idxZimerman = resInsRef.xml.indexOf('ZIMERMAN');
-  assert(idxAlvares < idxMartins && idxMartins < idxZimerman, 'Deve inserir em ordem alfabética (ALVARES < MARTINS < ZIMERMAN)');
-  assert(resInsRef.xml.includes('w:line="360"') && resInsRef.xml.includes('MARTINS'), 'Deve clonar a formatação da seção de referências');
+  assert(
+    idxAlvares < idxMartins && idxMartins < idxZimerman,
+    'Deve inserir em ordem alfabética (ALVARES < MARTINS < ZIMERMAN)'
+  );
+  assert(
+    resInsRef.xml.includes('w:line="360"') && resInsRef.xml.includes('MARTINS'),
+    'Deve clonar a formatação da seção de referências'
+  );
   console.log('✓ 2. Inserção alfabética na lista de REFERÊNCIAS com clonagem de estilo validada.');
 
   // 3. Teste end-to-end em arquivo .docx real
@@ -66,25 +81,37 @@ async function rodarTestes() {
   const tmpDocx = path.join(tmpDir, 'teste_cirurgia.docx');
 
   const zip = new JSZip();
-  zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>');
+  zip.file(
+    '[Content_Types].xml',
+    '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>'
+  );
   zip.file('word/document.xml', docXmlSimulado);
   const buf = await zip.generateAsync({ type: 'nodebuffer' });
   fs.writeFileSync(tmpDocx, buf);
 
   const resReal = await editor.executarCirurgiaDocx(tmpDocx, {
     tipo: 'inserir_referencia',
-    referenciaTexto: 'SANTOS, R. C. Classificação automatizada de dados clínicos. Revista Brasileira, 2026.',
+    referenciaTexto:
+      'SANTOS, R. C. Classificação automatizada de dados clínicos. Revista Brasileira, 2026.',
   });
   assert.strictEqual(resReal.ok, true);
-  assert(fs.existsSync(path.join(tmpDir, 'teste_cirurgia.backup_pre_auditoria.docx')), 'Deve criar backup automático antes da alteração');
+  assert(
+    fs.existsSync(path.join(tmpDir, 'teste_cirurgia.backup_pre_auditoria.docx')),
+    'Deve criar backup automático antes da alteração'
+  );
 
   // Recarrega e verifica conteúdo no .docx salvo
   const zipAfter = await JSZip.loadAsync(fs.readFileSync(tmpDocx));
   const xmlAfter = await zipAfter.file('word/document.xml').async('string');
-  assert(xmlAfter.includes('SANTOS, R. C.'), 'O .docx salvo no disco deve conter a nova referência inserida');
+  assert(
+    xmlAfter.includes('SANTOS, R. C.'),
+    'O .docx salvo no disco deve conter a nova referência inserida'
+  );
 
   fs.rmSync(tmpDir, { recursive: true, force: true });
-  console.log('✓ 3. Cirurgia real em pacote .DOCX (com backup automático e gravação validada) concluída com sucesso.');
+  console.log(
+    '✓ 3. Cirurgia real em pacote .DOCX (com backup automático e gravação validada) concluída com sucesso.'
+  );
 
   console.log('\n================================================================');
   console.log('🎉 TODOS OS TESTES DO EDITOR CIRÚRGICO .DOCX PASSARAM 100%!');

@@ -96,7 +96,9 @@ function criarZipBuffer(entradas = []) {
   for (const { nome, conteudo } of entradas) {
     const nomeNorm = String(nome || '').replace(/\\/g, '/');
     const nomeBuf = Buffer.from(nomeNorm, 'utf8');
-    const plainBuf = Buffer.isBuffer(conteudo) ? conteudo : Buffer.from(String(conteudo || ''), 'utf8');
+    const plainBuf = Buffer.isBuffer(conteudo)
+      ? conteudo
+      : Buffer.from(String(conteudo || ''), 'utf8');
     const crc = calcularCrc32(plainBuf);
     const compressed = zlib.deflateRawSync(plainBuf);
     const usarDeflate = compressed.length < plainBuf.length;
@@ -172,14 +174,20 @@ function converterCamposDinamicosParaTextoPlano(documentXml = '') {
   });
 
   // 2. Remove runs contendo exclusivamente <w:fldChar .../> ou <w:instrText>...</w:instrText>
-  xml = xml.replace(/<w:r\b[^>]*>(?:\s*<w:rPr>[\s\S]*?<\/w:rPr>)?\s*<w:fldChar\b[^>]*\/>\s*<\/w:r>/g, () => {
-    camposConvertidos++;
-    return '';
-  });
-  xml = xml.replace(/<w:r\b[^>]*>(?:\s*<w:rPr>[\s\S]*?<\/w:rPr>)?\s*<w:(?:del)?instrText\b[^>]*>[\s\S]*?<\/w:(?:del)?instrText>\s*<\/w:r>/g, () => {
-    camposConvertidos++;
-    return '';
-  });
+  xml = xml.replace(
+    /<w:r\b[^>]*>(?:\s*<w:rPr>[\s\S]*?<\/w:rPr>)?\s*<w:fldChar\b[^>]*\/>\s*<\/w:r>/g,
+    () => {
+      camposConvertidos++;
+      return '';
+    }
+  );
+  xml = xml.replace(
+    /<w:r\b[^>]*>(?:\s*<w:rPr>[\s\S]*?<\/w:rPr>)?\s*<w:(?:del)?instrText\b[^>]*>[\s\S]*?<\/w:(?:del)?instrText>\s*<\/w:r>/g,
+    () => {
+      camposConvertidos++;
+      return '';
+    }
+  );
 
   // 3. Remove qualquer <w:fldChar> ou <w:instrText> residual dentro de runs mistos
   xml = xml.replace(/<w:fldChar\b[^>]*\/>/g, () => {
@@ -242,21 +250,29 @@ function limparDocxParaRevisaoCega(docxBuffer) {
     }
 
     if (nomeLower === 'word/document.xml') {
-      const { xml, camposConvertidos } = converterCamposDinamicosParaTextoPlano(ent.conteudo.toString('utf8'));
+      const { xml, camposConvertidos } = converterCamposDinamicosParaTextoPlano(
+        ent.conteudo.toString('utf8')
+      );
       detalhes.camposDinamicosConvertidos += camposConvertidos;
       entradasLimpas.push({ nome: ent.nome, conteudo: Buffer.from(xml, 'utf8') });
       continue;
     }
 
     if (nomeLower === 'docprops/core.xml') {
-      const { xml, camposRemovidos } = anonimizarPropriedadesXml(ent.conteudo.toString('utf8'), 'core');
+      const { xml, camposRemovidos } = anonimizarPropriedadesXml(
+        ent.conteudo.toString('utf8'),
+        'core'
+      );
       detalhes.metadadosAutorRemovidos += camposRemovidos;
       entradasLimpas.push({ nome: ent.nome, conteudo: Buffer.from(xml, 'utf8') });
       continue;
     }
 
     if (nomeLower === 'docprops/app.xml') {
-      const { xml, camposRemovidos } = anonimizarPropriedadesXml(ent.conteudo.toString('utf8'), 'app');
+      const { xml, camposRemovidos } = anonimizarPropriedadesXml(
+        ent.conteudo.toString('utf8'),
+        'app'
+      );
       detalhes.metadadosAutorRemovidos += camposRemovidos;
       entradasLimpas.push({ nome: ent.nome, conteudo: Buffer.from(xml, 'utf8') });
       continue;
@@ -430,11 +446,15 @@ function gerarSvgRiscoDeVies(avaliacoesRob = []) {
   <text x="550" y="76" text-anchor="middle" class="sub">Total de estudos avaliados: ${lista.length}</text>
 
   <rect x="120" y="130" width="${wTotal}" height="64" rx="8" fill="#e2e8f0"/>
-  ${lista.length > 0 ? `
+  ${
+    lista.length > 0
+      ? `
   <rect x="120" y="130" width="${wBaixo}" height="64" fill="#16a34a"/>
   <rect x="${120 + wBaixo}" y="130" width="${wMod}" height="64" fill="#eab308"/>
   <rect x="${120 + wBaixo + wMod}" y="130" width="${wAlto}" height="64" fill="#dc2626"/>
-  ` : ''}
+  `
+      : ''
+  }
 
   <rect x="120" y="235" width="20" height="20" rx="4" fill="#16a34a"/>
   <text x="150" y="250" class="lbl">Baixo risco: ${baixo} (${lista.length ? Math.round((baixo / lista.length) * 100) : 0}%)</text>
@@ -461,7 +481,9 @@ function gerarResumoConformidadeMd(resumoAuditoria = {}) {
     `- **Alertas suprimidos por decisão editorial:** ${resumoAuditoria.totalSuprimidos ?? 0}`,
   ];
   if (resumoAuditoria.perfilEditorial) {
-    linhas.push(`- **Perfil Editorial Pre-Flight:** ${escaparSvg(resumoAuditoria.perfilEditorial)}`);
+    linhas.push(
+      `- **Perfil Editorial Pre-Flight:** ${escaparSvg(resumoAuditoria.perfilEditorial)}`
+    );
   }
   if (resumoAuditoria.observacoes) {
     linhas.push('', '## Observações', '', String(resumoAuditoria.observacoes));
@@ -487,15 +509,16 @@ function gerarPacoteSubmissaoZip({
 } = {}) {
   const arquivos = [];
   let detalhesLimpeza = null;
-  const nomeSeguro = String(nomeBase || 'Manuscrito')
-    .replace(/[<>:"/\\|?*]+/g, '_')
-    .trim() || 'Manuscrito';
+  const nomeSeguro =
+    String(nomeBase || 'Manuscrito')
+      .replace(/[<>:"/\\|?*]+/g, '_')
+      .trim() || 'Manuscrito';
 
   const bufDocxEfetivo = Buffer.isBuffer(bufferDocx)
     ? bufferDocx
     : typeof caminhoDocx === 'string' && fs.existsSync(caminhoDocx)
-    ? fs.readFileSync(caminhoDocx)
-    : null;
+      ? fs.readFileSync(caminhoDocx)
+      : null;
 
   if (bufDocxEfetivo) {
     if (limparDocxCego) {

@@ -16,7 +16,33 @@ import { detectarGruposDuplicados } from './prisma2020.mjs';
 export const LIMIAR_PADRAO = 0.85;
 const LIMIAR_TITULO = 0.75;
 const PESOS = { titulo: 0.55, autor: 0.15, ano: 0.1, paginas: 0.1, periodico: 0.1 };
-const VAZIAS = new Set(['the', 'and', 'for', 'with', 'from', 'into', 'para', 'como', 'sobre', 'entre', 'uma', 'dos', 'das', 'nos', 'nas', 'del', 'los', 'las', 'une', 'des', 'les', 'study', 'estudo', 'review', 'revisao']);
+const VAZIAS = new Set([
+  'the',
+  'and',
+  'for',
+  'with',
+  'from',
+  'into',
+  'para',
+  'como',
+  'sobre',
+  'entre',
+  'uma',
+  'dos',
+  'das',
+  'nos',
+  'nas',
+  'del',
+  'los',
+  'las',
+  'une',
+  'des',
+  'les',
+  'study',
+  'estudo',
+  'review',
+  'revisao',
+]);
 
 function semAcento(s) {
   return String(s ?? '')
@@ -87,7 +113,9 @@ function periodico(csl) {
 /** "j telemed" casa com "journal of telemedicine": cada termo é prefixo do próximo termo útil. */
 function ehAbreviacao(curto, longo) {
   const ct = curto.split(' ').filter(Boolean);
-  const lt = longo.split(' ').filter((w) => !['of', 'the', 'and', 'de', 'da', 'do', 'e'].includes(w));
+  const lt = longo
+    .split(' ')
+    .filter((w) => !['of', 'the', 'and', 'de', 'da', 'do', 'e'].includes(w));
   if (!ct.length || ct.length > lt.length) return false;
   let j = 0;
   for (const w of ct) {
@@ -158,17 +186,30 @@ export function compararRegistros(ra, rb) {
 }
 
 function tokensBloco(t) {
-  return [...new Set(normalizarTitulo(t).split(' ').filter((w) => w.length >= 4 && !VAZIAS.has(w)))];
+  return [
+    ...new Set(
+      normalizarTitulo(t)
+        .split(' ')
+        .filter((w) => w.length >= 4 && !VAZIAS.has(w))
+    ),
+  ];
 }
 
 /**
  * Pares candidatos a duplicata que escaparam do nível 1.
  * Blocagem: termos raros do título em comum, mais vizinhança na ordenação por título.
  */
-export function encontrarCandidatosAproximados(refs = [], { limiar = LIMIAR_PADRAO, janela = 6, maxBloco = 60 } = {}) {
-  const lista = refs.filter((r) => r?.id && normalizarTitulo(r.csl?.title)).slice().sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+export function encontrarCandidatosAproximados(
+  refs = [],
+  { limiar = LIMIAR_PADRAO, janela = 6, maxBloco = 60 } = {}
+) {
+  const lista = refs
+    .filter((r) => r?.id && normalizarTitulo(r.csl?.title))
+    .slice()
+    .sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
   const grupoDe = new Map();
-  for (const g of detectarGruposDuplicados(lista)) for (const it of g.itens) grupoDe.set(it.id, g.id);
+  for (const g of detectarGruposDuplicados(lista))
+    for (const it of g.itens) grupoDe.set(it.id, g.id);
   const distintos = (x, y) =>
     (Array.isArray(x.naoDuplicatas) && x.naoDuplicatas.includes(y.id)) ||
     (Array.isArray(y.naoDuplicatas) && y.naoDuplicatas.includes(x.id));
@@ -185,7 +226,13 @@ export function encontrarCandidatosAproximados(refs = [], { limiar = LIMIAR_PADR
     if (distintos(p, q)) return;
     const c = compararRegistros(p, q);
     if (c.score >= limiar && (c.componentes.titulo || 0) >= LIMIAR_TITULO) {
-      candidatos.push({ a: p, b: q, score: c.score, componentes: c.componentes, alertas: c.alertas });
+      candidatos.push({
+        a: p,
+        b: q,
+        score: c.score,
+        componentes: c.componentes,
+        alertas: c.alertas,
+      });
     }
   };
 
@@ -199,7 +246,8 @@ export function encontrarCandidatosAproximados(refs = [], { limiar = LIMIAR_PADR
   }
   for (const membros of indice.values()) {
     if (membros.length < 2 || membros.length > maxBloco) continue;
-    for (let i = 0; i < membros.length; i++) for (let j = i + 1; j < membros.length; j++) avaliar(membros[i], membros[j]);
+    for (let i = 0; i < membros.length; i++)
+      for (let j = i + 1; j < membros.length; j++) avaliar(membros[i], membros[j]);
   }
   // Vizinhança ordenada
   const ordenada = lista.slice().sort((x, y) => {
@@ -208,10 +256,13 @@ export function encontrarCandidatosAproximados(refs = [], { limiar = LIMIAR_PADR
     return a < b ? -1 : a > b ? 1 : x.id < y.id ? -1 : 1;
   });
   for (let i = 0; i < ordenada.length; i++) {
-    for (let j = i + 1; j < Math.min(ordenada.length, i + 1 + janela); j++) avaliar(ordenada[i], ordenada[j]);
+    for (let j = i + 1; j < Math.min(ordenada.length, i + 1 + janela); j++)
+      avaliar(ordenada[i], ordenada[j]);
   }
 
-  return candidatos.sort((x, y) => y.score - x.score || (x.a.id + x.b.id < y.a.id + y.b.id ? -1 : 1));
+  return candidatos.sort(
+    (x, y) => y.score - x.score || (x.a.id + x.b.id < y.a.id + y.b.id ? -1 : 1)
+  );
 }
 
 /** Patches para lembrar que dois registros NÃO são duplicatas. */
@@ -226,11 +277,16 @@ export function marcarNaoDuplicatas(ra, rb) {
 /** Resumo do impacto da mescla em lote, exibido antes da confirmação. */
 export function planejarMesclaEmLote(grupos = []) {
   const totalGrupos = grupos.length;
-  const totalCopias = grupos.reduce((s, g) => s + (g.copias?.length ?? Math.max(0, (g.itens?.length || 0) - 1)), 0);
+  const totalCopias = grupos.reduce(
+    (s, g) => s + (g.copias?.length ?? Math.max(0, (g.itens?.length || 0) - 1)),
+    0
+  );
   const comPdf = grupos.reduce((s, g) => s + (g.copias || []).filter((c) => c.pdf).length, 0);
   const mensagemConfirmacao =
     `Mesclar ${totalGrupos} grupo(s) de duplicatas exatas (DOI, PMID ou título idêntico) e remover ${totalCopias} cópia(s) redundante(s)?` +
-    (comPdf ? ` ${comPdf} cópia(s) têm PDF, que será transferido ao registro principal quando ele não tiver PDF.` : '') +
+    (comPdf
+      ? ` ${comPdf} cópia(s) têm PDF, que será transferido ao registro principal quando ele não tiver PDF.`
+      : '') +
     ' Esta ação não pode ser desfeita pela interface. Pares apenas semelhantes não entram no lote e precisam de revisão individual.';
   return { totalGrupos, totalCopias, mensagemConfirmacao };
 }

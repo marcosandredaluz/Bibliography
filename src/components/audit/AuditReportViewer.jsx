@@ -32,18 +32,10 @@ export default function AuditReportViewer({
 
       <label className="campo audit-report-field">
         <span className="campo-rotulo">Instrução no topo do relatório (editável):</span>
-        <input
-          value={instrucaoExtraIa}
-          onChange={(e) => setInstrucaoExtraIa(e.target.value)}
-        />
+        <input value={instrucaoExtraIa} onChange={(e) => setInstrucaoExtraIa(e.target.value)} />
       </label>
 
-      <textarea
-        rows={12}
-        readOnly
-        value={textoRelatorio}
-        className="audit-prompt-textarea"
-      />
+      <textarea rows={12} readOnly value={textoRelatorio} className="audit-prompt-textarea" />
     </div>
   );
 }

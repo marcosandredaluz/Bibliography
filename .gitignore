@@ -79,6 +79,7 @@ secrets.json
 *.key
 
 # --- IDEs e Sistemas Operacionais ---
+.claude/
 .vscode/
 .idea/
 *.swp

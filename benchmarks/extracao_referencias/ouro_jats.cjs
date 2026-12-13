@@ -21,19 +21,27 @@ function lerReferenciasJats(fonteXml) {
     const cit = xml.primeiro(ref, 'element-citation') || xml.primeiro(ref, 'mixed-citation') || ref;
     const tipo = cit.atributos['publication-type'] || null;
     const grupoAutor =
-      xml.filhos(cit, 'person-group').find((g) => (g.atributos['person-group-type'] || 'author') === 'author') ||
+      xml
+        .filhos(cit, 'person-group')
+        .find((g) => (g.atributos['person-group-type'] || 'author') === 'author') ||
       xml.primeiro(cit, 'person-group');
     let primeiroAutor = null;
     if (grupoAutor) {
-      const primeiroItem = xml.filhos(grupoAutor).find((f) => f.nome === 'name' || f.nome === 'collab');
+      const primeiroItem = xml
+        .filhos(grupoAutor)
+        .find((f) => f.nome === 'name' || f.nome === 'collab');
       if (primeiroItem) {
         primeiroAutor =
-          primeiroItem.nome === 'name' ? xml.texto(xml.primeiro(primeiroItem, 'surname')) : xml.texto(primeiroItem);
+          primeiroItem.nome === 'name'
+            ? xml.texto(xml.primeiro(primeiroItem, 'surname'))
+            : xml.texto(primeiroItem);
       }
     }
     const anoBruto = xml.texto(xml.primeiro(cit, 'year'));
     const ano = (anoBruto.match(/\d{4}/) || [null])[0];
-    const tituloArtigo = xml.texto(xml.primeiro(cit, 'article-title')) || xml.texto(xml.primeiro(cit, 'chapter-title'));
+    const tituloArtigo =
+      xml.texto(xml.primeiro(cit, 'article-title')) ||
+      xml.texto(xml.primeiro(cit, 'chapter-title'));
     const fonte = xml.texto(xml.primeiro(cit, 'source'));
     const ehPeriodico = tipo === 'journal';
     const doiNo = xml.primeiro(cit, 'pub-id', { 'pub-id-type': 'doi' });
@@ -45,7 +53,10 @@ function lerReferenciasJats(fonteXml) {
       titulo: tituloArtigo || fonte || null,
       periodico: ehPeriodico ? fonte || null : null,
       volume: xml.texto(xml.primeiro(cit, 'volume')) || null,
-      paginaInicial: xml.texto(xml.primeiro(cit, 'fpage')) || xml.texto(xml.primeiro(cit, 'elocation-id')) || null,
+      paginaInicial:
+        xml.texto(xml.primeiro(cit, 'fpage')) ||
+        xml.texto(xml.primeiro(cit, 'elocation-id')) ||
+        null,
       doi: doiNo ? xml.texto(doiNo) || null : null,
     });
   }
@@ -55,7 +66,8 @@ function lerReferenciasJats(fonteXml) {
 function visivel(campo, valor, textoNormalizado, textoDoiNormalizado) {
   if (!valor) return false;
   if (campo === 'doi') return textoDoiNormalizado.includes(normalizarCampo('doi', valor));
-  if (campo === 'ano') return new RegExp(`(^|\\D)${String(valor)}(?!\\d)`).test(textoDoiNormalizado);
+  if (campo === 'ano')
+    return new RegExp(`(^|\\D)${String(valor)}(?!\\d)`).test(textoDoiNormalizado);
   // compara palavras inteiras no texto normalizado (que ja vem com espacos nas pontas)
   const v = normalizarCampo('titulo', valor);
   return Boolean(v) && textoNormalizado.includes(` ${v} `);
@@ -72,7 +84,15 @@ function montarOuro(fonteXml, gabarito) {
     const tn = ` ${normalizarCampo('titulo', texto) || ''} `;
     const td = texto.toLowerCase();
     const ouro = { id: r.id, tipo: r.tipo, indice: item.indice, textoRenderizado: texto };
-    for (const campo of ['primeiroAutor', 'ano', 'titulo', 'periodico', 'volume', 'paginaInicial', 'doi']) {
+    for (const campo of [
+      'primeiroAutor',
+      'ano',
+      'titulo',
+      'periodico',
+      'volume',
+      'paginaInicial',
+      'doi',
+    ]) {
       ouro[campo] = visivel(campo, r[campo], tn, td) ? r[campo] : null;
     }
     saida.push(ouro);

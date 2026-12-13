@@ -30,7 +30,11 @@ function normalizarComponenteHash(texto = '') {
 /**
  * Gera assinatura SHA-256 determinística da tríade (frase + referência + código do alerta).
  */
-function gerarAssinaturaDecisao({ fraseManuscrito = '', referenciaId = '', codigoAlerta = '' } = {}) {
+function gerarAssinaturaDecisao({
+  fraseManuscrito = '',
+  referenciaId = '',
+  codigoAlerta = '',
+} = {}) {
   const f = normalizarComponenteHash(fraseManuscrito);
   const r = normalizarComponenteHash(referenciaId);
   const c = normalizarComponenteHash(codigoAlerta);
@@ -59,7 +63,12 @@ function carregarDecisoesEditoriais(pastaProjeto) {
   try {
     const bruto = fs.readFileSync(caminho, 'utf8');
     const parsed = JSON.parse(bruto);
-    if (!parsed || typeof parsed !== 'object' || typeof parsed.decisoes !== 'object' || !parsed.decisoes) {
+    if (
+      !parsed ||
+      typeof parsed !== 'object' ||
+      typeof parsed.decisoes !== 'object' ||
+      !parsed.decisoes
+    ) {
       return { versao: 1, decisoes: {} };
     }
     return {
@@ -94,7 +103,8 @@ function salvarDecisaoEditorial(
     fraseManuscrito: String(fraseManuscrito || ''),
     referenciaId: String(referenciaId || ''),
     codigoAlerta: String(codigoAlerta || ''),
-    justificativa: String(justificativa || '').trim() || 'Falso positivo justificado pelo pesquisador.',
+    justificativa:
+      String(justificativa || '').trim() || 'Falso positivo justificado pelo pesquisador.',
     idItem: String(idItem || ''),
     diagnostico: String(diagnostico || '').slice(0, 320),
     atualizadoEm: new Date().toISOString(),
@@ -131,12 +141,16 @@ function removerDecisaoEditorial(pastaProjeto, hash) {
 /**
  * Verifica se uma ocorrência específica consta na memória de decisões.
  */
-function verificarDecisaoSuprimida(decisoesContainer, { fraseManuscrito = '', referenciaId = '', codigoAlerta = '' } = {}) {
-  const mapa = decisoesContainer?.decisoes && typeof decisoesContainer.decisoes === 'object'
-    ? decisoesContainer.decisoes
-    : decisoesContainer && typeof decisoesContainer === 'object'
-    ? decisoesContainer
-    : {};
+function verificarDecisaoSuprimida(
+  decisoesContainer,
+  { fraseManuscrito = '', referenciaId = '', codigoAlerta = '' } = {}
+) {
+  const mapa =
+    decisoesContainer?.decisoes && typeof decisoesContainer.decisoes === 'object'
+      ? decisoesContainer.decisoes
+      : decisoesContainer && typeof decisoesContainer === 'object'
+        ? decisoesContainer
+        : {};
   const hash = gerarAssinaturaDecisao({ fraseManuscrito, referenciaId, codigoAlerta });
   return mapa[hash] || null;
 }

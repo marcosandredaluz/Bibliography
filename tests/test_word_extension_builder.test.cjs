@@ -53,7 +53,11 @@ async function executar() {
     zipBase.file('word/document.xml', '<w:document/>');
     await fs.promises.writeFile(entradaDotm, await zipBase.generateAsync({ type: 'nodebuffer' }));
 
-    const resInjecao = await injetarRibbonCustomUiEmDotm(entradaDotm, saidaDotm, diag.caminhoCustomUi);
+    const resInjecao = await injetarRibbonCustomUiEmDotm(
+      entradaDotm,
+      saidaDotm,
+      diag.caminhoCustomUi
+    );
     assert(resInjecao.tamanhoBytes > 500, 'Arquivo .dotm gerado deve ter conteúdo válido');
 
     const zipOut = await JSZip.loadAsync(await fs.promises.readFile(saidaDotm));
@@ -61,9 +65,18 @@ async function executar() {
     const relsXml = await zipOut.file('_rels/.rels')?.async('string');
     const ctXml = await zipOut.file('[Content_Types].xml')?.async('string');
 
-    assert(uiXml && uiXml.includes('Ribbon_InserirCitacao') && uiXml.includes('Ribbon_AtualizarCampos'), 'Ribbon XML deve conter callbacks Ribbon_InserirCitacao e Ribbon_AtualizarCampos');
-    assert(relsXml && relsXml.includes(REL_TYPE_CUSTOM_UI_14), '_rels/.rels deve registrar relacionamento extensibility');
-    assert(ctXml && ctXml.includes('Extension="xml"'), '[Content_Types].xml deve registrar tipo xml');
+    assert(
+      uiXml && uiXml.includes('Ribbon_InserirCitacao') && uiXml.includes('Ribbon_AtualizarCampos'),
+      'Ribbon XML deve conter callbacks Ribbon_InserirCitacao e Ribbon_AtualizarCampos'
+    );
+    assert(
+      relsXml && relsXml.includes(REL_TYPE_CUSTOM_UI_14),
+      '_rels/.rels deve registrar relacionamento extensibility'
+    );
+    assert(
+      ctXml && ctXml.includes('Extension="xml"'),
+      '[Content_Types].xml deve registrar tipo xml'
+    );
     console.log('✓ 2. Empacotador OOXML customUI14.xml em .dotm validado.');
 
     // 3. Serialização e parsing dos códigos de campo wdFieldAddin
@@ -108,7 +121,12 @@ async function executar() {
       porta: 0,
       aoSolicitarSeletorCitacao: () => {
         setTimeout(() => {
-          resolverSeletorPendente({ cancelado: false, ids: ['carvalho-2021'], pagina: '12', estilo: 'abnt' });
+          resolverSeletorPendente({
+            cancelado: false,
+            ids: ['carvalho-2021'],
+            pagina: '12',
+            estilo: 'abnt',
+          });
         }, 25);
       },
     });
@@ -127,9 +145,16 @@ async function executar() {
       }).then((r) => r.json());
 
       assert.strictEqual(rSel.ok, true);
-      assert(rSel.citacaoTexto.includes('2021') && rSel.citacaoTexto.includes('p. 12'), `Esperada citação com ano e p. 12, obtido: ${rSel.citacaoTexto}`);
+      assert(
+        rSel.citacaoTexto.includes('2021') && rSel.citacaoTexto.includes('p. 12'),
+        `Esperada citação com ano e p. 12, obtido: ${rSel.citacaoTexto}`
+      );
       assert.strictEqual(rSel.codigoCampo, 'BIBLIOGRAFIA_ITEM id=carvalho-2021|p=12');
-      assert.strictEqual(refsMap.get('carvalho-2021').status, 'citada', 'Status deve ser promovido automaticamente para citada');
+      assert.strictEqual(
+        refsMap.get('carvalho-2021').status,
+        'citada',
+        'Status deve ser promovido automaticamente para citada'
+      );
 
       // Troca para APA e recalcula lote
       fakeCfg.estilo = 'apa';
@@ -141,14 +166,20 @@ async function executar() {
 
       assert.strictEqual(rLote.ok, true);
       assert.strictEqual(rLote.atualizados.length, 1);
-      assert(rLote.atualizados[0].citacaoTexto.includes('Carvalho') && rLote.atualizados[0].citacaoTexto.includes('2021'));
+      assert(
+        rLote.atualizados[0].citacaoTexto.includes('Carvalho') &&
+          rLote.atualizados[0].citacaoTexto.includes('2021')
+      );
 
       // 5. Hardening CORS & DNS Rebinding: aceita origem local e bloqueia origem externa com 403
       const rLocalCors = await fetch(`http://127.0.0.1:${portReal}/api/word/ping`, {
         headers: { Origin: 'http://127.0.0.1:5173' },
       });
       assert.strictEqual(rLocalCors.status, 200);
-      assert.strictEqual(rLocalCors.headers.get('access-control-allow-origin'), 'http://127.0.0.1:5173');
+      assert.strictEqual(
+        rLocalCors.headers.get('access-control-allow-origin'),
+        'http://127.0.0.1:5173'
+      );
 
       const rEvilCors = await fetch(`http://127.0.0.1:${portReal}/api/word/ping`, {
         headers: { Origin: 'https://malicioso.exemplo.com' },
@@ -156,7 +187,9 @@ async function executar() {
       assert.strictEqual(rEvilCors.status, 403);
       assert.strictEqual(rEvilCors.headers.get('access-control-allow-origin'), null);
 
-      console.log('✓ 4. Ponte HTTP interativa (/seletor-citacao-interativo + /atualizar-lote-campos) + Hardening CORS validados.');
+      console.log(
+        '✓ 4. Ponte HTTP interativa (/seletor-citacao-interativo + /atualizar-lote-campos) + Hardening CORS validados.'
+      );
     } finally {
       bridge.srv.close();
     }

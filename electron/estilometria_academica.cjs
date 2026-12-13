@@ -1,10 +1,10 @@
 /**
  * electron/estilometria_academica.cjs
- * 
+ *
  * Módulo de Análise Estilométrica Determinística e Perfil Linguístico Acadêmico.
  * Inspirado em projetos de análise textual pura offline (irgifebry/plagiarism-checker,
  * NLTK text statistics e métricas de Burstiness linguístico).
- * 
+ *
  * Funcionalidades:
  * 1. Riqueza Lexical e Variabilidade de Vocabulário:
  *    - TTR (Type-Token Ratio): Razão vocábulos únicos / total de palavras.
@@ -26,26 +26,119 @@
 
 // Conjunto padrão de stopwords gramaticais em português (palavras funcionais)
 const STOPWORDS_GRAMATICAIS = new Set([
-  'a', 'as', 'o', 'os', 'um', 'uma', 'uns', 'umas',
-  'de', 'da', 'do', 'das', 'dos', 'em', 'na', 'no', 'nas', 'nos',
-  'por', 'pela', 'pelo', 'pelas', 'pelos', 'para', 'com', 'sem',
-  'sob', 'sobre', 'entre', 'ante', 'ate', 'apos', 'desde',
-  'e', 'ou', 'mas', 'porem', 'contudo', 'todavia', 'entretanto',
-  'que', 'se', 'como', 'quando', 'onde', 'porque', 'pois',
-  'este', 'esta', 'estes', 'estas', 'esse', 'essa', 'esses', 'essas',
-  'aquele', 'aquela', 'aqueles', 'aquelas', 'isto', 'isso', 'aquilo',
-  'seu', 'sua', 'seus', 'suas', 'meu', 'minha', 'nosso', 'nossa',
-  'ele', 'ela', 'eles', 'elas', 'lhe', 'lhes', 'me', 'te', 'nos',
-  'foi', 'foram', 'era', 'eram', 'e', 'sao', 'ser', 'sendo', 'sido',
-  'ha', 'havia', 'ter', 'tem', 'tinha', 'tendo', 'tido',
-  'ja', 'mais', 'menos', 'muito', 'pouco', 'tambem', 'nao', 'sim'
+  'a',
+  'as',
+  'o',
+  'os',
+  'um',
+  'uma',
+  'uns',
+  'umas',
+  'de',
+  'da',
+  'do',
+  'das',
+  'dos',
+  'em',
+  'na',
+  'no',
+  'nas',
+  'nos',
+  'por',
+  'pela',
+  'pelo',
+  'pelas',
+  'pelos',
+  'para',
+  'com',
+  'sem',
+  'sob',
+  'sobre',
+  'entre',
+  'ante',
+  'ate',
+  'apos',
+  'desde',
+  'e',
+  'ou',
+  'mas',
+  'porem',
+  'contudo',
+  'todavia',
+  'entretanto',
+  'que',
+  'se',
+  'como',
+  'quando',
+  'onde',
+  'porque',
+  'pois',
+  'este',
+  'esta',
+  'estes',
+  'estas',
+  'esse',
+  'essa',
+  'esses',
+  'essas',
+  'aquele',
+  'aquela',
+  'aqueles',
+  'aquelas',
+  'isto',
+  'isso',
+  'aquilo',
+  'seu',
+  'sua',
+  'seus',
+  'suas',
+  'meu',
+  'minha',
+  'nosso',
+  'nossa',
+  'ele',
+  'ela',
+  'eles',
+  'elas',
+  'lhe',
+  'lhes',
+  'me',
+  'te',
+  'nos',
+  'foi',
+  'foram',
+  'era',
+  'eram',
+  'e',
+  'sao',
+  'ser',
+  'sendo',
+  'sido',
+  'ha',
+  'havia',
+  'ter',
+  'tem',
+  'tinha',
+  'tendo',
+  'tido',
+  'ja',
+  'mais',
+  'menos',
+  'muito',
+  'pouco',
+  'tambem',
+  'nao',
+  'sim',
 ]);
 
 /**
  * Conta sílabas aproximadas em português via regras fonéticas determinísticas.
  */
 function contarSilabas(palavra) {
-  const p = palavra.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const p = palavra
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
   if (p.length <= 3) return 1;
   const m = p.match(/[aeiouy]{1,2}/g);
   return m ? Math.max(1, m.length) : 1;
@@ -71,11 +164,12 @@ function calcularMetricasEstilometricas(texto) {
   }
 
   // Tokenização de palavras
-  const palavras = texto
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .match(/\b[a-z0-9'-]+\b/g) || [];
+  const palavras =
+    texto
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .match(/\b[a-z0-9'-]+\b/g) || [];
 
   const totalPalavras = palavras.length;
   if (totalPalavras === 0) {
@@ -105,23 +199,20 @@ function calcularMetricasEstilometricas(texto) {
     .map((f) => f.trim())
     .filter((f) => f.length >= 8);
 
-  const contagemFrases = frases.map(
-    (f) => (f.match(/\b[a-zA-Z0-9à-úÀ-Ú'-]+\b/g) || []).length
-  ).filter((c) => c > 0);
+  const contagemFrases = frases
+    .map((f) => (f.match(/\b[a-zA-Z0-9à-úÀ-Ú'-]+\b/g) || []).length)
+    .filter((c) => c > 0);
 
   const numFrases = contagemFrases.length || 1;
   const mediaComprimentoFrase = Number(
     (contagemFrases.reduce((a, b) => a + b, 0) / numFrases).toFixed(1)
   );
 
-  const variancia = contagemFrases.reduce(
-    (acc, c) => acc + Math.pow(c - mediaComprimentoFrase, 2),
-    0
-  ) / numFrases;
+  const variancia =
+    contagemFrases.reduce((acc, c) => acc + Math.pow(c - mediaComprimentoFrase, 2), 0) / numFrases;
   const desvioPadraoFrase = Number(Math.sqrt(variancia).toFixed(1));
-  const burstiness = mediaComprimentoFrase > 0
-    ? Number((desvioPadraoFrase / mediaComprimentoFrase).toFixed(2))
-    : 0;
+  const burstiness =
+    mediaComprimentoFrase > 0 ? Number((desvioPadraoFrase / mediaComprimentoFrase).toFixed(2)) : 0;
 
   // 3. Densidade Lexical (Palavras de Conteúdo vs Gramaticais)
   const palavrasConteudo = palavras.filter((w) => !STOPWORDS_GRAMATICAIS.has(w));
@@ -131,19 +222,23 @@ function calcularMetricasEstilometricas(texto) {
   const totalSilabas = palavras.reduce((acc, w) => acc + contarSilabas(w), 0);
   const mediaSilabasPorPalavra = totalSilabas / totalPalavras;
   const flesch = Number(
-    (248.835 - (1.015 * mediaComprimentoFrase) - (84.6 * mediaSilabasPorPalavra)).toFixed(1)
+    (248.835 - 1.015 * mediaComprimentoFrase - 84.6 * mediaSilabasPorPalavra).toFixed(1)
   );
 
   // 5. Diversidade de Trigramas (3-grams) e detecção de repetições mecânicas contíguas
   // Remove citações parentéticas e nomes próprios compostos de políticas/instituições (Title Case) antes de contar trigramas mecânicos
   const textoSemCitacoes = texto
     .replace(/\([^)]*(?:\d{4}|s\.d\.|et\s+al\.?)[^)]*\)/gi, ' ')
-    .replace(/\b(?:[A-ZÀ-Ú][a-zà-ÿ]{2,}(?:\s+(?:de|da|do|dos|das|em|para|e)\s+[A-ZÀ-Ú][a-zà-ÿ]{2,}|\s+[A-ZÀ-Ú][a-zà-ÿ]{2,}){2,})\b/g, ' ');
-  const palavrasSemCit = textoSemCitacoes
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .match(/\b[a-z0-9'-]+\b/g) || [];
+    .replace(
+      /\b(?:[A-ZÀ-Ú][a-zà-ÿ]{2,}(?:\s+(?:de|da|do|dos|das|em|para|e)\s+[A-ZÀ-Ú][a-zà-ÿ]{2,}|\s+[A-ZÀ-Ú][a-zà-ÿ]{2,}){2,})\b/g,
+      ' '
+    );
+  const palavrasSemCit =
+    textoSemCitacoes
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .match(/\b[a-z0-9'-]+\b/g) || [];
 
   const trigramasContagem = new Map();
   const trigramasIndices = new Map();
@@ -224,7 +319,12 @@ function ehTabelaOuQuadroEstruturado(texto = '') {
   if (/[÷×=]\s*(?:total|100|\d)/i.test(s) && !/[.!?]\s+[A-ZÀ-Ú]/.test(s)) return true;
   const pontosFinais = (s.match(/[.!?](?:\s|$)/g) || []).length;
   const palavras = (s.match(/\b[\p{L}\p{N}-]+\b/gu) || []).length;
-  if (palavras >= 35 && pontosFinais <= 1 && /[;:]/.test(s) && /\b(?:Fonte\s*:|Numerador|Denominador|Periodicidade)\b/i.test(s)) {
+  if (
+    palavras >= 35 &&
+    pontosFinais <= 1 &&
+    /[;:]/.test(s) &&
+    /\b(?:Fonte\s*:|Numerador|Denominador|Periodicidade)\b/i.test(s)
+  ) {
     return true;
   }
   return false;
@@ -250,18 +350,23 @@ function auditarEstilometriaDoManuscrito(paragrafos = []) {
     // Ignora elementos pré-textuais, tabelas, quadros, células tabulares e fórmulas de indicadores
     if (
       p?.ehCelulaTabela ||
-      /\b(?:Trabalho\s+de\s+Conclus[ãa]o\s+de\s+Curso|Disserta[çc][ãa]o\s+apresentada|Tese\s+apresentada|requisito\s+obrigat[óo]rio\s+para\s+obten[çc][ãa]o|Projeto\s+de\s+Interven[çc][ãa]o|Ficha\s+catalogr[áa]fica|Orientador\s*:)\b/i.test(texto) ||
+      /\b(?:Trabalho\s+de\s+Conclus[ãa]o\s+de\s+Curso|Disserta[çc][ãa]o\s+apresentada|Tese\s+apresentada|requisito\s+obrigat[óo]rio\s+para\s+obten[çc][ãa]o|Projeto\s+de\s+Interven[çc][ãa]o|Ficha\s+catalogr[áa]fica|Orientador\s*:)\b/i.test(
+        texto
+      ) ||
       ehTabelaOuQuadroEstruturado(texto)
     ) {
       continue;
     }
 
-    const meta = typeof p === 'object' ? {
-      numParagrafo: p.numParagrafo || 0,
-      numLinha: p.numLinha || 0,
-      secao: p.secao || 'Corpo do Texto',
-      fraseWord: texto
-    } : { fraseWord: texto };
+    const meta =
+      typeof p === 'object'
+        ? {
+            numParagrafo: p.numParagrafo || 0,
+            numLinha: p.numLinha || 0,
+            secao: p.secao || 'Corpo do Texto',
+            fraseWord: texto,
+          }
+        : { fraseWord: texto };
 
     const m = calcularMetricasEstilometricas(texto);
     metricasParagrafos.push({ ...m, ...meta });
@@ -316,7 +421,9 @@ function auditarEstilometriaDoManuscrito(paragrafos = []) {
   const mediaGlobalBurstiness = qtdValidos ? Number((somaBurstiness / qtdValidos).toFixed(2)) : 0;
   const mediaGlobalFlesch = qtdValidos ? Number((somaFlesch / qtdValidos).toFixed(1)) : 0;
   const ttrGlobal = somaTokens ? Number((conjuntoGlobalVocab.size / somaTokens).toFixed(3)) : 0;
-  const guiraudGlobal = somaTokens ? Number((conjuntoGlobalVocab.size / Math.sqrt(somaTokens)).toFixed(2)) : 0;
+  const guiraudGlobal = somaTokens
+    ? Number((conjuntoGlobalVocab.size / Math.sqrt(somaTokens)).toFixed(2))
+    : 0;
 
   return {
     totalPalavrasAuditadas: somaTokens,

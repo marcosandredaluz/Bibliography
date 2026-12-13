@@ -28,22 +28,32 @@ function gerarRelatorioExtracao(entrada) {
       extratores[nome] = { disponivel: false, motivo: e.motivo || 'não executado' };
     }
   }
-  const corpo = { benchmark: 'Extração de referências de PDF (corpus eLife da bancada)', corpus: entrada.corpus, extratores };
+  const corpo = {
+    benchmark: 'Extração de referências de PDF (corpus eLife da bancada)',
+    corpus: entrada.corpus,
+    extratores,
+  };
   if (entrada.porDocumento) corpo.porDocumento = entrada.porDocumento;
   const json = JSON.stringify(corpo, null, 2) + '\n';
 
   const L = [];
   L.push('# Benchmark de extração de referências de PDF');
   L.push('');
-  L.push('Compara o pipeline atual do aplicativo com o GROBID nos PDFs da eLife da bancada (`tests/bancada`, variante limpo), com precisão, revocação e F1 por campo.');
+  L.push(
+    'Compara o pipeline atual do aplicativo com o GROBID nos PDFs da eLife da bancada (`tests/bancada`, variante limpo), com precisão, revocação e F1 por campo.'
+  );
   L.push('');
   L.push('## Corpus e gabarito');
   L.push('');
   const c = entrada.corpus || {};
   L.push(`- Documentos: ${c.documentos ?? 0}; referências no gabarito: ${c.referenciasOuro ?? 0}.`);
   if (c.sha256Lista) L.push(`- SHA-256 da lista de PDFs e gabaritos: \`${c.sha256Lista}\`.`);
-  L.push('- Gabarito tirado do JATS original (CC BY 4.0). Só entram as referências que aparecem no PDF e, em cada uma, os campos visíveis no texto renderizado.');
-  L.push(`- Título conta como certo com similaridade de pelo menos ${fmt(LIMIAR_TITULO, 2)}; os outros campos exigem igualdade depois de normalizar caixa, acentos e pontuação.`);
+  L.push(
+    '- Gabarito tirado do JATS original (CC BY 4.0). Só entram as referências que aparecem no PDF e, em cada uma, os campos visíveis no texto renderizado.'
+  );
+  L.push(
+    `- Título conta como certo com similaridade de pelo menos ${fmt(LIMIAR_TITULO, 2)}; os outros campos exigem igualdade depois de normalizar caixa, acentos e pontuação.`
+  );
   L.push('');
   L.push('## Segmentação');
   L.push('');
@@ -55,7 +65,9 @@ function gerarRelatorioExtracao(entrada) {
       continue;
     }
     const s = e.metricas.segmentacao;
-    L.push(`| ${NOMES[nome] || nome} | ${e.documentos} | ${e.falhas} | ${fmt(s.precisao)} | ${fmt(s.revocacao)} | ${fmt(s.f1)} | ${s.tp} | ${s.fp} | ${s.fn} |`);
+    L.push(
+      `| ${NOMES[nome] || nome} | ${e.documentos} | ${e.falhas} | ${fmt(s.precisao)} | ${fmt(s.revocacao)} | ${fmt(s.f1)} | ${s.tp} | ${s.fp} | ${s.fn} |`
+    );
   }
   L.push('');
   L.push('## Por campo (F1, com precisão e revocação entre parênteses)');
@@ -74,8 +86,15 @@ function gerarRelatorioExtracao(entrada) {
   for (const [nome, e] of Object.entries(extratores)) {
     if (!e.disponivel) L.push(`- ${NOMES[nome] || nome}: não executado (${e.motivo}).`);
     else if (e.extratoresTexto) {
-      const partes = Object.entries(e.extratoresTexto).sort().map(([k, v]) => `${k === 'pdfjs_reserva' ? 'pdfjs (reserva do benchmark, porque o caminho do aplicativo devolveu texto vazio)' : 'caminho do aplicativo'}: ${v}`);
-      L.push(`- ${NOMES[nome] || nome}, extrator de texto usado por documento: ${partes.join('; ')}.`);
+      const partes = Object.entries(e.extratoresTexto)
+        .sort()
+        .map(
+          ([k, v]) =>
+            `${k === 'pdfjs_reserva' ? 'pdfjs (reserva do benchmark, porque o caminho do aplicativo devolveu texto vazio)' : 'caminho do aplicativo'}: ${v}`
+        );
+      L.push(
+        `- ${NOMES[nome] || nome}, extrator de texto usado por documento: ${partes.join('; ')}.`
+      );
     }
   }
   if (Object.values(extratores).some((e) => !e.disponivel || e.extratoresTexto)) L.push('');
@@ -90,8 +109,12 @@ function gerarRelatorioExtracao(entrada) {
   L.push('');
   L.push('## Limitações');
   L.push('');
-  L.push('- Os PDFs foram gerados a partir do JATS pela bancada, com um único leiaute de referências (estilo eLife, autor e data). Não representam PDFs de editoras nem manuscritos ABNT.');
-  L.push('- O pipeline atual não separa periódico, volume e páginas, por isso esses campos aparecem como "não extrai".');
+  L.push(
+    '- Os PDFs foram gerados a partir do JATS pela bancada, com um único leiaute de referências (estilo eLife, autor e data). Não representam PDFs de editoras nem manuscritos ABNT.'
+  );
+  L.push(
+    '- O pipeline atual não separa periódico, volume e páginas, por isso esses campos aparecem como "não extrai".'
+  );
   L.push('- O GROBID roda sem consolidação no Crossref, para medir só a leitura do PDF.');
   L.push('');
   L.push('## Fontes');

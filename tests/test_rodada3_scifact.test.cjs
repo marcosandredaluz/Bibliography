@@ -68,24 +68,67 @@ caso('4. embaralhamento deterministico pela semente', () => {
   const a = metricas.embaralharDeterministico(base, 13);
   const b = metricas.embaralharDeterministico(base, 13);
   assert.deepStrictEqual(a, b);
-  assert.deepStrictEqual([...a].sort((x, y) => x - y), base, 'nao pode perder nem duplicar itens');
-  assert.deepStrictEqual(base, Array.from({ length: 20 }, (_, i) => i), 'nao pode alterar a entrada');
+  assert.deepStrictEqual(
+    [...a].sort((x, y) => x - y),
+    base,
+    'nao pode perder nem duplicar itens'
+  );
+  assert.deepStrictEqual(
+    base,
+    Array.from({ length: 20 }, (_, i) => i),
+    'nao pode alterar a entrada'
+  );
 });
 
 // ---------------------------------------------------------------------------
 // Leitura do SciFact e montagem dos pares
 // ---------------------------------------------------------------------------
 const corpusJsonl = [
-  JSON.stringify({ doc_id: 10, title: 'Doc dez', abstract: ['S0 do dez.', 'S1 do dez.', 'S2 do dez.', 'S3 do dez.'], structured: false }),
-  JSON.stringify({ doc_id: 20, title: 'Doc vinte', abstract: ['S0 do vinte.', 'S1 do vinte.', 'S2 do vinte.'], structured: false }),
-  JSON.stringify({ doc_id: 30, title: 'Doc trinta', abstract: ['S0 do trinta.', 'S1 do trinta.', 'S2 do trinta.', 'S3 do trinta.', 'S4 do trinta.'], structured: false }),
+  JSON.stringify({
+    doc_id: 10,
+    title: 'Doc dez',
+    abstract: ['S0 do dez.', 'S1 do dez.', 'S2 do dez.', 'S3 do dez.'],
+    structured: false,
+  }),
+  JSON.stringify({
+    doc_id: 20,
+    title: 'Doc vinte',
+    abstract: ['S0 do vinte.', 'S1 do vinte.', 'S2 do vinte.'],
+    structured: false,
+  }),
+  JSON.stringify({
+    doc_id: 30,
+    title: 'Doc trinta',
+    abstract: ['S0 do trinta.', 'S1 do trinta.', 'S2 do trinta.', 'S3 do trinta.', 'S4 do trinta.'],
+    structured: false,
+  }),
   '',
 ].join('\n');
 
 const claimsJsonl = [
-  JSON.stringify({ id: 2, claim: 'Afirmacao dois.', evidence: { 20: [{ sentences: [1], label: 'CONTRADICT' }] }, cited_doc_ids: [20, 30] }),
-  JSON.stringify({ id: 1, claim: 'Afirmacao um.', evidence: { 10: [{ sentences: [2, 0], label: 'SUPPORT' }, { sentences: [3], label: 'SUPPORT' }] }, cited_doc_ids: [10] }),
-  JSON.stringify({ id: 3, claim: 'Afirmacao tres sem evidencia.', evidence: {}, cited_doc_ids: [30, 99] }),
+  JSON.stringify({
+    id: 2,
+    claim: 'Afirmacao dois.',
+    evidence: { 20: [{ sentences: [1], label: 'CONTRADICT' }] },
+    cited_doc_ids: [20, 30],
+  }),
+  JSON.stringify({
+    id: 1,
+    claim: 'Afirmacao um.',
+    evidence: {
+      10: [
+        { sentences: [2, 0], label: 'SUPPORT' },
+        { sentences: [3], label: 'SUPPORT' },
+      ],
+    },
+    cited_doc_ids: [10],
+  }),
+  JSON.stringify({
+    id: 3,
+    claim: 'Afirmacao tres sem evidencia.',
+    evidence: {},
+    cited_doc_ids: [30, 99],
+  }),
 ].join('\r\n');
 
 caso('5. leitura JSONL tolera linhas vazias e CRLF', () => {
@@ -95,28 +138,37 @@ caso('5. leitura JSONL tolera linhas vazias e CRLF', () => {
   assert.strictEqual(docs.length, 3);
 });
 
-caso('6. modo racional: SUPPORT, CONTRADICT e NEI mapeados e premissa com as sentencas do racional', () => {
-  const corpus = scifact.indexarCorpus(scifact.lerJsonl(corpusJsonl));
-  const pares = scifact.montarPares(scifact.lerJsonl(claimsJsonl), corpus, { modo: 'racional', semente: 13 });
-  // 1x10 (SUPPORTS), 2x20 (REFUTES), 2x30 (NEI), 3x30 (NEI); doc 99 nao existe no corpus
-  assert.deepStrictEqual(
-    pares.map((p) => [p.claimId, p.docId, p.rotulo]),
-    [
-      [1, 10, 'SUPPORTS'],
-      [2, 20, 'REFUTES'],
-      [2, 30, 'NEI'],
-      [3, 30, 'NEI'],
-    ]
-  );
-  assert.strictEqual(pares[0].premissa, 'S0 do dez. S2 do dez. S3 do dez.');
-  assert.strictEqual(pares[0].hipotese, 'Afirmacao um.');
-  assert.strictEqual(pares[1].premissa, 'S1 do vinte.');
-  // NEI: duas sentencas sorteadas pela semente, em ordem do resumo
-  const sentNei = pares[2].premissa.split(/(?<=\.)\s+/);
-  assert.strictEqual(sentNei.length, 2);
-  const again = scifact.montarPares(scifact.lerJsonl(claimsJsonl), corpus, { modo: 'racional', semente: 13 });
-  assert.deepStrictEqual(again, pares, 'mesma semente, mesmos pares');
-});
+caso(
+  '6. modo racional: SUPPORT, CONTRADICT e NEI mapeados e premissa com as sentencas do racional',
+  () => {
+    const corpus = scifact.indexarCorpus(scifact.lerJsonl(corpusJsonl));
+    const pares = scifact.montarPares(scifact.lerJsonl(claimsJsonl), corpus, {
+      modo: 'racional',
+      semente: 13,
+    });
+    // 1x10 (SUPPORTS), 2x20 (REFUTES), 2x30 (NEI), 3x30 (NEI); doc 99 nao existe no corpus
+    assert.deepStrictEqual(
+      pares.map((p) => [p.claimId, p.docId, p.rotulo]),
+      [
+        [1, 10, 'SUPPORTS'],
+        [2, 20, 'REFUTES'],
+        [2, 30, 'NEI'],
+        [3, 30, 'NEI'],
+      ]
+    );
+    assert.strictEqual(pares[0].premissa, 'S0 do dez. S2 do dez. S3 do dez.');
+    assert.strictEqual(pares[0].hipotese, 'Afirmacao um.');
+    assert.strictEqual(pares[1].premissa, 'S1 do vinte.');
+    // NEI: duas sentencas sorteadas pela semente, em ordem do resumo
+    const sentNei = pares[2].premissa.split(/(?<=\.)\s+/);
+    assert.strictEqual(sentNei.length, 2);
+    const again = scifact.montarPares(scifact.lerJsonl(claimsJsonl), corpus, {
+      modo: 'racional',
+      semente: 13,
+    });
+    assert.deepStrictEqual(again, pares, 'mesma semente, mesmos pares');
+  }
+);
 
 caso('7. modo resumo usa titulo e resumo completos', () => {
   const corpus = scifact.indexarCorpus(scifact.lerJsonl(corpusJsonl));
@@ -143,25 +195,33 @@ function classificadorSimulado(premissa, hipotese) {
   return { entailment: 0.1, neutral: 0.8, contradiction: 0.1 };
 }
 
-caso('9. avaliarPares produz previsoes, metricas, alerta de contradicao e curva de limiares', async () => {
-  const corpus = scifact.indexarCorpus(scifact.lerJsonl(corpusJsonl));
-  const pares = scifact.montarPares(scifact.lerJsonl(claimsJsonl), corpus, { modo: 'racional', semente: 13 });
-  const r = await scifact.avaliarPares(pares, async (p, h) => classificadorSimulado(p, h), { limiarContradicao: 0.72 });
-  assert.deepStrictEqual(
-    r.previsoes.map((p) => p.previsto),
-    ['SUPPORTS', 'REFUTES', 'NEI', 'REFUTES']
-  );
-  assert.ok(quase(r.metricas.acuracia, 0.75));
-  // alerta de contradicao com limiar 0,72: so o par 2x20 (0,75) dispara; o 3x30 (0,60) nao
-  assert.strictEqual(r.alertaContradicao.limiar, 0.72);
-  assert.ok(quase(r.alertaContradicao.precisao, 1));
-  assert.ok(quase(r.alertaContradicao.revocacao, 1));
-  const l05 = r.curvaContradicao.find((c) => c.limiar === 0.5);
-  assert.ok(l05, 'curva deve incluir o limiar 0,5');
-  assert.ok(quase(l05.precisao, 0.5));
-  assert.ok(Array.isArray(r.ic95Acuracia) && r.ic95Acuracia.length === 2);
-  assert.strictEqual(r.falhas, 0);
-});
+caso(
+  '9. avaliarPares produz previsoes, metricas, alerta de contradicao e curva de limiares',
+  async () => {
+    const corpus = scifact.indexarCorpus(scifact.lerJsonl(corpusJsonl));
+    const pares = scifact.montarPares(scifact.lerJsonl(claimsJsonl), corpus, {
+      modo: 'racional',
+      semente: 13,
+    });
+    const r = await scifact.avaliarPares(pares, async (p, h) => classificadorSimulado(p, h), {
+      limiarContradicao: 0.72,
+    });
+    assert.deepStrictEqual(
+      r.previsoes.map((p) => p.previsto),
+      ['SUPPORTS', 'REFUTES', 'NEI', 'REFUTES']
+    );
+    assert.ok(quase(r.metricas.acuracia, 0.75));
+    // alerta de contradicao com limiar 0,72: so o par 2x20 (0,75) dispara; o 3x30 (0,60) nao
+    assert.strictEqual(r.alertaContradicao.limiar, 0.72);
+    assert.ok(quase(r.alertaContradicao.precisao, 1));
+    assert.ok(quase(r.alertaContradicao.revocacao, 1));
+    const l05 = r.curvaContradicao.find((c) => c.limiar === 0.5);
+    assert.ok(l05, 'curva deve incluir o limiar 0,5');
+    assert.ok(quase(l05.precisao, 0.5));
+    assert.ok(Array.isArray(r.ic95Acuracia) && r.ic95Acuracia.length === 2);
+    assert.strictEqual(r.falhas, 0);
+  }
+);
 
 caso('10. falha do classificador conta como falha e nao derruba a execucao', async () => {
   const pares = [{ claimId: 1, docId: 1, hipotese: 'h', premissa: 'p', rotulo: 'NEI' }];
@@ -173,19 +233,25 @@ caso('10. falha do classificador conta como falha e nao derruba a execucao', asy
   assert.strictEqual(r.metricas.n, 0);
 });
 
-caso('11. entrada no formato do aplicativo reproduz premissa [SEP] hipotese com os mesmos cortes', () => {
-  const premissa = 'p'.repeat(1500);
-  const hipotese = 'h'.repeat(1000);
-  const e = scifact.montarEntradaApp(premissa, hipotese);
-  assert.strictEqual(e, `${'p'.repeat(1200)} [SEP] ${'h'.repeat(900)}`);
-});
+caso(
+  '11. entrada no formato do aplicativo reproduz premissa [SEP] hipotese com os mesmos cortes',
+  () => {
+    const premissa = 'p'.repeat(1500);
+    const hipotese = 'h'.repeat(1000);
+    const e = scifact.montarEntradaApp(premissa, hipotese);
+    assert.strictEqual(e, `${'p'.repeat(1200)} [SEP] ${'h'.repeat(900)}`);
+  }
+);
 
 // ---------------------------------------------------------------------------
 // Relatorio reproduzivel
 // ---------------------------------------------------------------------------
 caso('12. relatorio JSON deterministico e Markdown com classes, licencas e sem NaN', async () => {
   const corpus = scifact.indexarCorpus(scifact.lerJsonl(corpusJsonl));
-  const pares = scifact.montarPares(scifact.lerJsonl(claimsJsonl), corpus, { modo: 'racional', semente: 13 });
+  const pares = scifact.montarPares(scifact.lerJsonl(claimsJsonl), corpus, {
+    modo: 'racional',
+    semente: 13,
+  });
   const r = await scifact.avaliarPares(pares, async (p, h) => classificadorSimulado(p, h));
   const meta = {
     modelo: 'custom-forensic-nli-int8',
@@ -203,7 +269,15 @@ caso('12. relatorio JSON deterministico e Markdown com classes, licencas e sem N
   assert.strictEqual(j.meta.semente, 13);
   assert.strictEqual(j.meta.arquivos.claims, 'h1');
   assert.strictEqual(j.resultado.nPares, 4);
-  for (const termo of ['SUPPORTS', 'REFUTES', 'NEI', 'macro-F1', 'CC BY 4.0', 'ODC-By 1.0', 'Wadden']) {
+  for (const termo of [
+    'SUPPORTS',
+    'REFUTES',
+    'NEI',
+    'macro-F1',
+    'CC BY 4.0',
+    'ODC-By 1.0',
+    'Wadden',
+  ]) {
     assert.ok(a.markdown.includes(termo), `markdown sem "${termo}"`);
   }
   assert.ok(!/NaN|undefined/.test(a.markdown));
@@ -215,7 +289,9 @@ caso('13. CLI rodar_scifact.cjs existe e responde a --ajuda', () => {
   assert.ok(fs.existsSync(cli), 'CLI ausente');
   const r = spawnSync(process.execPath, [cli, '--ajuda'], { encoding: 'utf8' });
   if (r.error && r.error.code === 'EPERM') {
-    console.log('   (aviso: spawn bloqueado neste ambiente; so a existencia do CLI foi verificada)');
+    console.log(
+      '   (aviso: spawn bloqueado neste ambiente; so a existencia do CLI foi verificada)'
+    );
     return;
   }
   assert.strictEqual(r.status, 0, r.stderr);

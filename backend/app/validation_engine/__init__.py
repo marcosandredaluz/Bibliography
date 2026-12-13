@@ -1,4 +1,4 @@
+from .open_detector import MARCADORES_IA, OpenDetectorStylometry
 from .verifier import AntiHallucinationVerifier
-from .open_detector import OpenDetectorStylometry, MARCADORES_IA
 
 __all__ = ["AntiHallucinationVerifier", "OpenDetectorStylometry", "MARCADORES_IA"]

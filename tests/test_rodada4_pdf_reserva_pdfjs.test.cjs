@@ -49,13 +49,16 @@ caso('2. Python lanca erro sincrono: tambem cai no pdfjs', async () => {
   assert.ok(t.includes('Augusto LA, Decottignies P'));
 });
 
-caso('3. regressao: Python sem sucesso (null ou sucesso=false) continua caindo no pdfjs', async () => {
-  for (const r of [null, { sucesso: false }, { sucesso: true, texto_completo: '' }]) {
-    comportamentoPython = async () => r;
-    const t = await extrairTextoPdfNoNode(PDF);
-    assert.ok(t.includes('Augusto LA, Decottignies P'), `falhou com ${JSON.stringify(r)}`);
+caso(
+  '3. regressao: Python sem sucesso (null ou sucesso=false) continua caindo no pdfjs',
+  async () => {
+    for (const r of [null, { sucesso: false }, { sucesso: true, texto_completo: '' }]) {
+      comportamentoPython = async () => r;
+      const t = await extrairTextoPdfNoNode(PDF);
+      assert.ok(t.includes('Augusto LA, Decottignies P'), `falhou com ${JSON.stringify(r)}`);
+    }
   }
-});
+);
 
 caso('4. regressao: Python com texto continua tendo prioridade', async () => {
   comportamentoPython = async () => ({
@@ -68,17 +71,20 @@ caso('4. regressao: Python com texto continua tendo prioridade', async () => {
   assert.ok(t.includes('TABELA 1'));
 });
 
-caso('5. regressao: Buffer sem caminho vai direto ao pdfjs; caminho inexistente devolve vazio', async () => {
-  let chamou = false;
-  comportamentoPython = async () => {
-    chamou = true;
-    return null;
-  };
-  const t = await extrairTextoPdfNoNode(fs.readFileSync(PDF));
-  assert.ok(t.includes('Augusto LA, Decottignies P'));
-  assert.strictEqual(chamou, false, 'Buffer nao passa pelo backend Python');
-  assert.strictEqual(await extrairTextoPdfNoNode(path.join(__dirname, 'nao_existe.pdf')), '');
-});
+caso(
+  '5. regressao: Buffer sem caminho vai direto ao pdfjs; caminho inexistente devolve vazio',
+  async () => {
+    let chamou = false;
+    comportamentoPython = async () => {
+      chamou = true;
+      return null;
+    };
+    const t = await extrairTextoPdfNoNode(fs.readFileSync(PDF));
+    assert.ok(t.includes('Augusto LA, Decottignies P'));
+    assert.strictEqual(chamou, false, 'Buffer nao passa pelo backend Python');
+    assert.strictEqual(await extrairTextoPdfNoNode(path.join(__dirname, 'nao_existe.pdf')), '');
+  }
+);
 
 caso('6. PDF corrompido continua devolvendo vazio sem lancar erro', async () => {
   comportamentoPython = async () => {

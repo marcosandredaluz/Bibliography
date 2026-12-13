@@ -49,7 +49,11 @@ function extrairTermos(ref = {}) {
     csl.title || '',
     csl.abstract || '',
     ref.descricao || '',
-    typeof csl.keywords === 'string' ? csl.keywords : Array.isArray(csl.keywords) ? csl.keywords.join(' ') : '',
+    typeof csl.keywords === 'string'
+      ? csl.keywords
+      : Array.isArray(csl.keywords)
+        ? csl.keywords.join(' ')
+        : '',
   ];
   const texto = blobs.join(' ').toLowerCase();
   const termos = texto
@@ -139,7 +143,8 @@ function construirGrafoCocitacao(refsMapeadas = [], gruposCitacao = []) {
   const arestaMap = new Map();
 
   for (const r of refsMapeadas || []) {
-    if (r.id) nosMap.set(r.id, { id: r.id, rotulo: r.primeiroSobrenome || r.id, ano: r.ano || null });
+    if (r.id)
+      nosMap.set(r.id, { id: r.id, rotulo: r.primeiroSobrenome || r.id, ano: r.ano || null });
   }
 
   const addAresta = (a, b) => {
@@ -219,7 +224,14 @@ function evolucaoTemporalTermos(refsMapeadas = [], anoReferencia = new Date().ge
   const porAno = new Map();
 
   for (const ref of refsMapeadas || []) {
-    const ano = Number(ref.ano || (ref.csl && ref.csl.issued && ref.csl.issued['date-parts'] && ref.csl.issued['date-parts'][0][0]) || 0);
+    const ano = Number(
+      ref.ano ||
+        (ref.csl &&
+          ref.csl.issued &&
+          ref.csl.issued['date-parts'] &&
+          ref.csl.issued['date-parts'][0][0]) ||
+        0
+    );
     if (!ano) continue;
     const termos = extrairTermos(ref);
     if (!porAno.has(ano)) porAno.set(ano, new Map());
@@ -232,13 +244,25 @@ function evolucaoTemporalTermos(refsMapeadas = [], anoReferencia = new Date().ge
   const resultado = [];
   for (const [ano, mapaTermos] of porAno.entries()) {
     const totalReferencias = (refsMapeadas || []).filter((r) => {
-      const a = Number(r.ano || (r.csl && r.csl.issued && r.csl.issued['date-parts'] && r.csl.issued['date-parts'][0][0]) || 0);
+      const a = Number(
+        r.ano ||
+          (r.csl &&
+            r.csl.issued &&
+            r.csl.issued['date-parts'] &&
+            r.csl.issued['date-parts'][0][0]) ||
+          0
+      );
       return a === ano;
     }).length;
     const termos = Array.from(mapaTermos.entries())
       .map(([termo, contagem]) => ({ termo, contagem }))
       .sort((a, b) => b.contagem - a.contagem);
-    resultado.push({ ano, totalReferencias, termos, totalTermos: termos.reduce((s, t) => s + t.contagem, 0) });
+    resultado.push({
+      ano,
+      totalReferencias,
+      termos,
+      totalTermos: termos.reduce((s, t) => s + t.contagem, 0),
+    });
   }
 
   resultado.sort((a, b) => b.ano - a.ano);
@@ -280,7 +304,10 @@ function metricasGrafo(grafo = {}) {
   const componentes = new Set(nos.map((no) => find(no.id))).size;
 
   const grauMaximo = nos.reduce((max, no) => Math.max(max, no.grau || 0), 0);
-  const autorMaisConectado = nos.reduce((best, no) => ((no.grau || 0) > (best.grau || 0) ? no : best), { id: null, grau: 0 });
+  const autorMaisConectado = nos.reduce(
+    (best, no) => ((no.grau || 0) > (best.grau || 0) ? no : best),
+    { id: null, grau: 0 }
+  );
 
   return {
     totalNos: n,
@@ -370,7 +397,9 @@ function exportarCsv({ grafoCoautoria, grafoCocitacao, evolucao } = {}, caminhoS
   const evo = Array.isArray(evolucao?.evolucao) ? evolucao.evolucao : [];
   for (const epoca of evo) {
     for (const t of epoca.termos || []) {
-      linhas.push(`${epoca.ano},${escXmlAttr(t.termo)},${t.contagem},${epoca.totalReferencias || 0}`);
+      linhas.push(
+        `${epoca.ano},${escXmlAttr(t.termo)},${t.contagem},${epoca.totalReferencias || 0}`
+      );
     }
   }
 

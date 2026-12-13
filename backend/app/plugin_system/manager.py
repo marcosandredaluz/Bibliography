@@ -2,21 +2,24 @@
 Gerenciador central de plugins baseado em Pluggy
 Camada: Plugin System
 """
-import os
-import sys
+
 import importlib
 import logging
-from typing import List, Dict, Any, Optional
+import os
+import sys
+from typing import Any
+
 import pluggy
 
-from .hookspecs import BibliografiaHookSpecs, PROJECT_NAME
+from .hookspecs import PROJECT_NAME, BibliografiaHookSpecs
 
 logger = logging.getLogger("bibliografia.plugins")
+
 
 class BibliografiaPluginManager:
     """Gerencia o ciclo de vida dos plugins do Bibliografia Forense."""
 
-    def __init__(self, plugins_dir: Optional[str] = None):
+    def __init__(self, plugins_dir: str | None = None):
         self.pm = pluggy.PluginManager(PROJECT_NAME)
         self.pm.add_hookspecs(BibliografiaHookSpecs)
         self.plugins_dir = plugins_dir or os.path.abspath(
@@ -48,11 +51,11 @@ class BibliografiaPluginManager:
                     except Exception as e:
                         logger.error(f"Erro ao carregar plugin '{item}': {e}")
 
-    def registrar_plugin_manualmente(self, plugin_obj: Any, name: Optional[str] = None):
+    def registrar_plugin_manualmente(self, plugin_obj: Any, name: str | None = None):
         """Permite injeção de plugins programaticamente."""
         self.pm.register(plugin_obj, name=name)
 
-    def obter_tipologias_registradas(self) -> List[Dict[str, Any]]:
+    def obter_tipologias_registradas(self) -> list[dict[str, Any]]:
         resultado = []
         for tipos in self.pm.hook.registrar_tipologias_documentais():
             if tipos and isinstance(tipos, list):
@@ -62,21 +65,21 @@ class BibliografiaPluginManager:
     def inicializar_banco_dados(self, db_conn: Any):
         self.pm.hook.ao_inicializar_banco(db_conn=db_conn)
 
-    def obter_extratores_metadados(self) -> List[Any]:
+    def obter_extratores_metadados(self) -> list[Any]:
         extratores = []
         for lista in self.pm.hook.adicionar_extratores_metadados():
             if lista and isinstance(lista, list):
                 extratores.extend(lista)
         return extratores
 
-    def obter_estilos_csl(self) -> List[Dict[str, str]]:
+    def obter_estilos_csl(self) -> list[dict[str, str]]:
         estilos = []
         for lista in self.pm.hook.injetar_estilos_csl():
             if lista and isinstance(lista, list):
                 estilos.extend(lista)
         return estilos
 
-    def auditar_documento(self, documento_texto: str) -> List[Dict[str, Any]]:
+    def auditar_documento(self, documento_texto: str) -> list[dict[str, Any]]:
         achados = []
         for lista in self.pm.hook.auditar_normativas_especificas(documento_texto=documento_texto):
             if lista and isinstance(lista, list):

@@ -1,6 +1,6 @@
 /**
  * tests/test_statcheck_forense.test.cjs
- * 
+ *
  * Bateria de Testes Unitários para o Módulo de Auditoria Estatística (statcheck).
  */
 
@@ -20,7 +20,10 @@ console.log('--- INICIANDO TESTES DO MÓDULO FORENSE ESTATÍSTICO (STATCHECK) --
   assert(Math.abs(pT - 0.0208) < 0.001, `t(28)=2.45 deve resultar em p ≈ 0.0208 (obtido: ${pT})`);
 
   const pF = stat.pValorF(3.89, 2, 45);
-  assert(Math.abs(pF - 0.0276) < 0.001, `F(2, 45)=3.89 deve resultar em p ≈ 0.0276 (obtido: ${pF})`);
+  assert(
+    Math.abs(pF - 0.0276) < 0.001,
+    `F(2, 45)=3.89 deve resultar em p ≈ 0.0276 (obtido: ${pF})`
+  );
 
   const pChi = stat.pValorChi2(3.8415, 1);
   assert(Math.abs(pChi - 0.05) < 0.001, `χ²(1)=3.8415 deve resultar em p ≈ 0.05 (obtido: ${pChi})`);
@@ -28,7 +31,9 @@ console.log('--- INICIANDO TESTES DO MÓDULO FORENSE ESTATÍSTICO (STATCHECK) --
   const pR = stat.pValorR(0.28, 48);
   assert(Math.abs(pR - 0.0489) < 0.002, `r(48)=0.28 deve resultar em p ≈ 0.0489 (obtido: ${pR})`);
 
-  console.log('✓ 1. Precisão Analítica: Distribuições Z, t, F, χ² e r validadas com tolerância < 10^-3.');
+  console.log(
+    '✓ 1. Precisão Analítica: Distribuições Z, t, F, χ² e r validadas com tolerância < 10^-3.'
+  );
 }
 
 // 2. Extração no Texto
@@ -61,7 +66,7 @@ console.log('--- INICIANDO TESTES DO MÓDULO FORENSE ESTATÍSTICO (STATCHECK) --
     estatisticaValor: 2.45,
     operadorP: '=',
     pRelatado: 0.02,
-    textoBruto: 't(28) = 2.45, p = 0.02'
+    textoBruto: 't(28) = 2.45, p = 0.02',
   });
   assert.strictEqual(tOk.status, 'consistente');
 
@@ -72,7 +77,7 @@ console.log('--- INICIANDO TESTES DO MÓDULO FORENSE ESTATÍSTICO (STATCHECK) --
     estatisticaValor: 2.45,
     operadorP: '=',
     pRelatado: 0.045, // Na verdade é ~0.0208 (> 0.015 de diferença)
-    textoBruto: 't(28) = 2.45, p = 0.045'
+    textoBruto: 't(28) = 2.45, p = 0.045',
   });
   assert.strictEqual(tIncNum.status, 'inconsistencia_estatistica');
 
@@ -80,10 +85,10 @@ console.log('--- INICIANDO TESTES DO MÓDULO FORENSE ESTATÍSTICO (STATCHECK) --
   const tPhack = stat.auditarTesteEstatistico({
     tipo: 't',
     df1: 28,
-    estatisticaValor: 1.20,
+    estatisticaValor: 1.2,
     operadorP: '<',
     pRelatado: 0.05,
-    textoBruto: 't(28) = 1.20, p < .05'
+    textoBruto: 't(28) = 1.20, p < .05',
   });
   assert.strictEqual(tPhack.status, 'inconsistencia_grave_decisao');
   assert(tPhack.mensagem.includes('ERRO CRÍTICO DE DECISÃO ESTATÍSTICA'));
@@ -95,19 +100,33 @@ console.log('--- INICIANDO TESTES DO MÓDULO FORENSE ESTATÍSTICO (STATCHECK) --
     estatisticaValor: 2.45,
     operadorP: '=',
     pRelatado: 1.25,
-    textoBruto: 't(28) = 2.45, p = 1.25'
+    textoBruto: 't(28) = 2.45, p = 1.25',
   });
   assert.strictEqual(tImp.status, 'p_valor_impossivel');
 
-  console.log('✓ 3. Classificação Forense: P-hacking, erros de decisão e inconsistências identificados.');
+  console.log(
+    '✓ 3. Classificação Forense: P-hacking, erros de decisão e inconsistências identificados.'
+  );
 }
 
 // 4. Auditoria em Nível de Manuscrito
 {
   const paragrafos = [
-    { texto: 'Os escores do grupo controle foram t(28) = 2.45, p = 0.02 na avaliação basal.', numParagrafo: 3, numLinha: 1 },
-    { texto: 'No desfecho secundário, reportou-se t(28) = 1.15, p < .05 com melhora aparente.', numParagrafo: 4, numLinha: 5 },
-    { texto: 'O teste de Pearson resultou em χ²(1) = 4.12, p = .042.', numParagrafo: 5, numLinha: 8 }
+    {
+      texto: 'Os escores do grupo controle foram t(28) = 2.45, p = 0.02 na avaliação basal.',
+      numParagrafo: 3,
+      numLinha: 1,
+    },
+    {
+      texto: 'No desfecho secundário, reportou-se t(28) = 1.15, p < .05 com melhora aparente.',
+      numParagrafo: 4,
+      numLinha: 5,
+    },
+    {
+      texto: 'O teste de Pearson resultou em χ²(1) = 4.12, p = .042.',
+      numParagrafo: 5,
+      numLinha: 8,
+    },
   ];
 
   const resultado = stat.auditarEstatisticaDoManuscrito(paragrafos);

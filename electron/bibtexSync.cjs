@@ -15,10 +15,7 @@ const MAPEAMENTO_TIPOS = {
 
 function escaparBibtex(str) {
   if (!str) return '';
-  return String(str)
-    .replace(/\\/g, '\\\\')
-    .replace(/[{}]/g, '')
-    .replace(/[#&_]/g, '\\$&');
+  return String(str).replace(/\\/g, '\\\\').replace(/[{}]/g, '').replace(/[#&_]/g, '\\$&');
 }
 
 function cslParaBibtexEntry(ref) {

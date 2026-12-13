@@ -10,7 +10,8 @@ function limparDoi(d) {
   return d.replace(/[.,;:)\]}]+$/, '');
 }
 
-const TITULO_RUIM = /^(microsoft word|untitled|sem t[ií]tulo|document|\s*$)|\.(docx?|pdf|tex|indd)$/i;
+const TITULO_RUIM =
+  /^(microsoft word|untitled|sem t[ií]tulo|document|\s*$)|\.(docx?|pdf|tex|indd)$/i;
 
 export async function analisarPdf(bytes) {
   const dados = bytes instanceof Uint8Array ? new Uint8Array(bytes) : new Uint8Array(bytes || []);
@@ -20,7 +21,9 @@ export async function analisarPdf(bytes) {
     let meta = null;
     try {
       meta = await docPdf.getMetadata();
-    } catch { /* sem metadados */ }
+    } catch {
+      /* sem metadados */
+    }
 
     let texto = '';
     const paginas = Math.min(docPdf.numPages, 3);
@@ -31,10 +34,18 @@ export async function analisarPdf(bytes) {
     }
 
     const info = meta?.info || {};
-    const fontes = [info.Subject, info.Keywords, meta?.metadata?.get?.('dc:identifier'), meta?.metadata?.get?.('prism:doi'), texto];
+    const fontes = [
+      info.Subject,
+      info.Keywords,
+      meta?.metadata?.get?.('dc:identifier'),
+      meta?.metadata?.get?.('prism:doi'),
+      texto,
+    ];
     let doi = null;
     for (const f of fontes) {
-      const matchDoi = String(f || '').replace(/doi\.org\//gi, ' ').match(RE_DOI);
+      const matchDoi = String(f || '')
+        .replace(/doi\.org\//gi, ' ')
+        .match(RE_DOI);
       if (matchDoi) {
         doi = limparDoi(matchDoi[1]);
         break;
@@ -42,11 +53,19 @@ export async function analisarPdf(bytes) {
     }
 
     const titulo = info.Title && !TITULO_RUIM.test(info.Title.trim()) ? info.Title.trim() : null;
-    return { doi, titulo, autor: info.Author || null, paginas: docPdf.numPages, texto: texto.slice(0, 4000) };
+    return {
+      doi,
+      titulo,
+      autor: info.Author || null,
+      paginas: docPdf.numPages,
+      texto: texto.slice(0, 4000),
+    };
   } finally {
     try {
       if (typeof docPdf?.destroy === 'function') await docPdf.destroy();
       else if (typeof tarefa?.destroy === 'function') await tarefa.destroy();
-    } catch { /* ignora erro de cleanup */ }
+    } catch {
+      /* ignora erro de cleanup */
+    }
   }
 }

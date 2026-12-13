@@ -18,7 +18,8 @@ const { auditarManuscrito } = require('../electron/auditor.cjs');
 function contarTotalAlertasAtivos(res) {
   return (
     (res.citacoesSemReferencia?.length || 0) +
-    (res.refsMapeadas?.filter((r) => !r.citadaNoTexto && !r.conflitoParsingNeutralizado).length || 0) +
+    (res.refsMapeadas?.filter((r) => !r.citadaNoTexto && !r.conflitoParsingNeutralizado).length ||
+      0) +
     (res.alertasAtribuicaoFalsa?.length || 0) +
     (res.alertasPlagio?.length || 0) +
     (res.alertasPrecisao?.length || 0)
@@ -75,7 +76,8 @@ async function executarCenarioNatureVancouver() {
           csl: {
             id: 'lancet-patel-2023',
             type: 'article-journal',
-            title: 'Electronic immunization registries and cold-chain compliance in healthcare facilities',
+            title:
+              'Electronic immunization registries and cold-chain compliance in healthcare facilities',
             author: [
               { family: 'Patel', given: 'Kiran' },
               { family: 'Liu', given: 'Yan' },
@@ -225,10 +227,20 @@ async function executarCenarioAbntEngenharia() {
   const alertasCepTcle = (res.alertasMetodologiaClinica || []).filter((a) =>
     ['ausencia_aprovacao_etica', 'ausencia_mencao_tcle'].includes(a.tipo)
   );
-  const alertasSiglas = (res.alertasIntraDocumento || []).filter((a) => a.codigo === 'SIGLA_SEM_DEFINICAO');
+  const alertasSiglas = (res.alertasIntraDocumento || []).filter(
+    (a) => a.codigo === 'SIGLA_SEM_DEFINICAO'
+  );
 
-  assert.strictEqual(res.estiloBibliograficoDetectado, 'abnt', 'Cenário B deve detectar estilo ABNT');
-  assert.strictEqual(alertasCepTcle.length, 0, 'Cenário B (Engenharia/Computação) deve ter 0 alertas CEP/TCLE');
+  assert.strictEqual(
+    res.estiloBibliograficoDetectado,
+    'abnt',
+    'Cenário B deve detectar estilo ABNT'
+  );
+  assert.strictEqual(
+    alertasCepTcle.length,
+    0,
+    'Cenário B (Engenharia/Computação) deve ter 0 alertas CEP/TCLE'
+  );
   assert.strictEqual(
     alertasSiglas.length,
     0,
@@ -281,7 +293,8 @@ async function executarCenarioJuridicoPtBr() {
           csl: {
             id: 'jur-lgpd-2018',
             type: 'legislation',
-            title: 'Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de Proteção de Dados Pessoais (LGPD)',
+            title:
+              'Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de Proteção de Dados Pessoais (LGPD)',
             author: [{ literal: 'BRASIL' }],
             issued: { 'date-parts': [[2018]] },
           },
@@ -349,9 +362,14 @@ async function executarCenarioJuridicoPtBr() {
     modulo: 'todos',
   });
 
-  assert.strictEqual(res.estiloBibliograficoDetectado, 'abnt', 'Cenário C deve detectar estilo ABNT');
+  assert.strictEqual(
+    res.estiloBibliograficoDetectado,
+    'abnt',
+    'Cenário C deve detectar estilo ABNT'
+  );
   const todasInstitucionaisOuNormas = (res.refsMapeadas || []).every(
-    (r) => r.natureza === 'norma_livro_institucional' && r.statusAutenticidade === 'institucional_tese'
+    (r) =>
+      r.natureza === 'norma_livro_institucional' && r.statusAutenticidade === 'institucional_tese'
   );
   assert.strictEqual(
     todasInstitucionaisOuNormas,
@@ -411,7 +429,8 @@ async function executarCenarioSabotadoMultidominio() {
           csl: {
             id: 'sab-nunes-2024',
             type: 'article-journal',
-            title: 'Multicenter randomized trial of antihypertensive telemonitoring and mortality outcomes',
+            title:
+              'Multicenter randomized trial of antihypertensive telemonitoring and mortality outcomes',
             author: [{ family: 'Nunes', given: 'Rafael' }],
             issued: { 'date-parts': [[2024]] },
             'container-title': 'Journal of Clinical Trials',
@@ -430,7 +449,8 @@ async function executarCenarioSabotadoMultidominio() {
           csl: {
             id: 'sab-silva-2023',
             type: 'article-journal',
-            title: 'Electronic immunization registries and vaccine cold-chain traceability in primary care',
+            title:
+              'Electronic immunization registries and vaccine cold-chain traceability in primary care',
             author: [{ family: 'Silva', given: 'Maria' }],
             issued: { 'date-parts': [[2023]] },
             'container-title': 'Revista de Saúde Pública',
@@ -549,9 +569,7 @@ async function executarCenarioSabotadoMultidominio() {
     'DIVERGENCIA_RESUMO_RESULTADOS',
   ]);
   const falsosPositivos = (res.alertasPrecisao || []).filter(
-    (a) =>
-      a.tipo !== 'citacao_multipla_intruso' &&
-      !codigosConhecidos.has(a.codigo)
+    (a) => a.tipo !== 'citacao_multipla_intruso' && !codigosConhecidos.has(a.codigo)
   ).length;
   assert.strictEqual(
     falsosPositivos,
@@ -569,9 +587,13 @@ async function executarCenarioSabotadoMultidominio() {
 }
 
 function imprimirTabelaBenchmark(resultados) {
-  console.log('\n=========================================================================================================');
+  console.log(
+    '\n========================================================================================================='
+  );
   console.log('🏆 BENCHMARK OURO MULTIDOMÍNIO — BIBLIOGRAFIA v1.2.0');
-  console.log('=========================================================================================================');
+  console.log(
+    '========================================================================================================='
+  );
   const rows = resultados.map((r) => ({
     Cenário: r.cenario,
     'Estilo Detectado': r.estiloDetectado,

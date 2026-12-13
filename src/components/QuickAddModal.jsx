@@ -13,7 +13,10 @@ function detectarTipo(texto) {
     return { tipo: 'pmid', valor: s.replace(/\D/g, '') };
   }
   const limpo = s.replace(/[^0-9Xx]/g, '');
-  if ((limpo.length === 10 || limpo.length === 13) && /^[0-9-]+x?$/i.test(s.replace(/^isbn\s*:?\s*/i, ''))) {
+  if (
+    (limpo.length === 10 || limpo.length === 13) &&
+    /^[0-9-]+x?$/i.test(s.replace(/^isbn\s*:?\s*/i, ''))
+  ) {
     return { tipo: 'isbn', valor: limpo };
   }
   return { tipo: 'titulo', valor: s };
@@ -72,7 +75,10 @@ export default function QuickAddModal({ onFechar, onImportarCsl, onImportarPdfs,
   };
 
   const criarEmBranco = async () => {
-    await onImportarCsl({ type: 'article-journal', title: entrada.trim() || 'Nova referência' }, statusInicial);
+    await onImportarCsl(
+      { type: 'article-journal', title: entrada.trim() || 'Nova referência' },
+      statusInicial
+    );
     onFechar();
   };
 
@@ -99,17 +105,26 @@ export default function QuickAddModal({ onFechar, onImportarCsl, onImportarPdfs,
       <form onSubmit={submeter} className="form-rapido">
         <label className="campo">
           <span className="campo-rotulo">
-            {tr('Cole um DOI, PMID (PubMed), link do PubMed, ISBN de livro ou digite palavras do título', 'Paste a DOI, PMID (PubMed), PubMed URL, book ISBN, or type title keywords')}
+            {tr(
+              'Cole um DOI, PMID (PubMed), link do PubMed, ISBN de livro ou digite palavras do título',
+              'Paste a DOI, PMID (PubMed), PubMed URL, book ISBN, or type title keywords'
+            )}
           </span>
           <div className="linha-form">
             <input
               autoFocus
               value={entrada}
               onChange={(e) => setEntrada(e.target.value)}
-              placeholder={tr('Ex.: 10.1056/NEJMoa2034577  ou  33301246  ou  9788535902778  ou  título do artigo…', 'e.g., 10.1056/NEJMoa2034577  or  33301246  or  9788535902778  or  paper title…')}
+              placeholder={tr(
+                'Ex.: 10.1056/NEJMoa2034577  ou  33301246  ou  9788535902778  ou  título do artigo…',
+                'e.g., 10.1056/NEJMoa2034577  or  33301246  or  9788535902778  or  paper title…'
+              )}
             />
             <button type="submit" className="btn primario" disabled={carregando || !entrada.trim()}>
-              <Icone nome="search" tam={15} /> {carregando ? tr('Buscando…', 'Searching…') : tr('Buscar / Importar', 'Search / Import')}
+              <Icone nome="search" tam={15} />{' '}
+              {carregando
+                ? tr('Buscando…', 'Searching…')
+                : tr('Buscar / Importar', 'Search / Import')}
             </button>
           </div>
         </label>
@@ -119,8 +134,12 @@ export default function QuickAddModal({ onFechar, onImportarCsl, onImportarPdfs,
             <span>{tr('Entrar como:', 'Import as:')}</span>
             <select value={statusInicial} onChange={(e) => setStatusInicial(e.target.value)}>
               <option value="a_ler">{tr('A ler', 'To read')}</option>
-              <option value="consultada">{tr('Consultada (lida/fichada)', 'Consulted (read/noted)')}</option>
-              <option value="citada">{tr('Citada (usada no texto)', 'Cited (used in manuscript)')}</option>
+              <option value="consultada">
+                {tr('Consultada (lida/fichada)', 'Consulted (read/noted)')}
+              </option>
+              <option value="citada">
+                {tr('Citada (usada no texto)', 'Cited (used in manuscript)')}
+              </option>
             </select>
           </label>
           <div className="acoes-direita">
@@ -131,7 +150,10 @@ export default function QuickAddModal({ onFechar, onImportarCsl, onImportarPdfs,
               type="button"
               className="btn secundario"
               onClick={escolherPastaComPdfs}
-              title={tr('Escolhe uma pasta inteira do computador e importa todos os PDFs dentro dela', 'Select an entire folder and import all PDFs inside it')}
+              title={tr(
+                'Escolhe uma pasta inteira do computador e importa todos os PDFs dentro dela',
+                'Select an entire folder and import all PDFs inside it'
+              )}
             >
               <Icone nome="folder" tam={14} /> {tr('Pasta de PDFs', 'PDF Folder')}
             </button>
@@ -142,11 +164,20 @@ export default function QuickAddModal({ onFechar, onImportarCsl, onImportarPdfs,
                 const res = await window.api.imp.escolherEImportar(statusInicial);
                 if (res?.importadas) {
                   await onRecarregar?.();
-                  avisar(tr(`${res.importadas} referências importadas do arquivo RIS/BibTeX!`, `${res.importadas} references imported from RIS/BibTeX!`), 'ok');
+                  avisar(
+                    tr(
+                      `${res.importadas} referências importadas do arquivo RIS/BibTeX!`,
+                      `${res.importadas} references imported from RIS/BibTeX!`
+                    ),
+                    'ok'
+                  );
                   onFechar();
                 }
               }}
-              title={tr('Importar arquivo .ris, .nbib (PubMed) ou .bib (BibTeX) exportado das bases', 'Import .ris, .nbib (PubMed), or .bib (BibTeX) file')}
+              title={tr(
+                'Importar arquivo .ris, .nbib (PubMed) ou .bib (BibTeX) exportado das bases',
+                'Import .ris, .nbib (PubMed), or .bib (BibTeX) file'
+              )}
             >
               <Icone nome="file" tam={14} /> RIS / BibTeX
             </button>
@@ -159,7 +190,12 @@ export default function QuickAddModal({ onFechar, onImportarCsl, onImportarPdfs,
 
       {resultados.length > 0 && (
         <div className="lista-resultados-modal">
-          <h5>{tr('Resultados encontrados no Crossref — clique em Importar:', 'Crossref Matches — click Import:')}</h5>
+          <h5>
+            {tr(
+              'Resultados encontrados no Crossref — clique em Importar:',
+              'Crossref Matches — click Import:'
+            )}
+          </h5>
           {resultados.map((r) => (
             <div key={r.doi} className="item-resultado-modal">
               <div>
@@ -168,7 +204,11 @@ export default function QuickAddModal({ onFechar, onImportarCsl, onImportarPdfs,
                   {[r.autores, r.ano, r.fonte, r.doi].filter(Boolean).join(' · ')}
                 </div>
               </div>
-              <button className="btn pequeno primario" onClick={() => importarDoResultado(r)} disabled={carregando}>
+              <button
+                className="btn pequeno primario"
+                onClick={() => importarDoResultado(r)}
+                disabled={carregando}
+              >
                 {tr('Importar', 'Import')}
               </button>
             </div>

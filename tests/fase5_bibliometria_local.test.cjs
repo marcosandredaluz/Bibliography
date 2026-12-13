@@ -53,16 +53,26 @@ async function runTests() {
     const grafoCoautoria = construirGrafoCoautoria(refsCoautoria);
 
     // Nós únicos: Silva, Santos, Oliveira, Costa, Pereira, Almeida = 6
-    assert.strictEqual(grafoCoautoria.nos.length, 6, 'Grafo de coautoria deve ter 6 autores distintos');
+    assert.strictEqual(
+      grafoCoautoria.nos.length,
+      6,
+      'Grafo de coautoria deve ter 6 autores distintos'
+    );
     // Silva-Santos, Silva-Oliveira, Santos-Oliveira (ref 2024 x2) + Costa-Pereira (ref 2023 x2) = 4 arestas unicas
     assert.strictEqual(grafoCoautoria.arestas.length, 4, 'Quatro arestas unicas de coautoria');
 
     // Silva e Santos coautentram (refs 2024 x2)
     const arestaSilvaSantos = grafoCoautoria.arestas.find(
-      (a) => (a.origem === 'silva' && a.destino === 'santos') || (a.origem === 'santos' && a.destino === 'silva')
+      (a) =>
+        (a.origem === 'silva' && a.destino === 'santos') ||
+        (a.origem === 'santos' && a.destino === 'silva')
     );
     assert(arestaSilvaSantos, 'Aresta Silva-Santos deve existir');
-    assert.strictEqual(arestaSilvaSantos.peso, 2, 'Peso da aresta Silva-Santos = 2 (duas referencias de 2024)');
+    assert.strictEqual(
+      arestaSilvaSantos.peso,
+      2,
+      'Peso da aresta Silva-Santos = 2 (duas referencias de 2024)'
+    );
 
     // Almeida sozinho => grau 0, sem arestas
     const noAlmeida = grafoCoautoria.nos.find((n) => n.id === 'almeida');
@@ -85,16 +95,18 @@ async function runTests() {
     assert.strictEqual(grafoCocitacao.nos.length, 5, '5 referencias sao nos do grafo de cocitacao');
     // Silva-2024 e Santos-2024 aparecem juntas no grupo 1 => aresta
     const arestaCocit = grafoCocitacao.arestas.find(
-      (a) => (a.origem === 'ref-Silva-2024' && a.destino === 'ref-Santos-2024') ||
-             (a.origem === 'ref-Santos-2024' && a.destino === 'ref-Silva-2024')
+      (a) =>
+        (a.origem === 'ref-Silva-2024' && a.destino === 'ref-Santos-2024') ||
+        (a.origem === 'ref-Santos-2024' && a.destino === 'ref-Silva-2024')
     );
     assert(arestaCocit, 'Aresta de cocitacao Silva-2024 <-> Santos-2024 deve existir');
     assert.strictEqual(arestaCocit.peso, 1, 'Peso da cocitacao = 1');
 
     // Silva-2024 e Almeida-2022 aparecem juntas no grupo 2
     const arestaCocit2 = grafoCocitacao.arestas.find(
-      (a) => (a.origem === 'ref-Silva-2024' && a.destino === 'ref-Almeida-2022') ||
-             (a.origem === 'ref-Almeida-2022' && a.destino === 'ref-Silva-2024')
+      (a) =>
+        (a.origem === 'ref-Silva-2024' && a.destino === 'ref-Almeida-2022') ||
+        (a.origem === 'ref-Almeida-2022' && a.destino === 'ref-Silva-2024')
     );
     assert(arestaCocit2, 'Aresta de cocitacao Silva-2024 <-> Almeida-2022 deve existir');
 
@@ -107,7 +119,11 @@ async function runTests() {
 
     assert(Array.isArray(grafoAcoplamento.arestas), 'Deve retornar lista de arestas');
     // Acoplamento entre refs que aparecem juntas em algum grupo
-    assert.strictEqual(grafoAcoplamento.arestas.length >= 1, true, 'Deve haver pelo menos 1 aresta de acoplamento');
+    assert.strictEqual(
+      grafoAcoplamento.arestas.length >= 1,
+      true,
+      'Deve haver pelo menos 1 aresta de acoplamento'
+    );
 
     console.log('✓ Grafo de Acoplamento Bibliografico passed');
 
@@ -122,7 +138,11 @@ async function runTests() {
     assert.strictEqual(termo2024.totalReferencias, 2, 'Duas referencias de 2024');
     const saude2024 = termo2024.termos.find((t) => t.termo === 'saude');
     assert(saude2024, 'Termo saude deve aparecer em 2024');
-    assert.strictEqual(saude2024.contagem, 8, 'saude aparece 8 vezes em 2024 (title+abstract+descricao+keywords em 2 refs)');
+    assert.strictEqual(
+      saude2024.contagem,
+      8,
+      'saude aparece 8 vezes em 2024 (title+abstract+descricao+keywords em 2 refs)'
+    );
 
     const termo2023 = evolucao.find((e) => e.ano === 2023);
     assert(termo2023, 'Evolucao deve incluir ano 2023');
@@ -138,7 +158,10 @@ async function runTests() {
     assert.strictEqual(resJson.ok, true);
     assert(fs.existsSync(jsonPath), 'Arquivo JSON deve ser gravado');
     const conteudoJson = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
-    assert(Array.isArray(conteudoJson.grafoCoautoria.nos), 'JSON deve conter nos do grafo de coautoria');
+    assert(
+      Array.isArray(conteudoJson.grafoCoautoria.nos),
+      'JSON deve conter nos do grafo de coautoria'
+    );
     assert(Array.isArray(conteudoJson.evolucaoTemporal), 'JSON deve conter evolucao temporal');
 
     console.log('✓ Exportacao JSON passed');
@@ -152,7 +175,10 @@ async function runTests() {
     assert(fs.existsSync(csvPath), 'Arquivo CSV deve ser gravado');
     const conteudoCsv = fs.readFileSync(csvPath, 'utf8');
     assert(conteudoCsv.includes('autor,grau'), 'CSV deve conter cabecalho de autores/grau');
-    assert(conteudoCsv.includes('ano,termo,contagem'), 'CSV deve conter cabecalho de evolucao temporal');
+    assert(
+      conteudoCsv.includes('ano,termo,contagem'),
+      'CSV deve conter cabecalho de evolucao temporal'
+    );
 
     console.log('✓ Exportacao CSV passed');
 
@@ -177,7 +203,10 @@ async function runTests() {
     const metricas = metricasGrafo(grafoCoautoria);
     assert(Number.isFinite(metricas.densidade), 'Densidade deve ser numerica finita');
     assert(Number.isFinite(metricas.grauMedio), 'Grau medio deve ser numerico finito');
-    assert(Number.isInteger(metricas.componentesConectados), 'Componentes conectados deve ser inteiro');
+    assert(
+      Number.isInteger(metricas.componentesConectados),
+      'Componentes conectados deve ser inteiro'
+    );
 
     console.log('✓ Metricas de Grafo passed');
     console.log('ALL FASE 5 TESTS PASSED');

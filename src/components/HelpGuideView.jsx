@@ -5,14 +5,23 @@ import { useI18n } from '../i18n.jsx';
  * Faixa de tutorial contextual recolhível para o topo das telas principais.
  * Mantém a preferência de exibição salva em localStorage.
  */
-export function TutorialEtapa({ idEtapa, titulo, resumo, passos = [], abertoPorPadrao = true, acoesExtras = null }) {
+export function TutorialEtapa({
+  idEtapa,
+  titulo,
+  resumo,
+  passos = [],
+  abertoPorPadrao = true,
+  acoesExtras = null,
+}) {
   const { tr } = useI18n();
   const chaveStorage = `bib_tutorial_etapa_${idEtapa}`;
   const [aberto, setAberto] = useState(() => {
     try {
       const salvo = localStorage.getItem(chaveStorage);
       if (salvo !== null) return salvo === '1';
-    } catch {}
+    } catch {
+      /* ignorado propositalmente */
+    }
     return abertoPorPadrao;
   });
 
@@ -21,19 +30,25 @@ export function TutorialEtapa({ idEtapa, titulo, resumo, passos = [], abertoPorP
     setAberto(novo);
     try {
       localStorage.setItem(chaveStorage, novo ? '1' : '0');
-    } catch {}
+    } catch {
+      /* ignorado propositalmente */
+    }
   };
 
   return (
     <div className={`tutorial-etapa-box ${aberto ? 'aberto' : 'fechado'}`}>
       <div className="tutorial-etapa-cabecalho" onClick={alternar}>
         <div className="tutorial-etapa-titulo">
-          <span className="badge-tutorial-etapa">{tr('ROTEIRO DA ETAPA', 'STEP-BY-STEP GUIDE')}</span>
+          <span className="badge-tutorial-etapa">
+            {tr('ROTEIRO DA ETAPA', 'STEP-BY-STEP GUIDE')}
+          </span>
           <strong>{titulo}</strong>
           {!aberto && <span className="tutorial-etapa-resumo">— {resumo}</span>}
         </div>
         <button type="button" className="btn-toggle-tutorial">
-          {aberto ? tr('▲ Ocultar passo a passo', '▲ Hide walkthrough') : tr('▼ Ver passo a passo', '▼ Show walkthrough')}
+          {aberto
+            ? tr('▲ Ocultar passo a passo', '▲ Hide walkthrough')
+            : tr('▼ Ver passo a passo', '▼ Show walkthrough')}
         </button>
       </div>
 
@@ -307,7 +322,7 @@ const CAPITULOS_MANUAL_EN = [
       {
         subtitulo: '6.1. End-to-end systematic review workflow',
         texto:
-          'Combines two-level deduplication, title/abstract screening by one or two independent reviewers (blinded in the interface, with conflict resolution and Cohen\'s kappa), local active-learning prioritization, real-time PRISMA 2020 diagram generation, and human-verified RoB 2 / ROBINS-I assessments with SHA-256 audit trail.',
+          "Combines two-level deduplication, title/abstract screening by one or two independent reviewers (blinded in the interface, with conflict resolution and Cohen's kappa), local active-learning prioritization, real-time PRISMA 2020 diagram generation, and human-verified RoB 2 / ROBINS-I assessments with SHA-256 audit trail.",
       },
     ],
   },
@@ -341,7 +356,9 @@ export default function HelpGuideView({
     setPassosConcluidos(novo);
     try {
       localStorage.setItem('bib_checklist_tutorial_v12', JSON.stringify(novo));
-    } catch {}
+    } catch {
+      /* ignorado propositalmente */
+    }
   };
 
   const capitulosFiltrados = capitulosAtivos.filter((cap) => {
@@ -357,24 +374,31 @@ export default function HelpGuideView({
   });
 
   const copiarManualCompleto = () => {
-    const texto = capitulosAtivos.map((cap) => {
-      const blocos = cap.conteudo
-        .map((c) => {
-          const linhas = [c.subtitulo];
-          if (c.texto) linhas.push(c.texto);
-          if (c.itens) linhas.push(...c.itens.map((i) => `  • ${i}`));
-          return linhas.join('\n');
-        })
-        .join('\n\n');
-      return `${cap.titulo}\n${'='.repeat(cap.titulo.length)}\n\n${blocos}`;
-    }).join('\n\n\n');
+    const texto = capitulosAtivos
+      .map((cap) => {
+        const blocos = cap.conteudo
+          .map((c) => {
+            const linhas = [c.subtitulo];
+            if (c.texto) linhas.push(c.texto);
+            if (c.itens) linhas.push(...c.itens.map((i) => `  • ${i}`));
+            return linhas.join('\n');
+          })
+          .join('\n\n');
+        return `${cap.titulo}\n${'='.repeat(cap.titulo.length)}\n\n${blocos}`;
+      })
+      .join('\n\n\n');
 
     if (window.api?.sistema?.copiarTexto) {
       window.api.sistema.copiarTexto(texto);
     } else {
       navigator.clipboard?.writeText(texto);
     }
-    alert(tr('Manual de uso (v1.2.0) copiado para a área de transferência.', 'User manual (v1.2.0) copied to clipboard.'));
+    alert(
+      tr(
+        'Manual de uso (v1.2.0) copiado para a área de transferência.',
+        'User manual (v1.2.0) copied to clipboard.'
+      )
+    );
   };
 
   return (
@@ -382,7 +406,12 @@ export default function HelpGuideView({
       {/* BANNER SUPERIOR COM SELETOR DE MODO */}
       <div className="guia-banner">
         <div>
-          <h2>{tr('Guia de Operação e Manual de Referência (v1.2.0)', 'User Guide & Reference Manual (v1.2.0)')}</h2>
+          <h2>
+            {tr(
+              'Guia de Operação e Manual de Referência (v1.2.0)',
+              'User Guide & Reference Manual (v1.2.0)'
+            )}
+          </h2>
           <p>
             {tr(
               'Instruções práticas cobrindo armazenamento em nuvem, navegação lateral, leitor de PDFs, auditoria reversa, integração com Word e triagem PRISMA 2020.',
@@ -432,8 +461,17 @@ export default function HelpGuideView({
               <input
                 value={buscaManual}
                 onChange={(e) => setBuscaManual(e.target.value)}
-                placeholder={tr('Ex.: nuvem, PDF, ABNT, Vancouver, auditoria, Word, PRISMA…', 'e.g. cloud, PDF, ABNT, Vancouver, audit, Word, PRISMA…')}
-                style={{ flex: 1, maxWidth: 440, padding: '7px 12px', borderRadius: 6, border: '1px solid var(--borda)' }}
+                placeholder={tr(
+                  'Ex.: nuvem, PDF, ABNT, Vancouver, auditoria, Word, PRISMA…',
+                  'e.g. cloud, PDF, ABNT, Vancouver, audit, Word, PRISMA…'
+                )}
+                style={{
+                  flex: 1,
+                  maxWidth: 440,
+                  padding: '7px 12px',
+                  borderRadius: 6,
+                  border: '1px solid var(--borda)',
+                }}
               />
               {buscaManual && (
                 <button type="button" className="btn pequeno" onClick={() => setBuscaManual('')}>
@@ -448,7 +486,12 @@ export default function HelpGuideView({
 
           <div className="manual-leitura-folha">
             <div className="manual-capa">
-              <h1>{tr('MANUAL DE USO — BIBLIOGRAFIA CIENTÍFICA (v1.2.0)', 'USER MANUAL — SCIENTIFIC BIBLIOGRAPHY (v1.2.0)')}</h1>
+              <h1>
+                {tr(
+                  'MANUAL DE USO — BIBLIOGRAFIA CIENTÍFICA (v1.2.0)',
+                  'USER MANUAL — SCIENTIFIC BIBLIOGRAPHY (v1.2.0)'
+                )}
+              </h1>
               <p>
                 {tr(
                   'Guia de referência para organização bibliográfica, leitura de PDFs com marcação de páginas citadas, auditoria reversa de manuscritos, formatação CSL para Word e revisão sistemática PRISMA 2020.',
@@ -499,7 +542,12 @@ export default function HelpGuideView({
               <span className="guia-menu-icone">1</span>
               <div className="guia-menu-texto">
                 <strong>{tr('Etapa 1: Nuvem e Projetos', 'Step 1: Cloud & Projects')}</strong>
-                <span>{tr('Armazenamento atômico e troca de pastas.', 'Atomic storage and folder switching.')}</span>
+                <span>
+                  {tr(
+                    'Armazenamento atômico e troca de pastas.',
+                    'Atomic storage and folder switching.'
+                  )}
+                </span>
               </div>
             </button>
 
@@ -511,7 +559,12 @@ export default function HelpGuideView({
               <span className="guia-menu-icone">2</span>
               <div className="guia-menu-texto">
                 <strong>{tr('Etapa 2: Barra Lateral', 'Step 2: Sidebar Navigation')}</strong>
-                <span>{tr('Navegação entre módulos e tema claro/escuro.', 'Module switching and light/dark theme.')}</span>
+                <span>
+                  {tr(
+                    'Navegação entre módulos e tema claro/escuro.',
+                    'Module switching and light/dark theme.'
+                  )}
+                </span>
               </div>
             </button>
 
@@ -522,8 +575,15 @@ export default function HelpGuideView({
             >
               <span className="guia-menu-icone">3</span>
               <div className="guia-menu-texto">
-                <strong>{tr('Etapa 3: Leitura e Grifos em PDF', 'Step 3: PDF Reading & Highlights')}</strong>
-                <span>{tr('Abas superiores, marca-texto e página citada.', 'Top tabs, highlights, and cited pages.')}</span>
+                <strong>
+                  {tr('Etapa 3: Leitura e Grifos em PDF', 'Step 3: PDF Reading & Highlights')}
+                </strong>
+                <span>
+                  {tr(
+                    'Abas superiores, marca-texto e página citada.',
+                    'Top tabs, highlights, and cited pages.'
+                  )}
+                </span>
               </div>
             </button>
 
@@ -534,8 +594,15 @@ export default function HelpGuideView({
             >
               <span className="guia-menu-icone">4</span>
               <div className="guia-menu-texto">
-                <strong>{tr('Etapa 4: Auditoria Reversa', 'Step 4: Forensic Reverse Audit')}</strong>
-                <span>{tr('Conferência de .docx/.pdf nas bases e nos PDFs.', 'Verify .docx/.pdf against databases & PDFs.')}</span>
+                <strong>
+                  {tr('Etapa 4: Auditoria Reversa', 'Step 4: Forensic Reverse Audit')}
+                </strong>
+                <span>
+                  {tr(
+                    'Conferência de .docx/.pdf nas bases e nos PDFs.',
+                    'Verify .docx/.pdf against databases & PDFs.'
+                  )}
+                </span>
               </div>
             </button>
 
@@ -546,8 +613,15 @@ export default function HelpGuideView({
             >
               <span className="guia-menu-icone">5</span>
               <div className="guia-menu-texto">
-                <strong>{tr('Etapa 5: Citações e Word (23119)', 'Step 5: Citations & Word (23119)')}</strong>
-                <span>{tr('Normas CSL, .dotm e Pacote .zip.', 'CSL styles, .dotm add-in & .zip package.')}</span>
+                <strong>
+                  {tr('Etapa 5: Citações e Word (23119)', 'Step 5: Citations & Word (23119)')}
+                </strong>
+                <span>
+                  {tr(
+                    'Normas CSL, .dotm e Pacote .zip.',
+                    'CSL styles, .dotm add-in & .zip package.'
+                  )}
+                </span>
               </div>
             </button>
 
@@ -559,7 +633,12 @@ export default function HelpGuideView({
               <span className="guia-menu-icone">6</span>
               <div className="guia-menu-texto">
                 <strong>{tr('Etapa 6: PRISMA 2020 e Viés', 'Step 6: PRISMA 2020 & Bias')}</strong>
-                <span>{tr('Triagem sistemática e avaliação RoB 2 / ROBINS-I.', 'Systematic screening & RoB 2 / ROBINS-I.')}</span>
+                <span>
+                  {tr(
+                    'Triagem sistemática e avaliação RoB 2 / ROBINS-I.',
+                    'Systematic screening & RoB 2 / ROBINS-I.'
+                  )}
+                </span>
               </div>
             </button>
           </aside>
@@ -568,7 +647,12 @@ export default function HelpGuideView({
             {/* ETAPA 1: NUVEM E PROJETOS */}
             {etapaAtiva === 'etapa-nuvem' && (
               <div className="guia-secao">
-                <h3>{tr('Etapa 1: Organização na Nuvem e Seletor de Projetos', 'Step 1: Cloud Organization & Project Switcher')}</h3>
+                <h3>
+                  {tr(
+                    'Etapa 1: Organização na Nuvem e Seletor de Projetos',
+                    'Step 1: Cloud Organization & Project Switcher'
+                  )}
+                </h3>
                 <p className="guia-intro">
                   {tr(
                     'Entenda como as referências são gravadas sem risco de conflito na nuvem e como alternar entre múltiplos projetos.',
@@ -579,13 +663,25 @@ export default function HelpGuideView({
                 <div className="guia-passos-lista">
                   <div className="guia-passo-item">
                     <div className="guia-passo-topo">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          cursor: 'pointer',
+                        }}
+                      >
                         <input
                           type="checkbox"
                           checked={!!passosConcluidos['nuvem_1']}
                           onChange={() => alternarChecklist('nuvem_1')}
                         />
-                        <strong>{tr('1.1. Estrutura das pastas da biblioteca', '1.1. Library folder structure')}</strong>
+                        <strong>
+                          {tr(
+                            '1.1. Estrutura das pastas da biblioteca',
+                            '1.1. Library folder structure'
+                          )}
+                        </strong>
                       </label>
                     </div>
                     <p style={{ margin: '6px 0 0 28px', fontSize: 13, lineHeight: 1.5 }}>
@@ -594,22 +690,42 @@ export default function HelpGuideView({
                         'Inside your library folder, referencias/ stores each work in an independent atomic JSON file, pdfs/ (or storage/) holds full-text PDFs, and library.bib stays synced for LaTeX.'
                       )}
                     </p>
-                    <div style={{ margin: '8px 0 0 28px', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <button className="btn pequeno primario" onClick={() => window.api?.bib?.abrirPasta?.()}>
-                        {tr('Abrir Pasta da Biblioteca no Explorer', 'Open Library Folder in Explorer')}
+                    <div
+                      style={{ margin: '8px 0 0 28px', display: 'flex', gap: 8, flexWrap: 'wrap' }}
+                    >
+                      <button
+                        className="btn pequeno primario"
+                        onClick={() => window.api?.bib?.abrirPasta?.()}
+                      >
+                        {tr(
+                          'Abrir Pasta da Biblioteca no Explorer',
+                          'Open Library Folder in Explorer'
+                        )}
                       </button>
                     </div>
                   </div>
 
                   <div className="guia-passo-item">
                     <div className="guia-passo-topo">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          cursor: 'pointer',
+                        }}
+                      >
                         <input
                           type="checkbox"
                           checked={!!passosConcluidos['nuvem_2']}
                           onChange={() => alternarChecklist('nuvem_2')}
                         />
-                        <strong>{tr('1.2. Manter cópia local no OneDrive / Drive', '1.2. Keep local copy on OneDrive / Drive')}</strong>
+                        <strong>
+                          {tr(
+                            '1.2. Manter cópia local no OneDrive / Drive',
+                            '1.2. Keep local copy on OneDrive / Drive'
+                          )}
+                        </strong>
                       </label>
                     </div>
                     <p style={{ margin: '6px 0 0 28px', fontSize: 13, lineHeight: 1.5 }}>
@@ -622,13 +738,25 @@ export default function HelpGuideView({
 
                   <div className="guia-passo-item">
                     <div className="guia-passo-topo">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          cursor: 'pointer',
+                        }}
+                      >
                         <input
                           type="checkbox"
                           checked={!!passosConcluidos['nuvem_3']}
                           onChange={() => alternarChecklist('nuvem_3')}
                         />
-                        <strong>{tr('1.3. Múltiplos projetos e bibliotecas independentes', '1.3. Multiple independent project libraries')}</strong>
+                        <strong>
+                          {tr(
+                            '1.3. Múltiplos projetos e bibliotecas independentes',
+                            '1.3. Multiple independent project libraries'
+                          )}
+                        </strong>
                       </label>
                     </div>
                     <p style={{ margin: '6px 0 0 28px', fontSize: 13, lineHeight: 1.5 }}>
@@ -656,13 +784,25 @@ export default function HelpGuideView({
                 <div className="guia-passos-lista">
                   <div className="guia-passo-item">
                     <div className="guia-passo-topo">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          cursor: 'pointer',
+                        }}
+                      >
                         <input
                           type="checkbox"
                           checked={!!passosConcluidos['rail_1']}
                           onChange={() => alternarChecklist('rail_1')}
                         />
-                        <strong>{tr('2.1. Troca direta entre módulos', '2.1. Instant switching across modules')}</strong>
+                        <strong>
+                          {tr(
+                            '2.1. Troca direta entre módulos',
+                            '2.1. Instant switching across modules'
+                          )}
+                        </strong>
                       </label>
                     </div>
                     <p style={{ margin: '6px 0 0 28px', fontSize: 13, lineHeight: 1.5 }}>
@@ -671,11 +811,19 @@ export default function HelpGuideView({
                         'Quickly switch between Library, Search Hub, Manuscript, Forensic Audit, PRISMA, Citation Graph, and Tutorial without losing active work.'
                       )}
                     </p>
-                    <div style={{ margin: '8px 0 0 28px', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <button className="btn pequeno primario" onClick={() => irParaAba('biblioteca')}>
+                    <div
+                      style={{ margin: '8px 0 0 28px', display: 'flex', gap: 8, flexWrap: 'wrap' }}
+                    >
+                      <button
+                        className="btn pequeno primario"
+                        onClick={() => irParaAba('biblioteca')}
+                      >
                         {tr('Ir para Biblioteca', 'Go to Library')}
                       </button>
-                      <button className="btn pequeno secundario" onClick={() => irParaAba('buscadores')}>
+                      <button
+                        className="btn pequeno secundario"
+                        onClick={() => irParaAba('buscadores')}
+                      >
                         {tr('Ir para Buscadores', 'Go to Search Hub')}
                       </button>
                     </div>
@@ -683,13 +831,25 @@ export default function HelpGuideView({
 
                   <div className="guia-passo-item">
                     <div className="guia-passo-topo">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          cursor: 'pointer',
+                        }}
+                      >
                         <input
                           type="checkbox"
                           checked={!!passosConcluidos['rail_2']}
                           onChange={() => alternarChecklist('rail_2')}
                         />
-                        <strong>{tr('2.2. Idioma, Tema e Diagnóstico do Sistema', '2.2. Language, Theme & System Diagnostics')}</strong>
+                        <strong>
+                          {tr(
+                            '2.2. Idioma, Tema e Diagnóstico do Sistema',
+                            '2.2. Language, Theme & System Diagnostics'
+                          )}
+                        </strong>
                       </label>
                     </div>
                     <p style={{ margin: '6px 0 0 28px', fontSize: 13, lineHeight: 1.5 }}>
@@ -706,7 +866,12 @@ export default function HelpGuideView({
             {/* ETAPA 3: LEITURA E GRIFOS EM PDF */}
             {etapaAtiva === 'etapa-pdf' && (
               <div className="guia-secao">
-                <h3>{tr('Etapa 3: Leitura em Abas, Grifos e Trechos Citados', 'Step 3: Tabbed PDF Reading, Highlights & Cited Excerpts')}</h3>
+                <h3>
+                  {tr(
+                    'Etapa 3: Leitura em Abas, Grifos e Trechos Citados',
+                    'Step 3: Tabbed PDF Reading, Highlights & Cited Excerpts'
+                  )}
+                </h3>
                 <p className="guia-intro">
                   {tr(
                     'Abra múltiplos artigos em paralelo, destaque passagens relevantes e registre o número exato da página citada.',
@@ -717,13 +882,22 @@ export default function HelpGuideView({
                 <div className="guia-passos-lista">
                   <div className="guia-passo-item">
                     <div className="guia-passo-topo">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          cursor: 'pointer',
+                        }}
+                      >
                         <input
                           type="checkbox"
                           checked={!!passosConcluidos['pdf_1']}
                           onChange={() => alternarChecklist('pdf_1')}
                         />
-                        <strong>{tr('3.1. Abertura de artigos em abas', '3.1. Opening papers in tabs')}</strong>
+                        <strong>
+                          {tr('3.1. Abertura de artigos em abas', '3.1. Opening papers in tabs')}
+                        </strong>
                       </label>
                     </div>
                     <p style={{ margin: '6px 0 0 28px', fontSize: 13, lineHeight: 1.5 }}>
@@ -736,13 +910,25 @@ export default function HelpGuideView({
 
                   <div className="guia-passo-item">
                     <div className="guia-passo-topo">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          cursor: 'pointer',
+                        }}
+                      >
                         <input
                           type="checkbox"
                           checked={!!passosConcluidos['pdf_2']}
                           onChange={() => alternarChecklist('pdf_2')}
                         />
-                        <strong>{tr('3.2. Registro de trecho citado e página', '3.2. Saving cited excerpt & exact page')}</strong>
+                        <strong>
+                          {tr(
+                            '3.2. Registro de trecho citado e página',
+                            '3.2. Saving cited excerpt & exact page'
+                          )}
+                        </strong>
                       </label>
                     </div>
                     <p style={{ margin: '6px 0 0 28px', fontSize: 13, lineHeight: 1.5 }}>
@@ -759,7 +945,12 @@ export default function HelpGuideView({
             {/* ETAPA 4: AUDITORIA REVERSA */}
             {etapaAtiva === 'etapa-auditoria' && (
               <div className="guia-secao">
-                <h3>{tr('Etapa 4: Auditoria Reversa de Manuscritos (.DOCX e .PDF)', 'Step 4: Forensic Reverse Audit (.DOCX and .PDF)')}</h3>
+                <h3>
+                  {tr(
+                    'Etapa 4: Auditoria Reversa de Manuscritos (.DOCX e .PDF)',
+                    'Step 4: Forensic Reverse Audit (.DOCX and .PDF)'
+                  )}
+                </h3>
                 <p className="guia-intro">
                   {tr(
                     'Confira citações órfãs, referências não localizadas nas bases científicas, páginas de citações diretas e compatibilidade semântica com as fontes.',
@@ -770,13 +961,25 @@ export default function HelpGuideView({
                 <div className="guia-passos-lista">
                   <div className="guia-passo-item">
                     <div className="guia-passo-topo">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          cursor: 'pointer',
+                        }}
+                      >
                         <input
                           type="checkbox"
                           checked={!!passosConcluidos['audit_1']}
                           onChange={() => alternarChecklist('audit_1')}
                         />
-                        <strong>{tr('4.1. Carregar arquivo .DOCX ou .PDF', '4.1. Load a .DOCX or .PDF manuscript')}</strong>
+                        <strong>
+                          {tr(
+                            '4.1. Carregar arquivo .DOCX ou .PDF',
+                            '4.1. Load a .DOCX or .PDF manuscript'
+                          )}
+                        </strong>
                       </label>
                     </div>
                     <p style={{ margin: '6px 0 0 28px', fontSize: 13, lineHeight: 1.5 }}>
@@ -785,8 +988,13 @@ export default function HelpGuideView({
                         'Open Forensic Audit, load your .docx or .pdf file (or paste text), and run the audit. .docx files preserve XML tables and original paragraphs; published PDFs use 2-column layout extraction.'
                       )}
                     </p>
-                    <div style={{ margin: '8px 0 0 28px', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <button className="btn pequeno primario" onClick={() => irParaAba('auditoria')}>
+                    <div
+                      style={{ margin: '8px 0 0 28px', display: 'flex', gap: 8, flexWrap: 'wrap' }}
+                    >
+                      <button
+                        className="btn pequeno primario"
+                        onClick={() => irParaAba('auditoria')}
+                      >
                         {tr('Abrir Auditoria Reversa', 'Open Forensic Audit')}
                       </button>
                     </div>
@@ -794,13 +1002,25 @@ export default function HelpGuideView({
 
                   <div className="guia-passo-item">
                     <div className="guia-passo-topo">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          cursor: 'pointer',
+                        }}
+                      >
                         <input
                           type="checkbox"
                           checked={!!passosConcluidos['audit_2']}
                           onChange={() => alternarChecklist('audit_2')}
                         />
-                        <strong>{tr('4.2. Filtros forenses, NLI em cascata, Raio-X e Pre-Flight Editorial', '4.2. Forensic filters, Cascade NLI, X-Ray & Editorial Pre-Flight')}</strong>
+                        <strong>
+                          {tr(
+                            '4.2. Filtros forenses, NLI em cascata, Raio-X e Pre-Flight Editorial',
+                            '4.2. Forensic filters, Cascade NLI, X-Ray & Editorial Pre-Flight'
+                          )}
+                        </strong>
                       </label>
                     </div>
                     <p style={{ margin: '6px 0 0 28px', fontSize: 13, lineHeight: 1.5 }}>
@@ -817,7 +1037,12 @@ export default function HelpGuideView({
             {/* ETAPA 5: CITAÇÕES E WORD */}
             {etapaAtiva === 'etapa-word' && (
               <div className="guia-secao">
-                <h3>{tr('Etapa 5: Citações e Integração com Word (Porta 23119)', 'Step 5: Citations & Microsoft Word Integration (Port 23119)')}</h3>
+                <h3>
+                  {tr(
+                    'Etapa 5: Citações e Integração com Word (Porta 23119)',
+                    'Step 5: Citations & Microsoft Word Integration (Port 23119)'
+                  )}
+                </h3>
                 <p className="guia-intro">
                   {tr(
                     'Gere listas bibliográficas conforme ABNT NBR 6023, Vancouver ou APA 7ª ed. e conecte o Microsoft Word ao acervo local.',
@@ -828,13 +1053,25 @@ export default function HelpGuideView({
                 <div className="guia-passos-lista">
                   <div className="guia-passo-item">
                     <div className="guia-passo-topo">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          cursor: 'pointer',
+                        }}
+                      >
                         <input
                           type="checkbox"
                           checked={!!passosConcluidos['word_1']}
                           onChange={() => alternarChecklist('word_1')}
                         />
-                        <strong>{tr('5.1. Exportação de bibliografia formatada', '5.1. Formatted bibliography export')}</strong>
+                        <strong>
+                          {tr(
+                            '5.1. Exportação de bibliografia formatada',
+                            '5.1. Formatted bibliography export'
+                          )}
+                        </strong>
                       </label>
                     </div>
                     <p style={{ margin: '6px 0 0 28px', fontSize: 13, lineHeight: 1.5 }}>
@@ -847,13 +1084,25 @@ export default function HelpGuideView({
 
                   <div className="guia-passo-item">
                     <div className="guia-passo-topo">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          cursor: 'pointer',
+                        }}
+                      >
                         <input
                           type="checkbox"
                           checked={!!passosConcluidos['word_2']}
                           onChange={() => alternarChecklist('word_2')}
                         />
-                        <strong>{tr('5.2. Suplemento .dotm, API local (23119) e Pacote de Submissão (.zip)', '5.2. Word .dotm Add-in, Local API (23119) & Submission Package (.zip)')}</strong>
+                        <strong>
+                          {tr(
+                            '5.2. Suplemento .dotm, API local (23119) e Pacote de Submissão (.zip)',
+                            '5.2. Word .dotm Add-in, Local API (23119) & Submission Package (.zip)'
+                          )}
+                        </strong>
                       </label>
                     </div>
                     <p style={{ margin: '6px 0 0 28px', fontSize: 13, lineHeight: 1.5 }}>
@@ -862,7 +1111,9 @@ export default function HelpGuideView({
                         'In the Manuscript module, install the .dotm add-in into Word STARTUP, invoke the Quick Picker with Ctrl+Shift+B, or click Export Submission Package (.zip) for a blind-review .docx plus PRISMA 2020 & RoB SVG figures.'
                       )}
                     </p>
-                    <div style={{ margin: '8px 0 0 28px', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <div
+                      style={{ margin: '8px 0 0 28px', display: 'flex', gap: 8, flexWrap: 'wrap' }}
+                    >
                       <button className="btn pequeno primario" onClick={() => irParaAba('word')}>
                         {tr('Abrir Painel Manuscrito / Word', 'Open Manuscript / Word Hub')}
                       </button>
@@ -875,7 +1126,12 @@ export default function HelpGuideView({
             {/* ETAPA 6: TRIAGEM PRISMA 2020 */}
             {etapaAtiva === 'etapa-prisma' && (
               <div className="guia-secao">
-                <h3>{tr('Etapa 6: Triagem Sistemática PRISMA 2020 e Risco de Viés', 'Step 6: PRISMA 2020 Systematic Screening & Risk of Bias')}</h3>
+                <h3>
+                  {tr(
+                    'Etapa 6: Triagem Sistemática PRISMA 2020 e Risco de Viés',
+                    'Step 6: PRISMA 2020 Systematic Screening & Risk of Bias'
+                  )}
+                </h3>
                 <p className="guia-intro">
                   {tr(
                     'Organize deduplicação, triagem de estudos, diagrama PRISMA 2020 e avaliação humana de Risco de Viés (RoB 2 / ROBINS-I).',
@@ -886,13 +1142,25 @@ export default function HelpGuideView({
                 <div className="guia-passos-lista">
                   <div className="guia-passo-item">
                     <div className="guia-passo-topo">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          cursor: 'pointer',
+                        }}
+                      >
                         <input
                           type="checkbox"
                           checked={!!passosConcluidos['prisma_1']}
                           onChange={() => alternarChecklist('prisma_1')}
                         />
-                        <strong>{tr('6.1. Deduplicação, triagem e fluxograma', '6.1. Deduplication, screening & flow diagram')}</strong>
+                        <strong>
+                          {tr(
+                            '6.1. Deduplicação, triagem e fluxograma',
+                            '6.1. Deduplication, screening & flow diagram'
+                          )}
+                        </strong>
                       </label>
                     </div>
                     <p style={{ margin: '6px 0 0 28px', fontSize: 13, lineHeight: 1.5 }}>
@@ -901,7 +1169,9 @@ export default function HelpGuideView({
                         'Merge duplicates without losing PDFs or notes, record title/abstract inclusion/exclusion reasons, and generate an up-to-date PRISMA 2020 diagram.'
                       )}
                     </p>
-                    <div style={{ margin: '8px 0 0 28px', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <div
+                      style={{ margin: '8px 0 0 28px', display: 'flex', gap: 8, flexWrap: 'wrap' }}
+                    >
                       <button className="btn pequeno primario" onClick={() => irParaAba('prisma')}>
                         {tr('Abrir Módulo PRISMA 2020', 'Open PRISMA 2020 Module')}
                       </button>
@@ -910,13 +1180,25 @@ export default function HelpGuideView({
 
                   <div className="guia-passo-item">
                     <div className="guia-passo-topo">
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          cursor: 'pointer',
+                        }}
+                      >
                         <input
                           type="checkbox"
                           checked={!!passosConcluidos['prisma_2']}
                           onChange={() => alternarChecklist('prisma_2')}
                         />
-                        <strong>{tr('6.2. Avaliação RoB 2 / ROBINS-I com validação humana', '6.2. Human-verified RoB 2 / ROBINS-I assessment')}</strong>
+                        <strong>
+                          {tr(
+                            '6.2. Avaliação RoB 2 / ROBINS-I com validação humana',
+                            '6.2. Human-verified RoB 2 / ROBINS-I assessment'
+                          )}
+                        </strong>
                       </label>
                     </div>
                     <p style={{ margin: '6px 0 0 28px', fontSize: 13, lineHeight: 1.5 }}>

@@ -13,47 +13,256 @@ function construirUa(mailto = obterMailtoPolite()) {
 // {q} = termo de busca. Sem {q}, o link abre a página inicial do buscador.
 const CATALOGO_PADRAO = [
   // Saúde – bases principais
-  { id: 'pubmed', nome: 'PubMed / MEDLINE', categoria: 'Saúde – bases principais', login: 'livre', contagem: 'pubmed', url: 'https://pubmed.ncbi.nlm.nih.gov/?term={q}', descricao: 'Biomedicina e ciências da vida (NLM/EUA).' },
-  { id: 'bvs', nome: 'BVS – Biblioteca Virtual em Saúde', categoria: 'Saúde – bases principais', login: 'livre', url: 'https://pesquisa.bvsalud.org/portal/?q={q}', descricao: 'Portal regional: LILACS, MEDLINE, BDENF, IBECS e outras.' },
-  { id: 'lilacs', nome: 'LILACS', categoria: 'Saúde – bases principais', login: 'livre', url: 'https://pesquisa.bvsalud.org/portal/?q={q}&filter%5Bdb%5D%5B%5D=LILACS', descricao: 'Literatura latino-americana e do Caribe em saúde.' },
-  { id: 'scielo', nome: 'SciELO', categoria: 'Saúde – bases principais', login: 'livre', url: 'https://search.scielo.org/?q={q}&lang=pt', descricao: 'Periódicos de acesso aberto da América Latina, Espanha e Portugal.' },
-  { id: 'europepmc', nome: 'Europe PMC', categoria: 'Saúde – bases principais', login: 'livre', contagem: 'europepmc', url: 'https://europepmc.org/search?query={q}', descricao: 'PubMed + PMC + preprints + patentes; muito texto completo aberto.' },
-  { id: 'embase', nome: 'Embase', categoria: 'Saúde – bases principais', login: 'cafe', url: 'https://www.embase.com/', descricao: 'Biomedicina e farmacologia (Elsevier). Acesso via CAPES/CAFe.' },
-  { id: 'cinahl', nome: 'CINAHL (EBSCO)', categoria: 'Saúde – bases principais', login: 'cafe', url: 'https://search.ebscohost.com/', descricao: 'Enfermagem e profissões da saúde.' },
-  { id: 'pedro', nome: 'PEDro', categoria: 'Saúde – bases principais', login: 'livre', url: 'https://search.pedro.org.au/', descricao: 'Evidências em fisioterapia.' },
+  {
+    id: 'pubmed',
+    nome: 'PubMed / MEDLINE',
+    categoria: 'Saúde – bases principais',
+    login: 'livre',
+    contagem: 'pubmed',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/?term={q}',
+    descricao: 'Biomedicina e ciências da vida (NLM/EUA).',
+  },
+  {
+    id: 'bvs',
+    nome: 'BVS – Biblioteca Virtual em Saúde',
+    categoria: 'Saúde – bases principais',
+    login: 'livre',
+    url: 'https://pesquisa.bvsalud.org/portal/?q={q}',
+    descricao: 'Portal regional: LILACS, MEDLINE, BDENF, IBECS e outras.',
+  },
+  {
+    id: 'lilacs',
+    nome: 'LILACS',
+    categoria: 'Saúde – bases principais',
+    login: 'livre',
+    url: 'https://pesquisa.bvsalud.org/portal/?q={q}&filter%5Bdb%5D%5B%5D=LILACS',
+    descricao: 'Literatura latino-americana e do Caribe em saúde.',
+  },
+  {
+    id: 'scielo',
+    nome: 'SciELO',
+    categoria: 'Saúde – bases principais',
+    login: 'livre',
+    url: 'https://search.scielo.org/?q={q}&lang=pt',
+    descricao: 'Periódicos de acesso aberto da América Latina, Espanha e Portugal.',
+  },
+  {
+    id: 'europepmc',
+    nome: 'Europe PMC',
+    categoria: 'Saúde – bases principais',
+    login: 'livre',
+    contagem: 'europepmc',
+    url: 'https://europepmc.org/search?query={q}',
+    descricao: 'PubMed + PMC + preprints + patentes; muito texto completo aberto.',
+  },
+  {
+    id: 'embase',
+    nome: 'Embase',
+    categoria: 'Saúde – bases principais',
+    login: 'cafe',
+    url: 'https://www.embase.com/',
+    descricao: 'Biomedicina e farmacologia (Elsevier). Acesso via CAPES/CAFe.',
+  },
+  {
+    id: 'cinahl',
+    nome: 'CINAHL (EBSCO)',
+    categoria: 'Saúde – bases principais',
+    login: 'cafe',
+    url: 'https://search.ebscohost.com/',
+    descricao: 'Enfermagem e profissões da saúde.',
+  },
+  {
+    id: 'pedro',
+    nome: 'PEDro',
+    categoria: 'Saúde – bases principais',
+    login: 'livre',
+    url: 'https://search.pedro.org.au/',
+    descricao: 'Evidências em fisioterapia.',
+  },
 
   // Evidência
-  { id: 'cochrane', nome: 'Cochrane Library', categoria: 'Evidência e revisões sistemáticas', login: 'parcial', url: 'https://www.cochranelibrary.com/search?searchBy=1&searchText={q}', descricao: 'Revisões sistemáticas e CENTRAL (ensaios controlados).' },
-  { id: 'epistemonikos', nome: 'Epistemonikos', categoria: 'Evidência e revisões sistemáticas', login: 'livre', url: 'https://www.epistemonikos.org/pt/search?q={q}', descricao: 'Revisões sistemáticas e estudos primários relacionados.' },
-  { id: 'trip', nome: 'TRIP Database', categoria: 'Evidência e revisões sistemáticas', login: 'parcial', url: 'https://www.tripdatabase.com/Searchresult?criteria={q}', descricao: 'Busca rápida de evidência clínica e diretrizes.' },
-  { id: 'prospero', nome: 'PROSPERO', categoria: 'Evidência e revisões sistemáticas', login: 'livre', url: 'https://www.crd.york.ac.uk/prospero/', descricao: 'Registro de protocolos de revisões sistemáticas.' },
+  {
+    id: 'cochrane',
+    nome: 'Cochrane Library',
+    categoria: 'Evidência e revisões sistemáticas',
+    login: 'parcial',
+    url: 'https://www.cochranelibrary.com/search?searchBy=1&searchText={q}',
+    descricao: 'Revisões sistemáticas e CENTRAL (ensaios controlados).',
+  },
+  {
+    id: 'epistemonikos',
+    nome: 'Epistemonikos',
+    categoria: 'Evidência e revisões sistemáticas',
+    login: 'livre',
+    url: 'https://www.epistemonikos.org/pt/search?q={q}',
+    descricao: 'Revisões sistemáticas e estudos primários relacionados.',
+  },
+  {
+    id: 'trip',
+    nome: 'TRIP Database',
+    categoria: 'Evidência e revisões sistemáticas',
+    login: 'parcial',
+    url: 'https://www.tripdatabase.com/Searchresult?criteria={q}',
+    descricao: 'Busca rápida de evidência clínica e diretrizes.',
+  },
+  {
+    id: 'prospero',
+    nome: 'PROSPERO',
+    categoria: 'Evidência e revisões sistemáticas',
+    login: 'livre',
+    url: 'https://www.crd.york.ac.uk/prospero/',
+    descricao: 'Registro de protocolos de revisões sistemáticas.',
+  },
 
   // Ensaios clínicos
-  { id: 'ctgov', nome: 'ClinicalTrials.gov', categoria: 'Ensaios clínicos', login: 'livre', contagem: 'ctgov', url: 'https://clinicaltrials.gov/search?term={q}', descricao: 'Registro de ensaios clínicos (EUA/mundo).' },
-  { id: 'rebec', nome: 'ReBEC', categoria: 'Ensaios clínicos', login: 'livre', url: 'https://ensaiosclinicos.gov.br/', descricao: 'Registro Brasileiro de Ensaios Clínicos.' },
-  { id: 'ictrp', nome: 'OMS – ICTRP', categoria: 'Ensaios clínicos', login: 'livre', url: 'https://trialsearch.who.int/', descricao: 'Plataforma internacional de registros de ensaios (OMS).' },
+  {
+    id: 'ctgov',
+    nome: 'ClinicalTrials.gov',
+    categoria: 'Ensaios clínicos',
+    login: 'livre',
+    contagem: 'ctgov',
+    url: 'https://clinicaltrials.gov/search?term={q}',
+    descricao: 'Registro de ensaios clínicos (EUA/mundo).',
+  },
+  {
+    id: 'rebec',
+    nome: 'ReBEC',
+    categoria: 'Ensaios clínicos',
+    login: 'livre',
+    url: 'https://ensaiosclinicos.gov.br/',
+    descricao: 'Registro Brasileiro de Ensaios Clínicos.',
+  },
+  {
+    id: 'ictrp',
+    nome: 'OMS – ICTRP',
+    categoria: 'Ensaios clínicos',
+    login: 'livre',
+    url: 'https://trialsearch.who.int/',
+    descricao: 'Plataforma internacional de registros de ensaios (OMS).',
+  },
 
   // Multidisciplinares
-  { id: 'capes', nome: 'Portal de Periódicos CAPES', categoria: 'Multidisciplinares', login: 'cafe', url: 'https://www.periodicos.capes.gov.br/index.php/acervo/buscador.html?q={q}', descricao: 'Acesso a Scopus, WoS, Embase etc. via login CAFe da instituição.' },
-  { id: 'scopus', nome: 'Scopus', categoria: 'Multidisciplinares', login: 'cafe', url: 'https://www.scopus.com/results/results.uri?src=s&sot=b&sdt=b&s=TITLE-ABS-KEY({q})', descricao: 'Base multidisciplinar com métricas de citação (Elsevier).' },
-  { id: 'wos', nome: 'Web of Science', categoria: 'Multidisciplinares', login: 'cafe', url: 'https://www.webofscience.com/wos/woscc/basic-search', descricao: 'Base multidisciplinar com índice de citações (Clarivate).' },
-  { id: 'scholar', nome: 'Google Acadêmico', categoria: 'Multidisciplinares', login: 'livre', url: 'https://scholar.google.com/scholar?hl=pt-BR&q={q}', descricao: 'Amplo, inclui literatura cinzenta. Bom para complementar.' },
-  { id: 'openalex', nome: 'OpenAlex', categoria: 'Multidisciplinares', login: 'livre', contagem: 'openalex', url: 'https://openalex.org/works?filter=default.search:{q}', descricao: 'Catálogo aberto com mais de 250 milhões de trabalhos.' },
-  { id: 'semanticscholar', nome: 'Semantic Scholar', categoria: 'Multidisciplinares', login: 'livre', contagem: 'semanticscholar', url: 'https://www.semanticscholar.org/search?q={q}', descricao: 'Busca com IA, resumos TLDR e rede de citações.' },
-  { id: 'lens', nome: 'Lens.org', categoria: 'Multidisciplinares', login: 'livre', url: 'https://www.lens.org/lens/search/scholar/list?q={q}', descricao: 'Literatura acadêmica e patentes.' },
-  { id: 'crossref', nome: 'Crossref', categoria: 'Multidisciplinares', login: 'livre', contagem: 'crossref', url: 'https://search.crossref.org/search/works?q={q}&from_ui=yes', descricao: 'Registro oficial de DOIs.' },
+  {
+    id: 'capes',
+    nome: 'Portal de Periódicos CAPES',
+    categoria: 'Multidisciplinares',
+    login: 'cafe',
+    url: 'https://www.periodicos.capes.gov.br/index.php/acervo/buscador.html?q={q}',
+    descricao: 'Acesso a Scopus, WoS, Embase etc. via login CAFe da instituição.',
+  },
+  {
+    id: 'scopus',
+    nome: 'Scopus',
+    categoria: 'Multidisciplinares',
+    login: 'cafe',
+    url: 'https://www.scopus.com/results/results.uri?src=s&sot=b&sdt=b&s=TITLE-ABS-KEY({q})',
+    descricao: 'Base multidisciplinar com métricas de citação (Elsevier).',
+  },
+  {
+    id: 'wos',
+    nome: 'Web of Science',
+    categoria: 'Multidisciplinares',
+    login: 'cafe',
+    url: 'https://www.webofscience.com/wos/woscc/basic-search',
+    descricao: 'Base multidisciplinar com índice de citações (Clarivate).',
+  },
+  {
+    id: 'scholar',
+    nome: 'Google Acadêmico',
+    categoria: 'Multidisciplinares',
+    login: 'livre',
+    url: 'https://scholar.google.com/scholar?hl=pt-BR&q={q}',
+    descricao: 'Amplo, inclui literatura cinzenta. Bom para complementar.',
+  },
+  {
+    id: 'openalex',
+    nome: 'OpenAlex',
+    categoria: 'Multidisciplinares',
+    login: 'livre',
+    contagem: 'openalex',
+    url: 'https://openalex.org/works?filter=default.search:{q}',
+    descricao: 'Catálogo aberto com mais de 250 milhões de trabalhos.',
+  },
+  {
+    id: 'semanticscholar',
+    nome: 'Semantic Scholar',
+    categoria: 'Multidisciplinares',
+    login: 'livre',
+    contagem: 'semanticscholar',
+    url: 'https://www.semanticscholar.org/search?q={q}',
+    descricao: 'Busca com IA, resumos TLDR e rede de citações.',
+  },
+  {
+    id: 'lens',
+    nome: 'Lens.org',
+    categoria: 'Multidisciplinares',
+    login: 'livre',
+    url: 'https://www.lens.org/lens/search/scholar/list?q={q}',
+    descricao: 'Literatura acadêmica e patentes.',
+  },
+  {
+    id: 'crossref',
+    nome: 'Crossref',
+    categoria: 'Multidisciplinares',
+    login: 'livre',
+    contagem: 'crossref',
+    url: 'https://search.crossref.org/search/works?q={q}&from_ui=yes',
+    descricao: 'Registro oficial de DOIs.',
+  },
 
   // Teses
-  { id: 'bdtd', nome: 'BDTD (IBICT)', categoria: 'Teses e dissertações', login: 'livre', url: 'https://bdtd.ibict.br/vufind/Search/Results?lookfor={q}&type=AllFields', descricao: 'Biblioteca Digital Brasileira de Teses e Dissertações.' },
-  { id: 'capesteses', nome: 'Catálogo de Teses CAPES', categoria: 'Teses e dissertações', login: 'livre', url: 'https://catalogodeteses.capes.gov.br/catalogo-teses/', descricao: 'Teses e dissertações defendidas no Brasil.' },
+  {
+    id: 'bdtd',
+    nome: 'BDTD (IBICT)',
+    categoria: 'Teses e dissertações',
+    login: 'livre',
+    url: 'https://bdtd.ibict.br/vufind/Search/Results?lookfor={q}&type=AllFields',
+    descricao: 'Biblioteca Digital Brasileira de Teses e Dissertações.',
+  },
+  {
+    id: 'capesteses',
+    nome: 'Catálogo de Teses CAPES',
+    categoria: 'Teses e dissertações',
+    login: 'livre',
+    url: 'https://catalogodeteses.capes.gov.br/catalogo-teses/',
+    descricao: 'Teses e dissertações defendidas no Brasil.',
+  },
 
   // Descritores
-  { id: 'decs', nome: 'DeCS/MeSH (BVS)', categoria: 'Descritores', login: 'livre', url: 'https://decs.bvsalud.org/', descricao: 'Descritores em Ciências da Saúde (português/inglês/espanhol).' },
-  { id: 'mesh', nome: 'MeSH (NLM)', categoria: 'Descritores', login: 'livre', url: 'https://www.ncbi.nlm.nih.gov/mesh/?term={q}', descricao: 'Medical Subject Headings – vocabulário do PubMed.' },
+  {
+    id: 'decs',
+    nome: 'DeCS/MeSH (BVS)',
+    categoria: 'Descritores',
+    login: 'livre',
+    url: 'https://decs.bvsalud.org/',
+    descricao: 'Descritores em Ciências da Saúde (português/inglês/espanhol).',
+  },
+  {
+    id: 'mesh',
+    nome: 'MeSH (NLM)',
+    categoria: 'Descritores',
+    login: 'livre',
+    url: 'https://www.ncbi.nlm.nih.gov/mesh/?term={q}',
+    descricao: 'Medical Subject Headings – vocabulário do PubMed.',
+  },
 
   // Consulta clínica
-  { id: 'uptodate', nome: 'UpToDate', categoria: 'Consulta clínica', login: 'assinatura', url: 'https://www.uptodate.com/contents/search?search={q}', descricao: 'Suporte à decisão clínica (assinatura).' },
-  { id: 'dynamed', nome: 'DynaMed', categoria: 'Consulta clínica', login: 'assinatura', url: 'https://www.dynamed.com/', descricao: 'Suporte à decisão clínica (EBSCO).' },
+  {
+    id: 'uptodate',
+    nome: 'UpToDate',
+    categoria: 'Consulta clínica',
+    login: 'assinatura',
+    url: 'https://www.uptodate.com/contents/search?search={q}',
+    descricao: 'Suporte à decisão clínica (assinatura).',
+  },
+  {
+    id: 'dynamed',
+    nome: 'DynaMed',
+    categoria: 'Consulta clínica',
+    login: 'assinatura',
+    url: 'https://www.dynamed.com/',
+    descricao: 'Suporte à decisão clínica (EBSCO).',
+  },
 ];
 
 function reconstruirResumoInvertido(invertedIndex) {
@@ -146,7 +355,10 @@ const CONTADORES = {
       opcoes
     );
     if (d?.meta?.count != null) return d.meta.count;
-    if (d?.error) throw new Error(d.error === 'Rate limit exceeded' ? 'Limite temporário da API OpenAlex' : String(d.error));
+    if (d?.error)
+      throw new Error(
+        d.error === 'Rate limit exceeded' ? 'Limite temporário da API OpenAlex' : String(d.error)
+      );
     throw new Error('resposta inesperada');
   },
   ctgov: async (q, opcoes = {}) =>
@@ -208,7 +420,11 @@ async function resultadosPubmed(q, n = 20, opcoes = {}) {
       pmid: id,
       doi: doi ? normalizarDoi(doi) || doi : null,
       titulo: r.title || '',
-      autores: (r.authors || []).slice(0, 4).map((a) => a.name).join(', ') + ((r.authors || []).length > 4 ? ' et al.' : ''),
+      autores:
+        (r.authors || [])
+          .slice(0, 4)
+          .map((a) => a.name)
+          .join(', ') + ((r.authors || []).length > 4 ? ' et al.' : ''),
       ano: (r.pubdate || '').slice(0, 4),
       fonte: r.fulljournalname || r.source || '',
       tipos: r.pubtype || [],
@@ -235,9 +451,16 @@ async function resultadosEuropePmc(q, n = 20, opcoes = {}) {
     ano: r.pubYear || '',
     fonte: r.journalTitle || r.bookOrReportDetails?.publisher || '',
     acessoAberto: r.isOpenAccess === 'Y',
-    url: r.pmid ? `https://europepmc.org/article/MED/${r.pmid}` : r.doi ? `https://doi.org/${r.doi}` : null,
+    url: r.pmid
+      ? `https://europepmc.org/article/MED/${r.pmid}`
+      : r.doi
+        ? `https://doi.org/${r.doi}`
+        : null,
   }));
-  const nextCursor = d.nextCursorMark && d.nextCursorMark !== cursorMark && itens.length > 0 ? d.nextCursorMark : null;
+  const nextCursor =
+    d.nextCursorMark && d.nextCursorMark !== cursorMark && itens.length > 0
+      ? d.nextCursorMark
+      : null;
   return { itens, nextCursor, total: d.hitCount ?? null };
 }
 
@@ -293,7 +516,8 @@ async function resultadosOpenAlex(q, n = 20, opcoes = {}) {
 async function resultadosCrossref(q, n = 20, opcoes = {}) {
   const mailto = obterMailtoPolite(opcoes);
   const cursor = opcoes.cursor || '*';
-  const select = 'DOI,title,author,issued,container-title,type,publisher,is-referenced-by-count,URL';
+  const select =
+    'DOI,title,author,issued,container-title,type,publisher,is-referenced-by-count,URL';
   const url =
     `https://api.crossref.org/works?rows=${n}` +
     `&query=${enc(q)}` +
@@ -312,7 +536,10 @@ async function resultadosCrossref(q, n = 20, opcoes = {}) {
         .filter(Boolean)
         .join('; ') + ((it.author || []).length > 4 ? ' et al.' : ''),
     ano: it.issued?.['date-parts']?.[0]?.[0] || '',
-    fonte: (Array.isArray(it['container-title']) ? it['container-title'][0] : it['container-title']) || it.publisher || '',
+    fonte:
+      (Array.isArray(it['container-title']) ? it['container-title'][0] : it['container-title']) ||
+      it.publisher ||
+      '',
     citacoes: it['is-referenced-by-count'],
     tipo: it.type || 'article-journal',
     url: it.URL || (it.DOI ? `https://doi.org/${it.DOI}` : null),
@@ -335,7 +562,8 @@ async function resultadosCtgov(q, n = 20, opcoes = {}) {
     const sponsorMod = p.sponsorCollaboratorsModule || {};
     const condMod = p.conditionsModule || {};
     const nctId = idMod.nctId || '';
-    const dataStr = statusMod.startDateStruct?.date || statusMod.studyFirstPostDateStruct?.date || '';
+    const dataStr =
+      statusMod.startDateStruct?.date || statusMod.studyFirstPostDateStruct?.date || '';
     const mAno = String(dataStr).match(/\b(19\d\d|20\d\d)\b/);
     return {
       nctId,
@@ -358,7 +586,8 @@ async function resultadosCtgov(q, n = 20, opcoes = {}) {
 
 async function resultadosSemanticScholar(q, n = 20, opcoes = {}) {
   const offset = Math.max(0, parseInt(opcoes.cursor ?? opcoes.offset ?? 0, 10) || 0);
-  const fields = 'title,year,authors,venue,externalIds,citationCount,isOpenAccess,openAccessPdf,tldr,url,isRetracted';
+  const fields =
+    'title,year,authors,venue,externalIds,citationCount,isOpenAccess,openAccessPdf,tldr,url,isRetracted';
   const url = `https://api.semanticscholar.org/graph/v1/paper/search?query=${enc(q)}&limit=${n}&offset=${offset}&fields=${fields}`;
   const d = await buscarJson(url, opcoes);
   const itens = (d?.data || []).map((r) => {
@@ -423,11 +652,25 @@ async function resultados(fonte, q, opcoes = {}) {
 async function lerCatalogo(raiz) {
   let personal = { buscadores: [], ocultos: [], favoritos: null };
   try {
-    personal = { ...personal, ...JSON.parse(await fsp.readFile(path.join(raiz, 'buscadores.json'), 'utf8')) };
-  } catch { /* ainda não personalizado */ }
-  const favoritos = personal.favoritos || ['pubmed', 'bvs', 'scielo', 'cochrane', 'europepmc', 'scholar', 'capes'];
+    personal = {
+      ...personal,
+      ...JSON.parse(await fsp.readFile(path.join(raiz, 'buscadores.json'), 'utf8')),
+    };
+  } catch {
+    /* ainda não personalizado */
+  }
+  const favoritos = personal.favoritos || [
+    'pubmed',
+    'bvs',
+    'scielo',
+    'cochrane',
+    'europepmc',
+    'scholar',
+    'capes',
+  ];
   const porId = new Map(CATALOGO_PADRAO.map((b) => [b.id, { ...b, padrao: true }]));
-  for (const b of personal.buscadores || []) porId.set(b.id, { ...(porId.get(b.id) || {}), ...b, personalizado: true });
+  for (const b of personal.buscadores || [])
+    porId.set(b.id, { ...(porId.get(b.id) || {}), ...b, personalizado: true });
   return [...porId.values()].map((b) => ({
     ...b,
     oculto: (personal.ocultos || []).includes(b.id),
@@ -444,7 +687,9 @@ async function salvarCatalogo(raiz, { buscadores }) {
       const p = padrao.get(b.id);
       return !p || campos.some((c) => (b[c] || '') !== (p[c] || ''));
     })
-    .map((b) => Object.fromEntries(['id', ...campos].filter((c) => b[c] != null).map((c) => [c, b[c]])));
+    .map((b) =>
+      Object.fromEntries(['id', ...campos].filter((c) => b[c] != null).map((c) => [c, b[c]]))
+    );
   const dados = {
     buscadores: diffs,
     ocultos: buscadores.filter((b) => b.oculto).map((b) => b.id),
@@ -465,8 +710,13 @@ async function listarBuscas(raiz) {
   const itens = [];
   for (const f of arquivos) {
     try {
-      itens.push({ ...JSON.parse(await fsp.readFile(path.join(dir, f), 'utf8')), id: f.slice(0, -5) });
-    } catch { /* ignora arquivo ilegível */ }
+      itens.push({
+        ...JSON.parse(await fsp.readFile(path.join(dir, f), 'utf8')),
+        id: f.slice(0, -5),
+      });
+    } catch {
+      /* ignora arquivo ilegível */
+    }
   }
   return itens.sort((a, b) => String(b.data).localeCompare(String(a.data)));
 }
@@ -484,7 +734,12 @@ async function salvarBusca(raiz, busca) {
       .replace(/[^a-z0-9]+/g, '-')
       .slice(0, 40)
       .replace(/^-|-$/g, '')}`;
-  const dados = { ...busca, id, data: busca.data || agora.toISOString(), modificadoEm: agora.toISOString() };
+  const dados = {
+    ...busca,
+    id,
+    data: busca.data || agora.toISOString(),
+    modificadoEm: agora.toISOString(),
+  };
   await fsp.writeFile(path.join(dir, `${id}.json`), JSON.stringify(dados, null, 2), 'utf8');
   return dados;
 }

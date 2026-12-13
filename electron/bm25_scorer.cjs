@@ -1,13 +1,13 @@
 /**
  * electron/bm25_scorer.cjs
- * 
+ *
  * Implementação Determinística do Algoritmo Okapi BM25 para Recuperação de Informação e Claim-Support.
  * Inspirado na arquitetura do 'rank_bm25' (Python), operando nativamente em Node.js sem dependências externas.
- * 
+ *
  * Parâmetros Canônicos:
  * - k1 = 1.5 : Saturação de frequência de termos (evita que termos repetidos inflem desproporcionalmente a pontuação)
  * - b = 0.75 : Normalização pelo comprimento do documento (penaliza documentos excessivamente longos)
- * 
+ *
  * Fórmula:
  * Score(D, Q) = SUM_{q in Q} [ IDF(q) * (f(q, D) * (k1 + 1)) / (f(q, D) + k1 * (1 - b + b * (|D| / avgdl))) ]
  */
@@ -45,7 +45,8 @@ class MotorOkapiBM25 {
     this.frequenciaDocs.clear();
 
     for (const doc of documentos) {
-      const tokens = typeof doc === 'string' ? tokenizarEFiltrar(doc) : (Array.isArray(doc) ? doc : []);
+      const tokens =
+        typeof doc === 'string' ? tokenizarEFiltrar(doc) : Array.isArray(doc) ? doc : [];
       const len = tokens.length;
       this.tamanhoDocs.push(len);
       somaTamanhos += len;

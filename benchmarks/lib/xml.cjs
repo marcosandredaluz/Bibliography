@@ -27,7 +27,7 @@ function nomeLocal(n) {
 
 function lerAtributos(trecho) {
   const atributos = {};
-  const re = /([^\s=\/]+)\s*=\s*("([^"]*)"|'([^']*)')/g;
+  const re = /([^\s=\/]+)\s*=\s*("([^"]*)"|'([^']*)')/g; // eslint-disable-line no-useless-escape
   let m;
   while ((m = re.exec(trecho))) {
     const valor = decodificarEntidades(m[3] !== undefined ? m[3] : m[4]);
@@ -100,7 +100,7 @@ function parseXml(fonte) {
       let conteudo = s.slice(lt + 1, j);
       const autoFechado = conteudo.endsWith('/');
       if (autoFechado) conteudo = conteudo.slice(0, -1);
-      const m = conteudo.match(/^\s*([^\s\/>]+)/);
+      const m = conteudo.match(/^\s*([^\s\/>]+)/); // eslint-disable-line no-useless-escape
       const nomeQualificado = m ? m[1] : '';
       const elemento = {
         nome: nomeLocal(nomeQualificado),
@@ -142,7 +142,11 @@ function primeiro(no, nome, atributos = null) {
   if (!ehElemento(no)) return null;
   for (const f of no.filhos) {
     if (!ehElemento(f)) continue;
-    if (f.nome === nome && (!atributos || Object.entries(atributos).every(([k, v]) => f.atributos[k] === v))) return f;
+    if (
+      f.nome === nome &&
+      (!atributos || Object.entries(atributos).every(([k, v]) => f.atributos[k] === v))
+    )
+      return f;
     const achado = primeiro(f, nome, atributos);
     if (achado) return achado;
   }

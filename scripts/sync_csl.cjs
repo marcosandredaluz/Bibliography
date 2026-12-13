@@ -56,7 +56,10 @@ function validarXmlCsl(xml, tipo = 'style') {
     return { valido: false, motivo: 'Conteúdo XML vazio.' };
   }
   const rootTag = tipo === 'locale' ? 'locale' : 'style';
-  if (!new RegExp(`<${rootTag}\\b[^>]*>`, 'i').test(texto) || !new RegExp(`</${rootTag}>`, 'i').test(texto)) {
+  if (
+    !new RegExp(`<${rootTag}\\b[^>]*>`, 'i').test(texto) ||
+    !new RegExp(`</${rootTag}>`, 'i').test(texto)
+  ) {
     return { valido: false, motivo: `Tag raiz <${rootTag}> ausente ou malformada.` };
   }
   const infoMatch = texto.match(/<info>([\s\S]*?)<\/info>/i);
@@ -65,7 +68,10 @@ function validarXmlCsl(xml, tipo = 'style') {
   }
   const infoXml = infoMatch[1];
   const rightsMatch = infoXml.match(/<rights\b([^>]*)>([\s\S]*?)<\/rights>/i);
-  if (!rightsMatch || !/creativecommons\.org\/licenses\/by-sa\/3\.0/i.test(rightsMatch[1] + rightsMatch[2])) {
+  if (
+    !rightsMatch ||
+    !/creativecommons\.org\/licenses\/by-sa\/3\.0/i.test(rightsMatch[1] + rightsMatch[2])
+  ) {
     return { valido: false, motivo: 'Atribuição obrigatória <rights> CC-BY-SA-3.0 ausente.' };
   }
 
@@ -95,7 +101,10 @@ function auditarCslLocal(recursosDir = path.join(__dirname, '..', 'resources')) 
   let totalLocales = 0;
 
   if (fs.existsSync(dirEstilos)) {
-    for (const f of fs.readdirSync(dirEstilos).filter((x) => x.toLowerCase().endsWith('.csl')).sort()) {
+    for (const f of fs
+      .readdirSync(dirEstilos)
+      .filter((x) => x.toLowerCase().endsWith('.csl'))
+      .sort()) {
       totalEstilos++;
       const xml = fs.readFileSync(path.join(dirEstilos, f), 'utf8');
       const v = validarXmlCsl(xml, 'style');
@@ -108,7 +117,10 @@ function auditarCslLocal(recursosDir = path.join(__dirname, '..', 'resources')) 
   }
 
   if (fs.existsSync(dirLocales)) {
-    for (const f of fs.readdirSync(dirLocales).filter((x) => /^locales-.*\.xml$/i.test(x)).sort()) {
+    for (const f of fs
+      .readdirSync(dirLocales)
+      .filter((x) => /^locales-.*\.xml$/i.test(x))
+      .sort()) {
       totalLocales++;
       const xml = fs.readFileSync(path.join(dirLocales, f), 'utf8');
       const v = validarXmlCsl(xml, 'locale');
@@ -131,7 +143,9 @@ async function baixarTextoUrl(url, fetcher = null) {
   const t = setTimeout(() => ctrl.abort(), 15000);
   try {
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'Bibliografia/1.2.1 (https://github.com/marcosandredaluz/Bibliography)' },
+      headers: {
+        'User-Agent': 'Bibliografia/1.2.1 (https://github.com/marcosandredaluz/Bibliography)',
+      },
       signal: ctrl.signal,
     });
     if (!res.ok) throw new Error(`HTTP ${res.status} ao baixar ${url}`);
@@ -163,7 +177,8 @@ async function sincronizarCsl({
     };
   }
 
-  const listaEstilos = Array.isArray(estilos) && estilos.length ? estilos : listarEstilosCuradosPadrao(destDir);
+  const listaEstilos =
+    Array.isArray(estilos) && estilos.length ? estilos : listarEstilosCuradosPadrao(destDir);
   const listaLocales = Array.isArray(locales) && locales.length ? locales : LOCALES_CURADOS;
 
   const dirEstilos = path.join(destDir, 'estilos');
@@ -222,7 +237,11 @@ async function sincronizarCsl({
       atualizadoEm: new Date().toISOString(),
       itens: manifestItens,
     };
-    await escreverArquivoAtomico(path.join(destDir, 'csl-manifest.json'), JSON.stringify(manifesto, null, 2), 'utf8');
+    await escreverArquivoAtomico(
+      path.join(destDir, 'csl-manifest.json'),
+      JSON.stringify(manifesto, null, 2),
+      'utf8'
+    );
   }
 
   return { atualizados, erros, manifestItens };
@@ -237,7 +256,9 @@ if (require.main === module) {
   (async () => {
     if (checkOnly || offline) {
       const audit = auditarCslLocal();
-      console.log(`Estilos CSL: ${audit.totalEstilos} | Locales: ${audit.totalLocales} | Erros: ${audit.erros.length}`);
+      console.log(
+        `Estilos CSL: ${audit.totalEstilos} | Locales: ${audit.totalLocales} | Erros: ${audit.erros.length}`
+      );
       if (audit.erros.length) {
         console.error(audit.erros);
         process.exit(1);

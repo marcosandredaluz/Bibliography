@@ -23,7 +23,9 @@ const LIMIAR_TITULO = 0.9;
 const LIMIAR_ALINHAMENTO = 0.5;
 
 function semAcento(s) {
-  return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return String(s)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
 }
 
 function normalizarCampo(campo, valor) {
@@ -32,7 +34,10 @@ function normalizarCampo(campo, valor) {
   if (!s) return null;
   switch (campo) {
     case 'doi': {
-      s = s.toLowerCase().replace(/^(?:https?:\/\/)?(?:dx\.)?doi\.org\//, '').replace(/^doi:\s*/, '');
+      s = s
+        .toLowerCase()
+        .replace(/^(?:https?:\/\/)?(?:dx\.)?doi\.org\//, '')
+        .replace(/^doi:\s*/, '');
       s = s.replace(/[\s.,;:)\]]+$/, '');
       return s || null;
     }
@@ -41,12 +46,21 @@ function normalizarCampo(campo, valor) {
       return m ? m[1] : null;
     }
     case 'primeiroAutor':
-      return semAcento(s).toLowerCase().replace(/[^a-z0-9]/g, '') || null;
+      return (
+        semAcento(s)
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, '') || null
+      );
     case 'volume':
     case 'paginaInicial':
       return s.toLowerCase().replace(/\s+/g, '') || null;
     default:
-      return semAcento(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() || null;
+      return (
+        semAcento(s)
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, ' ')
+          .trim() || null
+      );
   }
 }
 
@@ -102,7 +116,9 @@ function alinharReferencias(ouro, previsto, limiar = LIMIAR_ALINHAMENTO) {
       if (s >= limiar) candidatos.push({ ouro: i, previsto: j, pontuacao: s });
     }
   }
-  candidatos.sort((a, b) => b.pontuacao - a.pontuacao || a.ouro - b.ouro || a.previsto - b.previsto);
+  candidatos.sort(
+    (a, b) => b.pontuacao - a.pontuacao || a.ouro - b.ouro || a.previsto - b.previsto
+  );
   const usadosO = new Set();
   const usadosP = new Set();
   const pares = [];
@@ -110,7 +126,11 @@ function alinharReferencias(ouro, previsto, limiar = LIMIAR_ALINHAMENTO) {
     if (usadosO.has(c.ouro) || usadosP.has(c.previsto)) continue;
     usadosO.add(c.ouro);
     usadosP.add(c.previsto);
-    pares.push({ ouro: c.ouro, previsto: c.previsto, pontuacao: Math.round(c.pontuacao * 1e4) / 1e4 });
+    pares.push({
+      ouro: c.ouro,
+      previsto: c.previsto,
+      pontuacao: Math.round(c.pontuacao * 1e4) / 1e4,
+    });
   }
   pares.sort((a, b) => a.ouro - b.ouro);
   return pares;
@@ -121,7 +141,11 @@ function avaliarDocumento(ouro, previsto, opcoes = {}) {
   const pares = alinharReferencias(ouro, previsto);
   const parDoPrevisto = new Map(pares.map((p) => [p.previsto, p.ouro]));
   const contagens = {
-    segmentacao: { tp: pares.length, fp: previsto.length - pares.length, fn: ouro.length - pares.length },
+    segmentacao: {
+      tp: pares.length,
+      fp: previsto.length - pares.length,
+      fn: ouro.length - pares.length,
+    },
     campos: {},
   };
   for (const campo of campos) {

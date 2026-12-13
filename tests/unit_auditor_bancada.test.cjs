@@ -32,13 +32,16 @@ function extrairAnoReferencia(l) {
   const anoPadrao = l.match(/\b(19\d\d|20\d\d)[a-z]?\b/g);
   if (!anoPadrao) return null;
   const ignorarIntervalo = [];
-  const rePag = /(?:p\.|pp\.|pages?|p[aá]g(?:inas?)?\.?|v\.|vol\.|n\.|no\.)\s*(\d{1,4})\s*[-–]\s*(\d{1,4})/gi;
+  const rePag =
+    /(?:p\.|pp\.|pages?|p[aá]g(?:inas?)?\.?|v\.|vol\.|n\.|no\.)\s*(\d{1,4})\s*[-–]\s*(\d{1,4})/gi;
   let mp;
   while ((mp = rePag.exec(l)) !== null) {
     ignorarIntervalo.push(mp[1], mp[2]);
   }
-  const candidatos = anoPadrao.filter(a => !ignorarIntervalo.includes(a.slice(0, 4)));
-  return candidatos.length > 0 ? candidatos[candidatos.length - 1] : anoPadrao[anoPadrao.length - 1];
+  const candidatos = anoPadrao.filter((a) => !ignorarIntervalo.includes(a.slice(0, 4)));
+  return candidatos.length > 0
+    ? candidatos[candidatos.length - 1]
+    : anoPadrao[anoPadrao.length - 1];
 }
 
 const refComPaginas = 'Author-Example. Medical Informatics, v. 25, p. 1761–1800, 2012.';
@@ -63,18 +66,29 @@ function sanitizarUrl(url) {
 }
 
 assert.strictEqual(sanitizarUrl('http://exemplo.org/pagina-ok.'), 'http://exemplo.org/pagina-ok');
-assert.strictEqual(sanitizarUrl('https://dx.doi.org/10.1016/j.jbi.2020.103522;'), 'https://dx.doi.org/10.1016/j.jbi.2020.103522');
+assert.strictEqual(
+  sanitizarUrl('https://dx.doi.org/10.1016/j.jbi.2020.103522;'),
+  'https://dx.doi.org/10.1016/j.jbi.2020.103522'
+);
 console.log('✓ 4. Rede: sanitizacao de pontuacao residual em URLs validada (100%)');
 
 // 5. Teste de protecao a citacao direta contra acusacao de plagio
 function verificarCitacaoDireta(trecho, citacoes) {
-  const temAspas = (trecho.startsWith('"') && trecho.endsWith('"')) || (trecho.startsWith('“') && trecho.endsWith('”'));
-  const temPagina = citacoes.some(c => /p\.\s*\d+/i.test(c.texto) || /pp\.\s*\d+/i.test(c.texto));
+  const temAspas =
+    (trecho.startsWith('"') && trecho.endsWith('"')) ||
+    (trecho.startsWith('“') && trecho.endsWith('”'));
+  const temPagina = citacoes.some((c) => /p\.\s*\d+/i.test(c.texto) || /pp\.\s*\d+/i.test(c.texto));
   return temAspas && temPagina;
 }
 
-assert.strictEqual(verificarCitacaoDireta('"Texto literal com aspas"', [{ texto: '(Silva, 2020, p. 45)' }]), true);
-assert.strictEqual(verificarCitacaoDireta('Texto literal sem aspas', [{ texto: '(Silva, 2020)' }]), false);
+assert.strictEqual(
+  verificarCitacaoDireta('"Texto literal com aspas"', [{ texto: '(Silva, 2020, p. 45)' }]),
+  true
+);
+assert.strictEqual(
+  verificarCitacaoDireta('Texto literal sem aspas', [{ texto: '(Silva, 2020)' }]),
+  false
+);
 console.log('✓ 5. Plagio: citacao direta legitima com aspas e pagina protegida (100%)');
 
 // 6. Teste de isolamento de PMCID no ano (Prevenção de falso ano derivado de dígitos do ID como 8746)
@@ -87,13 +101,21 @@ function sanitizarIdsNumericos(texto) {
   return m ? m[m.length - 1] : null;
 }
 
-assert.strictEqual(sanitizarIdsNumericos('Artigo Exemplo. Journal, 2011. PMCID: PMC3248746.'), '2011');
+assert.strictEqual(
+  sanitizarIdsNumericos('Artigo Exemplo. Journal, 2011. PMCID: PMC3248746.'),
+  '2011'
+);
 assert.strictEqual(sanitizarIdsNumericos('Artigo Exemplo. Journal, 2020. PMID: 98765432.'), '2020');
-console.log('✓ 6. Metadados: isolamento estrito de PMCID/PMID impede captura indevida de ano (100%)');
+console.log(
+  '✓ 6. Metadados: isolamento estrito de PMCID/PMID impede captura indevida de ano (100%)'
+);
 
 // 7. Teste de normalização de fascículo com zero à esquerda (n. 3 == n. 03)
 function compararFasciculos(declarado, oficial) {
-  const norm = (v) => String(v || '').replace(/^0+/, '').trim();
+  const norm = (v) =>
+    String(v || '')
+      .replace(/^0+/, '')
+      .trim();
   return norm(declarado) === norm(oficial);
 }
 
@@ -104,7 +126,9 @@ console.log('✓ 7. Metadados: normalizacao de fasciculo com zero a esquerda val
 
 // 8. Teste de filtro de autoautoria em quadros e figuras
 function ehAutoAutoria(trecho) {
-  return /\b(?:elaborad[oa]|produzid[oa]|organizad[oa]|autoria\s+pr[oó]pria|adaptad[oa]|modificad[oa])\b/i.test(trecho);
+  return /\b(?:elaborad[oa]|produzid[oa]|organizad[oa]|autoria\s+pr[oó]pria|adaptad[oa]|modificad[oa])\b/i.test(
+    trecho
+  );
 }
 
 assert.strictEqual(ehAutoAutoria('Elaborado pela autora'), true);
@@ -114,24 +138,41 @@ assert.strictEqual(ehAutoAutoria('Chen'), false);
 console.log('✓ 8. Extracao: stopwords de autoautoria em quadros/figuras filtradas (100%)');
 
 // 9. Teste de classificação de domínios institucionais globais (.org, .edu, .gov)
-const REGEX_DOMINIOS_TESTE = /(?:\.gov(?:\.[a-z]{2})?|\.edu(?:\.[a-z]{2})?|\.ac\.[a-z]{2}|\.int\b|\b(?:who|paho|opas|unicef|cdc|nih|snomed|w3|hl7|ihe|iso)\.org)/i;
+const REGEX_DOMINIOS_TESTE =
+  /(?:\.gov(?:\.[a-z]{2})?|\.edu(?:\.[a-z]{2})?|\.ac\.[a-z]{2}|\.int\b|\b(?:who|paho|opas|unicef|cdc|nih|snomed|w3|hl7|ihe|iso)\.org)/i;
 assert.strictEqual(REGEX_DOMINIOS_TESTE.test('https://www.snomed.org/members'), true);
 assert.strictEqual(REGEX_DOMINIOS_TESTE.test('https://cvts.vetmed.vt.edu/'), true);
 assert.strictEqual(REGEX_DOMINIOS_TESTE.test('https://www.who.int/publications'), true);
 assert.strictEqual(REGEX_DOMINIOS_TESTE.test('https://nature.com/articles/123'), false);
-console.log('✓ 9. Classificacao: dominios institucionais e educacionais internacionais validados (100%)');
+console.log(
+  '✓ 9. Classificacao: dominios institucionais e educacionais internacionais validados (100%)'
+);
 
 // 10. Teste de detecção de PDF digitalizado em imagem (Scan sem camada OCR)
 function detectarScanSemTexto(paginas) {
   if (!paginas || paginas.length === 0) return true;
-  const media = paginas.reduce((acc, p) => acc + (p.bruto ? p.bruto.trim().length : 0), 0) / paginas.length;
+  const media =
+    paginas.reduce((acc, p) => acc + (p.bruto ? p.bruto.trim().length : 0), 0) / paginas.length;
   return media < 35;
 }
 
-const pdfRasterScan = [{ numero: 1, bruto: '   ' }, { numero: 2, bruto: 'p. 1' }];
-const pdfTextoCompleto = [{ numero: 1, bruto: 'Este é um artigo científico com texto completo e parágrafos legíveis.' }];
-assert.strictEqual(detectarScanSemTexto(pdfRasterScan), true, 'Deve identificar PDF escaneado sem OCR');
-assert.strictEqual(detectarScanSemTexto(pdfTextoCompleto), false, 'PDF digital normal não deve ser marcado como scan');
+const pdfRasterScan = [
+  { numero: 1, bruto: '   ' },
+  { numero: 2, bruto: 'p. 1' },
+];
+const pdfTextoCompleto = [
+  { numero: 1, bruto: 'Este é um artigo científico com texto completo e parágrafos legíveis.' },
+];
+assert.strictEqual(
+  detectarScanSemTexto(pdfRasterScan),
+  true,
+  'Deve identificar PDF escaneado sem OCR'
+);
+assert.strictEqual(
+  detectarScanSemTexto(pdfTextoCompleto),
+  false,
+  'PDF digital normal não deve ser marcado como scan'
+);
 console.log('✓ 10. PDF Digitalizado: Detecção de scan sem texto validada (100%)');
 
 console.log('\nTODOS OS TESTES UNITARIOS PASSARAM COM SUCESSO!');

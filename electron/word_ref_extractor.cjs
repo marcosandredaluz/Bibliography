@@ -54,7 +54,12 @@ function extrairCamposEndNoteDeXml(xmlStr = '') {
     const rec = m[1];
     const tag = (nome) => {
       const mt = rec.match(new RegExp(`<${nome}[^>]*>([\\s\\S]*?)<\\/${nome}>`, 'i'));
-      return mt ? mt[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+      return mt
+        ? mt[1]
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+        : '';
     };
     const titulo = tag('title');
     if (!titulo) continue;
@@ -65,9 +70,13 @@ function extrairCamposEndNoteDeXml(xmlStr = '') {
     const issue = tag('number');
     const pages = tag('pages');
     const autores = [...rec.matchAll(/<author[^>]*>([\s\S]*?)<\/author>/gi)].map((ma) => {
-      const nome = ma[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      const nome = ma[1]
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
       const partes = nome.split(',');
-      if (partes.length >= 2) return { family: partes[0].trim(), given: partes.slice(1).join(' ').trim() };
+      if (partes.length >= 2)
+        return { family: partes[0].trim(), given: partes.slice(1).join(' ').trim() };
       const toks = nome.split(/\s+/);
       return toks.length > 1
         ? { family: toks[toks.length - 1], given: toks.slice(0, -1).join(' ') }
@@ -97,7 +106,10 @@ function extrairIdsNativosBibliografia(xmlStr = '') {
   const s = String(xmlStr || '');
   // ContentControls Office.js (<w:tag w:val="BIB_REF:id1,id2"/>)
   for (const m of s.matchAll(/BIB_REF:([a-zA-Z0-9_,-]+)/g)) {
-    for (const id of m[1].split(',').map((x) => x.trim()).filter(Boolean)) {
+    for (const id of m[1]
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean)) {
       counts.set(id, (counts.get(id) || 0) + 1);
     }
   }
@@ -137,7 +149,9 @@ function extrairReferenciasDeXml(xmlStr = '') {
       origens: [origemCampo],
       csl: {
         type: cslBruto.type || 'article-journal',
-        title: String(cslBruto.title || '').replace(/<[^>]+>/g, '').trim(),
+        title: String(cslBruto.title || '')
+          .replace(/<[^>]+>/g, '')
+          .trim(),
         author: Array.isArray(cslBruto.author) ? cslBruto.author : [],
         issued: cslBruto.issued || (ano ? { 'date-parts': [[Number(ano)]] } : undefined),
         'container-title': cslBruto['container-title'] || undefined,
@@ -155,7 +169,7 @@ function extrairReferenciasDeXml(xmlStr = '') {
   const isZoteroXml = /ZOTERO_ITEM\s+CSL_CITATION/i.test(xmlStr);
   const blocos = extrairBlocosJsonCslDeString(xmlStr);
   for (const bloco of blocos) {
-    const origem = bloco?.mendeley ? 'mendeley' : (isZoteroXml ? 'zotero' : 'csl_addin');
+    const origem = bloco?.mendeley ? 'mendeley' : isZoteroXml ? 'zotero' : 'csl_addin';
     if (origem === 'zotero') zoteroCount++;
     else mendeleyCount++;
     for (const item of bloco.citationItems || []) {
@@ -216,11 +230,15 @@ async function extrairReferenciasDeDocx(caminhoDocx, biblioteca = null) {
     const aut0 = normalizarChaveMatch(csl?.author?.[0]?.family || csl?.author?.[0]?.literal || '');
     const ano0 = String(csl?.issued?.['date-parts']?.[0]?.[0] || '');
     if (aut0.length >= 3 && ano0) {
-      return refsBib.find((r) => {
-        const ra = normalizarChaveMatch(r.csl?.author?.[0]?.family || r.csl?.author?.[0]?.literal || '');
-        const ry = String(r.csl?.issued?.['date-parts']?.[0]?.[0] || '');
-        return ra === aut0 && ry === ano0;
-      }) || null;
+      return (
+        refsBib.find((r) => {
+          const ra = normalizarChaveMatch(
+            r.csl?.author?.[0]?.family || r.csl?.author?.[0]?.literal || ''
+          );
+          const ry = String(r.csl?.issued?.['date-parts']?.[0]?.[0] || '');
+          return ra === aut0 && ry === ano0;
+        }) || null
+      );
     }
     return null;
   };
@@ -264,7 +282,10 @@ async function extrairReferenciasDeDocx(caminhoDocx, biblioteca = null) {
 
       for (const rf of refsFinais) {
         const ocorrencias = citacoes.filter(
-          (c) => c.chave === rf.chave || ((c.ano === rf.ano || c.anoBase === rf.anoBase) && c.chavesAutorAlias.some((al) => rf.chavesAutorAlias.includes(al)))
+          (c) =>
+            c.chave === rf.chave ||
+            ((c.ano === rf.ano || c.anoBase === rf.anoBase) &&
+              c.chavesAutorAlias.some((al) => rf.chavesAutorAlias.includes(al)))
         ).length;
         const anoNum = /^\d{4}/.test(rf.anoBase || '') ? Number(rf.anoBase) : undefined;
         const cslEst = {

@@ -17,7 +17,8 @@ const { execFile } = require('child_process');
 const JSZip = require('jszip');
 const { escreverArquivoAtomico } = require('./atomicWrite.cjs');
 
-const REL_TYPE_CUSTOM_UI_14 = 'http://schemas.microsoft.com/office/2007/relationships/ui/extensibility';
+const REL_TYPE_CUSTOM_UI_14 =
+  'http://schemas.microsoft.com/office/2007/relationships/ui/extensibility';
 
 function obterCaminhoStartupWord() {
   if (process.platform === 'win32' && process.env.APPDATA) {
@@ -36,9 +37,10 @@ function diagnosticarExtensaoWord(dirRecursosVba) {
   const caminhoBas = path.join(dirRecursosVba, 'Bibliografia.bas');
   const caminhoCustomUi = path.join(dirRecursosVba, 'customUI14.xml');
 
-  const statStartup = caminhoStartupDotm && fs.existsSync(caminhoStartupDotm)
-    ? fs.statSync(caminhoStartupDotm)
-    : null;
+  const statStartup =
+    caminhoStartupDotm && fs.existsSync(caminhoStartupDotm)
+      ? fs.statSync(caminhoStartupDotm)
+      : null;
   const statApp = fs.existsSync(caminhoDotmNoApp) ? fs.statSync(caminhoDotmNoApp) : null;
 
   return {
@@ -59,7 +61,11 @@ function diagnosticarExtensaoWord(dirRecursosVba) {
  * Injeta `customUI/customUI14.xml` dentro de um pacote OOXML `.dotm` existente,
  * atualizando `_rels/.rels` e `[Content_Types].xml`.
  */
-async function injetarRibbonCustomUiEmDotm(caminhoEntradaDotm, caminhoSaidaDotm, caminhoCustomUiXml) {
+async function injetarRibbonCustomUiEmDotm(
+  caminhoEntradaDotm,
+  caminhoSaidaDotm,
+  caminhoCustomUiXml
+) {
   if (!fs.existsSync(caminhoEntradaDotm)) {
     throw new Error(`Template .dotm não encontrado: ${caminhoEntradaDotm}`);
   }
@@ -91,7 +97,10 @@ async function injetarRibbonCustomUiEmDotm(caminhoEntradaDotm, caminhoSaidaDotm,
   if (ctFile) {
     let ctXml = await ctFile.async('string');
     if (!/Extension="xml"/i.test(ctXml)) {
-      ctXml = ctXml.replace('</Types>', '<Default Extension="xml" ContentType="application/xml"/></Types>');
+      ctXml = ctXml.replace(
+        '</Types>',
+        '<Default Extension="xml" ContentType="application/xml"/></Types>'
+      );
       zip.file('[Content_Types].xml', ctXml);
     }
   }
@@ -143,7 +152,10 @@ function validarCaminhoSeguroPs(caminho, extensoesPermitidas = [], exigirExisten
   if (!path.isAbsolute(resolvido)) {
     throw new Error('Caminho deve ser absoluto.');
   }
-  if (extensoesPermitidas.length > 0 && !extensoesPermitidas.includes(path.extname(resolvido).toLowerCase())) {
+  if (
+    extensoesPermitidas.length > 0 &&
+    !extensoesPermitidas.includes(path.extname(resolvido).toLowerCase())
+  ) {
     throw new Error(`Extensão de arquivo não permitida: ${path.extname(resolvido)}`);
   }
   if (exigirExistencia && !fs.existsSync(resolvido)) {
@@ -193,8 +205,8 @@ async function compilarDotmViaWordCom({ caminhoBas, caminhoCustomUi, caminhoSaid
     } catch {
       Write-Output ("ERR_COM:" + $_.Exception.Message)
     } finally {
-      if ($doc) { try { $doc.Close($false) } catch {} }
-      if ($word) { try { $word.Quit($false) } catch {} }
+      if ($doc) { try { $doc.Close($false) } catch { /* ignora falha ao fechar documento Word */ } }
+      if ($word) { try { $word.Quit($false) } catch { /* ignora falha ao encerrar Word COM */ } }
     }
   `;
 

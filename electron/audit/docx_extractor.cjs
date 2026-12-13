@@ -40,11 +40,20 @@ function extrairArquivoDoZip(buf, nomeAlvo) {
         const tamComent = buf.readUInt16LE(cdOffset + 32);
         const offsetLocalHeader = buf.readUInt32LE(cdOffset + 42);
 
-        const nomeArquivo = buf.subarray(cdOffset + 46, cdOffset + 46 + tamNome).toString('utf8').replace(/\\/g, '/');
+        const nomeArquivo = buf
+          .subarray(cdOffset + 46, cdOffset + 46 + tamNome)
+          .toString('utf8')
+          .replace(/\\/g, '/');
 
-        if (nomeArquivo.toLowerCase() === nomeNormalizadoAlvo || nomeArquivo.toLowerCase().endsWith('/' + nomeNormalizadoAlvo)) {
+        if (
+          nomeArquivo.toLowerCase() === nomeNormalizadoAlvo ||
+          nomeArquivo.toLowerCase().endsWith('/' + nomeNormalizadoAlvo)
+        ) {
           // Achou no Central Directory! Lê o Local File Header no offset exato
-          if (offsetLocalHeader + 30 <= buf.length && buf.readUInt32LE(offsetLocalHeader) === 0x04034b50) {
+          if (
+            offsetLocalHeader + 30 <= buf.length &&
+            buf.readUInt32LE(offsetLocalHeader) === 0x04034b50
+          ) {
             const tamNomeLocal = buf.readUInt16LE(offsetLocalHeader + 26);
             const tamExtraLocal = buf.readUInt16LE(offsetLocalHeader + 28);
             const inicioDados = offsetLocalHeader + 30 + tamNomeLocal + tamExtraLocal;
@@ -83,15 +92,23 @@ function extrairArquivoDoZip(buf, nomeAlvo) {
       let tamComp = buf.readUInt32LE(offset + 18);
       const tamNome = buf.readUInt16LE(offset + 26);
       const tamExtra = buf.readUInt16LE(offset + 28);
-      const nome = buf.subarray(offset + 30, offset + 30 + tamNome).toString('utf8').replace(/\\/g, '/');
+      const nome = buf
+        .subarray(offset + 30, offset + 30 + tamNome)
+        .toString('utf8')
+        .replace(/\\/g, '/');
       const inicioDados = offset + 30 + tamNome + tamExtra;
 
-      if (nome.toLowerCase() === nomeNormalizadoAlvo || nome.toLowerCase().endsWith('/' + nomeNormalizadoAlvo)) {
-        if (tamComp === 0 || (flags & 0x08)) {
+      if (
+        nome.toLowerCase() === nomeNormalizadoAlvo ||
+        nome.toLowerCase().endsWith('/' + nomeNormalizadoAlvo)
+      ) {
+        if (tamComp === 0 || flags & 0x08) {
           // Bit 3 (data descriptor / streaming ZIP): descomprime até encontrar o fim do stream DEFLATE
           try {
             return zlib.inflateRawSync(buf.subarray(inicioDados));
-          } catch {}
+          } catch {
+            /* ignora falha ao descomprimir entrada ZIP streaming */
+          }
         } else {
           const fatia = buf.subarray(inicioDados, inicioDados + tamComp);
           if (metodo === 0) return fatia;
@@ -132,13 +149,17 @@ function extrairArquivoDoZip(buf, nomeAlvo) {
                 } else {
                   return zlib.inflateRawSync(buf.subarray(inicioDados));
                 }
-              } catch {}
+              } catch {
+                /* ignora falha ao descomprimir entrada ZIP */
+              }
             }
           }
         }
       }
     }
-  } catch (e) {}
+  } catch (e) {
+    /* ignora falha ao extrair texto do DOCX */
+  }
 
   return null;
 }
@@ -188,10 +209,14 @@ function sanitizarCamposGerenciadorBibliografia(texto) {
       let citFormatada = '';
       try {
         const obj = JSON.parse(s.slice(inicioJson, fimJson + 1));
-        citFormatada = String(obj?.mendeley?.plainTextFormattedCitation || obj?.properties?.formattedCitation || '')
+        citFormatada = String(
+          obj?.mendeley?.plainTextFormattedCitation || obj?.properties?.formattedCitation || ''
+        )
           .replace(/<[^>]+>/g, '')
           .trim();
-      } catch {}
+      } catch {
+        /* ignora falha ao parsear JSON de citação formatada */
+      }
       // Verifica se logo após o fimJson já consta a chamada numérica visível
       const posBloco = s.slice(fimJson + 1, fimJson + 25);
       if (citFormatada && /^\d+(?:\s*[,;–-]\s*\d+)*$/.test(citFormatada)) {
@@ -224,7 +249,10 @@ function xmlParaTextoLimpo(xmlStr) {
   const xmlComTabelas = xmlStr
     .replace(/<w:instrText\b[^>]*>[\s\S]*?<\/w:instrText>/g, '')
     .replace(/<w:tbl\b[^>]*>[\s\S]*?<\/w:tbl>/g, (tblXml) =>
-      tblXml.replace(/<w:tc\b[^>]*>([\s\S]*?)<\/w:tc>/g, (_m, cellInner) => `\uE003${cellInner}\uE002\n`)
+      tblXml.replace(
+        /<w:tc\b[^>]*>([\s\S]*?)<\/w:tc>/g,
+        (_m, cellInner) => `\uE003${cellInner}\uE002\n`
+      )
     );
 
   // 3. Marca runs <w:r> em sobrescrito (<w:vertAlign w:val="superscript"/>) com sentinelas \uE000...\uE001 antes de remover as tags XML
@@ -279,13 +307,17 @@ function extrairTextoDocx(caminho) {
 
   // Verifica se é formato binário antigo .doc (OLE CFBF: D0 CF 11 E0)
   if (buf.length >= 4 && buf.readUInt32BE(0) === 0xd0cf11e0) {
-    throw new Error('Este arquivo está no formato Word 97-2003 antigo (.doc). Por favor, abra-o no Word e salve como .docx.');
+    throw new Error(
+      'Este arquivo está no formato Word 97-2003 antigo (.doc). Por favor, abra-o no Word e salve como .docx.'
+    );
   }
 
   // Extrai o documento principal
   const xmlBuf = extrairArquivoDoZip(buf, 'word/document.xml');
   if (!xmlBuf) {
-    throw new Error('Não foi possível ler word/document.xml dentro do arquivo .docx. O arquivo pode estar corrompido ou protegido por senha.');
+    throw new Error(
+      'Não foi possível ler word/document.xml dentro do arquivo .docx. O arquivo pode estar corrompido ou protegido por senha.'
+    );
   }
 
   const xmlPrincipalStr = xmlBuf.toString('utf8');
@@ -310,7 +342,9 @@ function extrairTextoDocx(caminho) {
       const enTexto = xmlParaTextoLimpo(enBuf.toString('utf8')).trim();
       if (enTexto) textoCompleto += '\n\n' + enTexto;
     }
-  } catch {}
+  } catch {
+    /* ignora falha ao ler entrada en-US do DOCX */
+  }
 
   return textoCompleto;
 }

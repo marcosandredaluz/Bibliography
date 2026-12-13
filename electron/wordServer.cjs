@@ -42,7 +42,10 @@ function parsearCodigoCampoBibliografia(codigo = '') {
   const s = String(codigo || '').trim();
   const mId = s.match(/BIBLIOGRAFIA_ITEM\s+id=([^\s|]+)/i);
   if (mId) {
-    const ids = mId[1].split(',').map((x) => x.trim()).filter(Boolean);
+    const ids = mId[1]
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean);
     const mPag = s.match(/\|p=([^\s"]+)/i);
     return { ids, pagina: mPag ? mPag[1].trim() : '' };
   }
@@ -51,7 +54,9 @@ function parsearCodigoCampoBibliografia(codigo = '') {
     try {
       const obj = JSON.parse(mJson[1]);
       return { ids: Array.isArray(obj.ids) ? obj.ids : [], pagina: obj.pagina || '' };
-    } catch {}
+    } catch {
+      /* ignora falha ao parsear JSON do campo Word */
+    }
   }
   return { ids: [], pagina: '' };
 }
@@ -91,7 +96,10 @@ function formatarEntradasParaWord(entradas) {
       e
         .replace(/^\s*<div class="csl-entry">/, '<p style="margin:0 0 12pt 0;text-align:left">')
         .replace(/<\/div>\s*$/, '</p>')
-        .replace(/<div class="csl-left-margin">(.*?)<\/div><div class="csl-right-inline">(.*?)<\/div>/g, '$1 $2')
+        .replace(
+          /<div class="csl-left-margin">(.*?)<\/div><div class="csl-right-inline">(.*?)<\/div>/g,
+          '$1 $2'
+        )
     )
     .join('');
 }
@@ -113,24 +121,38 @@ function ehOrigemLocalPermitida(origin = '', pathname = '') {
   const o = String(origin || '').trim();
   if (!o) return true; // Clientes nativos sem cabeçalho Origin (ex.: Word VBA COM, desktop local)
   if (/^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d{1,5})?$/i.test(o)) return true;
-  if (pathname === '/api/v1/clip' && /^(?:chrome|moz|edge)-extension:\/\/[a-z0-9-]+$/i.test(o)) return true;
+  if (pathname === '/api/v1/clip' && /^(?:chrome|moz|edge)-extension:\/\/[a-z0-9-]+$/i.test(o))
+    return true;
   return false;
 }
 
 const MAX_BODY_BYTES = 15 * 1024 * 1024; // Limite de 15 MB por requisição local
 
-function iniciarServidorWord({ obterBiblioteca, obterConfig, aoAtualizarBiblioteca, aoSolicitarSeletorCitacao, porta = PORTA }) {
+function iniciarServidorWord({
+  obterBiblioteca,
+  obterConfig,
+  aoAtualizarBiblioteca,
+  aoSolicitarSeletorCitacao,
+  porta = PORTA,
+}) {
   const srv = http.createServer(async (req, res) => {
     const reqUrlPreview = new URL(req.url, `http://127.0.0.1:${PORTA}`);
     const hostHeader = req.headers.host;
     if (hostHeader && !ehHostLocalPermitido(hostHeader)) {
-      res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff' });
+      res.writeHead(403, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'X-Content-Type-Options': 'nosniff',
+      });
       return res.end(JSON.stringify({ erro: 'Host não autorizado' }));
     }
 
     const originHeader = req.headers.origin;
     if (originHeader && !ehOrigemLocalPermitida(originHeader, reqUrlPreview.pathname)) {
-      res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8', 'Vary': 'Origin', 'X-Content-Type-Options': 'nosniff' });
+      res.writeHead(403, {
+        'Content-Type': 'application/json; charset=utf-8',
+        Vary: 'Origin',
+        'X-Content-Type-Options': 'nosniff',
+      });
       return res.end(JSON.stringify({ erro: 'Origem CORS não autorizada' }));
     }
 
@@ -188,26 +210,45 @@ function iniciarServidorWord({ obterBiblioteca, obterConfig, aoAtualizarBibliote
           bibliotecaAtiva: Boolean(bib),
           estiloAtivo: cfg?.estilo || 'abnt',
           totalObras: bib ? bib.refs.size : 0,
-          suporte_formatos: ['campos_word_zotero', 'bookmarks_mendeley', 'content_control_officejs'],
+          suporte_formatos: [
+            'campos_word_zotero',
+            'bookmarks_mendeley',
+            'content_control_officejs',
+          ],
         });
       }
 
       if (url.pathname === '/api/status') {
-        if (!bib) return enviarJson(200, { ativo: false, estilos: [], refs: [], telemetria: telemetriaWord });
+        if (!bib)
+          return enviarJson(200, {
+            ativo: false,
+            estilos: [],
+            refs: [],
+            telemetria: telemetriaWord,
+          });
         const estilos = citacoes.listarEstilos(bib.raiz).map(({ id, nome }) => ({ id, nome }));
         const refs = [...bib.refs.values()].map((r) => ({
           id: r.id,
           titulo: String(r.csl?.title || '(Sem título)').replace(/<[^>]+>/g, ''),
           autorAno: resumoAutorAno(r.csl),
           status: r.status,
-          busca: `${r.csl?.title || ''} ${resumoAutorAno(r.csl)} ${(r.tags || []).join(' ')}`.toLowerCase(),
+          busca:
+            `${r.csl?.title || ''} ${resumoAutorAno(r.csl)} ${(r.tags || []).join(' ')}`.toLowerCase(),
         }));
-        return enviarJson(200, { ativo: true, estiloAtivo: cfg.estilo, estilos, refs, telemetria: telemetriaWord });
+        return enviarJson(200, {
+          ativo: true,
+          estiloAtivo: cfg.estilo,
+          estilos,
+          refs,
+          telemetria: telemetriaWord,
+        });
       }
 
       if (url.pathname === '/api/word/gerar-bibliografia' && req.method === 'GET') {
         if (!bib) throw new Error('Nenhuma biblioteca ativa no Bibliografia.');
-        const idsCitadas = [...bib.refs.values()].filter((r) => r.status === 'citada').map((r) => r.id);
+        const idsCitadas = [...bib.refs.values()]
+          .filter((r) => r.status === 'citada')
+          .map((r) => r.id);
         const itens = idsCitadas.map((id) => bib.refs.get(id)?.csl).filter(Boolean);
         if (!itens.length) return enviarTexto(200, '');
         const f = citacoes.formatar({
@@ -216,7 +257,10 @@ function iniciarServidorWord({ obterBiblioteca, obterConfig, aoAtualizarBibliote
           idioma: cfg.idioma,
           raizBiblioteca: bib.raiz,
         });
-        const textoLinhas = (f.entradas || []).map((h) => limparHtmlParaTexto(h)).filter(Boolean).join('\r\n\r\n');
+        const textoLinhas = (f.entradas || [])
+          .map((h) => limparHtmlParaTexto(h))
+          .filter(Boolean)
+          .join('\r\n\r\n');
         return enviarTexto(200, textoLinhas);
       }
 
@@ -269,7 +313,13 @@ function iniciarServidorWord({ obterBiblioteca, obterConfig, aoAtualizarBibliote
 
       if (url.pathname === '/api/sincronizar-word' && req.method === 'POST') {
         if (!bib) throw new Error('Nenhuma biblioteca aberta.');
-        const { docId, titulo, estilo, citadasIds = [], incluirConsultadas = false } = await lerCorpo();
+        const {
+          docId,
+          titulo,
+          estilo,
+          citadasIds = [],
+          incluirConsultadas = false,
+        } = await lerCorpo();
         // Se o documento não tinha contentControls ainda, usa as referências já marcadas como 'citada'
         const idsCitadas =
           citadasIds.length > 0
@@ -345,7 +395,12 @@ function iniciarServidorWord({ obterBiblioteca, obterConfig, aoAtualizarBibliote
 
         const itensCit = [...todosIds].map((id) => bib.refs.get(id)?.csl).filter(Boolean);
         const fBib = itensCit.length
-          ? citacoes.formatar({ itens: itensCit, estiloId: estiloAlvo, idioma: cfg.idioma, raizBiblioteca: bib.raiz })
+          ? citacoes.formatar({
+              itens: itensCit,
+              estiloId: estiloAlvo,
+              idioma: cfg.idioma,
+              raizBiblioteca: bib.raiz,
+            })
           : { entradas: [] };
         return enviarJson(200, {
           estilo: estiloAlvo,
@@ -362,7 +417,9 @@ function iniciarServidorWord({ obterBiblioteca, obterConfig, aoAtualizarBibliote
         const todas = [...bib.refs.values()].filter((r) => r.status !== 'descartada');
         const escolhida = q
           ? todas.find((r) =>
-              normalizarBusca(`${r.csl?.title || ''} ${resumoAutorAno(r.csl)} ${(r.tags || []).join(' ')}`).includes(q)
+              normalizarBusca(
+                `${r.csl?.title || ''} ${resumoAutorAno(r.csl)} ${(r.tags || []).join(' ')}`
+              ).includes(q)
             ) || todas[0]
           : todas.find((r) => r.status === 'citada') || todas[0];
         if (!escolhida) return enviarTexto(404, '');
@@ -417,7 +474,9 @@ function iniciarServidorWord({ obterBiblioteca, obterConfig, aoAtualizarBibliote
             raizBiblioteca: bib.raiz,
           });
           let citacaoTexto = f.citacaoTexto;
-          const pagStr = String(escolha.pagina || '').trim().replace(/^p\.?\s*/i, '');
+          const pagStr = String(escolha.pagina || '')
+            .trim()
+            .replace(/^p\.?\s*/i, '');
           if (pagStr) {
             citacaoTexto = citacaoTexto.replace(/\)\s*$/, `, p. ${pagStr})`);
           }
@@ -440,7 +499,12 @@ function iniciarServidorWord({ obterBiblioteca, obterConfig, aoAtualizarBibliote
           res.writeHead(204);
           return res.end();
         }
-        const f = citacoes.formatar({ itens: [fallback.csl], estiloId: cfg.estilo, idioma: cfg.idioma, raizBiblioteca: bib.raiz });
+        const f = citacoes.formatar({
+          itens: [fallback.csl],
+          estiloId: cfg.estilo,
+          idioma: cfg.idioma,
+          raizBiblioteca: bib.raiz,
+        });
         return enviarJson(200, {
           ok: true,
           citacaoTexto: f.citacaoTexto,
@@ -468,7 +532,10 @@ function iniciarServidorWord({ obterBiblioteca, obterConfig, aoAtualizarBibliote
           });
           let citacaoTexto = f.citacaoTexto;
           if (parsed.pagina) {
-            citacaoTexto = citacaoTexto.replace(/\)\s*$/, `, p. ${String(parsed.pagina).replace(/^p\.?\s*/i, '')})`);
+            citacaoTexto = citacaoTexto.replace(
+              /\)\s*$/,
+              `, p. ${String(parsed.pagina).replace(/^p\.?\s*/i, '')})`
+            );
           }
           for (const id of idsValidos) {
             await bib.atualizar(id, { status: 'citada' });
@@ -490,7 +557,11 @@ function iniciarServidorWord({ obterBiblioteca, obterConfig, aoAtualizarBibliote
         });
         const alertas = [];
         for (const rm of resAudit.refsMapeadas || []) {
-          if (['ia_doi_inexistente', 'ia_doi_trocado', 'suspeita_ia_fantasma'].includes(rm.statusAutenticidade)) {
+          if (
+            ['ia_doi_inexistente', 'ia_doi_trocado', 'suspeita_ia_fantasma'].includes(
+              rm.statusAutenticidade
+            )
+          ) {
             const occ = rm.ocorrenciasNoTexto?.[0];
             alertas.push({
               tipo: rm.statusAutenticidade,
@@ -541,7 +612,9 @@ function iniciarServidorWord({ obterBiblioteca, obterConfig, aoAtualizarBibliote
       if (url.pathname === '/api/v1/clip' && req.method === 'POST') {
         const tokenEsperado = cfg?.localApiToken || process.env.BIBLIOGRAPHY_LOCAL_TOKEN || '';
         if (!validarTokenLocal(req, tokenEsperado)) {
-          return enviarJson(403, { erro: 'Token local inválido ou ausente (X-Bibliography-Local-Token).' });
+          return enviarJson(403, {
+            erro: 'Token local inválido ou ausente (X-Bibliography-Local-Token).',
+          });
         }
         const payload = await lerCorpo();
         const resClip = await processarRequisicaoClip(payload, {
@@ -555,7 +628,9 @@ function iniciarServidorWord({ obterBiblioteca, obterConfig, aoAtualizarBibliote
       if (url.pathname === '/api/v1/citations/resolve' && req.method === 'POST') {
         const tokenEsperado = cfg?.localApiToken || process.env.BIBLIOGRAPHY_LOCAL_TOKEN || '';
         if (tokenEsperado && !validarTokenLocal(req, tokenEsperado)) {
-          return enviarJson(403, { erro: 'Token local inválido ou ausente (X-Bibliography-Local-Token).' });
+          return enviarJson(403, {
+            erro: 'Token local inválido ou ausente (X-Bibliography-Local-Token).',
+          });
         }
         const { keys = [], page = '', style } = await lerCorpo();
         const out = resolverChavesPandoc({
@@ -572,7 +647,9 @@ function iniciarServidorWord({ obterBiblioteca, obterConfig, aoAtualizarBibliote
       if (url.pathname === '/api/v1/citations/bibliography' && req.method === 'POST') {
         const tokenEsperado = cfg?.localApiToken || process.env.BIBLIOGRAPHY_LOCAL_TOKEN || '';
         if (tokenEsperado && !validarTokenLocal(req, tokenEsperado)) {
-          return enviarJson(403, { erro: 'Token local inválido ou ausente (X-Bibliography-Local-Token).' });
+          return enviarJson(403, {
+            erro: 'Token local inválido ou ausente (X-Bibliography-Local-Token).',
+          });
         }
         const { keys = [], style } = await lerCorpo();
         const out = construirBibliografiaPandoc({
@@ -588,7 +665,10 @@ function iniciarServidorWord({ obterBiblioteca, obterConfig, aoAtualizarBibliote
       if (url.pathname === '/painel-auditoria') {
         const ult = telemetriaWord.ultimaAuditoriaWord;
         const linhas = (ult?.alertas || [])
-          .map((a) => `<li><strong>[§${escaparHtml(a.paragrafo)}] ${escaparHtml(a.tipo)}</strong> — ${escaparHtml(a.mensagem)}</li>`)
+          .map(
+            (a) =>
+              `<li><strong>[§${escaparHtml(a.paragrafo)}] ${escaparHtml(a.tipo)}</strong> — ${escaparHtml(a.mensagem)}</li>`
+          )
           .join('');
         const htmlPainel = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Diagnóstico Word — Bibliografia</title><style>body{font-family:Segoe UI,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#0f172a}h1{color:#991b1b}li{margin:8px 0;padding:8px 12px;background:#f8fafc;border-left:4px solid #b91c1c;border-radius:4px}</style></head><body><h1>Diagnóstico Word · Bibliografia Forense</h1><p>${ult ? `${ult.total_citacoes} citações verificadas · ${(ult.alertas || []).length} ocorrência(s)` : 'Nenhuma auditoria executada pelo Word ainda.'}</p><ul>${linhas || '<li>Nenhuma inconformidade pendente.</li>'}</ul></body></html>`;
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });

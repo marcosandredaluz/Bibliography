@@ -48,7 +48,9 @@ export function registrarDecisao(triagem, { revisor, decisao, motivo, em } = {})
 }
 
 function decisoesDe(ref) {
-  return ref?.triagem?.decisoes && typeof ref.triagem.decisoes === 'object' ? ref.triagem.decisoes : {};
+  return ref?.triagem?.decisoes && typeof ref.triagem.decisoes === 'object'
+    ? ref.triagem.decisoes
+    : {};
 }
 
 /** Visão de um registro para um revisor: só a própria decisão. */
@@ -81,7 +83,9 @@ export function situacaoConsenso(ref) {
 function motivoMaisFrequente(lista) {
   const cont = new Map();
   for (const d of lista) if (d.motivo) cont.set(d.motivo, (cont.get(d.motivo) || 0) + 1);
-  return [...cont.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] || null;
+  return (
+    [...cont.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] || null
+  );
 }
 
 /** Patch a aplicar quando há acordo; `null` quando não há. */
@@ -93,7 +97,8 @@ export function aplicarConsenso(ref) {
     return {
       status: 'descartada',
       faseExclusao: 'triagem',
-      motivoExclusao: motivoMaisFrequente(Object.values(decisoesDe(ref))) || 'Fora do escopo / PICO',
+      motivoExclusao:
+        motivoMaisFrequente(Object.values(decisoesDe(ref))) || 'Fora do escopo / PICO',
       triadoEm: ref.triadoEm || agora,
     };
   }
@@ -124,8 +129,15 @@ export function resolverConflito(ref, { decisao, motivo, por, justificativa, em 
       ...(motivo ? { motivo: String(motivo) } : {}),
     },
   };
-  if (decisao === 'incluir') return { triagem, status: 'consultada', triadoEm: ref?.triadoEm || quando };
-  return { triagem, status: 'descartada', faseExclusao: 'triagem', motivoExclusao: String(motivo), triadoEm: ref?.triadoEm || quando };
+  if (decisao === 'incluir')
+    return { triagem, status: 'consultada', triadoEm: ref?.triadoEm || quando };
+  return {
+    triagem,
+    status: 'descartada',
+    faseExclusao: 'triagem',
+    motivoExclusao: String(motivo),
+    triadoEm: ref?.triadoEm || quando,
+  };
 }
 
 export function revisoresDaBiblioteca(refs = []) {
@@ -161,7 +173,14 @@ export function kappaCohen(refs = [], revisorA, revisorB) {
     n += 1;
   }
   if (n === 0) {
-    return { n: 0, kappa: null, concordanciaObservada: null, concordanciaEsperada: null, matriz, interpretacao: interpretarKappa(null) };
+    return {
+      n: 0,
+      kappa: null,
+      concordanciaObservada: null,
+      concordanciaEsperada: null,
+      matriz,
+      interpretacao: interpretarKappa(null),
+    };
   }
   let po = 0;
   let pe = 0;

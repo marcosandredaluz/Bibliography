@@ -26,16 +26,23 @@ function lerReferenciasTei(fonteXml) {
   for (const b of xml.todos(raiz, 'biblStruct')) {
     const analytic = xml.primeiro(b, 'analytic');
     const monogr = xml.primeiro(b, 'monogr');
-    const tituloA = analytic ? xml.filhos(analytic, 'title').find((t) => (t.atributos.level || 'a') === 'a') : null;
+    const tituloA = analytic
+      ? xml.filhos(analytic, 'title').find((t) => (t.atributos.level || 'a') === 'a')
+      : null;
     const titulosM = monogr ? xml.filhos(monogr, 'title') : [];
     const tituloJ = titulosM.find((t) => t.atributos.level === 'j');
-    const tituloM = titulosM.find((t) => t.atributos.level === 'm') || titulosM.find((t) => t.atributos.level !== 'j');
+    const tituloM =
+      titulosM.find((t) => t.atributos.level === 'm') ||
+      titulosM.find((t) => t.atributos.level !== 'j');
     const imprint = monogr ? xml.primeiro(monogr, 'imprint') : null;
     const data = imprint ? xml.primeiro(imprint, 'date') : null;
     const anoBruto = data ? data.atributos.when || xml.texto(data) : '';
-    const escopo = (unidade) => (imprint ? xml.filhos(imprint, 'biblScope').find((s) => s.atributos.unit === unidade) : null);
+    const escopo = (unidade) =>
+      imprint ? xml.filhos(imprint, 'biblScope').find((s) => s.atributos.unit === unidade) : null;
     const pag = escopo('page');
-    const idnoDoi = xml.todos(b, 'idno').find((i) => String(i.atributos.type || '').toUpperCase() === 'DOI');
+    const idnoDoi = xml
+      .todos(b, 'idno')
+      .find((i) => String(i.atributos.type || '').toUpperCase() === 'DOI');
     const bruto = xml.todos(b, 'note').find((n) => n.atributos.type === 'raw_reference');
     saida.push({
       id: b.atributos['xml:id'] || b.atributos.id || null,
