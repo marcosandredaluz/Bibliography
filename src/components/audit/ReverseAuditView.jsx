@@ -8,10 +8,10 @@ import AuditResolutionModal, {
   BadgeAlvoAlerta,
 } from '../modals/AuditResolutionModal.jsx';
 import SplitViewWordPdfModal from '../modals/SplitViewWordPdfModal.jsx';
-import AuditReportViewer from './audit/AuditReportViewer.jsx';
-import AuditUploadPanel from './audit/AuditUploadPanel.jsx';
-import AuditProgressBar from './audit/AuditProgressBar.jsx';
-import AuditMetricsGrid from './audit/AuditMetricsGrid.jsx';
+import AuditReportViewer from './AuditReportViewer.jsx';
+import AuditUploadPanel from './AuditUploadPanel.jsx';
+import AuditProgressBar from './AuditProgressBar.jsx';
+import AuditMetricsGrid from './AuditMetricsGrid.jsx';
 
 const STOPWORDS = new Set(
   'de da do das dos em no na nos nas para por com sem sobre entre como mais menos muito pouco tambem quando onde qual quais quem cujo cuja este esta estes estas esse essa esses essas aquele aquela aquilo isso isto um uma uns umas o a os as e ou mas se que nao sim ao aos pela pelo pelas pelos segundo conforme apud et al p pp pag v n dispõem apontam demonstram mostra mostram estudo estudos artigo artigos autor autores'.split(

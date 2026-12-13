@@ -11,7 +11,7 @@
     "url": "https://github.com/marcosandredaluz/Bibliography.git"
   },
   "type": "commonjs",
-  "main": "electron/main.cjs",
+  "main": "electron/core/main.cjs",
   "scripts": {
     "dev": "concurrently -k -n vite,app \"vite\" \"wait-on tcp:5173 && electron . --dev\"",
     "build": "vite build",

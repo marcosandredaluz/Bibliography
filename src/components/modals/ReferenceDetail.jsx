@@ -13,7 +13,7 @@ import {
   semHtml,
 } from '../../lib/parsers/csl.js';
 import { Icone, Campo, useAviso } from '../../components/ui.jsx';
-import { useI18n } from '../i18n.jsx';
+import { useI18n } from '../../i18n.jsx';
 
 const NIVEIS_EVIDENCIA = [
   { id: '', nome: '— Não classificado —' },

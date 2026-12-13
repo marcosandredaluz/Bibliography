@@ -78,4 +78,4 @@ async function exportarPng(svgString, width, height) {
   return { ok: false, erro: 'canvas indisponível neste ambiente' };
 }
 
-export { serializarSvg, gerarDownloadUrl, exportarPng };
+module.exports = { serializarSvg, gerarDownloadUrl, exportarPng };

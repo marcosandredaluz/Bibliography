@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, Icone, useAviso } from './ui.jsx';
+import { Modal, Icone, useAviso } from '../ui.jsx';
 import { useI18n } from '../../i18n.jsx';
 
 function detectarTipo(texto) {
