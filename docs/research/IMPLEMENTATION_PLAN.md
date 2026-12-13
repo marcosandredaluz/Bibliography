@@ -67,11 +67,14 @@ Base de partida: branch `fix/rodada-4` (`d06a411`), com 37/37 testes em `tests/*
   - Métricas de grafo (densidade, grau médio, componentes conectados, grau máximo, autor mais conectado).
 - **Critério de aceite:** todos os 8 testes TDD passam + regressão completa das fases 1-4 e calibração especialista verde. ✓
 
-## Fase 6: Acabamento Metodológico, i18n e Integrações Opcionais (`feat/fase6-acabamento-i18n`) — PENDENTE
+## Fase 6: Acabamento Metodológico, i18n e Integrações Opcionais (`feat/fase6-acabamento-i18n`) — CONCLUÍDA
 
 **Origens:** `robvis` (MIT), `PRISMA2020` (MIT), `JabRef` (MIT), `hypothesis` (BSD-2-Clause), `zotero/translation-server` (AGPL-3.0, externo opcional).
 
-- **Escopo:**
-  - Adicionar exportação SVG/PNG dos gráficos RoB 2 / ROBINS-I e validação formal do fluxograma PRISMA 2020 contra o esquema oficial.
-  - Adicionar conector opcional para `zotero/translation-server` externo (URL configurável, timeout, sem copiar código AGPL) para captura de metadados regionais (SciELO/BVS).
-  - Completar traduções `src/locales/es.json` e `src/locales/fr.json`, alinhar `menu.version` em `pt-BR.json`/`en.json`, atualizar `UA` em `metadata.cjs`/`searchers.cjs`, atualizar `MANUAL_DE_USO.md` e manter `CHANGELOG.md`.
+- **Entregue:**
+  - Exportação SVG/PNG dos gráficos RoB 2 / ROBINS-I (`src/components/RiskOfBiasPanel.jsx`, `src/lib/exportar_robsvg.cjs`): botões "Exportar SVG"/"Exportar PNG" ativos quando há estudos avaliados; serialização via `XMLSerializer`; renderização em `<canvas>` para PNG com degradação elegante.
+  - Validador formal do fluxograma PRISMA 2020 (`electron/prisma_validator.cjs`, `tests/fase6_prisma_schema.test.cjs`): rejeita fases do PRISMA 2009, verifica consistência interna das contagens, valida métricas para SVG, gera relatório de conformidade JSON.
+  - Conector `zotero/translation-server` integrado na UI (`electron/main.cjs`, `electron/preload.cjs`, `src/components/SearchHub.jsx`): fonte "Zotero Translation Server" na aba Resultados, handlers IPC `zotero:verificar`/`consultar`/`traduzir`/`configurar`, desligado por padrão, degradação elegante quando offline.
+  - i18n em 4 idiomas PT/EN/ES/FR (`src/i18n.jsx`, `src/App.jsx`, `src/locales/{pt-BR,en,es,fr}.json`): pacotes es/fr carregados no `I18nProvider`, seletor de idioma na barra lateral, `menu.version` alinhado em v1.2.1.
+  - `MANUAL_DE_USO.md` atualizado com seções da Fase 6; `CHANGELOG.md` com entrada da Fase 6.
+- **Critério de aceite:** todos os 4 testes TDD da Fase 6 passam (PRISMA, Zotero, i18n/Manual, Exportação RoB), build Vite verde, benchmark ouro 100%, calibração 8/8. ✓

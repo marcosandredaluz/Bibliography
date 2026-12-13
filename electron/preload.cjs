@@ -42,7 +42,8 @@ contextBridge.exposeInMainWorld('api', {
     sincronizarWord: (d) => chamar('bib:sincronizarWord', d),
     padronizarNomesPdfs: () => chamar('bib:padronizarNomesPdfs'),
     verificarIntegridade: () => chamar('bib:verificarIntegridade'),
-    definirCitekey: (id, citekey, fixa = true) => chamar('bib:definirCitekey', { id, citekey, fixa }),
+    definirCitekey: (id, citekey, fixa = true) =>
+      chamar('bib:definirCitekey', { id, citekey, fixa }),
     regenerarCitekeys: (opts) => chamar('bib:regenerarCitekeys', opts),
     robSugerir: (opts) => chamar('bib:robSugerir', opts),
     robConfirmar: (opts) => chamar('bib:robConfirmar', opts),
@@ -127,6 +128,12 @@ contextBridge.exposeInMainWorld('api', {
     salvarBusca: (b) => chamar('busc:salvarBusca', b),
     excluirBusca: (id) => chamar('busc:excluirBusca', id),
     abrir: (url, usarProxy) => chamar('busc:abrir', { url, usarProxy }),
+  },
+  zotero: {
+    verificar: () => chamar('zotero:verificar'),
+    consultar: (identificador, tipo) => chamar('zotero:consultar', identificador, tipo),
+    traduzir: (referencia) => chamar('zotero:traduzir', referencia),
+    configurar: (configZotero) => chamar('zotero:config', configZotero),
   },
   cofre: {
     disponivel: () => chamar('cofre:disponivel'),

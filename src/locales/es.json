@@ -11,18 +11,29 @@
     "prisma": "PRISMA 2020",
     "graph": "Grafo de Citas",
     "tutorial": "Tutorial",
-    "version": "v1.2",
+    "version": "v1.2.1",
     "diagnostics": "Diagnóstico del Sistema"
   },
   "actions": {
+    "add": "Añadir",
+    "quickActions": "Acciones",
     "search": "Contar y comparar en bases de datos",
     "openSearch": "Abrir búsqueda",
     "importHere": "Importar aquí",
     "copyCitation": "Copiar Cita",
+    "cite": "Citar",
+    "bibliography": "Bibliografía",
     "createBibliography": "Crear Bibliografía",
     "exportDocx": "Exportar a .DOCX",
     "auditManuscript": "Auditar Manuscrito",
-    "blindScreening": "Cribado por Dos Revisores Independientes"
+    "blindScreening": "Cribado por Dos Revisores Independientes",
+    "details": "Detalles",
+    "hideDetails": "Ocultar Detalles",
+    "switchProject": "Cambiar Proyecto",
+    "openFolder": "Abrir carpeta",
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "save": "Guardar"
   },
   "status": {
     "loading": "Consultando bases de datos...",
@@ -35,5 +46,37 @@
     "pinned": "fija",
     "copied": "¡Clave de cita copiada!",
     "loadMore": "Cargar más resultados"
+  },
+  "robofbia": {
+    "exportSvg": "Descargar SVG",
+    "exportPng": "Descargar PNG",
+    "canvasUnavailable": "No se pudo exportar PNG (canvas no disponible en este entorno)."
+  },
+  "phrases": {
+    "PROJETO ATIVO": "PROYECTO ACTIVO",
+    "MINHA BIBLIOTECA": "MI BIBLIOTECA",
+    "Todos os Itens": "Todos los Elementos",
+    "A Ler (Fila de Triagem)": "Por Leer (Cola de Cribado)",
+    "Consultadas (Lidas)": "Consultadas (Leídas)",
+    "Citadas no Trabalho": "Citadas en el Manuscrito",
+    "Favoritos (Mendeley)": "Favoritos (Destacados)",
+    "Lidos Recentemente": "Leídos Recientemente",
+    "Itens Não Classificados": "Elementos Sin Clasificar",
+    "Precisa de Revisão": "Requiere Revisión",
+    "Sem PDF Anexado": "Sin PDF Adjunto",
+    "Excluídas na Triagem": "Excluidas en el Cribado",
+    "COLEÇÕES / CAPÍTULOS": "COLECCIONES / CAPÍTULOS",
+    "Título": "Título",
+    "Autor / Criador": "Autor / Creador",
+    "Ano": "Año",
+    "Publicação": "Publicación",
+    "Nível & Nota": "Nivel y Puntuación",
+    "Uso / Status": "Uso / Estado",
+    "Detalhes": "Detalles",
+    "Estilo:": "Estilo:",
+    "+ Estilos": "+ Estilos",
+    "Fechar": "Cerrar",
+    "Cancelar": "Cancelar",
+    "Limpar": "Limpiar"
   }
 }

@@ -82,7 +82,11 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
     );
   };
 
-  const buscarResultadosInline = async (fonte = fonteResultados, termo = consulta, cursor = null) => {
+  const buscarResultadosInline = async (
+    fonte = fonteResultados,
+    termo = consulta,
+    cursor = null
+  ) => {
     const q = String(termo || '').trim();
     if (!q) {
       avisar('Digite os termos de busca no campo superior.', 'info');
@@ -98,17 +102,49 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
       setTotalResultadosFonte(null);
     }
     try {
-      const fnPaginado = window.api.busc.resultadosPaginados;
-      if (typeof fnPaginado === 'function') {
-        const res = await fnPaginado(fonte, q, cursor ? { cursor } : {});
-        const itens = Array.isArray(res?.itens) ? res.itens : [];
-        setListaResultados((ant) => (cursor ? [...ant, ...itens] : itens));
-        setProximoCursor(res?.nextCursor || null);
-        setTotalResultadosFonte(res?.total ?? null);
-      } else {
-        const r = await window.api.busc.resultados(fonte, q);
-        setListaResultados(r || []);
+      if (fonte === 'zotero') {
+        const cfgZotero = await window.api.zotero?.verificar?.();
+        if (!cfgZotero?.disponivel) {
+          avisar(
+            'Zotero Translation Server não está configurado ou está offline. Configure a URL nas Configurações.',
+            'erro'
+          );
+          return;
+        }
+        const res = await window.api.zotero.consultar(q, 'busca');
+        const itens = Array.isArray(res?.resultados) ? res.resultados : [];
+        setListaResultados(
+          itens.map((it) => ({
+            id: it.identificador || it.doi || String(Math.random()),
+            doi: it.doi || null,
+            titulo: it.titulo || '',
+            autores: Array.isArray(it.autores)
+              ? it.autores.map((a) => a.nome || a.sobrenome || a).join(', ')
+              : '',
+            ano: it.ano || '',
+            fonte: 'translation-server',
+            citacoes: null,
+            acessoAberto: null,
+            retratado: false,
+            resumo: '',
+            url: it.doi ? `https://doi.org/${it.doi}` : null,
+          }))
+        );
         setProximoCursor(null);
+        setTotalResultadosFonte(res?.total ?? itens.length);
+      } else {
+        const fnPaginado = window.api.busc.resultadosPaginados;
+        if (typeof fnPaginado === 'function') {
+          const res = await fnPaginado(fonte, q, cursor ? { cursor } : {});
+          const itens = Array.isArray(res?.itens) ? res.itens : [];
+          setListaResultados((ant) => (cursor ? [...ant, ...itens] : itens));
+          setProximoCursor(res?.nextCursor || null);
+          setTotalResultadosFonte(res?.total ?? null);
+        } else {
+          const r = await window.api.busc.resultados(fonte, q);
+          setListaResultados(r || []);
+          setProximoCursor(null);
+        }
       }
     } catch (e) {
       avisar(e.message, 'erro');
@@ -225,7 +261,11 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
     }
   };
 
-  const categorias = ['todas', 'favoritos', ...new Set(catalogo.filter((b) => !b.oculto).map((b) => b.categoria))];
+  const categorias = [
+    'todas',
+    'favoritos',
+    ...new Set(catalogo.filter((b) => !b.oculto).map((b) => b.categoria)),
+  ];
   const buscadoresVisiveis = catalogo.filter((b) => {
     if (b.oculto) return false;
     if (filtroCategoria === 'todas') return true;
@@ -234,9 +274,12 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
   });
 
   const totalContadores = Object.keys(contagens).length;
-  const concluidosContadores = Object.values(contagens).filter((c) => c.status === 'ok' || c.status === 'erro').length;
+  const concluidosContadores = Object.values(contagens).filter(
+    (c) => c.status === 'ok' || c.status === 'erro'
+  ).length;
   const emProgresso = totalContadores > 0 && concluidosContadores < totalContadores;
-  const pctProgresso = totalContadores > 0 ? Math.round((concluidosContadores / totalContadores) * 100) : 0;
+  const pctProgresso =
+    totalContadores > 0 ? Math.round((concluidosContadores / totalContadores) * 100) : 0;
 
   return (
     <div className="central-buscadores">
@@ -268,19 +311,32 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
         <input
           value={consulta}
           onChange={(e) => setConsulta(e.target.value)}
-          placeholder={tr('Digite sua estratégia (ex.: ("glycemic control" OR diabetes) AND ("resistance training" OR exercise))', 'Enter search strategy (e.g., ("glycemic control" OR diabetes) AND ("resistance training" OR exercise))')}
+          placeholder={tr(
+            'Digite sua estratégia (ex.: ("glycemic control" OR diabetes) AND ("resistance training" OR exercise))',
+            'Enter search strategy (e.g., ("glycemic control" OR diabetes) AND ("resistance training" OR exercise))'
+          )}
         />
         <button type="submit" className="btn primario" disabled={emProgresso}>
-          <Icone nome="search" tam={15} /> {emProgresso ? tr('Consultando bases...', 'Querying databases...') : tr('Contar e comparar nas bases', 'Count & compare databases')}
+          <Icone nome="search" tam={15} />{' '}
+          {emProgresso
+            ? tr('Consultando bases...', 'Querying databases...')
+            : tr('Contar e comparar nas bases', 'Count & compare databases')}
         </button>
-        <button type="button" className="btn secundario" onClick={() => buscarResultadosInline('pubmed')}>
+        <button
+          type="button"
+          className="btn secundario"
+          onClick={() => buscarResultadosInline('pubmed')}
+        >
           {tr('Ver artigos (PubMed)', 'Browse PubMed Results')}
         </button>
         <button
           type="button"
           className="btn fantasma"
           onClick={abrirFavoritos}
-          title={tr('Abre todos os seus buscadores marcados com estrela no navegador', 'Open all starred providers in browser')}
+          title={tr(
+            'Abre todos os seus buscadores marcados com estrela no navegador',
+            'Open all starred providers in browser'
+          )}
         >
           <Icone nome="external" tam={14} /> {tr('Abrir favoritos', 'Open favorites')}
         </button>
@@ -288,15 +344,60 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
 
       {/* Barra de Progresso Visual de Consulta das Bases */}
       {emProgresso && (
-        <div style={{ margin: '12px 0 16px 0', background: 'var(--card-fundo, #f8fafc)', border: '1px solid var(--borda, #e2e8f0)', borderRadius: 8, padding: '12px 16px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, fontSize: 13, fontWeight: 600 }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--azul, #0284c7)' }}>
-              ⏳ {tr('Consultando bases científicas em paralelo...', 'Querying scientific databases in parallel...')}
+        <div
+          style={{
+            margin: '12px 0 16px 0',
+            background: 'var(--card-fundo, #f8fafc)',
+            border: '1px solid var(--borda, #e2e8f0)',
+            borderRadius: 8,
+            padding: '12px 16px',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: 6,
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            <span
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                color: 'var(--azul, #0284c7)',
+              }}
+            >
+              ⏳{' '}
+              {tr(
+                'Consultando bases científicas em paralelo...',
+                'Querying scientific databases in parallel...'
+              )}
             </span>
-            <span style={{ color: 'var(--texto-suave, #64748b)' }}>{concluidosContadores} / {totalContadores} ({pctProgresso}%)</span>
+            <span style={{ color: 'var(--texto-suave, #64748b)' }}>
+              {concluidosContadores} / {totalContadores} ({pctProgresso}%)
+            </span>
           </div>
-          <div style={{ width: '100%', height: 8, background: 'var(--fundo-barra, #e2e8f0)', borderRadius: 4, overflow: 'hidden' }}>
-            <div style={{ width: `${pctProgresso}%`, height: '100%', background: 'linear-gradient(90deg, #0284c7, #38bdf8)', transition: 'width 0.3s ease-in-out' }} />
+          <div
+            style={{
+              width: '100%',
+              height: 8,
+              background: 'var(--fundo-barra, #e2e8f0)',
+              borderRadius: 4,
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                width: `${pctProgresso}%`,
+                height: '100%',
+                background: 'linear-gradient(90deg, #0284c7, #38bdf8)',
+                transition: 'width 0.3s ease-in-out',
+              }}
+            />
           </div>
         </div>
       )}
@@ -304,16 +405,22 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
       {/* Abas da Central */}
       <div className="abas-central">
         <button className={aba === 'painel' ? 'ativa' : ''} onClick={() => setAba('painel')}>
-          <Icone nome="search" tam={14} /> {tr('Bases & Redirecionadores', 'Databases & Providers')} ({catalogo.filter((b) => !b.oculto).length})
+          <Icone nome="search" tam={14} /> {tr('Bases & Redirecionadores', 'Databases & Providers')}{' '}
+          ({catalogo.filter((b) => !b.oculto).length})
         </button>
-        <button className={aba === 'resultados' ? 'ativa' : ''} onClick={() => setAba('resultados')}>
+        <button
+          className={aba === 'resultados' ? 'ativa' : ''}
+          onClick={() => setAba('resultados')}
+        >
           <Icone nome="list" tam={14} /> {tr('Importar Resultados Direto', 'Direct Results Import')}
         </button>
         <button className={aba === 'historico' ? 'ativa' : ''} onClick={() => setAba('historico')}>
-          <Icone nome="history" tam={14} /> {tr('Histórico & Comparação PRISMA', 'Search History & PRISMA Log')} ({historico.length})
+          <Icone nome="history" tam={14} />{' '}
+          {tr('Histórico & Comparação PRISMA', 'Search History & PRISMA Log')} ({historico.length})
         </button>
         <button className={aba === 'contas' ? 'ativa' : ''} onClick={() => setAba('contas')}>
-          <Icone nome="key" tam={14} /> {tr('Central de Contas & Proxy CAPES/CAFe', 'Accounts & Institutional Proxy')}
+          <Icone nome="key" tam={14} />{' '}
+          {tr('Central de Contas & Proxy CAPES/CAFe', 'Accounts & Institutional Proxy')}
         </button>
       </div>
 
@@ -328,7 +435,11 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                   className={`chip ${filtroCategoria === c ? 'ativo' : ''}`}
                   onClick={() => setFiltroCategoria(c)}
                 >
-                  {c === 'todas' ? tr('Todas', 'All') : c === 'favoritos' ? tr('★ Favoritos', '★ Favorites') : c}
+                  {c === 'todas'
+                    ? tr('Todas', 'All')
+                    : c === 'favoritos'
+                      ? tr('★ Favoritos', '★ Favorites')
+                      : c}
                 </button>
               ))}
             </div>
@@ -345,7 +456,11 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                   </button>
                 </div>
               )}
-              <div className="grupo-toggle-visual" role="group" aria-label={tr('Visualização das bases', 'Database layout')}>
+              <div
+                className="grupo-toggle-visual"
+                role="group"
+                aria-label={tr('Visualização das bases', 'Database layout')}
+              >
                 <button
                   type="button"
                   className={`btn pequeno ${modoVisual === 'grade' ? 'primario' : 'fantasma'}`}
@@ -380,13 +495,23 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                 <tbody>
                   {buscadoresVisiveis.map((b) => {
                     const infoLogin = ROTULO_LOGIN[b.login] || ROTULO_LOGIN.livre;
-                    const rotuloInfoLogin = ehEn ? (infoLogin.textoEn || infoLogin.texto) : infoLogin.texto;
+                    const rotuloInfoLogin = ehEn
+                      ? infoLogin.textoEn || infoLogin.texto
+                      : infoLogin.texto;
                     const conta = contas[b.id];
                     const cont = contagens[b.id];
                     const temConsulta = Boolean(consulta.trim());
                     const semResultados = cont?.status === 'ok' && Number(cont.valor) === 0;
                     const temResultadosApi = cont?.status === 'ok' && Number(cont.valor) > 0;
-                    const podeImportarAqui = ['pubmed', 'europepmc', 'openalex', 'crossref', 'ctgov', 'semanticscholar'].includes(b.contagem) && !semResultados;
+                    const podeImportarAqui =
+                      [
+                        'pubmed',
+                        'europepmc',
+                        'openalex',
+                        'crossref',
+                        'ctgov',
+                        'semanticscholar',
+                      ].includes(b.contagem) && !semResultados;
                     return (
                       <tr key={b.id} title={`${b.categoria} — ${b.descricao}`}>
                         <td>
@@ -404,7 +529,9 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                           </div>
                         </td>
                         <td>
-                          <span className={`badge-login ${infoLogin.classe}`}>{rotuloInfoLogin}</span>
+                          <span className={`badge-login ${infoLogin.classe}`}>
+                            {rotuloInfoLogin}
+                          </span>
                           {conta?.usuario && (
                             <span className="badge-conta" style={{ marginLeft: 4 }}>
                               <Icone nome="key" tam={10} /> {conta.usuario}
@@ -417,10 +544,10 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                               {!cont
                                 ? '—'
                                 : cont.status === 'loading'
-                                ? '…'
-                                : cont.status === 'ok'
-                                ? cont.valor.toLocaleString(ehEn ? 'en-US' : 'pt-BR')
-                                : tr('erro', 'n/a')}
+                                  ? '…'
+                                  : cont.status === 'ok'
+                                    ? cont.valor.toLocaleString(ehEn ? 'en-US' : 'pt-BR')
+                                    : tr('erro', 'n/a')}
                             </strong>
                           ) : (
                             <input
@@ -428,7 +555,10 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                               min="0"
                               placeholder="Qtd."
                               className="input-contagem-compacto"
-                              title={tr('Anote quantos resultados encontrou no site para o PRISMA', 'Note result count from website for PRISMA')}
+                              title={tr(
+                                'Anote quantos resultados encontrou no site para o PRISMA',
+                                'Note result count from website for PRISMA'
+                              )}
                               value={contagensManuais[b.id] ?? ''}
                               onChange={(e) =>
                                 setContagensManuais((ant) => ({ ...ant, [b.id]: e.target.value }))
@@ -441,25 +571,45 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                             <button
                               className="btn pequeno secundario"
                               onClick={() => abrirBuscador(b, false)}
-                              title={temConsulta
-                                ? tr(`Abrir o site de ${b.nome} já com sua busca preenchida`, `Search on ${b.nome} website`)
-                                : tr(`Acessar o site oficial de ${b.nome}`, `Open ${b.nome} website`)}
+                              title={
+                                temConsulta
+                                  ? tr(
+                                      `Abrir o site de ${b.nome} já com sua busca preenchida`,
+                                      `Search on ${b.nome} website`
+                                    )
+                                  : tr(
+                                      `Acessar o site oficial de ${b.nome}`,
+                                      `Open ${b.nome} website`
+                                    )
+                              }
                             >
-                              <Icone nome="external" tam={12} /> {temConsulta ? tr('No site', 'On site') : tr('Site', 'Site')}
+                              <Icone nome="external" tam={12} />{' '}
+                              {temConsulta ? tr('No site', 'On site') : tr('Site', 'Site')}
                             </button>
                             {podeImportarAqui && (
                               <button
                                 className={`btn pequeno ${temResultadosApi ? 'primario' : 'secundario'}`}
                                 onClick={() => buscarResultadosInline(b.contagem)}
-                                title={tr('Ver lista e importar artigos direto no app', 'Import articles into library')}
+                                title={tr(
+                                  'Ver lista e importar artigos direto no app',
+                                  'Import articles into library'
+                                )}
                               >
                                 {tr('Importar', 'Import')}
                               </button>
                             )}
-                            <button className="btn-icone" onClick={() => setModalConta(b)} title={tr('Conta / Login', 'Account')}>
+                            <button
+                              className="btn-icone"
+                              onClick={() => setModalConta(b)}
+                              title={tr('Conta / Login', 'Account')}
+                            >
                               <Icone nome="key" tam={13} />
                             </button>
-                            <button className="btn-icone" onClick={() => setModalNovoBuscador(b)} title={tr('Editar', 'Edit')}>
+                            <button
+                              className="btn-icone"
+                              onClick={() => setModalNovoBuscador(b)}
+                              title={tr('Editar', 'Edit')}
+                            >
                               <Icone nome="edit" tam={13} />
                             </button>
                           </div>
@@ -474,15 +624,22 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
             <div className="grade-buscadores">
               {buscadoresVisiveis.map((b) => {
                 const infoLogin = ROTULO_LOGIN[b.login] || ROTULO_LOGIN.livre;
-                const rotuloInfoLogin = ehEn ? (infoLogin.textoEn || infoLogin.texto) : infoLogin.texto;
+                const rotuloInfoLogin = ehEn
+                  ? infoLogin.textoEn || infoLogin.texto
+                  : infoLogin.texto;
                 const conta = contas[b.id];
                 const cont = contagens[b.id];
                 const temConsulta = Boolean(consulta.trim());
                 const semResultados = cont?.status === 'ok' && Number(cont.valor) === 0;
                 const temResultadosApi = cont?.status === 'ok' && Number(cont.valor) > 0;
-                const podeImportarAqui = ['pubmed', 'europepmc', 'openalex'].includes(b.contagem) && !semResultados;
+                const podeImportarAqui =
+                  ['pubmed', 'europepmc', 'openalex'].includes(b.contagem) && !semResultados;
                 return (
-                  <div key={b.id} className="card-buscador" title={`${b.categoria} — ${b.descricao}`}>
+                  <div
+                    key={b.id}
+                    className="card-buscador"
+                    title={`${b.categoria} — ${b.descricao}`}
+                  >
                     <div className="card-buscador-topo">
                       <h4 title={b.nome}>{b.nome}</h4>
                       <div className="acoes-card-icone">
@@ -507,7 +664,10 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                       <div className="card-buscador-meta">
                         <span className={`badge-login ${infoLogin.classe}`}>{rotuloInfoLogin}</span>
                         {conta?.usuario && (
-                          <span className="badge-conta" title={`${tr('Usuário salvo', 'Saved user')}: ${conta.usuario}`}>
+                          <span
+                            className="badge-conta"
+                            title={`${tr('Usuário salvo', 'Saved user')}: ${conta.usuario}`}
+                          >
                             <Icone nome="key" tam={10} />
                           </span>
                         )}
@@ -516,15 +676,18 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                       {b.contagem ? (
                         <span
                           className={`contagem-pill-compacta ${temResultadosApi ? 'com-hits' : ''}`}
-                          title={tr('Total de resultados nesta base', 'Total hits in this database')}
+                          title={tr(
+                            'Total de resultados nesta base',
+                            'Total hits in this database'
+                          )}
                         >
                           {!cont
                             ? '—'
                             : cont.status === 'loading'
-                            ? '…'
-                            : cont.status === 'ok'
-                            ? cont.valor.toLocaleString(ehEn ? 'en-US' : 'pt-BR')
-                            : tr('indisp.', 'n/a')}
+                              ? '…'
+                              : cont.status === 'ok'
+                                ? cont.valor.toLocaleString(ehEn ? 'en-US' : 'pt-BR')
+                                : tr('indisp.', 'n/a')}
                         </span>
                       ) : (
                         <input
@@ -532,7 +695,10 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                           min="0"
                           placeholder="Qtd."
                           className="input-contagem-compacto"
-                          title={tr('Anote aqui o nº de resultados visto no site para o histórico PRISMA', 'Note hit count from the website for PRISMA')}
+                          title={tr(
+                            'Anote aqui o nº de resultados visto no site para o histórico PRISMA',
+                            'Note hit count from the website for PRISMA'
+                          )}
                           value={contagensManuais[b.id] ?? ''}
                           onChange={(e) =>
                             setContagensManuais((ant) => ({ ...ant, [b.id]: e.target.value }))
@@ -545,17 +711,28 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                       <button
                         className="btn pequeno secundario"
                         onClick={() => abrirBuscador(b, false)}
-                        title={temConsulta
-                          ? tr(`Acessar o site de ${b.nome} já pesquisando seus termos`, `Search "${consulta.trim()}" on ${b.nome} website`)
-                          : tr(`Acessar o site externo de ${b.nome}`, `Open ${b.nome} website`)}
+                        title={
+                          temConsulta
+                            ? tr(
+                                `Acessar o site de ${b.nome} já pesquisando seus termos`,
+                                `Search "${consulta.trim()}&quot; on ${b.nome} website`
+                              )
+                            : tr(`Acessar o site externo de ${b.nome}`, `Open ${b.nome} website`)
+                        }
                       >
-                        <Icone nome="external" tam={12} /> {temConsulta ? tr('Ir ao site', 'Search site') : tr('Acessar site', 'Website')}
+                        <Icone nome="external" tam={12} />{' '}
+                        {temConsulta
+                          ? tr('Ir ao site', 'Search site')
+                          : tr('Acessar site', 'Website')}
                       </button>
                       {proxy && (b.login === 'cafe' || b.login === 'assinatura') && (
                         <button
                           className="btn pequeno secundario"
                           onClick={() => abrirBuscador(b, true)}
-                          title={tr('Acessar site via proxy institucional', 'Open website via institutional proxy')}
+                          title={tr(
+                            'Acessar site via proxy institucional',
+                            'Open website via institutional proxy'
+                          )}
                         >
                           Proxy
                         </button>
@@ -564,7 +741,10 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                         <button
                           className={`btn pequeno ${temResultadosApi ? 'primario' : 'secundario'}`}
                           onClick={() => buscarResultadosInline(b.contagem)}
-                          title={tr('Listar e importar artigos sem sair do programa', 'Browse & import articles inside the app')}
+                          title={tr(
+                            'Listar e importar artigos sem sair do programa',
+                            'Browse & import articles inside the app'
+                          )}
                         >
                           {tr('Importar', 'Import')}
                         </button>
@@ -592,11 +772,19 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
             <span>{tr('Fonte direta:', 'Direct source:')}</span>
             {[
               { id: 'pubmed', nome: 'PubMed / MEDLINE' },
-              { id: 'europepmc', nome: tr('Europe PMC (texto aberto)', 'Europe PMC (Open Access)') },
+              {
+                id: 'europepmc',
+                nome: tr('Europe PMC (texto aberto)', 'Europe PMC (Open Access)'),
+              },
               { id: 'openalex', nome: tr('OpenAlex (citações)', 'OpenAlex (Citations)') },
               { id: 'crossref', nome: 'Crossref (DOI)' },
               { id: 'ctgov', nome: 'ClinicalTrials.gov' },
               { id: 'semanticscholar', nome: 'Semantic Scholar (TLDR)' },
+              {
+                id: 'zotero',
+                nome: tr('Zotero Translation Server', 'Zotero Translation Server'),
+                aviso: true,
+              },
             ].map((f) => (
               <button
                 key={f.id}
@@ -609,7 +797,9 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
             {totalResultadosFonte != null && (
               <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--texto-suave)' }}>
                 {tr('Total estimado:', 'Estimated total:')}{' '}
-                <strong>{Number(totalResultadosFonte).toLocaleString(ehEn ? 'en-US' : 'pt-BR')}</strong>
+                <strong>
+                  {Number(totalResultadosFonte).toLocaleString(ehEn ? 'en-US' : 'pt-BR')}
+                </strong>
               </span>
             )}
           </div>
@@ -618,7 +808,8 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
             <p className="dica-texto">Consultando {fonteResultados}…</p>
           ) : listaResultados.length === 0 ? (
             <p className="dica-texto">
-              Digite sua busca acima e clique em uma das fontes para listar os artigos e importar com 1 clique.
+              Digite sua busca acima e clique em uma das fontes para listar os artigos e importar
+              com 1 clique.
             </p>
           ) : (
             <>
@@ -626,7 +817,10 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                 {listaResultados.map((it, idx) => {
                   const existe = jaNaBiblioteca(it);
                   return (
-                    <div key={it.pmid || it.doi || it.nctId || it.s2Id || idx} className="item-artigo-inline">
+                    <div
+                      key={it.pmid || it.doi || it.nctId || it.s2Id || idx}
+                      className="item-artigo-inline"
+                    >
                       <div className="item-artigo-info">
                         <h4>{it.titulo}</h4>
                         <div className="sub-meta">
@@ -712,22 +906,30 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
         <div className="painel-historico">
           <div className="historico-topo">
             <p className="dica-texto">
-              Cada busca salva registra a data, a string utilizada e o número de resultados em cada base — ideal para documentar revisões de literatura e preencher o fluxograma PRISMA.
+              Cada busca salva registra a data, a string utilizada e o número de resultados em cada
+              base — ideal para documentar revisões de literatura e preencher o fluxograma PRISMA.
             </p>
           </div>
           {historico.length === 0 ? (
-            <p className="dica-texto">Nenhuma busca salva ainda. Faça uma contagem na primeira aba e clique em "Salvar no Histórico".</p>
+            <p className="dica-texto">
+              Nenhuma busca salva ainda. Faça uma contagem na primeira aba e clique em "Salvar no
+              Histórico".
+            </p>
           ) : (
             <div className="lista-historico">
               {historico.map((h) => {
-                const total = Object.values(h.resultados || {}).reduce((acc, v) => acc + (Number(v) || 0), 0);
+                const total = Object.values(h.resultados || {}).reduce(
+                  (acc, v) => acc + (Number(v) || 0),
+                  0
+                );
                 return (
                   <div key={h.id} className="card-historico">
                     <div className="card-historico-topo">
                       <div>
                         <code>{h.consulta}</code>
                         <span className="data-historico">
-                          {new Date(h.data).toLocaleString('pt-BR')} · Total bruto: <strong>{total.toLocaleString('pt-BR')}</strong>
+                          {new Date(h.data).toLocaleString('pt-BR')} · Total bruto:{' '}
+                          <strong>{total.toLocaleString('pt-BR')}</strong>
                         </span>
                       </div>
                       <div className="acoes-card-icone">
@@ -789,7 +991,8 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
           <div className="bloco-proxy">
             <h4>Acesso Institucional / Periódicos CAPES (CAFe) / Proxy EZProxy</h4>
             <p className="dica-texto">
-              Para acessar bases restritas (Scopus, Web of Science, Embase, CINAHL), você pode entrar pelo{' '}
+              Para acessar bases restritas (Scopus, Web of Science, Embase, CINAHL), você pode
+              entrar pelo{' '}
               <button
                 className="link-inline"
                 onClick={() => window.api.sistema.abrirLink('https://www.periodicos.capes.gov.br/')}
@@ -810,7 +1013,9 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
           <div className="bloco-cofre">
             <h4>Cofre de Logins dos Buscadores (Criptografado pelo Windows neste notebook)</h4>
             <p className="dica-texto">
-              Suas senhas são protegidas pela criptografia nativa do Windows (DPAPI) e <strong>nunca</strong> são enviadas para a pasta da nuvem. Ao clicar em "Abrir busca" num buscador que tenha senha salva, a senha é copiada automaticamente por 30 segundos.
+              Suas senhas são protegidas pela criptografia nativa do Windows (DPAPI) e{' '}
+              <strong>nunca</strong> são enviadas para a pasta da nuvem. Ao clicar em "Abrir busca"
+              num buscador que tenha senha salva, a senha é copiada automaticamente por 30 segundos.
             </p>
 
             <table className="tabela-contas">
@@ -966,9 +1171,12 @@ function ModalEditarConta({ buscador, contaAtual, onFechar, onSalvo }) {
             <button
               type="button"
               className="btn pequeno fantasma"
-              onClick={async () => setRevelada(revelada ? null : await window.api.cofre.revelar(buscador.id))}
+              onClick={async () =>
+                setRevelada(revelada ? null : await window.api.cofre.revelar(buscador.id))
+              }
             >
-              <Icone nome="eye" tam={13} /> {revelada ? 'Ocultar senha atual' : 'Mostrar senha atual'}
+              <Icone nome="eye" tam={13} />{' '}
+              {revelada ? 'Ocultar senha atual' : 'Mostrar senha atual'}
             </button>
             {revelada && <code>{revelada}</code>}
           </div>
@@ -1069,7 +1277,9 @@ function ModalEditarBuscador({ inicial, onFechar, onSalvar, onExcluir }) {
           </label>
         </div>
         <label className="campo">
-          <span className="campo-rotulo">URL de busca (use {'{q}'} onde entra o termo pesquisado)</span>
+          <span className="campo-rotulo">
+            URL de busca (use {'{q}'} onde entra o termo pesquisado)
+          </span>
           <input
             required
             value={url}
@@ -1077,7 +1287,8 @@ function ModalEditarBuscador({ inicial, onFechar, onSalvar, onExcluir }) {
             placeholder="Ex.: https://pubmed.ncbi.nlm.nih.gov/?term={q}"
           />
           <span className="campo-dica">
-            Se a base não aceitar busca direta pela URL, coloque apenas o endereço inicial que ela abrirá normalmente.
+            Se a base não aceitar busca direta pela URL, coloque apenas o endereço inicial que ela
+            abrirá normalmente.
           </span>
         </label>
         <label className="campo">

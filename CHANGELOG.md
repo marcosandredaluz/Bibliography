@@ -4,6 +4,19 @@ Todas as mudanças relevantes do projeto Bibliography são documentadas neste ar
 
 ## [1.2.1] - Em desenvolvimento (`feat/fase5-bibliometria-local`)
 
+### Fase 6: Acabamento Metodológico, i18n e Integrações Opcionais (`feat/fase6-acabamento-i18n`)
+- **Exportação SVG/PNG dos gráficos RoB 2 / ROBINS-I (`src/components/RiskOfBiasPanel.jsx`, `src/lib/exportar_robsvg.cjs`):**
+  - Botões "Exportar SVG" e "Exportar PNG" ao lado do Traffic Light Plot, ativos quando há estudos avaliados.
+  - Serialização do elemento SVG via `XMLSerializer` e renderização em `<canvas>` para PNG (degradação elegante sem canvas).
+  - Suporte a 4 idiomas (PT/EN/ES/FR) nos rótulos dos botões.
+- **Conector zotero/translation-server integrado na UI (`electron/main.cjs`, `electron/preload.cjs`, `src/components/SearchHub.jsx`):**
+  - Fonte "Zotero Translation Server" na aba Resultados para busca de metadados regionais (SciELO/BVS/OJS).
+  - Handlers IPC `zotero:verificar`, `zotero:consultar`, `zotero:traduzir` e `zotero:configurar`.
+  - Desligado por padrão; requer URL configurada pelo usuário; degradação elegante quando offline.
+- **i18n completo em 4 idiomas (`src/i18n.jsx`, `src/App.jsx`, `src/locales/{pt-BR,en,es,fr}.json`):**
+  - Pacotes `es.json` e `fr.json` carregados no `I18nProvider` com seletor PT/EN/ES/FR na barra lateral.
+  - `menu.version` alinhado em v1.2.1 em todos os locales.
+
 ### Fase 5: Bibliometria Local (`feat/fase5-bibliometria-local`)
 - **Grafo de coautoria, cocitacao e acoplamento bibliografico (`electron/bibliometric_network.cjs`):**
   - Modulo puro (apenas Node.js stdlib) de analise bibliometrica da biblioteca local.
