@@ -1,0 +1,84 @@
+{
+  "app": {
+    "title": "Bibliografia",
+    "subtitle": "Gestor Científico & Auditoria Forense de Manuscritos"
+  },
+  "menu": {
+    "library": "Biblioteca",
+    "searchers": "Pesquisadores",
+    "manuscript": "Manuscrito",
+    "auditing": "Auditoria",
+    "prisma": "PRISMA",
+    "graph": "Grafo",
+    "tutorial": "Tutorial",
+    "version": "v1.2.1",
+    "diagnostics": "Diagnóstico do Sistema"
+  },
+  "actions": {
+    "add": "Adicionar",
+    "quickActions": "Ações",
+    "search": "Contar e comparar nas bases",
+    "openSearch": "Abrir pesquisa",
+    "importHere": "Importar aqui",
+    "copyCitation": "Copiar Citação",
+    "cite": "Citar",
+    "bibliography": "Bibliografia",
+    "createBibliography": "Criar Bibliografia",
+    "exportDocx": "Exportar para .DOCX",
+    "auditManuscript": "Auditar Manuscrito",
+    "blindScreening": "Triagem por Dois Revisores Independentes",
+    "details": "Detalhes",
+    "hideDetails": "Ocultar Detalhes",
+    "switchProject": "Alternar Projeto",
+    "openFolder": "Abrir pasta",
+    "close": "Fechar",
+    "cancel": "Cancelar",
+    "save": "Guardar"
+  },
+  "status": {
+    "loading": "A consultar bases de dados...",
+    "openAccess": "Acesso livre",
+    "institutional": "CAPES / CAFe / Instituição",
+    "subscription": "Subscrição"
+  },
+  "citekey": {
+    "label": "Chave de citação:",
+    "pinned": "fixa",
+    "copied": "Chave de citação copiada!",
+    "loadMore": "Carregar mais resultados"
+  },
+  "robofbia": {
+    "exportSvg": "Exportar SVG",
+    "exportPng": "Exportar PNG",
+    "canvasUnavailable": "Não foi possível exportar PNG (canvas indisponível neste ambiente)."
+  },
+  "phrases": {
+    "Detectar novos PDFs na pasta": "Detetar novos PDFs na pasta",
+    "Biblioteca atualizada com novos PDFs da pasta.": "Biblioteca atualizada com novos PDFs da pasta.",
+    "PROJETO ATIVO": "PROJETO ATIVO",
+    "MINHA BIBLIOTECA": "MINHA BIBLIOTECA",
+    "Todos os Itens": "Todos os Itens",
+    "A Ler (Fila de Triagem)": "A Ler (Fila de Triagem)",
+    "Consultadas (Lidas)": "Consultadas (Lidas)",
+    "Citadas no Trabalho": "Citadas no Trabalho",
+    "Favoritos (Mendeley)": "Favoritos (Mendeley)",
+    "Lidos Recentemente": "Lidos Recentemente",
+    "Itens Não Classificados": "Itens Não Classificados",
+    "Precisa de Revisão": "Precisa de Revisão",
+    "Sem PDF Anexado": "Sem PDF Anexado",
+    "Excluídas na Triagem": "Excluídas na Triagem",
+    "COLEÇÕES / CAPÍTULOS": "COLEÇÕES / CAPÍTULOS",
+    "Título": "Título",
+    "Autor / Criador": "Autor / Criador",
+    "Ano": "Ano",
+    "Publicação": "Publicação",
+    "Nível & Nota": "Nível & Nota",
+    "Uso / Status": "Uso / Estado",
+    "Detalhes": "Detalhes",
+    "Estilo:": "Estilo:",
+    "+ Estilos": "+ Estilos",
+    "Fechar": "Fechar",
+    "Cancelar": "Cancelar",
+    "Limpar": "Limpar"
+  }
+}

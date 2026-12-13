@@ -53,6 +53,8 @@
     "canvasUnavailable": "No se pudo exportar PNG (canvas no disponible en este entorno)."
   },
   "phrases": {
+    "Detectar novos PDFs na pasta": "Detectar nuevos PDFs en la carpeta",
+    "Biblioteca atualizada com novos PDFs da pasta.": "Biblioteca actualizada con nuevos PDFs de la carpeta.",
     "PROJETO ATIVO": "PROYECTO ACTIVO",
     "MINHA BIBLIOTECA": "MI BIBLIOTECA",
     "Todos os Itens": "Todos los Elementos",

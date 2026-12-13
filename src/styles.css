@@ -22,6 +22,32 @@
   --raio-md: 8px;
   --raio-lg: 12px;
   --focus-ring: 0 0 0 2px var(--painel), 0 0 0 4px #2563eb;
+
+  /* ---------- Badges: Nível de Evidência ---------- */
+  --cor-nivel-1a: #166534;
+  --cor-nivel-1b: #15803d;
+  --cor-nivel-2a: #15803d;
+  --cor-nivel-2b: #0d9488;
+  --cor-nivel-3a: #0f766e;
+  --cor-nivel-3b: #0891b2;
+  --cor-nivel-4: #c2410c;
+  --cor-nivel-5: #b91c1c;
+  --cor-nivel-diretriz: #7c3aed;
+
+  /* ---------- Badges: Status / Uso ---------- */
+  --cor-status-citada: #15803d;
+  --cor-status-consultada: #0d9488;
+  --cor-status-a_ler: #c2410c;
+  --cor-status-descartada: #b91c1c;
+
+  /* ---------- Badges: Quartil ---------- */
+  --cor-quartil-q1: #166534;
+  --cor-quartil-q2: #0d9488;
+  --cor-quartil-q3: #c2410c;
+  --cor-quartil-q4: #b91c1c;
+
+  /* ---------- Separadores ---------- */
+  --cor-separador: #e2e8f0;
 }
 
 [data-tema="escuro"] {
@@ -39,6 +65,32 @@
   --texto-suave: #94a3b8;
   --perigo: #ef4444;
   --sucesso: #22c55e;
+
+  /* ---------- Badges: Nível de Evidência ---------- */
+  --cor-nivel-1a: #4ade80;
+  --cor-nivel-1b: #4ade80;
+  --cor-nivel-2a: #4ade80;
+  --cor-nivel-2b: #2dd4bf;
+  --cor-nivel-3a: #14b8a6;
+  --cor-nivel-3b: #22d3ee;
+  --cor-nivel-4: #fb923c;
+  --cor-nivel-5: #f87171;
+  --cor-nivel-diretriz: #a855f7;
+
+  /* ---------- Badges: Status / Uso ---------- */
+  --cor-status-citada: #4ade80;
+  --cor-status-consultada: #2dd4bf;
+  --cor-status-a_ler: #fb923c;
+  --cor-status-descartada: #f87171;
+
+  /* ---------- Badges: Quartil ---------- */
+  --cor-quartil-q1: #4ade80;
+  --cor-quartil-q2: #2dd4bf;
+  --cor-quartil-q3: #fb923c;
+  --cor-quartil-q4: #f87171;
+
+  /* ---------- Separadores ---------- */
+  --cor-separador: #232d3d;
 }
 
 * {
@@ -4968,6 +5020,163 @@ a:focus-visible {
   margin-top: 12px;
   padding-top: 10px;
   border-top: 1px dashed var(--borda);
+}
+
+/* ============================================================
+   UTILITÁRIOS VISUAIS — Atualização hierarquia e escaneamento
+   ============================================================ */
+
+/* ---------- Badges de Nível de Evidência ---------- */
+.badge-nivel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: var(--raio-md);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  border: 1px solid currentColor;
+  background: rgba(var(--cor-nivel-fundo, 255, 255, 255), 0.15);
+  color: var(--cor-nivel-texto, var(--cor-nivel-4));
+}
+.badge-nivel-1a { --cor-nivel-fundo: 22, 101, 52; --cor-nivel-texto: var(--cor-nivel-1a); border-color: var(--cor-nivel-1a); }
+.badge-nivel-1b { --cor-nivel-fundo: 21, 128, 61; --cor-nivel-texto: var(--cor-nivel-1b); border-color: var(--cor-nivel-1b); }
+.badge-nivel-2a { --cor-nivel-fundo: 21, 128, 61; --cor-nivel-texto: var(--cor-nivel-2a); border-color: var(--cor-nivel-2a); }
+.badge-nivel-2b { --cor-nivel-fundo: 13, 148, 136; --cor-nivel-texto: var(--cor-nivel-2b); border-color: var(--cor-nivel-2b); }
+.badge-nivel-3a { --cor-nivel-fundo: 15, 118, 110; --cor-nivel-texto: var(--cor-nivel-3a); border-color: var(--cor-nivel-3a); }
+.badge-nivel-3b { --cor-nivel-fundo: 8, 145, 178; --cor-nivel-texto: var(--cor-nivel-3b); border-color: var(--cor-nivel-3b); }
+.badge-nivel-4  { --cor-nivel-fundo: 194, 65, 12; --cor-nivel-texto: var(--cor-nivel-4); border-color: var(--cor-nivel-4); }
+.badge-nivel-5  { --cor-nivel-fundo: 185, 28, 28; --cor-nivel-texto: var(--cor-nivel-5); border-color: var(--cor-nivel-5); }
+.badge-nivel-diretriz { --cor-nivel-fundo: 124, 58, 237; --cor-nivel-texto: var(--cor-nivel-diretriz); border-color: var(--cor-nivel-diretriz); }
+
+/* ---------- Badge de Quartil ---------- */
+.badge-quartil {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: var(--raio-md);
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid currentColor;
+}
+.badge-quartil-q1 { background: rgba(22, 101, 52, 0.12); color: var(--cor-quartil-q1); border-color: var(--cor-quartil-q1); }
+.badge-quartil-q2 { background: rgba(13, 148, 136, 0.12); color: var(--cor-quartil-q2); border-color: var(--cor-quartil-q2); }
+.badge-quartil-q3 { background: rgba(194, 65, 12, 0.12); color: var(--cor-quartil-q3); border-color: var(--cor-quartil-q3); }
+.badge-quartil-q4 { background: rgba(185, 28, 28, 0.12); color: var(--cor-quartil-q4); border-color: var(--cor-quartil-q4); }
+.badge-quartil-na { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+
+/* ---------- Badges de Status / Uso ---------- */
+.badge-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: var(--raio-md);
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid currentColor;
+}
+.badge-status-citada { background: rgba(21, 128, 61, 0.12); color: var(--cor-status-citada); border-color: var(--cor-status-citada); }
+.badge-status-consultada { background: rgba(13, 148, 136, 0.12); color: var(--cor-status-consultada); border-color: var(--cor-status-consultada); }
+.badge-status-a_ler { background: rgba(194, 65, 12, 0.12); color: var(--cor-status-a_ler); border-color: var(--cor-status-a_ler); }
+.badge-status-descartada { background: rgba(185, 28, 28, 0.12); color: var(--cor-status-descartada); border-color: var(--cor-status-descartada); }
+
+/* ---------- Badge PDF anexado vs não anexado ---------- */
+.badge-pdf-anexado {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  border-radius: var(--raio-sm);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  cursor: pointer;
+}
+.badge-pdf-anexado:hover {
+  background: #bfdbfe;
+}
+.badge-pdf-nao-anexado {
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--raio-sm);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  cursor: pointer;
+  opacity: 0.85;
+}
+.badge-pdf-nao-anexado:hover {
+  background: #e2e8f0;
+}
+
+/* ---------- Pill de filtro ativo ---------- */
+.pill-filtro-ativo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: var(--raio-pill);
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.pill-filtro-ativo button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-weight: bold;
+  color: #92400e;
+  padding: 0 2px;
+}
+
+/* ---------- Separadores visuais (substituem hífen/travessão) ---------- */
+.separador-visual {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--cor-separador);
+  margin: 0 6px;
+  flex-shrink: 0;
+}
+
+/* ---------- Cabeçalho de coluna com legenda ---------- */
+.cabecalho-coluna-legenda {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+.cabecalho-coluna-legenda kbd {
+  font-size: 10px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+/* ---------- Badge nota do artigo ---------- */
+.badge-nota-artigo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: var(--raio-md);
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid currentColor;
+  background: #f8fafc;
+  color: #334155;
+  border-color: #cbd5e1;
 }
 
 

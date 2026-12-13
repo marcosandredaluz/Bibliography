@@ -1,21 +1,27 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import ptBrPack from './locales/pt-BR.json';
+import ptPtPack from './locales/pt-PT.json';
 import enPack from './locales/en.json';
 import esPack from './locales/es.json';
 import frPack from './locales/fr.json';
+import zhCnPack from './locales/zh-CN.json';
 
 export const IDIOMAS_INTERFACE = [
   { id: 'pt-BR', nome: 'Português (Brasil)', sigla: 'PT', bandeira: '🇧🇷' },
+  { id: 'pt-PT', nome: 'Português (Portugal)', sigla: 'PT', bandeira: '🇵🇹' },
   { id: 'en', nome: 'English (International)', sigla: 'EN', bandeira: '🇺🇸' },
   { id: 'es', nome: 'Español (Internacional)', sigla: 'ES', bandeira: '🇪🇸' },
   { id: 'fr', nome: 'Français (International)', sigla: 'FR', bandeira: '🇫🇷' },
+  { id: 'zh-CN', nome: '中文（简体）', sigla: 'ZH', bandeira: '🇨🇳' },
 ];
 
 const PACOTES = {
   'pt-BR': ptBrPack,
+  'pt-PT': ptPtPack,
   en: enPack,
   es: esPack,
   fr: frPack,
+  'zh-CN': zhCnPack,
 };
 
 function buscarChaveAninhada(obj, caminho) {

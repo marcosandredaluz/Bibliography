@@ -10,20 +10,21 @@ import {
   semHtml,
   normalizar,
   textoDeBusca,
-} from './lib/csl.js';
-import { analisarPdf } from './lib/pdf.js';
+} from './lib/parsers/csl.js';
+import { analisarPdf } from './lib/parsers/pdf.js';
 import { I18nProvider, useI18n, IDIOMAS_INTERFACE } from './i18n.jsx';
 import { Icone, ProvedorAvisos, Modal, Vazio, useAviso } from './components/ui.jsx';
-import ReferenceDetail from './components/ReferenceDetail.jsx';
-import QuickAddModal from './components/QuickAddModal.jsx';
-import SearchHub from './components/SearchHub.jsx';
-import PdfReaderModal from './components/PdfReaderModal.jsx';
-import { WordHubView, PrismaAndScreeningView } from './components/WordAndPrismaView.jsx';
-import WordQuickCitatorModal from './components/WordQuickCitatorModal.jsx';
-import ReverseAuditView from './components/ReverseAuditView.jsx';
-import MendeleyExtras from './components/MendeleyExtras.jsx';
-import HelpGuideView, { TutorialEtapa } from './components/HelpGuideView.jsx';
-import { SystemVersionModal } from './components/SystemVersionModal.jsx';
+import ReferenceDetail from './components/modals/ReferenceDetail.jsx';
+import QuickAddModal from './components/modals/QuickAddModal.jsx';
+import SearchHub from './components/search/SearchHub.jsx';
+import PdfReaderModal from './components/pdf/PdfReaderModal.jsx';
+import { WordHubView, PrismaAndScreeningView } from './components/word/WordAndPrismaView.jsx';
+import WordQuickCitatorModal from './components/modals/WordQuickCitatorModal.jsx';
+import ReverseAuditView from './components/audit/ReverseAuditView.jsx';
+import MendeleyExtras from './components/word/MendeleyExtras.jsx';
+import HelpGuideView, { TutorialEtapa } from './components/sistema/HelpGuideView.jsx';
+import { SistemaDiagnostico } from './components/sistema/SistemaDiagnostico.jsx';
+import { HistoricoVersoes } from './components/sistema/HistoricoVersoes.jsx';
 
 const ICONE_TIPO = {
   'article-journal': '📄',
@@ -39,17 +40,29 @@ const ICONE_TIPO = {
 };
 
 export default function App() {
+  const VALIDOS = ['pt-BR', 'pt-PT', 'en', 'es', 'fr'];
   const [idiomaUi, setIdiomaUi] = useState(() => {
     try {
       const salvo = localStorage.getItem('bib_idioma_ui');
-      return salvo === 'en' ? 'en' : 'pt-BR';
+      return VALIDOS.includes(salvo) ? salvo : 'pt-BR';
     } catch {
       return 'pt-BR';
     }
   });
 
   const atualizarIdiomaUi = async (novo) => {
-    const val = novo === 'en' ? 'en' : 'pt-BR';
+    const val =
+      novo === 'en'
+        ? 'en'
+        : novo === 'pt-BR'
+          ? 'pt-BR'
+          : novo === 'pt-PT'
+            ? 'pt-PT'
+            : novo === 'es'
+              ? 'es'
+              : novo === 'fr'
+                ? 'fr'
+                : 'pt-BR';
     setIdiomaUi(val);
     try {
       localStorage.setItem('bib_idioma_ui', val);
@@ -67,7 +80,9 @@ export default function App() {
   return (
     <I18nProvider idioma={idiomaUi} aoMudarIdioma={atualizarIdiomaUi}>
       <ProvedorAvisos>
-        <ConteudoApp aoSincronizarIdiomaCfg={(val) => setIdiomaUi(val === 'en' ? 'en' : 'pt-BR')} />
+        <ConteudoApp
+          aoSincronizarIdiomaCfg={(val) => setIdiomaUi(VALIDOS.includes(val) ? val : 'pt-BR')}
+        />
       </ProvedorAvisos>
     </I18nProvider>
   );
@@ -110,7 +125,8 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
 
   // Modais
   const [modalAdicionar, setModalAdicionar] = useState(false);
-  const [modalVersaoAberto, setModalVersaoAberto] = useState(false);
+  const [modalVersaoAberto, setModalVersaoAberto] = useState(false); // Diagnóstico do Sistema
+  const [modalHistoricoAberto, setModalHistoricoAberto] = useState(false); // Histórico de Versões
   const [modalExportarWord, setModalExportarWord] = useState(false);
   const [modalEstilos, setModalEstilos] = useState(false);
   const [seletorWordModal, setSeletorWordModal] = useState(null); // { origem, termo, modo } | null
@@ -458,6 +474,22 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
           setBib(estado);
           if (estado?.raiz) {
             setEstadoAuditoriaState(carregarAuditoriaDoProjeto(estado.raiz));
+          }
+          try {
+            await window.api.bib.iniciarWatcher?.();
+          } catch {
+            /* watcher já ativo ou indisponível — ignorado */
+          }
+          try {
+            const resultadoPDFs = await window.api.bib.detectarNovosPDFs?.();
+            if (resultadoPDFs?.criados > 0) {
+              await recarregarBiblioteca();
+              console.log(
+                `[carregarInicial] ${resultadoPDFs.criados} novo(s) PDF(s) detectado(s) na pasta.`
+              );
+            }
+          } catch {
+            /* detecção de PDFs indisponível — ignorado */
           }
           // Limpa chaves legadas globais que não eram isoladas por projeto
           try {
@@ -1318,10 +1350,24 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
           <button
             className="rail-item-rodape"
             onClick={() => setModalVersaoAberto(true)}
-            title={`${tr('Sobre o Bibliografia, Versão', 'About Bibliography, Version')} ${(typeof window !== 'undefined' && window.api?.versao?.obterInfo?.()?.app) || '1.2.0'} & ${t('menu.diagnostics')}`}
+            title={tr(
+              'Diagnóstico do Sistema: Runtime, Word Server, Biblioteca, Web Clipper',
+              'System Diagnostics: Runtime, Word Server, Library, Web Clipper'
+            )}
             style={{ fontWeight: 800, fontSize: '11px', letterSpacing: '0.2px' }}
           >
-            v{(typeof window !== 'undefined' && window.api?.versao?.obterInfo?.()?.app) || '1.2.0'}
+            {tr('🩺 Diagnóstico', '🩺 Diagnostics')}
+          </button>
+          <button
+            className="rail-item-rodape"
+            onClick={() => setModalHistoricoAberto(true)}
+            title={tr(
+              'Histórico de Versões e Notas de Lançamento',
+              'Version History & Release Notes'
+            )}
+            style={{ fontWeight: 800, fontSize: '11px', letterSpacing: '0.2px' }}
+          >
+            {tr('📋 Versões', '📋 History')}
           </button>
           <button
             className="rail-item-rodape"
@@ -1438,7 +1484,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
             {abasPdf.map((idPdf) => {
               const r = refs.find((x) => x.id === idPdf);
               if (!r) return null;
-              const rotulo = `${autoresResumo(r.csl) || 'PDF'} (${ano(r.csl) || 'n.d.'}) — ${semHtml(r.csl?.title).slice(0, 30)}`;
+              const rotulo = `${autoresResumo(r.csl) || 'PDF'} (${ano(r.csl) || 'n.d.'}): ${semHtml(r.csl?.title).slice(0, 30)}`;
               return (
                 <button
                   key={idPdf}
@@ -1662,6 +1708,33 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                   ? `◀ ${t('actions.hideDetails')}`
                   : `ℹ️ ${t('actions.details')}`}
               </button>
+              <button
+                className="btn-toolbar-zotero"
+                onClick={async () => {
+                  try {
+                    const resultado = await window.api.bib.detectarNovosPDFs?.();
+                    await recarregarBiblioteca();
+                    if (resultado.criados > 0) {
+                      avisar(
+                        `${resultado.criados} novo(s) PDF(s) detectado(s) na pasta e adicionado(s) à biblioteca.`,
+                        'ok'
+                      );
+                    } else if (resultado.detectados > 0) {
+                      avisar('Todos os PDFs da pasta já estão na biblioteca.', 'ok');
+                    } else {
+                      avisar('Nenhum PDF encontrado na pasta.', 'ok');
+                    }
+                  } catch (e) {
+                    avisar(e.message, 'erro');
+                  }
+                }}
+                title={tr(
+                  'Detectar novos PDFs na pasta e atualizar biblioteca',
+                  'Detect new PDFs in folder and refresh library'
+                )}
+              >
+                📁 {tr('Detectar novos PDFs na pasta', 'Detect new PDFs in folder')}
+              </button>
             </div>
 
             {/* Direita: Caixa de Busca Estilo Zotero com Escopo */}
@@ -1882,9 +1955,16 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                   style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
                 >
                   <span>{tr('MINHA BIBLIOTECA', 'MY LIBRARY')}</span>
-                  <span style={{ fontSize: 10.5, fontWeight: 600, color: 'var(--texto-suave)' }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--primaria)' }}>
                     {refs.length}
-                    {contagens.citada > 0 ? ` · ${contagens.citada} ${tr('cit.', 'cited')}` : ''}
+                    {contagens.citada > 0 && (
+                      <>
+                        <span className="separador-visual" aria-hidden="true" />
+                        <span style={{ color: 'var(--cor-status-citada)' }}>
+                          {contagens.citada} {tr('cit.', 'cited')}
+                        </span>
+                      </>
+                    )}
                   </span>
                 </div>
 
@@ -2027,7 +2107,9 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                           className={`chip-zotero ${visao === `tag:${t}` ? 'ativo' : ''}`}
                           onClick={() => setVisao(visao === `tag:${t}` ? 'todas' : `tag:${t}`)}
                         >
-                          #{t} <span>{n}</span>
+                          #{t}
+                          <span className="separador-visual" aria-hidden="true" />
+                          <span style={{ fontWeight: 600 }}>{n}</span>
                         </button>
                       ))}
 
@@ -2043,6 +2125,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                           onClick={() => setVisao(visao === `autor:${a}` ? 'todas' : `autor:${a}`)}
                         >
                           <span>{a}</span>
+                          <span className="separador-visual" aria-hidden="true" />
                           <span className="cont-arvore">{n}</span>
                         </button>
                       ))}
@@ -2067,6 +2150,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                           >
                             {p}
                           </span>
+                          <span className="separador-visual" aria-hidden="true" />
                           <span className="cont-arvore">{n}</span>
                         </button>
                       ))}
@@ -2487,8 +2571,8 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                                 </span>
                               </td>
 
-                              <td className="cel-truncada">{autoresResumo(r.csl) || '—'}</td>
-                              <td>{ano(r.csl) || '—'}</td>
+                              <td className="cel-truncada">{autoresResumo(r.csl) || ''}</td>
+                              <td>{ano(r.csl) || ''}</td>
                               <td className="cel-truncada">
                                 {semHtml(r.csl?.['container-title'] || r.csl?.publisher || '') ||
                                   '—'}
@@ -2499,23 +2583,23 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                                 className="cel-truncada"
                                 title={`${ins.nivelNome || ''}\n${tr('Revista', 'Journal')}: ${ins.quartil || ''} (Qualis ${ins.qualisEstimado || 'N/A'}) · ${tr('FI', 'IF')}: ${ins.fi2Anos ?? 'N/A'}\n${tr('Nota do Artigo', 'Article Score')}: ${ins.notaArtigo ?? '—'}/10 (${ins.citacoes ?? 0} ${tr('citações', 'citations')})`}
                               >
-                                <span className="badge-evidencia" style={{ marginRight: 4 }}>
+                                <span
+                                  className={`badge-nivel badge-nivel-${nivCod.toLowerCase() === 'diretriz' ? 'diretriz' : nivCod.toLowerCase()}`}
+                                  style={{ marginRight: 6 }}
+                                >
                                   {nivCod === 'DIRETRIZ'
                                     ? tr('DIR', 'GL')
                                     : `${tr('Nív.', 'Lvl')} ${nivCod}`}
                                 </span>
                                 {ins.quartil && ins.quartil !== '—' && (
                                   <span
-                                    className="tag-mini"
-                                    style={{ fontWeight: 700, color: '#1d4ed8', marginRight: 4 }}
+                                    className={`badge-quartil badge-quartil-${ins.quartil.toLowerCase()}`}
                                   >
                                     {ins.quartil}
                                   </span>
                                 )}
                                 {ins.notaArtigo != null && (
-                                  <span style={{ fontSize: 11, color: 'var(--texto-suave)' }}>
-                                    ★{ins.notaArtigo}
-                                  </span>
+                                  <span className="badge-nota-artigo">★{ins.notaArtigo}</span>
                                 )}
                               </td>
 
@@ -2543,7 +2627,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                                 {r.pdf ? (
                                   <div className="acoes-pdf-linha">
                                     <button
-                                      className="badge-pdf"
+                                      className="badge-pdf badge-pdf-anexado"
                                       onClick={() => abrirPdfEmAba(r)}
                                       title={tr(
                                         'Abrir no leitor integrado (com grifos)',
@@ -2585,20 +2669,21 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                                   <div
                                     style={{ display: 'inline-flex', gap: 3, alignItems: 'center' }}
                                   >
-                                    {(r.csl?.DOI || r.csl?.PMID) && (
-                                      <button
-                                        className="badge-baixar-pdf"
-                                        onClick={() => baixarPdfDeUmaRef(r)}
-                                        title={tr(
-                                          'Tentar baixar PDF gratuito automaticamente (Unpaywall / OpenAlex)',
-                                          'Try auto-downloading free PDF (Unpaywall / OpenAlex)'
-                                        )}
-                                      >
-                                        ⬇
-                                      </button>
-                                    )}
                                     <button
-                                      className="badge-baixar-pdf"
+                                      className="badge-pdf-nao-anexado"
+                                      onClick={() => {
+                                        if (r.csl?.DOI || r.csl?.PMID) baixarPdfDeUmaRef(r);
+                                        else anexarPdfManual(r.id);
+                                      }}
+                                      title={tr(
+                                        'Anexar ou baixar PDF desta obra',
+                                        'Attach or download PDF for this item'
+                                      )}
+                                    >
+                                      ⬇
+                                    </button>
+                                    <button
+                                      className="badge-pdf-nao-anexado"
                                       onClick={() => buscarPdfGoogleManual(r)}
                                       title={tr(
                                         'Buscar este PDF no Google Acadêmico no navegador para baixar manualmente',
@@ -2608,7 +2693,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                                       🌐
                                     </button>
                                     <button
-                                      className="badge-baixar-pdf"
+                                      className="badge-pdf-nao-anexado"
                                       onClick={() => anexarPdfManual(r.id)}
                                       title={tr(
                                         'Anexar manualmente um arquivo PDF que você baixou no seu computador',
@@ -2765,11 +2850,12 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
               <footer className="rodape-tabela-zotero">
                 <span>
                   {tr('Exibindo', 'Showing')} <strong>{refsFiltradas.length}</strong>{' '}
-                  {tr('de', 'of')} {refs.length} {tr('itens', 'items')} ·{' '}
+                  {tr('de', 'of')} {refs.length} {tr('itens', 'items')}
+                  <span className="separador-visual" aria-hidden="true" />
                   <strong style={{ color: '#2f80ed' }}>
                     {contagens.consultada} {tr('Consultadas', 'Consulted')}
-                  </strong>{' '}
-                  ·{' '}
+                  </strong>
+                  <span className="separador-visual" aria-hidden="true" />
                   <strong style={{ color: '#27ae60' }}>
                     {contagens.citada} {tr('Citadas no Word', 'Cited in Word')}
                   </strong>
@@ -2979,11 +3065,17 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
         />
       )}
       {modalVersaoAberto && (
-        <SystemVersionModal
+        <SistemaDiagnostico
           aberto={modalVersaoAberto}
           aoFechar={() => setModalVersaoAberto(false)}
           bib={bib}
           refs={refs}
+        />
+      )}
+      {modalHistoricoAberto && (
+        <HistoricoVersoes
+          aberto={modalHistoricoAberto}
+          aoFechar={() => setModalHistoricoAberto(false)}
         />
       )}
       {modalExportarWord && (
@@ -3026,7 +3118,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                 'ok'
               );
             } else if (res?.citacaoTexto) {
-              avisar(`Copiado: ${res.citacaoTexto} — cole no Word (Ctrl+V).`, 'ok');
+              avisar(`Copiado: ${res.citacaoTexto}. Cole no Word (Ctrl+V).`, 'ok');
             }
           }}
           onCancelar={async () => {

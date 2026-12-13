@@ -1,0 +1,84 @@
+{
+  "app": {
+    "title": "参考文献管理",
+    "subtitle": "科学参考文献管理 & 手稿法医审计"
+  },
+  "menu": {
+    "library": "图书馆",
+    "searchers": "搜索者",
+    "manuscript": "手稿",
+    "auditing": "审计",
+    "prisma": "PRISMA",
+    "graph": "图谱",
+    "tutorial": "教程",
+    "version": "v1.2.1",
+    "diagnostics": "系统诊断"
+  },
+  "actions": {
+    "add": "添加",
+    "quickActions": "快速操作",
+    "search": "统计和比较数据库",
+    "openSearch": "打开搜索",
+    "importHere": "导入到这里",
+    "copyCitation": "复制引用",
+    "cite": "引用",
+    "bibliography": "参考文献",
+    "createBibliography": "创建参考文献",
+    "exportDocx": "导出为 .DOCX",
+    "auditManuscript": "审计手稿",
+    "blindScreening": "由两名独立审稿人进行的盲筛选",
+    "details": "详情",
+    "hideDetails": "隐藏详情",
+    "switchProject": "切换项目",
+    "openFolder": "打开文件夹",
+    "close": "关闭",
+    "cancel": "取消",
+    "save": "保存"
+  },
+  "status": {
+    "loading": "正在查询数据库...",
+    "openAccess": "开放访问",
+    "institutional": "机构 / CAPES / CAFe",
+    "subscription": "订阅"
+  },
+  "citekey": {
+    "label": "引用键：",
+    "pinned": "固定",
+    "copied": "引用键已复制！",
+    "loadMore": "加载更多结果"
+  },
+  "robofbia": {
+    "exportSvg": "导出 SVG",
+    "exportPng": "导出 PNG",
+    "canvasUnavailable": "无法导出 PNG（此环境中不可用画布）。"
+  },
+  "phrases": {
+    "PROJETO ATIVO": "活跃项目",
+    "MINHA BIBLIOTECA": "我的图书馆",
+    "Todos os Itens": "所有项目",
+    "A Ler (Fila de Triagem)": "待读（筛选队列）",
+    "Consultadas (Lidas)": "已读（已查阅）",
+    "Citadas no Trabalho": "在文稿中引用",
+    "Favoritos (Mendeley)": "收藏夹（Mendeley）",
+    "Lidos Recentemente": "最近阅读",
+    "Itens Não Classificados": "未分类项目",
+    "Precisa de Revisão": "需要审查",
+    "Sem PDF Anexado": "未附加 PDF",
+    "Excluídas na Triagem": "筛选中排除",
+    "COLEÇÕES / CAPÍTULOS": "集合 / 章节",
+    "Título": "标题",
+    "Autor / Criador": "作者 / 创建者",
+    "Ano": "年份",
+    "Publicação": "出版物",
+    "Nível & Nota": "等级 & 评分",
+    "Uso / Status": "用途 / 状态",
+    "Detalhes": "详情",
+    "Estilo:": "样式：",
+    "+ Estilos": "+ 样式",
+    "Fechar": "关闭",
+    "Cancelar": "取消",
+    "Limpar": "清除",
+    "Detectar novos PDFs na pasta": "检测文件夹中的新 PDF",
+    "Biblioteca atualizada com novos PDFs da pasta.": "图书馆已使用文件夹中的新 PDF 更新。"
+  }
+}

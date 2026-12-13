@@ -1,9 +1,13 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 export function useLibrary(avisar) {
   const [bib, setBib] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [projetosRecentes, setProjetosRecentes] = useState([]);
+
+  // Referência para debounce do watcher
+  const debounceTimerRef = useRef(null);
+  const DEBOUNCE_WATCHER_MS = 500;
 
   const carregarEstado = useCallback(async () => {
     try {
@@ -21,6 +25,23 @@ export function useLibrary(avisar) {
 
   useEffect(() => {
     carregarEstado();
+  }, [carregarEstado]);
+
+  // Escuta eventos de atualização externa (watcher de pasta)
+  useEffect(() => {
+    const desinscrever = window.api.bib.aoAtualizadaExterna?.((info) => {
+      // Debounce para evitar recargas excessivas durante OneDrive sync
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = setTimeout(() => {
+        console.log('[useLibrary] Watcher detectou mudança:', info);
+        carregarEstado();
+      }, DEBOUNCE_WATCHER_MS);
+    });
+
+    return () => {
+      desinscrever?.();
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    };
   }, [carregarEstado]);
 
   const atualizarRef = useCallback(
