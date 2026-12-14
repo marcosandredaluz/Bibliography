@@ -11,7 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const JSZip = require('jszip');
-const { escreverArquivoAtomicoSync } = require('./atomicWrite.cjs');
+const { escreverArquivoAtomicoSync } = require('../core/atomicWrite.cjs');
 
 /**
  * Escapa caracteres especiais para XML

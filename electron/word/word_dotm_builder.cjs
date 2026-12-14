@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
 const JSZip = require('jszip');
-const { escreverArquivoAtomico } = require('./atomicWrite.cjs');
+const { escreverArquivoAtomico } = require('../core/atomicWrite.cjs');
 
 const REL_TYPE_CUSTOM_UI_14 =
   'http://schemas.microsoft.com/office/2007/relationships/ui/extensibility';

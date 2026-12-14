@@ -16,7 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const JSZip = require('jszip');
 const { injetarComentariosNoDocx } = require('./docx_comentarios_injector.cjs');
-const { escreverArquivoAtomico, copiarArquivoAtomico } = require('./atomicWrite.cjs');
+const { escreverArquivoAtomico, copiarArquivoAtomico } = require('../core/atomicWrite.cjs');
 
 /**
  * Decodifica entidades XML básicas

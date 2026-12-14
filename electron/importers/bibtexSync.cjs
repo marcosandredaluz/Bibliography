@@ -1,7 +1,7 @@
 // Sincronização automática com arquivo library.bib para LaTeX, Typst e Overleaf.
 const fs = require('fs');
 const path = require('path');
-const { escreverArquivoAtomico } = require('./atomicWrite.cjs');
+const { escreverArquivoAtomico } = require('../core/atomicWrite.cjs');
 
 const MAPEAMENTO_TIPOS = {
   'article-journal': 'article',
