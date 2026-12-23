@@ -1,0 +1,193 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+/**
+ * Cliente HTTP com fila por domínio, backoff exponencial para 429/5xx,
+ * leitura de Retry-After e cache local persistente por DOI.
+ */
+class OaHttpClient {
+  constructor({
+    email = '',
+    appName = 'Bibliografia',
+    appVersion = '1.2.1',
+    cacheDir = null,
+    minIntervalMs = 250,
+    maxRetries = 3,
+    timeoutMs = 20000,
+    fetchImpl = null,
+  } = {}) {
+    this.email = String(email || '').trim();
+    this.appName = appName;
+    this.appVersion = appVersion;
+    this.cacheDir = cacheDir;
+    this.minIntervalMs = minIntervalMs;
+    this.maxRetries = maxRetries;
+    this.timeoutMs = timeoutMs;
+    this.fetchImpl = fetchImpl || globalThis.fetch;
+
+    // Fila e último timestamp por domínio
+    this._domainQueues = new Map();
+    this._lastRequestAt = new Map();
+
+    // Cache em memória (complementado por disco se cacheDir for informado)
+    this._memoryCache = new Map();
+    if (this.cacheDir && !fs.existsSync(this.cacheDir)) {
+      fs.mkdirSync(this.cacheDir, { recursive: true });
+    }
+  }
+
+  getUserAgent() {
+    const mailPart = this.email ? `; mailto:${this.email}` : '';
+    return `${this.appName}/${this.appVersion} (https://github.com/marcosandredaluz/Bibliography${mailPart})`;
+  }
+
+  _cacheFilePath(cacheKey) {
+    if (!this.cacheDir) return null;
+    const safe = String(cacheKey).replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 180);
+    return path.join(this.cacheDir, `${safe}.json`);
+  }
+
+  getCached(cacheKey) {
+    if (this._memoryCache.has(cacheKey)) return this._memoryCache.get(cacheKey);
+    const file = this._cacheFilePath(cacheKey);
+    if (file && fs.existsSync(file)) {
+      try {
+        const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+        this._memoryCache.set(cacheKey, data);
+        return data;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  setCached(cacheKey, value) {
+    this._memoryCache.set(cacheKey, value);
+    const file = this._cacheFilePath(cacheKey);
+    if (file) {
+      try {
+        fs.writeFileSync(file, JSON.stringify(value, null, 2), 'utf8');
+      } catch {
+        // Ignora erro de escrita de cache
+      }
+    }
+  }
+
+  _enqueueDomain(domain, fn) {
+    const prev = this._domainQueues.get(domain) || Promise.resolve();
+    const next = prev.then(async () => {
+      const last = this._lastRequestAt.get(domain) || 0;
+      const elapsed = Date.now() - last;
+      if (elapsed < this.minIntervalMs) {
+        await new Promise((r) => setTimeout(r, this.minIntervalMs - elapsed));
+      }
+      try {
+        return await fn();
+      } finally {
+        this._lastRequestAt.set(domain, Date.now());
+      }
+    });
+    this._domainQueues.set(
+      domain,
+      next.catch(() => {})
+    );
+    return next;
+  }
+
+  _parseRetryAfterMs(headerVal, attempt) {
+    if (headerVal) {
+      const secs = Number(headerVal);
+      if (Number.isFinite(secs) && secs >= 0) return Math.min(secs * 1000, 30000);
+      const dateMs = Date.parse(headerVal);
+      if (Number.isFinite(dateMs)) {
+        const diff = dateMs - Date.now();
+        if (diff > 0) return Math.min(diff, 30000);
+      }
+    }
+    return Math.min(500 * Math.pow(2, attempt), 15000);
+  }
+
+  async request(url, { headers = {}, responseType = 'json', cacheKey = null } = {}) {
+    if (cacheKey) {
+      const hit = this.getCached(cacheKey);
+      if (hit) return { ...hit, fromCache: true };
+    }
+
+    const parsedUrl = new URL(url);
+    const domain = parsedUrl.hostname;
+
+    return this._enqueueDomain(domain, async () => {
+      let lastError = null;
+      for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+        try {
+          const res = await this.fetchImpl(url, {
+            method: 'GET',
+            headers: {
+              'User-Agent': this.getUserAgent(),
+              ...headers,
+            },
+            signal: controller.signal,
+            redirect: 'follow',
+          });
+          clearTimeout(timer);
+
+          if (res.status === 429 || (res.status >= 500 && res.status <= 599)) {
+            if (attempt < this.maxRetries) {
+              const waitMs = this._parseRetryAfterMs(res.headers?.get?.('retry-after'), attempt);
+              await new Promise((r) => setTimeout(r, waitMs));
+              continue;
+            }
+            return { ok: false, status: res.status, data: null, error: `HTTP ${res.status}` };
+          }
+
+          if (!res.ok) {
+            return { ok: false, status: res.status, data: null, error: `HTTP ${res.status}` };
+          }
+
+          let data = null;
+          if (responseType === 'json') {
+            data = await res.json();
+          } else if (responseType === 'text') {
+            data = await res.text();
+          } else if (responseType === 'buffer') {
+            const ab = await res.arrayBuffer();
+            data = Buffer.from(ab);
+          }
+
+          const result = {
+            ok: true,
+            status: res.status,
+            url: res.url || url,
+            contentType: res.headers?.get?.('content-type') || '',
+            data,
+          };
+          if (cacheKey && responseType !== 'buffer') {
+            this.setCached(cacheKey, result);
+          }
+          return result;
+        } catch (err) {
+          clearTimeout(timer);
+          lastError = err;
+          if (attempt < this.maxRetries) {
+            const waitMs = Math.min(400 * Math.pow(2, attempt), 8000);
+            await new Promise((r) => setTimeout(r, waitMs));
+            continue;
+          }
+        }
+      }
+      return {
+        ok: false,
+        status: 0,
+        data: null,
+        error: lastError ? lastError.message : 'Network error',
+      };
+    });
+  }
+}
+
+module.exports = { OaHttpClient };

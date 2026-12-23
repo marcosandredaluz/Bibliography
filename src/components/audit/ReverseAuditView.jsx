@@ -812,7 +812,7 @@ function localizarOcorrenciaNoPdf(ocorrencia, paginas) {
     paginaPdf: melhorPag,
     compatibilidade: pct,
     trechoPdf: melhorTrecho,
-    mensagem: `✓ Assunto/termos localizados na pág. ${melhorPag} do PDF (${pct}% de correspondência).`,
+    mensagem: `Coincidência lexical na pág. ${melhorPag} do PDF (${pct}% de termos — não confirma a afirmação).`,
   };
 }
 

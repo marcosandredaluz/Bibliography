@@ -23,8 +23,7 @@ import WordQuickCitatorModal from './components/modals/WordQuickCitatorModal.jsx
 import ReverseAuditView from './components/audit/ReverseAuditView.jsx';
 import MendeleyExtras from './components/word/MendeleyExtras.jsx';
 import HelpGuideView, { TutorialEtapa } from './components/sistema/HelpGuideView.jsx';
-import { SistemaDiagnostico } from './components/sistema/SistemaDiagnostico.jsx';
-import { HistoricoVersoes } from './components/sistema/HistoricoVersoes.jsx';
+import { SystemVersionModal } from './components/sistema/SystemVersionModal.jsx';
 
 const ICONE_TIPO = {
   'article-journal': '📄',
@@ -125,8 +124,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
 
   // Modais
   const [modalAdicionar, setModalAdicionar] = useState(false);
-  const [modalVersaoAberto, setModalVersaoAberto] = useState(false); // Diagnóstico do Sistema
-  const [modalHistoricoAberto, setModalHistoricoAberto] = useState(false); // Histórico de Versões
+  const [modalVersaoAberto, setModalVersaoAberto] = useState(false); // Diagnóstico do Sistema e Versões
   const [modalExportarWord, setModalExportarWord] = useState(false);
   const [modalEstilos, setModalEstilos] = useState(false);
   const [seletorWordModal, setSeletorWordModal] = useState(null); // { origem, termo, modo } | null
@@ -1351,23 +1349,12 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
             className="rail-item-rodape"
             onClick={() => setModalVersaoAberto(true)}
             title={tr(
-              'Diagnóstico do Sistema: Runtime, Word Server, Biblioteca, Web Clipper',
-              'System Diagnostics: Runtime, Word Server, Library, Web Clipper'
+              'Diagnóstico do Sistema e Histórico de Versões',
+              'System Diagnostics & Version History'
             )}
             style={{ fontWeight: 800, fontSize: '11px', letterSpacing: '0.2px' }}
           >
-            {tr('🩺 Diagnóstico', '🩺 Diagnostics')}
-          </button>
-          <button
-            className="rail-item-rodape"
-            onClick={() => setModalHistoricoAberto(true)}
-            title={tr(
-              'Histórico de Versões e Notas de Lançamento',
-              'Version History & Release Notes'
-            )}
-            style={{ fontWeight: 800, fontSize: '11px', letterSpacing: '0.2px' }}
-          >
-            {tr('📋 Versões', '📋 History')}
+            {tr('🩺 Sistema', '🩺 System')}
           </button>
           <button
             className="rail-item-rodape"
@@ -2672,7 +2659,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                                     <button
                                       className="badge-pdf-nao-anexado"
                                       onClick={() => {
-                                        if (r.csl?.DOI || r.csl?.PMID) baixarPdfDeUmaRef(r);
+                                        if (r.csl?.DOI || r.csl?.PMID || r.csl?.URL) baixarPdfDeUmaRef(r);
                                         else anexarPdfManual(r.id);
                                       }}
                                       title={tr(
@@ -3065,17 +3052,11 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
         />
       )}
       {modalVersaoAberto && (
-        <SistemaDiagnostico
+        <SystemVersionModal
           aberto={modalVersaoAberto}
           aoFechar={() => setModalVersaoAberto(false)}
           bib={bib}
           refs={refs}
-        />
-      )}
-      {modalHistoricoAberto && (
-        <HistoricoVersoes
-          aberto={modalHistoricoAberto}
-          aoFechar={() => setModalHistoricoAberto(false)}
         />
       )}
       {modalExportarWord && (

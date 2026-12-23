@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Icone, Modal } from '../../components/ui.jsx';
+import { Icone, Modal, useAviso } from '../../components/ui.jsx';
 import { useI18n } from '../../i18n.jsx';
 
 export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
   const { tr, ehEn, mudarIdioma } = useI18n();
-  const avisar = React.useContext(require('./ui.jsx').CtxAviso);
+  const avisar = useAviso();
   const [infoSistema, setInfoSistema] = useState(null);
   const [infoWord, setInfoWord] = useState(null);
   const [infoToken, setInfoToken] = useState(null);
