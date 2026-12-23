@@ -18,7 +18,7 @@
 
 const {
   auditarMetodologiaClinicaDoManuscrito,
-} = require('../audit/auditores/auditor_metodologico_clinico.cjs');
+} = require('../../audit/auditores/auditor_metodologico_clinico.cjs');
 
 const PERFIS_EDITORIAIS = {
   icmje_vancouver: {

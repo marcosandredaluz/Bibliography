@@ -78,7 +78,7 @@ const {
 const os = require('os');
 
 const DEV = process.argv.includes('--dev');
-const DIST = path.join(__dirname, '..', 'dist');
+const DIST = path.join(__dirname, '..', '..', 'dist');
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -2006,11 +2006,35 @@ if (!instanciaUnica) {
     .then(async () => {
       logBoot('app.whenReady disparado');
       Menu.setApplicationMenu(null);
-      protocol.handle('app', (req) => {
+      protocol.handle('app', async (req) => {
         const { pathname } = new URL(req.url);
         const alvo = path.normalize(path.join(DIST, decodeURIComponent(pathname)));
         if (!alvo.startsWith(DIST)) return new Response('Proibido', { status: 403 });
-        return net.fetch(pathToFileURL(alvo).toString());
+        try {
+          const content = await fs.promises.readFile(alvo);
+          const ext = path.extname(alvo).toLowerCase();
+          const contentType = {
+            '.html': 'text/html',
+            '.css': 'text/css',
+            '.js': 'application/javascript',
+            '.mjs': 'application/javascript',
+            '.svg': 'image/svg+xml',
+            '.png': 'image/png',
+            '.jpg': 'image/jpeg',
+            '.jpeg': 'image/jpeg',
+            '.ico': 'image/x-icon',
+            '.woff': 'font/woff',
+            '.woff2': 'font/woff2',
+            '.ttf': 'font/ttf',
+            '.otf': 'font/otf',
+          }[ext] || 'application/octet-stream';
+          return new Response(content, {
+            status: 200,
+            headers: { 'Content-Type': contentType },
+          });
+        } catch {
+          return new Response('Não encontrado', { status: 404 });
+        }
       });
 
       registrarIpc();
@@ -2052,19 +2076,24 @@ if (!instanciaUnica) {
       logBoot('Erro fatal no whenReady: ' + ((e && e.stack) || e));
     });
 
-  app.on('will-quit', () => {
-    // Para o watcher de pasta ao sair
-    if (watcherCleanup) {
-      watcherCleanup();
-      watcherCleanup = null;
-    }
-    semanticOnnx.encerrarWorkerOnnx();
-    pythonBridge.encerrarBackendPython();
-    try {
-      globalShortcut.unregisterAll();
-    } catch {
-      /* ignora falha ao desregistrar atalhos globais */
-    }
+  app.on('before-quit', (event) => {
+    event.preventDefault();
+    (async () => {
+      // Para o watcher de pasta ao sair
+      if (watcherCleanup) {
+        watcherCleanup();
+        watcherCleanup = null;
+      }
+      try { await encerrarServidorWord(); } catch { /* ignora falha ao encerrar servidor Word */ }
+      semanticOnnx.encerrarWorkerOnnx();
+      pythonBridge.encerrarBackendPython();
+      try {
+        globalShortcut.unregisterAll();
+      } catch {
+        /* ignora falha ao desregistrar atalhos globais */
+      }
+      app.quit();
+    })();
   });
 
   app.on('window-all-closed', () => {

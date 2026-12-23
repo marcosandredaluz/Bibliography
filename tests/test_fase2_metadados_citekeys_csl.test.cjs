@@ -14,14 +14,14 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { Biblioteca } = require('../electron/library.cjs');
-const { cslParaBibtexEntry, sincronizarLibraryBib } = require('../electron/bibtexSync.cjs');
+const { Biblioteca } = require('../electron/core/library.cjs');
+const { cslParaBibtexEntry, sincronizarLibraryBib } = require('../electron/importers/bibtexSync.cjs');
 const {
   resolverChavesPandoc,
   construirBibliografiaPandoc,
-} = require('../electron/citationsApiRoute.cjs');
-const searchers = require('../electron/searchers.cjs');
-const metadata = require('../electron/metadata.cjs');
+} = require('../electron/api/citationsApiRoute.cjs');
+const searchers = require('../electron/search/searchers.cjs');
+const metadata = require('../electron/core/metadata.cjs');
 
 const casos = [];
 function caso(nome, fn) {
@@ -31,7 +31,7 @@ function caso(nome, fn) {
 caso(
   '1. citekey.cjs gera chaves estaveis estilo Better BibTeX e desambigua colisoes preservando chaves fixas',
   async () => {
-    const citekey = require('../electron/citekey.cjs');
+    const citekey = require('../electron/core/citekey.cjs');
     assert.strictEqual(typeof citekey.gerarCitekeyBase, 'function');
     assert.strictEqual(typeof citekey.atribuirCitekeysBiblioteca, 'function');
 

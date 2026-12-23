@@ -19,7 +19,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 
-const auditor = require('../electron/auditor.cjs');
+const auditor = require('../electron/audit/auditores/auditor.cjs');
 
 const casos = [];
 function caso(nome, fn) {

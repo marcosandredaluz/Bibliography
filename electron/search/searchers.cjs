@@ -3,7 +3,7 @@
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
-const { obterMailtoPolite, obterConfigNcbi, normalizarDoi } = require('./metadata.cjs');
+const { obterMailtoPolite, obterConfigNcbi, normalizarDoi } = require('../core/metadata.cjs');
 
 function construirUa(mailto = obterMailtoPolite()) {
   return `Bibliografia/1.2.1 (https://github.com/marcosandredaluz/Bibliography; mailto:${mailto})`;

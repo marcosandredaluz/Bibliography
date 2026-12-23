@@ -4,15 +4,15 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 
-const auditor = require('../electron/auditor.cjs');
-const { reconciliarIntraDocumento } = require('../electron/intra_doc_reconciler.cjs');
-const { classificarFonte } = require('../electron/audit/gray_source_classifier.cjs');
-const { auditarPareamentoSimbolico } = require('../electron/forensic_symbolic_guard.cjs');
+const auditor = require('../electron/audit/auditores/auditor.cjs');
+const { reconciliarIntraDocumento } = require('../electron/analysis/document/intra_doc_reconciler.cjs');
+const { classificarFonte } = require('./../electron/audit/detectors/gray_source_classifier.cjs');
+const { auditarPareamentoSimbolico } = require('../electron/core/guard/forensic_symbolic_guard.cjs');
 const {
   calcularMetricas,
   ajustarLimiar,
   gerarRelatorioCalibracao,
-} = require('../electron/audit/calibration_engine.cjs');
+} = require('./../electron/audit/engines/calibration_engine.cjs');
 
 async function run() {
   console.log('--- TESTES DE MÉTRICAS DE CALIBRAÇÃO (GOLD STANDARD) ---');

@@ -10,7 +10,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { escreverArquivoAtomico } = require('../electron/atomicWrite.cjs');
+const { escreverArquivoAtomico } = require('../electron/core/atomicWrite.cjs');
 
 const BASE_STYLES_URL = 'https://raw.githubusercontent.com/citation-style-language/styles/master';
 const BASE_LOCALES_URL = 'https://raw.githubusercontent.com/citation-style-language/locales/master';

@@ -14,8 +14,8 @@ const {
   calcularHashesKGramas,
   extrairFingerprintsWinnowing,
   IndiceWinnowing,
-} = require('../electron/similarity_winnowing.cjs');
-const { executarGreedyStringTiling } = require('../electron/similarity_tiling.cjs');
+} = require('../electron/search/similarity_winnowing.cjs');
+const { executarGreedyStringTiling } = require('../electron/search/similarity_tiling.cjs');
 
 console.log('--- TESTANDO MOTOR DE SIMILARIDADE AVANÇADO (WINNOWING + TILING) ---');
 

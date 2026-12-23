@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 
 (async () => {
-  const t = await import('../src/lib/triagemDupla.mjs');
+  const t = await import('../src/lib/analysis/triagemDupla.mjs');
   const ref = (id, extra = {}) => ({
     id,
     status: 'a_ler',
@@ -166,8 +166,8 @@ const path = require('path');
   const arquivos = [
     'README.md',
     'README_pt.md',
-    'src/components/WordAndPrismaView.jsx',
-    'src/components/HelpGuideView.jsx',
+    'src/components/word/WordAndPrismaView.jsx',
+    'src/components/sistema/HelpGuideView.jsx',
     'src/locales/pt-BR.json',
     'src/locales/en.json',
     'src/locales/es.json',

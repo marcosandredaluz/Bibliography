@@ -1,13 +1,13 @@
 'use strict';
 
 const assert = require('assert');
-const { auditarManuscrito } = require('../electron/auditor.cjs');
-const { reconciliarIntraDocumento } = require('../electron/intra_doc_reconciler.cjs');
+const { auditarManuscrito } = require('../electron/audit/auditores/auditor.cjs');
+const { reconciliarIntraDocumento } = require('../electron/analysis/document/intra_doc_reconciler.cjs');
 const {
   NIVEIS_EVIDENCIA,
   classificarNivelEvidencia,
   gerarRaioXBibliometrico,
-} = require('../electron/bibliometric_xray.cjs');
+} = require('../electron/analysis/bibliometrics/bibliometric_xray.cjs');
 
 /**
  * Constroi um arquivo ZIP/OOXML valido em memoria (Stored / metodo 0)

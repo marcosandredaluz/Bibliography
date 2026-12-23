@@ -8,7 +8,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const pythonBridge = require('../pythonBridge.cjs');
+const pythonBridge = require('../../core/pythonBridge.cjs');
 
 function normalizarChave(s) {
   return String(s || '')

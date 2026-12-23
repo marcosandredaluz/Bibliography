@@ -16,7 +16,7 @@ const checagens = [
   ['pyproject.toml', new RegExp(`^version = "${versao.replace(/\./g, '\\.')}"`, 'm')],
   ['CITATION.cff', new RegExp(`^version: ${versao.replace(/\./g, '\\.')}`, 'm')],
   ['backend/app/main.py', new RegExp(`version="${versao.replace(/\./g, '\\.')}"`)],
-  ['src/components/SystemVersionModal.jsx', new RegExp(`app: '${versao.replace(/\./g, '\\.')}'`)],
+  ['src/components/sistema/SystemVersionModal.jsx', new RegExp(`app: '${versao.replace(/\./g, '\\.')}'`)],
 ];
 for (const [arq, re] of checagens) {
   assert.match(ler(arq), re, `${arq} deve declarar a versão ${versao}`);

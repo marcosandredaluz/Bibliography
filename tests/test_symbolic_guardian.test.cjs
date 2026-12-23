@@ -5,7 +5,7 @@ const {
   verificarDivergenciaNumerica,
   verificarApudOcultoNaIntroducao,
   auditarPareamentoSimbolico,
-} = require('../electron/audit/symbolic_guardian.cjs');
+} = require('./../electron/audit/engines/symbolic_guardian.cjs');
 
 // 1. NegEx bilingue com protecao da preposicao portuguesa "no"
 assert.strictEqual(

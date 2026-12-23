@@ -15,11 +15,11 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const bridge = require('../electron/pythonBridge.cjs');
-const { extrairTextoPdfNoNode } = require('../electron/audit/pdf_snapshot.cjs');
-const { reconciliarIntraDocumento } = require('../electron/intra_doc_reconciler.cjs');
-const auditor = require('../electron/auditor.cjs');
-const semanticOnnx = require('../electron/semantic_onnx.cjs');
+const bridge = require('../electron/core/pythonBridge.cjs');
+const { extrairTextoPdfNoNode } = require('./../electron/audit/engines/pdf_snapshot.cjs');
+const { reconciliarIntraDocumento } = require('../electron/analysis/document/intra_doc_reconciler.cjs');
+const auditor = require('../electron/audit/auditores/auditor.cjs');
+const semanticOnnx = require('../electron/search/semantic_onnx.cjs');
 
 const PDF_BANCADA = path.join(
   __dirname,
@@ -136,7 +136,7 @@ caso(
 
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bib-fase1-de-'));
     try {
-      const { Biblioteca } = require('../electron/library.cjs');
+      const { Biblioteca } = require('../electron/core/library.cjs');
       const bib = new Biblioteca(tmpDir);
       await bib.iniciar();
 
@@ -175,7 +175,7 @@ caso(
     if (!fs.existsSync(PDF_BANCADA)) return;
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bib-fase1-pdf-'));
     try {
-      const { Biblioteca } = require('../electron/library.cjs');
+      const { Biblioteca } = require('../electron/core/library.cjs');
       const bib = new Biblioteca(tmpDir);
       await bib.iniciar();
 

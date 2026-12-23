@@ -13,11 +13,11 @@ const fs = require('fs');
 const {
   extrairArquivoDoZip,
   sanitizarCamposGerenciadorBibliografia,
-} = require('../audit/engines/docx_extractor.cjs');
+} = require('../../audit/engines/docx_extractor.cjs');
 const {
   detectarAcrostico,
   ehTokenEmExpansaoOuNomeProprio,
-} = require('../audit/detectors/acrostic_detector.cjs');
+} = require('../../audit/detectors/acrostic_detector.cjs');
 
 const PREPOSICOES_CAIXA_ALTA = new Set([
   'COM',

@@ -7,7 +7,7 @@
 'use strict';
 
 const assert = require('assert');
-const detector = require('../electron/tortured_phrases_detector.cjs');
+const detector = require('../electron/audit/detectors/tortured_phrases_detector.cjs');
 
 console.log('--- INICIANDO TESTES DE DETECÇÃO DE FRASES TORTURADAS (CABANAC / PUBPEER) ---');
 

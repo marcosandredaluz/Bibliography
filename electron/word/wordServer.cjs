@@ -35,6 +35,12 @@ function resolverSeletorPendente(resultado) {
   return false;
 }
 
+function encerrarServidorWord() {
+  return new Promise((resolve) => {
+    resolve();
+  });
+}
+
 function gerarCodigoCampoBibliografia(ids = [], pagina = '') {
   const cleanIds = [...new Set((ids || []).filter(Boolean))];
   const p = String(pagina || '').trim();
@@ -688,7 +694,8 @@ function iniciarServidorWord({
     console.warn(`Servidor local Word (porta ${porta}):`, err.message);
   });
   srv.listen(porta, '127.0.0.1');
-  return { porta, srv, caminhoManifesto: path.join(DIR_ADDIN, 'manifest.xml'), telemetriaWord };
+
+  return { porta, srv, encerrarServidorWord, caminhoManifesto: path.join(DIR_ADDIN, 'manifest.xml'), telemetriaWord };
 }
 
 module.exports = {
@@ -698,4 +705,5 @@ module.exports = {
   resolverSeletorPendente,
   gerarCodigoCampoBibliografia,
   parsearCodigoCampoBibliografia,
+  encerrarServidorWord,
 };

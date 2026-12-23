@@ -15,7 +15,7 @@ const CAMPOS_SUPORTADOS = ['primeiroAutor', 'ano', 'titulo', 'doi'];
 
 let auditor = null;
 function obterAuditor() {
-  if (!auditor) auditor = require(path.join(RAIZ, 'electron', 'auditor.cjs'));
+  if (!auditor) auditor = require(path.join(RAIZ, 'electron', 'audit', 'auditores', 'auditor.cjs'));
   return auditor;
 }
 

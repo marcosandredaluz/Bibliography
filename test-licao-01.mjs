@@ -14,7 +14,7 @@ const {
   extrairCitacoesDoCorpo,
   analisarLinhasReferencias,
   auditarManuscrito,
-} = require('./electron/auditor.cjs');
+} = require('./electron/audit/auditores/auditor.cjs');
 
 console.log('================================================================');
 console.log('🧪 INICIANDO SUÍTE DE REGRESSÃO: LIÇÃO 01 (CASOS T1 A T8)');

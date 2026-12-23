@@ -2,7 +2,7 @@
  * Testes Unitários: Okapi BM25 e SciELO PID / BVS Parser
  */
 const assert = require('assert');
-const { MotorOkapiBM25, calcularSimilaridadeBM25 } = require('../electron/bm25_scorer.cjs');
+const { MotorOkapiBM25, calcularSimilaridadeBM25 } = require('../electron/search/bm25_scorer.cjs');
 const {
   decodificarPidScielo,
   extrairIdentificadoresRegionais,
@@ -11,7 +11,7 @@ const {
   parsearArticleMetaSciElo,
   parsearMetaTagsHighwireHtml,
   parsearDoajBibjson,
-} = require('../electron/scielo_bvs_parser.cjs');
+} = require('../electron/importers/scielo_bvs_parser.cjs');
 
 console.log('--- TESTANDO OKAPI BM25 DETERMINÍSTICO ---');
 

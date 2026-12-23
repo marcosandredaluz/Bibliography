@@ -16,14 +16,14 @@ const {
   REL_TYPE_CUSTOM_UI_14,
   diagnosticarExtensaoWord,
   injetarRibbonCustomUiEmDotm,
-} = require('../electron/word_dotm_builder.cjs');
+} = require('../electron/word/word_dotm_builder.cjs');
 
 const {
   iniciarServidorWord,
   resolverSeletorPendente,
   gerarCodigoCampoBibliografia,
   parsearCodigoCampoBibliografia,
-} = require('../electron/wordServer.cjs');
+} = require('../electron/word/wordServer.cjs');
 
 console.log('--- TESTANDO EXTENSÃO WORD (.DOTM RIBBON + QUICK FORMAT BRIDGE) ---');
 

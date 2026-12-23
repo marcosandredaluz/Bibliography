@@ -4,13 +4,13 @@ const assert = require('assert');
 const {
   extrairAutorETituloDeReferencia,
   extrairCitacoesDoCorpo,
-} = require('../electron/auditor.cjs');
-const { validarConteudoPdfPertenceAReferencia } = require('../electron/audit/pdf_snapshot.cjs');
-const { extrairAssinaturasIntra } = require('../electron/intra_doc_reconciler.cjs');
+} = require('../electron/audit/auditores/auditor.cjs');
+const { validarConteudoPdfPertenceAReferencia } = require('./../electron/audit/engines/pdf_snapshot.cjs');
+const { extrairAssinaturasIntra } = require('../electron/analysis/document/intra_doc_reconciler.cjs');
 const {
   auditarPareamentoSimbolico,
   verificarApudOcultoNaIntroducao,
-} = require('../electron/forensic_symbolic_guard.cjs');
+} = require('../electron/core/guard/forensic_symbolic_guard.cjs');
 
 console.log(
   '--- TESTANDO REGRESSÃO: VANCOUVER CAIXA ALTA, PDF GUARD, IC 95% E GUARDIÃO SIMBÓLICO ---'

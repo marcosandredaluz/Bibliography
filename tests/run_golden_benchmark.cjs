@@ -13,7 +13,7 @@
  */
 
 const assert = require('assert');
-const { auditarManuscrito } = require('../electron/auditor.cjs');
+const { auditarManuscrito } = require('../electron/audit/auditores/auditor.cjs');
 
 function contarTotalAlertasAtivos(res) {
   return (

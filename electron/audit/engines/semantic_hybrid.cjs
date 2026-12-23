@@ -5,8 +5,8 @@
 'use strict';
 
 const DiffMatchPatch = require('diff-match-patch');
-const { IndiceWinnowing } = require('../similarity_winnowing.cjs');
-const { executarGreedyStringTiling } = require('../similarity_tiling.cjs');
+const { IndiceWinnowing } = require('../../search/similarity_winnowing.cjs');
+const { executarGreedyStringTiling } = require('../../search/similarity_tiling.cjs');
 
 const dmp = new DiffMatchPatch();
 dmp.Diff_Timeout = 0.5;

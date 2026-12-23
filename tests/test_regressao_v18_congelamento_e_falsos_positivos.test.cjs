@@ -1,12 +1,12 @@
 'use strict';
 
 const assert = require('assert');
-const { auditarPareamentoSimbolico } = require('../electron/audit/symbolic_guardian.cjs');
-const { auditarFigurasETabelasDoManuscrito } = require('../electron/figuras_tabelas_auditor.cjs');
-const { gerarHtmlLaudoPericial } = require('../electron/laudo_pericial_generator.cjs');
-const { reconciliarIntraDocumento } = require('../electron/intra_doc_reconciler.cjs');
-const { auditarEstilometriaDoManuscrito } = require('../electron/estilometria_academica.cjs');
-const semanticOnnx = require('../electron/semantic_onnx.cjs');
+const { auditarPareamentoSimbolico } = require('./../electron/audit/engines/symbolic_guardian.cjs');
+const { auditarFigurasETabelasDoManuscrito } = require('../electron/analysis/academic/figuras_tabelas_auditor.cjs');
+const { gerarHtmlLaudoPericial } = require('../electron/utils/laudo_pericial_generator.cjs');
+const { reconciliarIntraDocumento } = require('../electron/analysis/document/intra_doc_reconciler.cjs');
+const { auditarEstilometriaDoManuscrito } = require('../electron/analysis/academic/estilometria_academica.cjs');
+const semanticOnnx = require('../electron/search/semantic_onnx.cjs');
 
 async function run() {
   console.log('--- TESTES DE REGRESSÃO: CONGELAMENTO ONNX & FALSOS POSITIVOS (TCC v18) ---');

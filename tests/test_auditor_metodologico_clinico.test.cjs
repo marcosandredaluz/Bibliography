@@ -7,7 +7,7 @@
 'use strict';
 
 const assert = require('assert');
-const clinico = require('../electron/auditor_metodologico_clinico.cjs');
+const clinico = require('../electron/audit/auditores/auditor_metodologico_clinico.cjs');
 
 console.log('--- INICIANDO TESTES DO AUDITOR FORENSE METODOLÓGICO E CLÍNICO ---');
 

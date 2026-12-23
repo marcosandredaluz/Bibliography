@@ -6,7 +6,7 @@
 
 const fs = require('fs');
 const zlib = require('zlib');
-const { extrairMetadadosCslEmbutidosNoXml } = require('../csl_mendeley_parser.cjs');
+const { extrairMetadadosCslEmbutidosNoXml } = require('../../importers/csl_mendeley_parser.cjs');
 
 let ultimoMapaCslEmbutidoDocx = null;
 

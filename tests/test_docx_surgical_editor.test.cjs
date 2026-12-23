@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const JSZip = require('jszip');
-const editor = require('../electron/docx_surgical_editor.cjs');
+const editor = require('../electron/word/docx_surgical_editor.cjs');
 
 async function rodarTestes() {
   console.log('--- TESTANDO EDITOR CIRÚRGICO .DOCX (OPENXML) ---');

@@ -135,7 +135,7 @@ function resolverRaizesBuscaModeloLocal() {
   if (process.resourcesPath) {
     raizes.push(path.join(process.resourcesPath, 'models'));
   }
-  raizes.push(path.join(__dirname, '..', 'calibration_gate'));
+  raizes.push(path.join(__dirname, '..', '..', 'calibration_gate'));
   return raizes;
 }
 
@@ -610,8 +610,12 @@ function localizarMelhorBlocoComPosicao(fraseWord, textoArtigo) {
 function detectarModeloNliLocal(cacheRoot = resolverPastaCacheModelos()) {
   if (!cacheRoot) return null;
   const dirNli = path.join(cacheRoot, CUSTOM_NLI_MODEL_ID);
-  const quantizado = path.join(dirNli, 'onnx', 'model_quantized.onnx');
-  const fp32 = path.join(dirNli, 'onnx', 'model.onnx');
+  const quantizado = fs.existsSync(path.join(dirNli, 'onnx', 'model_quantized.onnx'))
+    ? path.join(dirNli, 'onnx', 'model_quantized.onnx')
+    : path.join(dirNli, 'model_quantized.onnx');
+  const fp32 = fs.existsSync(path.join(dirNli, 'onnx', 'model.onnx'))
+    ? path.join(dirNli, 'onnx', 'model.onnx')
+    : path.join(dirNli, 'model.onnx');
   if (fs.existsSync(quantizado))
     return { rootDir: cacheRoot, modelId: CUSTOM_NLI_MODEL_ID, dtype: 'q8' };
   if (fs.existsSync(fp32))

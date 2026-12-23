@@ -14,7 +14,7 @@ const {
   exportarCsv,
   exportarJson,
   metricasGrafo,
-} = require('../electron/bibliometric_network.cjs');
+} = require('../electron/analysis/bibliometrics/bibliometric_network.cjs');
 
 function ref(autor, ano, coautores = [], desc = '', termos = []) {
   return {

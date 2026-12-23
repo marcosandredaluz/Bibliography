@@ -16,21 +16,21 @@ const assert = require('assert');
 const {
   verificarPeriodicoPredatorio,
   auditarReferenciasPredatorias,
-} = require('../electron/periodicos_predatorios_detector.cjs');
+} = require('../electron/audit/detectors/periodicos_predatorios_detector.cjs');
 const {
   auditarReferenciaAbntIndividual,
   auditarCompletudeAbnt6023,
-} = require('../electron/abnt_nbr6023_auditor.cjs');
+} = require('../electron/audit/auditores/abnt_nbr6023_auditor.cjs');
 const {
   analisarCorrupcaoGeneTexto,
   auditarCorrupcaoBiomedicaDoManuscrito,
-} = require('../electron/corrupcao_biomedica_detector.cjs');
-const { auditarFomentoEAfiliacoes } = require('../electron/fomento_afiliacoes_auditor.cjs');
+} = require('../electron/audit/detectors/corrupcao_biomedica_detector.cjs');
+const { auditarFomentoEAfiliacoes } = require('../electron/analysis/academic/fomento_afiliacoes_auditor.cjs');
 const {
   calcularSimilaridadeCossenoTfidf,
   auditarClaimSupportDoManuscrito,
-} = require('../electron/tfidf_claim_support.cjs');
-const { calcularPontuacaoPonderadaCitacao } = require('../electron/field_composite_scorer.cjs');
+} = require('../electron/search/tfidf_claim_support.cjs');
+const { calcularPontuacaoPonderadaCitacao } = require('../electron/analysis/academic/field_composite_scorer.cjs');
 
 console.log('--- INICIANDO TESTES DOS NOVOS AUDITORES FORENSES DETERMINÍSTICOS ---');
 

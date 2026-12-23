@@ -9,7 +9,7 @@
  * aparece no registro do aviso (notice) que aponta para o artigo atualizado.
  */
 const assert = require('assert');
-const { extrairRetratacaoCrossref } = require('../electron/metadata.cjs');
+const { extrairRetratacaoCrossref } = require('../electron/core/metadata.cjs');
 
 // 1. Artigo retratado, assinalado pelo Retraction Watch via updated-by
 const rw = extrairRetratacaoCrossref({

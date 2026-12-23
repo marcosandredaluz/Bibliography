@@ -26,7 +26,7 @@ async function runTests() {
   // ------------------------------------------------------------------
   let exportMod;
   try {
-    exportMod = require('../src/lib/exportar_robsvg.cjs');
+    exportMod = require('./../src/lib/export/exportar_robsvg.cjs');
   } catch (e) {
     console.error('Módulo src/lib/exportar_robsvg.cjs ainda não implementado:', e.message);
     process.exit(1);

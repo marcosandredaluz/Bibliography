@@ -14,19 +14,19 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { iniciarServidorWord } = require('../electron/wordServer.cjs');
-const { sanitizarHtmlBasico } = require('../electron/clipperRoute.cjs');
-const { verificarQuartoCliCompatibilidade } = require('../electron/citationsApiRoute.cjs');
+const { iniciarServidorWord } = require('../electron/word/wordServer.cjs');
+const { sanitizarHtmlBasico } = require('../electron/api/clipperRoute.cjs');
+const { verificarQuartoCliCompatibilidade } = require('../electron/api/citationsApiRoute.cjs');
 const {
   criarSugestaoAvaliacaoRob,
   confirmarAvaliacaoRobHumana,
   lerAuditTrailRob,
-} = require('../electron/rob_assessor.cjs');
-const { extrairCitacoesDoCorpo } = require('../electron/auditor.cjs');
+} = require('../electron/audit/auditores/rob_assessor.cjs');
+const { extrairCitacoesDoCorpo } = require('../electron/audit/auditores/auditor.cjs');
 const {
   calcularSimilaridadeSemanticaOnnx,
   detectarModeloLocalCustomizado,
-} = require('../electron/semantic_onnx.cjs');
+} = require('../electron/search/semantic_onnx.cjs');
 
 function reqJson(porta, rota, payload, headers = {}) {
   return new Promise((resolve, reject) => {

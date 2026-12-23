@@ -7,7 +7,7 @@
 'use strict';
 
 const assert = require('assert');
-const rede = require('../electron/rede_citacoes_forense.cjs');
+const rede = require('../electron/analysis/citations/rede_citacoes_forense.cjs');
 
 console.log('--- INICIANDO TESTES DO MÓDULO FORENSE DE REDES DE CITAÇÃO ---');
 

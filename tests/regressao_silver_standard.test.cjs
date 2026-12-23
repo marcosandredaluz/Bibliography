@@ -22,7 +22,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
-const auditor = require('../electron/auditor.cjs');
+const auditor = require('../electron/audit/auditores/auditor.cjs');
 
 const SILVER_PATH = path.join(__dirname, 'gold_standard', 'silver_standard.json');
 

@@ -2,7 +2,7 @@
  * Testes Unitários: Auditoria de Figuras, Quadros e Tabelas (ABNT NBR 14724 & IBGE)
  */
 const assert = require('assert');
-const { auditarFigurasETabelasDoManuscrito } = require('../electron/figuras_tabelas_auditor.cjs');
+const { auditarFigurasETabelasDoManuscrito } = require('../electron/analysis/academic/figuras_tabelas_auditor.cjs');
 
 console.log('--- TESTANDO AUDITORIA DE FIGURAS, QUADROS E TABELAS ---');
 

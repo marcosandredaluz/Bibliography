@@ -5,8 +5,8 @@ const {
   verificarDivergenciaNumerica,
   verificarApudOcultoNaIntroducao,
   auditarPareamentoSimbolico,
-} = require('../electron/forensic_symbolic_guard.cjs');
-const { extrairRetratacaoCrossref } = require('../electron/metadata.cjs');
+} = require('../electron/core/guard/forensic_symbolic_guard.cjs');
+const { extrairRetratacaoCrossref } = require('../electron/core/metadata.cjs');
 
 // 1. Inversão de Polaridade (NegEx PT/EN com proteção à preposição portuguesa "no")
 assert.strictEqual(

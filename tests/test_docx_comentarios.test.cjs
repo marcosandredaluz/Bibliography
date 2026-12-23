@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const JSZip = require('jszip');
-const { injetarComentariosNoDocx } = require('../electron/docx_comentarios_injector.cjs');
+const { injetarComentariosNoDocx } = require('../electron/word/docx_comentarios_injector.cjs');
 
 console.log('--- TESTANDO INJEÇÃO DE COMENTÁRIOS NO .DOCX ---');
 

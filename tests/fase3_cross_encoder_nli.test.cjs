@@ -7,8 +7,8 @@ const path = require('path');
 const {
   localizarModeloNliNosCaminhos,
   avaliarSustentacaoNliTop3,
-} = require('../electron/semantic_onnx.cjs');
-const { auditarManuscrito } = require('../electron/auditor.cjs');
+} = require('../electron/search/semantic_onnx.cjs');
+const { auditarManuscrito } = require('../electron/audit/auditores/auditor.cjs');
 
 async function runTests() {
   console.log('=== Fase 3 Tests: Cross-Encoder NLI (2nd Stage Cascade & Safe Fallback) ===');

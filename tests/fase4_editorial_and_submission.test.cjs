@@ -5,22 +5,22 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { auditarManuscrito } = require('../electron/auditor.cjs');
+const { auditarManuscrito } = require('../electron/audit/auditores/auditor.cjs');
 const {
   NOME_ARQUIVO_DECISOES,
   gerarAssinaturaDecisao,
   carregarDecisoesEditoriais,
   salvarDecisaoEditorial,
-} = require('../electron/audit/decision_memory.cjs');
+} = require('./../electron/audit/engines/decision_memory.cjs');
 const {
   PERFIS_EDITORIAIS,
   executarPreflightEditorial,
-} = require('../electron/editorial_preflight.cjs');
+} = require('../electron/analysis/document/editorial_preflight.cjs');
 const {
   criarZipBuffer,
   lerEntradasZip,
   gerarPacoteSubmissaoZip,
-} = require('../electron/submission_packager.cjs');
+} = require('../electron/core/submission_packager.cjs');
 
 async function runTests() {
   console.log('=== Fase 4 Tests: Editorial Decision Memory, Pre-Flight & Submission Packager ===');

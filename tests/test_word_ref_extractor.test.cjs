@@ -15,7 +15,7 @@ const {
   extrairReferenciasDeXml,
   extrairIdsNativosBibliografia,
   extrairReferenciasDeDocx,
-} = require('../electron/word_ref_extractor.cjs');
+} = require('../electron/word/word_ref_extractor.cjs');
 
 console.log('--- TESTANDO EXTRATOR REVERSO DE CAMPOS DO WORD (REF-EXTRACTOR) ---');
 

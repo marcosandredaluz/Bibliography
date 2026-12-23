@@ -10,7 +10,7 @@ const assert = require('assert');
 const {
   gerarHtmlLaudoPericial,
   calcularHashIntegridade,
-} = require('../electron/laudo_pericial_generator.cjs');
+} = require('../electron/utils/laudo_pericial_generator.cjs');
 
 console.log('--- TESTANDO GERADOR DE LAUDO PERICIAL ---');
 

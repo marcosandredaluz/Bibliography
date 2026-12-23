@@ -7,7 +7,7 @@
 const assert = require('assert');
 
 (async () => {
-  const d = await import('../src/lib/deduplicacao.mjs');
+  const d = await import('../src/lib/analysis/deduplicacao.mjs');
   const r = (id, csl, extra = {}) => ({ id, status: 'a_ler', csl, ...extra });
   const autor = (family) => [{ family, given: 'A.' }];
   const ano = (y) => ({ 'date-parts': [[y]] });

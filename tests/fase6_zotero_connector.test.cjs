@@ -22,7 +22,7 @@ async function runTests() {
   // ------------------------------------------------------------------
   let zoteroConnector;
   try {
-    zoteroConnector = require('../electron/zotero_translation_connector.cjs');
+    zoteroConnector = require('../electron/importers/zotero_translation_connector.cjs');
   } catch (e) {
     console.error(
       'Módulo electron/zotero_translation_connector.cjs ainda não implementado:',
@@ -262,7 +262,7 @@ async function runTests() {
   // 8. Não há código AGPL copiado: verifica que não importa tradutores locais
   // ------------------------------------------------------------------
   const fonteModulo = require('fs').readFileSync(
-    require.resolve('../electron/zotero_translation_connector.cjs'),
+    require.resolve('../electron/importers/zotero_translation_connector.cjs'),
     'utf8'
   );
   assert(

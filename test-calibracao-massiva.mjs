@@ -17,9 +17,9 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const auditor = require('./electron/auditor.cjs');
-const lener = require('./electron/lener_br_classifier.cjs');
-const cslParser = require('./electron/csl_mendeley_parser.cjs');
+const auditor = require('./electron/audit/auditores/auditor.cjs');
+const lener = require('./electron/audit/detectors/lener_br_classifier.cjs');
+const cslParser = require('./electron/importers/csl_mendeley_parser.cjs');
 
 let totalTestes = 0;
 let totalPassou = 0;

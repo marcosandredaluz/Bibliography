@@ -17,10 +17,10 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 
-const bridge = require('../electron/pythonBridge.cjs');
+const bridge = require('../electron/core/pythonBridge.cjs');
 let comportamentoPython = async () => null;
 bridge.extrairLayoutPdfComBackend = (...args) => comportamentoPython(...args);
-const { extrairTextoPdfNoNode } = require('../electron/audit/pdf_snapshot.cjs');
+const { extrairTextoPdfNoNode } = require('./../electron/audit/engines/pdf_snapshot.cjs');
 
 const PDF = path.join(__dirname, 'bancada', 'corpus', 'reais', 'reais', 'elife-00003_limpo.pdf');
 

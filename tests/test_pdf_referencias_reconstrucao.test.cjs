@@ -10,12 +10,12 @@
 'use strict';
 
 const assert = require('assert');
-const auditor = require('../electron/auditor.cjs');
-const abnt = require('../electron/abnt_nbr6023_auditor.cjs');
-const ft = require('../electron/figuras_tabelas_auditor.cjs');
-const est = require('../electron/estilometria_academica.cjs');
-const clin = require('../electron/auditor_metodologico_clinico.cjs');
-const lener = require('../electron/lener_br_classifier.cjs');
+const auditor = require('../electron/audit/auditores/auditor.cjs');
+const abnt = require('../electron/audit/auditores/abnt_nbr6023_auditor.cjs');
+const ft = require('../electron/analysis/academic/figuras_tabelas_auditor.cjs');
+const est = require('../electron/analysis/academic/estilometria_academica.cjs');
+const clin = require('../electron/audit/auditores/auditor_metodologico_clinico.cjs');
+const lener = require('../electron/audit/detectors/lener_br_classifier.cjs');
 
 console.log('--- TESTANDO CALIBRAÇÃO GERAL DE RECONSTRUÇÃO PDF & REGRAS ABNT ---');
 

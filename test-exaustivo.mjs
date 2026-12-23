@@ -6,12 +6,12 @@ import { createRequire } from 'module';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 const require = createRequire(import.meta.url);
-const { Biblioteca } = require('./electron/library.cjs');
-const metadados = require('./electron/metadata.cjs');
-const citacoes = require('./electron/citations.cjs');
-const importadores = require('./electron/importers.cjs');
-const buscadores = require('./electron/searchers.cjs');
-const auditor = require('./electron/auditor.cjs');
+const { Biblioteca } = require('./electron/core/library.cjs');
+const metadados = require('./electron/core/metadata.cjs');
+const citacoes = require('./electron/analysis/citations/citations.cjs');
+const importadores = require('./electron/importers/importers.cjs');
+const buscadores = require('./electron/search/searchers.cjs');
+const auditor = require('./electron/audit/auditores/auditor.cjs');
 
 let passados = 0;
 let falhas = 0;

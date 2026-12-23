@@ -6,7 +6,7 @@
 const assert = require('assert');
 
 (async () => {
-  const p = await import('../src/lib/priorizacao.mjs');
+  const p = await import('../src/lib/analysis/priorizacao.mjs');
   const r = (id, status, title, abstract = '', extra = {}) => ({
     id,
     status,

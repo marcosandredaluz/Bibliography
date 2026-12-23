@@ -15,8 +15,8 @@
 'use strict';
 
 const assert = require('assert');
-const auditor = require('../electron/auditor.cjs');
-const lener = require('../electron/lener_br_classifier.cjs');
+const auditor = require('../electron/audit/auditores/auditor.cjs');
+const lener = require('../electron/audit/detectors/lener_br_classifier.cjs');
 
 console.log('--- INICIANDO BATERIA DE CALIBRAÇÃO DOS CASOS PERICIAIS ---');
 
@@ -233,7 +233,7 @@ console.log('--- INICIANDO BATERIA DE CALIBRAÇÃO DOS CASOS PERICIAIS ---');
   );
 
   // Caso 8: Triagem Ativa de Retratações Científicas (RefChecker / OpenAlex / Crossref)
-  const metadata = require('../electron/metadata.cjs');
+  const metadata = require('../electron/core/metadata.cjs');
   assert.strictEqual(
     typeof metadata.verificarRetratacaoArtigo,
     'function',

@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { auditarManuscrito } = require('../electron/auditor.cjs');
+const { auditarManuscrito } = require('../electron/audit/auditores/auditor.cjs');
 
 /**
  * Teste de Idempotência & Determinismo Estrito (v1.1.0):

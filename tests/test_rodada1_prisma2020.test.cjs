@@ -8,7 +8,7 @@
 const assert = require('assert');
 
 (async () => {
-  const prisma = await import('../src/lib/prisma2020.mjs');
+  const prisma = await import('../src/lib/analysis/prisma2020.mjs');
   const {
     calcularFluxoPrisma2020,
     detectarGruposDuplicados,
@@ -154,7 +154,7 @@ const assert = require('assert');
   console.log('✓ 4. Relatórios em texto e Markdown seguem as fases do PRISMA 2020.');
 
   // SVG do pacote de submissão aceita as novas métricas
-  const { gerarSvgPrisma2020 } = require('../electron/submission_packager.cjs');
+  const { gerarSvgPrisma2020 } = require('../electron/core/submission_packager.cjs');
   const svg = gerarSvgPrisma2020(prisma.metricasParaSvg(f));
   assert(svg.includes(`n = ${f.relatorios.naoRecuperados}`) && /n[aã]o recuperados/i.test(svg));
   assert(/avaliados quanto à elegibilidade/i.test(svg));

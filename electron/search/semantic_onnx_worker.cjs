@@ -35,7 +35,7 @@ function resolverRaizesBuscaModeloLocal() {
   if (resourcesPath) {
     raizes.push(path.join(resourcesPath, 'models'));
   }
-  raizes.push(path.join(__dirname, '..', 'calibration_gate'));
+  raizes.push(path.join(__dirname, '..', '..', 'calibration_gate'));
   return raizes;
 }
 

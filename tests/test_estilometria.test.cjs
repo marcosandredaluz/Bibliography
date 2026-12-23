@@ -7,7 +7,7 @@
 'use strict';
 
 const assert = require('assert');
-const est = require('../electron/estilometria_academica.cjs');
+const est = require('../electron/analysis/academic/estilometria_academica.cjs');
 
 console.log('--- INICIANDO TESTES DE ESTILOMETRIA DETERMINÍSTICA ---');
 

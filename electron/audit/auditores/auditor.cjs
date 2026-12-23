@@ -21,41 +21,41 @@ const {
   extrairIdentificadoresRegionais,
   inferirColecaoScieloPorUrl,
 } = require('../../importers/scielo_bvs_parser.cjs');
-const { localizarUrlPdfAberto, baixarPdfParaArquivo } = require('../importers/importers.cjs');
-const { classificarReferenciaHarmonizada } = require('../audit/detectors/lener_br_classifier.cjs');
+const { localizarUrlPdfAberto, baixarPdfParaArquivo } = require('../../importers/importers.cjs');
+const { classificarReferenciaHarmonizada } = require('../detectors/lener_br_classifier.cjs');
 const {
   calcularSimilaridadeSemanticaOnnx,
   localizarMelhorBlocoComPosicao,
   selecionarTop3BlocosParaNli,
   avaliarSustentacaoNliTop3,
-} = require('../search/semantic_onnx.cjs');
+} = require('../../search/semantic_onnx.cjs');
 const path = require('path');
 const os = require('os');
-const { auditarEstatisticaDoManuscrito } = require('../analysis/academic/statcheck_forense.cjs');
+const { auditarEstatisticaDoManuscrito } = require('../../analysis/academic/statcheck_forense.cjs');
 const {
   auditarRedeCitacoesDoManuscrito,
-} = require('../analysis/citations/rede_citacoes_forense.cjs');
+} = require('../../analysis/citations/rede_citacoes_forense.cjs');
 const { auditarMetodologiaClinicaDoManuscrito } = require('./auditor_metodologico_clinico.cjs');
 const {
   auditarFrasesTorturadasDoManuscrito,
-} = require('../audit/detectors/tortured_phrases_detector.cjs');
+} = require('../detectors/tortured_phrases_detector.cjs');
 const {
   auditarEstilometriaDoManuscrito,
-} = require('../analysis/academic/estilometria_academica.cjs');
+} = require('../../analysis/academic/estilometria_academica.cjs');
 const {
   auditarReferenciasPredatorias,
-} = require('../audit/detectors/periodicos_predatorios_detector.cjs');
-const { auditarCompletudeAbnt6023 } = require('../audit/auditores/abnt_nbr6023_auditor.cjs');
+} = require('../detectors/periodicos_predatorios_detector.cjs');
+const { auditarCompletudeAbnt6023 } = require('./abnt_nbr6023_auditor.cjs');
 const {
   auditarCorrupcaoBiomedicaDoManuscrito,
-} = require('../audit/detectors/corrupcao_biomedica_detector.cjs');
+} = require('../detectors/corrupcao_biomedica_detector.cjs');
 const {
   auditarFomentoEAfiliacoes,
-} = require('../analysis/academic/fomento_afiliacoes_auditor.cjs');
-const { auditarClaimSupportDoManuscrito } = require('../search/tfidf_claim_support.cjs');
+} = require('../../analysis/academic/fomento_afiliacoes_auditor.cjs');
+const { auditarClaimSupportDoManuscrito } = require('../../search/tfidf_claim_support.cjs');
 const {
   auditarFigurasETabelasDoManuscrito,
-} = require('../analysis/academic/figuras_tabelas_auditor.cjs');
+} = require('../../analysis/academic/figuras_tabelas_auditor.cjs');
 
 const {
   extrairArquivoDoZip,
@@ -63,7 +63,7 @@ const {
   xmlParaTextoLimpo,
   extrairTextoDocx,
   obterUltimoMapaCslDocx,
-} = require('../audit/engines/docx_extractor.cjs');
+} = require('../engines/docx_extractor.cjs');
 const {
   STOPWORDS_CIENTIFICAS_GERAIS,
   decodificarEntidadesHtmlTexto,
@@ -71,25 +71,25 @@ const {
   selecionarMelhorTrechoArtigo,
   calcularSimilaridadeCossenoRadicais,
   analisarPlagioComDiffMatchPatch,
-} = require('../audit/engines/semantic_hybrid.cjs');
+} = require('../engines/semantic_hybrid.cjs');
 const {
   analisarEstiloRedacaoIaOpenDetector,
-} = require('../audit/detectors/stylometry_open_detector.cjs');
+} = require('../detectors/stylometry_open_detector.cjs');
 const {
   localizarPdfNoAcervoLocal,
   extrairTextoPdfNoNode,
   criarBibliotecaSnapshotSomenteLeitura,
   verificarMatchComGrifoUsuario,
   validarConteudoPdfPertenceAReferencia,
-} = require('../audit/engines/pdf_snapshot.cjs');
-const { auditarPareamentoSimbolico } = require('../core/guard/forensic_symbolic_guard.cjs');
-const { reconciliarIntraDocumento } = require('../analysis/document/intra_doc_reconciler.cjs');
-const { gerarRaioXBibliometrico } = require('../analysis/bibliometrics/bibliometric_xray.cjs');
+} = require('../engines/pdf_snapshot.cjs');
+const { auditarPareamentoSimbolico } = require('../../core/guard/forensic_symbolic_guard.cjs');
+const { reconciliarIntraDocumento } = require('../../analysis/document/intra_doc_reconciler.cjs');
+const { gerarRaioXBibliometrico } = require('../../analysis/bibliometrics/bibliometric_xray.cjs');
 const {
   carregarDecisoesEditoriais,
   filtrarAlertasComMemoria,
-} = require('../audit/engines/decision_memory.cjs');
-const { classificarFonte } = require('../audit/detectors/gray_source_classifier.cjs');
+} = require('../engines/decision_memory.cjs');
+const { classificarFonte } = require('../detectors/gray_source_classifier.cjs');
 
 const {
   carregarRegras,
@@ -102,7 +102,7 @@ const {
   normalizarAutor: normalizarAutorRegras,
   extrairAnoBase: extrairAnoBaseRegras,
   chavesCitaçãoIguais,
-} = require('./rules/regras_loader.cjs');
+} = require('../../rules/regras_loader.cjs');
 
 // ---------- 2. Normalização e Chaves Canônicas de Autores e Anos ----------
 function normalizarChave(s) {

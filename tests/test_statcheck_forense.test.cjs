@@ -7,7 +7,7 @@
 'use strict';
 
 const assert = require('assert');
-const stat = require('../electron/statcheck_forense.cjs');
+const stat = require('../electron/analysis/academic/statcheck_forense.cjs');
 
 console.log('--- INICIANDO TESTES DO MÓDULO FORENSE ESTATÍSTICO (STATCHECK) ---');
 

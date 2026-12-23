@@ -15,7 +15,7 @@
 'use strict';
 
 const assert = require('assert');
-const onnx = require('../electron/semantic_onnx.cjs');
+const onnx = require('../electron/search/semantic_onnx.cjs');
 
 const casos = [];
 function caso(nome, fn) {

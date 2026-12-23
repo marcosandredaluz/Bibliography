@@ -5,7 +5,7 @@
 // 4. Classificação automática do Nível de Evidência Científica (Oxford CEBM: 1A, 1B, 2A, 2B, 3B, 4, 5, Diretriz)
 // 5. Preenchimento automático de Notas de Fichamento e PICO (População, Intervenção, Comparador, Desfechos)
 
-const { normalizarDoi } = require('./metadata.cjs');
+const { normalizarDoi } = require('../core/metadata.cjs');
 
 const UA = 'Bibliografia/0.3 (mailto:pesquisa@bibliografia.local)';
 

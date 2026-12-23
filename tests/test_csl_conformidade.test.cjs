@@ -11,7 +11,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const citacoes = require('../electron/citations.cjs');
+const citacoes = require('../electron/analysis/citations/citations.cjs');
 
 const casos = [];
 function caso(nome, fn) {

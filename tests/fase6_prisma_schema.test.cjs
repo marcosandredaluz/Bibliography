@@ -24,7 +24,7 @@ async function runTests() {
   // ------------------------------------------------------------------
   let prismaValidator;
   try {
-    prismaValidator = require('../electron/prisma_validator.cjs');
+    prismaValidator = require('../electron/audit/auditores/prisma_validator.cjs');
   } catch (e) {
     console.error('Módulo electron/prisma_validator.cjs ainda não implementado:', e.message);
     process.exit(1);
@@ -197,7 +197,7 @@ async function runTests() {
   // ------------------------------------------------------------------
   // 9. Validação contra referências da biblioteca (integração com prisma2020.mjs)
   // ------------------------------------------------------------------
-  const prisma2020 = await import('../src/lib/prisma2020.mjs');
+  const prisma2020 = await import('../src/lib/analysis/prisma2020.mjs');
   const { calcularFluxoPrisma2020 } = prisma2020;
 
   const refs = [
