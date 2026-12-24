@@ -23,6 +23,10 @@ contextBridge.exposeInMainWorld('api', {
     escolherPdfs: () => chamar('dialogo:escolherPdfs'),
     escolherPastaComPdfs: () => chamar('dialogo:escolherPastaComPdfs'),
   },
+  artigos: {
+    status: () => chamar('artigos:status'),
+    atualizarTodos: () => chamar('artigos:atualizarTodos'),
+  },
   bib: {
     estado: () => chamar('bib:estado'),
     criar: (dados) => chamar('bib:criar', dados),
@@ -166,7 +170,7 @@ contextBridge.exposeInMainWorld('api', {
   },
   versao: {
     obterInfo: () => ({
-      app: '1.2.0',
+      app: ipcRenderer.sendSync('versao:app'),
       electron: process.versions.electron,
       node: process.versions.node,
       chrome: process.versions.chrome,

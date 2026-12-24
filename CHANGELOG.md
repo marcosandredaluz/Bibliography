@@ -2,6 +2,21 @@
 
 Todas as mudanças relevantes do projeto Bibliography são documentadas neste arquivo.
 
+## [Não lançado]
+
+- **Auditoria, menos falsos positivos:** cada citação responde só pelo próprio trecho; lista de referências e cabeçalhos repetidos da fonte fora da busca; `Autor et al. (2017, 2023)` e citação direta com `[...]` reconhecidas.
+- **Cascata de acesso aberto:** cache negativo (404 por 7 dias; 429/5xx por 10 min), falta de rede tratada como erro temporário, reserva no OpenAlex por PMID ou título/ISSN e leitura correta da 1ª página do PDF.
+- **Artigos na pasta:** conferência ao iniciar e antes da auditoria; botão “Atualizar artigos”.
+- **Tabela:** botões de PDF simplificados e botão de detalhes só com o ícone; Tutorial atualizado.
+- **Busca por título:** sem DOI/PMID o app não baixa automaticamente, para não anexar o documento errado.
+- **Referência duplicada:** autores do PubMed Central deixam de entrar invertidos e a auditoria reencontra obras sem DOI em vez de criar cópia.
+- **Autor institucional:** a auditoria não mistura mais obras diferentes do mesmo órgão e ano; arquivo do computador sem DOI só é anexado se trouxer o título ou o número do ato.
+- **Caminhos:** estilos de citação, suplemento do Word, captura web e backend Python voltam a ser encontrados.
+- **Captura de página:** a referência volta a ser gravada.
+- **Segurança:** o atualizador confere o SHA-256 e pede confirmação; a interface só lê PDFs e só abre pastas da biblioteca.
+- **Coleções:** remover pede confirmação.
+- **Tela Sistema:** versão lida do `package.json` e histórico resumido.
+
 ## [1.2.1] - 2026-12-12 (`feat/fase6-acabamento-i18n`)
 
 ### Fase 6: Acabamento Metodológico, i18n e Integrações Opcionais (`feat/fase6-acabamento-i18n`)

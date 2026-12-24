@@ -5,6 +5,8 @@ const { app, dialog, shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
+const crypto = require('crypto');
+const { pipeline } = require('stream');
 
 const REPO_OWNER = 'marcosandredaluz';
 const REPO_NAME = 'Bibliography';
@@ -58,62 +60,45 @@ function httpGet(url, options = {}) {
 }
 
 /**
- * Baixa um arquivo com progresso
+ * Baixa um arquivo com progresso. Só resolve depois de gravado em disco.
  */
-function downloadFile(url, destPath, onProgress) {
+function downloadFile(url, destPath, onProgress, saltos = 5) {
   return new Promise((resolve, reject) => {
-    const file = fs.createWriteStream(destPath);
-
-    https
-      .get(url, { headers: GITHUB_HEADERS }, (res) => {
-        // Seguir redirecionamentos
-        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-          file.close();
-          fs.unlink(destPath, () => {});
-          downloadFile(res.headers.location, destPath, onProgress).then(resolve).catch(reject);
-          return;
-        }
-
-        if (res.statusCode !== 200) {
-          file.close();
-          fs.unlink(destPath, () => {});
-          reject(new Error(`HTTP ${res.statusCode}: ${res.statusMessage}`));
-          return;
-        }
-
-        const totalBytes = parseInt(res.headers['content-length'] || '0', 10);
-        let receivedBytes = 0;
-
-        res.on('data', (chunk) => {
-          receivedBytes += chunk.length;
-          if (totalBytes > 0 && onProgress) {
-            const percent = Math.round((receivedBytes / totalBytes) * 100);
-            onProgress('baixando', percent);
-          }
-        });
-
-        res.on('end', () => {
-          file.end();
-          resolve({ path: destPath, size: receivedBytes });
-        });
-      })
-      .on('error', (err) => {
-        file.close();
-        fs.unlink(destPath, () => {});
-        reject(err);
-      })
-      .setTimeout(300000, () => {
-        // 5 min timeout para download
-        file.close();
-        fs.unlink(destPath, () => {});
-        reject(new Error('Timeout no download'));
+    const falhar = (err) => fs.unlink(destPath, () => reject(err));
+    const req = https.get(url, { headers: GITHUB_HEADERS }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && saltos > 0) {
+        res.resume();
+        downloadFile(res.headers.location, destPath, onProgress, saltos - 1).then(resolve, reject);
+        return;
+      }
+      if (res.statusCode !== 200) {
+        res.resume();
+        reject(new Error(`HTTP ${res.statusCode}: ${res.statusMessage}`));
+        return;
+      }
+      const totalBytes = parseInt(res.headers['content-length'] || '0', 10);
+      let receivedBytes = 0;
+      res.on('data', (chunk) => {
+        receivedBytes += chunk.length;
+        if (totalBytes > 0)
+          onProgress?.('baixando', Math.round((receivedBytes / totalBytes) * 100));
       });
-
-    file.on('error', (err) => {
-      fs.unlink(destPath, () => {});
-      reject(err);
+      pipeline(res, fs.createWriteStream(destPath), (err) =>
+        err ? falhar(err) : resolve({ path: destPath, size: receivedBytes })
+      );
     });
+    req.on('error', falhar);
+    req.setTimeout(300000, () => req.destroy(new Error('Timeout no download')));
   });
+}
+
+/** Confere o arquivo com o SHA-256 que o GitHub publica para cada anexo da release. */
+async function conferirSha256(caminho, digest) {
+  const esperado = String(digest || '').match(/^sha256:([a-f0-9]{64})$/i)?.[1];
+  if (!esperado) return false;
+  const hash = crypto.createHash('sha256');
+  for await (const parte of fs.createReadStream(caminho)) hash.update(parte);
+  return hash.digest('hex') === esperado.toLowerCase();
 }
 
 /**
@@ -124,7 +109,8 @@ function runInstallerSilent(installerPath) {
     const { spawn } = require('child_process');
 
     // Argumentos NSIS para instalação silenciosa
-    const args = ['/S', '/D=' + path.dirname(installerPath)];
+    // Sem /D=: o NSIS mantém a pasta em que o app já está instalado
+    const args = ['/S'];
 
     const child = spawn(installerPath, args, {
       detached: true,
@@ -217,6 +203,7 @@ async function verificarAtualizacao() {
       versaoAtual: VERSAO_ATUAL,
       versaoNova,
       urlAsset: assetExe.browser_download_url,
+      digestAsset: assetExe.digest || null,
       nomeAsset: assetExe.name,
       tamanhoAsset: assetExe.size,
       notas: release.body || 'Notas de versão não disponíveis.',
@@ -270,6 +257,23 @@ async function baixarInstalarAtualizacao(onProgress) {
     if (stats.size === 0) {
       throw new Error('Arquivo baixado está vazio.');
     }
+    if (!(await conferirSha256(installerPath, info.digestAsset))) {
+      throw new Error(
+        'Não foi possível confirmar a integridade do instalador (SHA-256). Baixe manualmente pelo GitHub.'
+      );
+    }
+    const escolha = await dialog.showMessageBox({
+      type: 'question',
+      buttons: ['Instalar e fechar', 'Cancelar'],
+      defaultId: 1,
+      cancelId: 1,
+      message: `Instalar a versão ${info.versaoNova}?`,
+      detail: 'O instalador foi conferido e o Bibliografia será fechado.',
+    });
+    if (escolha.response !== 0) {
+      fs.unlinkSync(installerPath);
+      return { sucesso: false, mensagem: 'Instalação cancelada.' };
+    }
 
     // Executa o instalador silenciosamente
     onProgress?.('instalando', 0);
@@ -297,6 +301,7 @@ module.exports = {
   baixarInstalarAtualizacao,
   VERSAO_ATUAL,
   compararVersoes,
+  conferirSha256,
   // Aliases compatíveis com main.cjs
   verificarBaixarEInstalar: baixarInstalarAtualizacao,
 };

@@ -8,6 +8,7 @@
 const fs = require('fs');
 const {
   porDoi,
+  corrigirNomesInvertidos,
   porPmid,
   porPmc,
   porSemanticScholar,
@@ -90,6 +91,13 @@ const {
   filtrarAlertasComMemoria,
 } = require('../engines/decision_memory.cjs');
 const { classificarFonte } = require('../detectors/gray_source_classifier.cjs');
+const { isolarTrechoDaCitacao } = require('../engines/isolamento_citacao.cjs');
+const {
+  encontrarMesmaObra,
+  institucionalCompativel,
+  arquivoConfirmaObra,
+} = require('../engines/mesma_obra.cjs');
+const { limparTextoFonteParaBusca } = require('../engines/texto_fonte.cjs');
 
 const {
   carregarRegras,
@@ -1776,7 +1784,8 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
             const mItem = subParte.match(
               /^([A-ZÀ-Ú0-9][A-Za-zÀ-ÿ0-9\s.,;&'-]{1,95}?)\s*,\s*(\[?(?:19\d\d|20\d\d|20--)[a-z]?\]?|\[?s\.d\.\]?)(?:\s*,\s*(?:p\.?|p[aá]g\.?|pp\.?)\s*(\d+(?:-\d+)?))?$/i
             );
-            if (!mItem) continue;
+            // (2017, 2023) sozinho é só a data de uma citação narrativa, não um autor
+            if (!mItem || !/[A-Za-zÀ-ÿ]/.test(mItem[1])) continue;
             const infoAutor = extrairChavesAutorDeCitacao(mItem[1]);
             if (
               !infoAutor.chavePrincipal ||
@@ -1823,7 +1832,7 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
 
       // 2) Narrativas ABNT/Vancouver (usa (?<![A-Za-zÀ-ÿ0-9_]) para aceitar sobrenomes acentuados como Órgão/Ávila sem /i global)
       const reNar =
-        /(?<![A-Za-zÀ-ÿ0-9_])([A-ZÀ-Ú][A-Za-zÀ-ÿ0-9'.-]+(?:(?:\s+(?:de|da|do|dos|das|van|von|del|e|&|and)\s+|\s*,\s*|\s+)[A-ZÀ-Ú][A-Za-zÀ-ÿ0-9'.-]+)*(?:\s+[Ee][Tt]\s+[Aa][Ll]\.?)?)\s*\(\s*(\[?(?:19\d\d|20\d\d|20--)[a-zA-Z]?\]?|\[?[Ss]\.[Dd]\.\]?)(?:\s*,\s*(?:[Pp](?:[ÁáAa][Gg])?\.?|[Pp]{2}\.?)\s*(\d+(?:-\d+)?))?\s*\)/g;
+        /(?<![A-Za-zÀ-ÿ0-9_])([A-ZÀ-Ú][A-Za-zÀ-ÿ0-9'.-]+(?:(?:\s+(?:de|da|do|dos|das|van|von|del|e|&|and)\s+|\s*,\s*|\s+)[A-ZÀ-Ú][A-Za-zÀ-ÿ0-9'.-]+)*(?:\s+[Ee][Tt]\s+[Aa][Ll]\.?)?)\s*\(\s*(\[?(?:19\d\d|20\d\d|20--)[a-zA-Z]?\]?(?:\s*[,;]\s*(?:19\d\d|20\d\d)[a-zA-Z]?)*|\[?[Ss]\.[Dd]\.\]?)(?:\s*,\s*(?:[Pp](?:[ÁáAa][Gg])?\.?|[Pp]{2}\.?)\s*(\d+(?:-\d+)?))?\s*\)/g;
       while ((m = reNar.exec(frase)) !== null) {
         let autLimpo = m[1]
           .replace(
@@ -1838,87 +1847,90 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
         ) {
           continue;
         }
-        const anoCompleto = m[2].replace(/[\[\]]/g, '').toLowerCase(); // eslint-disable-line no-useless-escape
-        const anoBase = anoCompleto.slice(0, 4);
-        const paginaDeclarada = m[3] || null;
-        let infoAutor = extrairChavesAutorDeCitacao(autLimpo);
-        while (autLimpo.includes(',') && refsFinais.length > 0) {
-          const idxVirg = autLimpo.indexOf(',');
-          const segAntes = autLimpo.slice(0, idxVirg).trim();
-          const restApos = autLimpo.slice(idxVirg + 1).trim();
-          if (!restApos) break;
-          const infoAntes = extrairChavesAutorDeCitacao(segAntes);
-          const infoRest = extrairChavesAutorDeCitacao(restApos);
-          const antesBate =
-            infoAntes.chavePrincipal &&
-            refsFinais.some(
-              (r) =>
-                (!anoBase || r.anoBase === anoBase) &&
-                r.chavesAutorAlias?.includes(infoAntes.chavePrincipal)
-            );
-          const restBate =
-            infoRest.chavePrincipal &&
-            refsFinais.some(
-              (r) =>
-                (!anoBase || r.anoBase === anoBase) &&
-                infoRest.chavesAlias.some((al) => r.chavesAutorAlias?.includes(al))
-            );
-          if (!antesBate && restBate) {
-            autLimpo = restApos;
-            infoAutor = infoRest;
-          } else {
-            break;
+        for (const anoItem of m[2].split(/\s*[,;]\s*/)) {
+          const anoCompleto = anoItem.replace(/[\[\]]/g, '').toLowerCase(); // eslint-disable-line no-useless-escape
+          const anoBase = anoCompleto.slice(0, 4);
+          const paginaDeclarada = m[3] || null;
+          let autAno = autLimpo;
+          let infoAutor = extrairChavesAutorDeCitacao(autAno);
+          while (autAno.includes(',') && refsFinais.length > 0) {
+            const idxVirg = autAno.indexOf(',');
+            const segAntes = autAno.slice(0, idxVirg).trim();
+            const restApos = autAno.slice(idxVirg + 1).trim();
+            if (!restApos) break;
+            const infoAntes = extrairChavesAutorDeCitacao(segAntes);
+            const infoRest = extrairChavesAutorDeCitacao(restApos);
+            const antesBate =
+              infoAntes.chavePrincipal &&
+              refsFinais.some(
+                (r) =>
+                  (!anoBase || r.anoBase === anoBase) &&
+                  r.chavesAutorAlias?.includes(infoAntes.chavePrincipal)
+              );
+            const restBate =
+              infoRest.chavePrincipal &&
+              refsFinais.some(
+                (r) =>
+                  (!anoBase || r.anoBase === anoBase) &&
+                  infoRest.chavesAlias.some((al) => r.chavesAutorAlias?.includes(al))
+              );
+            if (!antesBate && restBate) {
+              autAno = restApos;
+              infoAutor = infoRest;
+            } else {
+              break;
+            }
           }
-        }
-        if (
-          !infoAutor.chavePrincipal ||
-          infoAutor.chavePrincipal.length < 2 ||
-          ignorarSobrenomes.has(infoAutor.chavePrincipal)
-        ) {
-          continue;
-        }
+          if (
+            !infoAutor.chavePrincipal ||
+            infoAutor.chavePrincipal.length < 2 ||
+            ignorarSobrenomes.has(infoAutor.chavePrincipal)
+          ) {
+            continue;
+          }
 
-        // Ignora créditos de banco de dados de gráficos/tabelas ("Fonte: Ministério da Saúde... SINAN... Elaboração própria") quando não houver referência homônima
-        if (
-          /^Fonte\s*:/i.test(par.trim()) &&
-          /\b(?:Elabora[cç][aã]o\s+pr[oó]pria|Banco\s+de\s+dados\s+disponibilizado|SINAN|SI-?PNI|DATASUS)\b/i.test(
-            par
-          )
-        ) {
-          continue;
+          // Ignora créditos de banco de dados de gráficos/tabelas ("Fonte: Ministério da Saúde... SINAN... Elaboração própria") quando não houver referência homônima
+          if (
+            /^Fonte\s*:/i.test(par.trim()) &&
+            /\b(?:Elabora[cç][aã]o\s+pr[oó]pria|Banco\s+de\s+dados\s+disponibilizado|SINAN|SI-?PNI|DATASUS)\b/i.test(
+              par
+            )
+          ) {
+            continue;
+          }
+
+          // Se a citação narrativa corresponde a uma referência na lista final, unifica a chave considerando coautores
+          const refCorrespondente = resolverRefPareadaPorCoautores(
+            infoAutor,
+            anoCompleto,
+            anoBase,
+            refsFinais
+          );
+          const chaveUnificada = refCorrespondente
+            ? refCorrespondente.chave
+            : `${infoAutor.chavePrincipal}:${anoCompleto}`;
+          const numeroRefAssociado = refCorrespondente?.numeroRef || null;
+
+          registrarCitacaoUnicaNaFrase({
+            bruto: m[0],
+            autor: infoAutor.autorExibicao,
+            chaveAutor: infoAutor.chavePrincipal,
+            chavesAutorAlias: infoAutor.chavesAlias,
+            ano: anoCompleto,
+            anoBase,
+            chave: chaveUnificada,
+            numeroRef: numeroRefAssociado,
+            paginaDeclarada,
+            trechoDireto,
+            fraseContexto: frase.trim(),
+            paragrafoCompleto: par.trim(),
+            numParagrafo: objPar.numParagrafo,
+            numParagrafoNaSecao: objPar.numParagrafoNaSecao || objPar.numParagrafo,
+            numLinha: objPar.numLinha,
+            numFraseNoParagrafo: idxFrase + 1,
+            secao: objPar.secao || 'Corpo do Texto',
+          });
         }
-
-        // Se a citação narrativa corresponde a uma referência na lista final, unifica a chave considerando coautores
-        const refCorrespondente = resolverRefPareadaPorCoautores(
-          infoAutor,
-          anoCompleto,
-          anoBase,
-          refsFinais
-        );
-        const chaveUnificada = refCorrespondente
-          ? refCorrespondente.chave
-          : `${infoAutor.chavePrincipal}:${anoCompleto}`;
-        const numeroRefAssociado = refCorrespondente?.numeroRef || null;
-
-        registrarCitacaoUnicaNaFrase({
-          bruto: m[0],
-          autor: infoAutor.autorExibicao,
-          chaveAutor: infoAutor.chavePrincipal,
-          chavesAutorAlias: infoAutor.chavesAlias,
-          ano: anoCompleto,
-          anoBase,
-          chave: chaveUnificada,
-          numeroRef: numeroRefAssociado,
-          paginaDeclarada,
-          trechoDireto,
-          fraseContexto: frase.trim(),
-          paragrafoCompleto: par.trim(),
-          numParagrafo: objPar.numParagrafo,
-          numParagrafoNaSecao: objPar.numParagrafoNaSecao || objPar.numParagrafo,
-          numLinha: objPar.numLinha,
-          numFraseNoParagrafo: idxFrase + 1,
-          secao: objPar.secao || 'Corpo do Texto',
-        });
       }
 
       // 2b) Narrativas com colchetes diretos: Autor [20--a], Órgão, [20--b], Organizacao [2021] (aceita iniciais acentuadas, sem /i global)
@@ -2899,12 +2911,16 @@ async function auditarManuscrito({
                 titDocNorm.includes(titBibNorm.slice(0, 14));
             }
           }
-          if (tituloCompativel) {
+          if (tituloCompativel && institucionalCompativel(r, refDoc)) {
             refBibInMem = r;
             break;
           }
         }
       }
+    }
+    // Sem DOI e sem casar pelo autor: PMCID ou título integral evitam criar cópia
+    if (!refBibInMem) {
+      refBibInMem = encontrarMesmaObra(biblioteca.refs.values(), refDoc);
     }
     return { grupo, refBibInMem };
   });
@@ -3463,6 +3479,12 @@ async function auditarManuscrito({
         notas: `Referência extraída do Word:\n${refDoc.textoOriginal}`,
       });
     } else if (refBib && !ehFonteInexistenteOuFalsa) {
+      const autores = corrigirNomesInvertidos(refBib.csl?.author);
+      if (autores.some((a, n) => a !== refBib.csl.author[n])) {
+        refBib = await biblioteca.atualizar(refBib.id, {
+          csl: { ...refBib.csl, author: autores },
+        });
+      }
       if ((refBib.csl?.title || '').trim().length <= 3 && refDoc.tituloBuscado.length > 5) {
         refBib = await biblioteca.atualizar(refBib.id, {
           csl: { ...refBib.csl, title: refDoc.tituloBuscado },
@@ -3489,7 +3511,7 @@ async function auditarManuscrito({
               refBib,
               csl,
             });
-            if (valCandLocal.valido) {
+            if (valCandLocal.valido && arquivoConfirmaObra(txtCandLocal, refDoc)) {
               refBib = await biblioteca.anexarPdf(refBib.id, arqLocal, txtCandLocal);
               if (txtCandLocal && !refBib.textoExtraido) {
                 refBib = await biblioteca.atualizar(refBib.id, { textoExtraido: txtCandLocal });
@@ -3625,7 +3647,9 @@ async function auditarManuscrito({
         .replace(/^\[Documento normativo[\s\S]*$/m, '')
         .trim();
 
-      const textoPdfSeguro = pdfContaminado ? '' : (refBib.textoExtraido || '').slice(0, 120000);
+      const textoPdfSeguro = pdfContaminado
+        ? ''
+        : limparTextoFonteParaBusca(refBib.textoExtraido).slice(0, 120000);
       const textoBaseArtigo = `${resumoRealLimpo} ${textoPdfSeguro}`.trim();
       const sentencasArtigo = textoBaseArtigo
         .split(/(?<=[.!?])\s+/)
@@ -3812,7 +3836,9 @@ async function auditarManuscrito({
       .map((g) => g.trecho)
       .join(' ')
       .trim();
-    const textoPdfCorpus = idsPdfContaminado.has(r.id) ? '' : r.textoExtraido || '';
+    const textoPdfCorpus = idsPdfContaminado.has(r.id)
+      ? ''
+      : limparTextoFonteParaBusca(r.textoExtraido);
     const textoTotal =
       `${r.csl?.title || ''} ${resumoLimpo} ${textoGrifos} ${textoPdfCorpus.slice(0, 120000)}`.trim();
     const sentencasOriginais = `${resumoLimpo}. ${textoGrifos}. ${textoPdfCorpus.slice(0, 50000)}`
@@ -4026,8 +4052,19 @@ async function auditarManuscrito({
       oc.compatibilidadeTexto = scoreFinal;
       oc.scoreCosseno = scoreCossenoEfetivo;
 
+      // Em frase com várias citações, cada fonte responde só pelo próprio trecho
+      const trechoDaCitacao = isolarTrechoDaCitacao(oc.fraseContexto, {
+        aliases: rm.chavesAutorAlias || [rm.chaveAutor],
+        anoBase: rm.anoBase,
+        numeroRef: oc.numeroRef,
+      });
+      const citacaoIsolada = trechoDaCitacao !== String(oc.fraseContexto || '');
+      const consultaFonte =
+        oc.trechoDireto ||
+        (citacaoIsolada ? trechoDaCitacao : oc.fraseContextoSemantico || oc.fraseContexto);
+
       // Decomposição Atômica de Proposições (RefChecker) apoiada também pelo modelo ONNX PT<->EN
-      const props = decomporEmProposicoesAtomicas(oc.fraseContexto || oc.trechoDireto || '');
+      const props = decomporEmProposicoesAtomicas(trechoDaCitacao || oc.trechoDireto || '');
       const proposicoesAuditadas = [];
       if (props.length >= 2) {
         for (const prop of props) {
@@ -4133,10 +4170,7 @@ async function auditarManuscrito({
           pareamentoAprovadoSimbNli
         ) {
           // Guardiao Simbolico Forense (aditivo: avalia apenas pareamentos ja aprovados sem alterar escores base)
-          const melhorBloco = localizarMelhorBlocoComPosicao(
-            oc.trechoDireto || oc.fraseContextoSemantico || oc.fraseContexto,
-            textoAlvoArtigo
-          );
+          const melhorBloco = localizarMelhorBlocoComPosicao(consultaFonte, textoAlvoArtigo);
           if (melhorBloco?.texto) {
             const fraseBrutaSimb = oc.fraseContexto || oc.trechoDireto || '';
             // Isola a cláusula da citação quando a frase contém múltiplas citações em cláusulas distintas
@@ -4144,7 +4178,9 @@ async function auditarManuscrito({
             const clausulas = fraseBrutaSimb.split(
               /\s+(?:e\s+no\s+fato\s+de\s+que|e\s+da\s+redu[cç][aã]o|ao\s+passo\s+que|enquanto\s+que)\s+|(?<=\))\s+e\s+/i
             );
-            if (clausulas.length > 1) {
+            if (citacaoIsolada) {
+              fraseClausulaSimb = trechoDaCitacao;
+            } else if (clausulas.length > 1) {
               const aliasesRm = rm.chavesAutorAlias || [rm.chaveAutor];
               const clausulaAlvo = clausulas.find((cl) => {
                 const clNorm = normalizarChave(cl);
@@ -4193,12 +4229,9 @@ async function auditarManuscrito({
           }
           // Fase 3: Cross-Encoder NLI em cascata (2o estagio aditivo quando Bi-Encoder >= 0.42, lexico >= 0.25 ou alta aderencia bilingue)
           if (pareamentoAprovadoSimbNli) {
-            const top3Nli = await selecionarTop3BlocosParaNli(
-              oc.trechoDireto || oc.fraseContextoSemantico || oc.fraseContexto,
-              textoAlvoArtigo
-            );
+            const top3Nli = await selecionarTop3BlocosParaNli(consultaFonte, textoAlvoArtigo);
             const resNli = await avaliarSustentacaoNliTop3(
-              oc.fraseContexto || oc.trechoDireto || '',
+              trechoDaCitacao || oc.trechoDireto || '',
               top3Nli
             );
             if (resNli?.disponivel && resNli.melhorBloco) {

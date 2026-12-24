@@ -114,7 +114,7 @@ async function processarRequisicaoClip(payload, { bib, metadata, aoAtualizarBibl
     warnings.push('Captura sem DOI/PMID/ISBN; recomenda-se conferir metadados na aba Metadados.');
   }
 
-  const salva = await bib.adicionar({
+  const salva = await bib.criar({
     csl,
     status: 'a_ler',
     tags: Array.isArray(payload.tags) && payload.tags.length ? payload.tags : ['web-clipper'],

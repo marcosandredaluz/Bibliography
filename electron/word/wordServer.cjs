@@ -13,7 +13,7 @@ const {
 } = require('../api/citationsApiRoute.cjs');
 
 const PORTA = 23119;
-const DIR_ADDIN = path.join(__dirname, '..', 'resources', 'word-addin');
+const DIR_ADDIN = require('../core/caminhos.cjs').recurso('word-addin');
 
 const telemetriaWord = {
   iniciadoEm: new Date().toISOString(),

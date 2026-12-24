@@ -93,7 +93,7 @@ function reqJson(porta, rota, payload, headers = {}) {
   const fakeBib = {
     raiz: tmpRaiz,
     refs: refsMap,
-    async adicionar(dados) {
+    async criar(dados) {
       const id = `clip-${refsMap.size + 1}`;
       const reg = { ...dados, id, csl: { ...(dados.csl || {}), id } };
       refsMap.set(id, reg);

@@ -1,7 +1,11 @@
 'use strict';
 
-const { OaHttpClient } = require('./oa_http_client.cjs');
-const { normalizarDoi, validarArquivoTextoCompleto } = require('./oa_validator.cjs');
+const { OaHttpClient, ehStatusTemporario } = require('./oa_http_client.cjs');
+const {
+  normalizarDoi,
+  normalizarTexto,
+  validarArquivoTextoCompleto,
+} = require('./oa_validator.cjs');
 
 const ORDEM_PADRAO_CASCATA = [
   'europe_pmc',
@@ -17,26 +21,46 @@ const ORDEM_PADRAO_CASCATA = [
 
 async function extrairPrimeiraPaginaPdfPadrao(buffer) {
   if (!Buffer.isBuffer(buffer)) return '';
+  let parser = null;
   try {
-    const pdfParse = require('pdf-parse');
-    if (typeof pdfParse === 'function') {
-      const parsed = await pdfParse(buffer, { max: 1 });
-      return String(parsed?.text || '').slice(0, 8000);
-    }
+    const { PDFParse } = require('pdf-parse');
+    parser = new PDFParse({ data: new Uint8Array(buffer) });
+    const parsed = await parser.getText({ partial: [1] });
+    return String(parsed?.text || '').slice(0, 8000);
   } catch {
-    // fallback silencioso
+    // PDF ilegível pelo parser: segue sem texto
+    return '';
+  } finally {
+    await parser?.destroy?.().catch(() => {});
   }
-  return '';
 }
 
-async function resolverDoiPorTituloAutor(http, titulo = '', primeiroAutor = '') {
+/** Só aceita obra com o mesmo título, um autor coincidente e ano compatível. */
+function mesmaObra({ titulo, autores, anoObra }, { tituloRef, autorRef, anoRef }) {
+  const alvo = normalizarTexto(tituloRef);
+  const sobrenome = normalizarTexto(autorRef).split(' ').pop() || '';
+  if (alvo.length < 20 || sobrenome.length < 2) return false;
+  if (normalizarTexto(titulo) !== alvo) return false;
+  if (!autores.some((n) => normalizarTexto(n).split(' ').includes(sobrenome))) return false;
+  return !anoRef || !anoObra || Math.abs(Number(anoRef) - Number(anoObra)) <= 1;
+}
+
+async function resolverDoiPorTituloAutor(http, titulo = '', primeiroAutor = '', ano = '') {
   const t = String(titulo || '').trim();
-  if (!t) return '';
-  const query = primeiroAutor ? `${t} ${primeiroAutor}` : t;
+  if (!t || !primeiroAutor) return '';
   const mailParam = http.email ? `&mailto=${encodeURIComponent(http.email)}` : '';
-  const url = `https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(query)}&rows=1${mailParam}`;
+  const url = `https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(`${t} ${primeiroAutor}`)}&rows=5${mailParam}`;
   const res = await http.request(url, { cacheKey: `cr_title_${t.slice(0, 60)}` });
-  const item = res.ok ? res.data?.message?.items?.[0] : null;
+  const item = (res.ok ? res.data?.message?.items || [] : []).find((i) =>
+    mesmaObra(
+      {
+        titulo: i.title?.[0],
+        autores: (i.author || []).map((x) => x.family || x.name || ''),
+        anoObra: i.issued?.['date-parts']?.[0]?.[0],
+      },
+      { tituloRef: t, autorRef: primeiroAutor, anoRef: ano }
+    )
+  );
   return item?.DOI ? normalizarDoi(item.DOI) : '';
 }
 
@@ -124,7 +148,11 @@ async function clienteNcbiPmc(http, doi) {
 
 async function clienteUnpaywall(http, doi) {
   if (!http.email) {
-    return { fonte: 'unpaywall', ok: false, erro: 'Email obrigatório para Unpaywall não configurado' };
+    return {
+      fonte: 'unpaywall',
+      ok: false,
+      erro: 'Email obrigatório para Unpaywall não configurado',
+    };
   }
   const url = `https://api.unpaywall.org/v2/${encodeURIComponent(doi)}?email=${encodeURIComponent(http.email)}`;
   const res = await http.request(url, { cacheKey: `unpaywall_${doi}` });
@@ -133,7 +161,8 @@ async function clienteUnpaywall(http, doi) {
   const best = res.data?.best_oa_location;
   const locs = Array.isArray(res.data?.oa_locations) ? res.data.oa_locations : [];
   const candidatos = [best, ...locs].filter((l) => l && (l.url_for_pdf || l.url));
-  if (!candidatos.length) return { fonte: 'unpaywall', ok: true, encontrado: false, isOa: Boolean(res.data?.is_oa) };
+  if (!candidatos.length)
+    return { fonte: 'unpaywall', ok: true, encontrado: false, isOa: Boolean(res.data?.is_oa) };
 
   const escolhido = candidatos.find((c) => c.url_for_pdf) || candidatos[0];
   return {
@@ -146,25 +175,85 @@ async function clienteUnpaywall(http, doi) {
   };
 }
 
-async function clienteOpenAlex(http, doi) {
-  const mailParam = http.email ? `?mailto=${encodeURIComponent(http.email)}` : '';
-  const url = `https://api.openalex.org/works/https://doi.org/${encodeURIComponent(doi)}${mailParam}`;
-  const res = await http.request(url, { cacheKey: `openalex_${doi}` });
-  if (!res.ok) return { fonte: 'openalex', ok: false, status: res.status, erro: res.error };
-
-  const w = res.data || {};
+function respostaOpenAlex(w, via) {
   const best = w.best_oa_location || {};
   const oaUrl = best.pdf_url || w.open_access?.oa_url || best.landing_page_url || '';
-  if (!oaUrl) return { fonte: 'openalex', ok: true, encontrado: false, isOa: Boolean(w.open_access?.is_oa) };
-
+  if (!oaUrl) {
+    return {
+      fonte: 'openalex',
+      ok: true,
+      encontrado: false,
+      via,
+      isOa: Boolean(w.open_access?.is_oa),
+    };
+  }
   return {
     fonte: 'openalex',
     ok: true,
     encontrado: true,
+    via,
     url: oaUrl,
     versao: best.version || 'publishedVersion',
     licenca: best.license || '',
   };
+}
+
+async function clienteOpenAlex(
+  http,
+  doi,
+  { pmid = '', titulo = '', issn = '', ano = '', autor = '' } = {}
+) {
+  const mail = http.email ? `mailto=${encodeURIComponent(http.email)}` : '';
+  const base = 'https://api.openalex.org/works';
+  let porDoi = null;
+  if (doi) {
+    const res = await http.request(
+      `${base}/https://doi.org/${encodeURIComponent(doi)}${mail ? `?${mail}` : ''}`,
+      { cacheKey: `openalex_${doi}` }
+    );
+    porDoi = res.ok
+      ? respostaOpenAlex(res.data || {}, 'doi')
+      : { fonte: 'openalex', ok: false, status: res.status, erro: res.error };
+    if (porDoi.encontrado) return porDoi;
+  }
+
+  // Reserva quando o DOI falha ou não traz texto aberto: PMID, depois título (+ ISSN)
+  const idPmid = String(pmid || '').replace(/\D/g, '');
+  if (idPmid) {
+    const res = await http.request(`${base}/pmid:${idPmid}${mail ? `?${mail}` : ''}`, {
+      cacheKey: `openalex_pmid_${idPmid}`,
+    });
+    const r = res.ok ? respostaOpenAlex(res.data || {}, 'pmid') : null;
+    if (r?.encontrado) return r;
+  }
+
+  const alvo = normalizarTexto(titulo);
+  if (alvo.length >= 20) {
+    const filtros = [`title.search:${alvo}`];
+    const idIssn = String(issn || '').match(/\d{4}-\d{3}[\dXx]/)?.[0];
+    if (idIssn) filtros.push(`primary_location.source.issn:${idIssn}`);
+    const res = await http.request(
+      `${base}?filter=${encodeURIComponent(filtros.join(','))}&per-page=5${mail ? `&${mail}` : ''}`,
+      { cacheKey: `openalex_tit_${alvo.slice(0, 80)}_${idIssn || ''}` }
+    );
+    // Só aceita o mesmo título (e ano compatível): evita anexar outro artigo
+    const igual = (res.ok ? res.data?.results || [] : []).find((w) =>
+      mesmaObra(
+        {
+          titulo: w.title || w.display_name,
+          autores: (w.authorships || []).map((x) => x.author?.display_name || ''),
+          anoObra: w.publication_year,
+        },
+        { tituloRef: titulo, autorRef: autor, anoRef: ano }
+      )
+    );
+    if (igual) {
+      const r = respostaOpenAlex(igual, 'titulo');
+      if (r.encontrado) return r;
+    }
+  }
+
+  return porDoi || { fonte: 'openalex', ok: true, encontrado: false };
 }
 
 async function clienteSemanticScholar(http, doi, { apiKey = '' } = {}) {
@@ -237,7 +326,11 @@ async function clienteOpenAireZenodo(http, doi) {
   if (!res.ok) return { fonte: 'openaire_zenodo', ok: false, status: res.status, erro: res.error };
 
   const rec = res.data?.hits?.hits?.[0];
-  const pdfFile = (rec?.files || []).find((f) => String(f.key || '').toLowerCase().endsWith('.pdf'));
+  const pdfFile = (rec?.files || []).find((f) =>
+    String(f.key || '')
+      .toLowerCase()
+      .endsWith('.pdf')
+  );
   const dlUrl = pdfFile?.links?.self || '';
   if (!dlUrl) return { fonte: 'openaire_zenodo', ok: true, encontrado: false };
 
@@ -299,14 +392,19 @@ async function buscarTextoCompletoAberto(
     extrairTextoPdf = extrairPrimeiraPaginaPdfPadrao,
     titulo = '',
     primeiroAutor = '',
+    pmid = '',
+    issn = '',
+    ano = '',
     referenciaEhPublicado = true,
     fetchImpl = null,
+    httpClient = null,
   } = {}
 ) {
-  const http = new OaHttpClient({ email, cacheDir, fetchImpl });
+  // Um cliente compartilhado preserva o controle de taxa entre várias referências
+  const http = httpClient || new OaHttpClient({ email, cacheDir, fetchImpl });
   let doi = normalizarDoi(doiBruto);
   if (!doi && titulo) {
-    doi = await resolverDoiPorTituloAutor(http, titulo, primeiroAutor);
+    doi = await resolverDoiPorTituloAutor(http, titulo, primeiroAutor, ano);
   }
   if (!doi) {
     return {
@@ -318,15 +416,20 @@ async function buscarTextoCompletoAberto(
   }
   const crossref = await consultarCrossref(http, doi);
   const crossrefMeta = crossref.message || null;
+  // Sem Crossref, confere o PDF com os metadados da própria referência
+  const metaConferencia =
+    crossrefMeta ||
+    (titulo ? { title: [titulo], author: primeiroAutor ? [{ family: primeiroAutor }] : [] } : null);
 
   const registroCascata = [];
-  const ordem = Array.isArray(ordemFontes) && ordemFontes.length ? ordemFontes : ORDEM_PADRAO_CASCATA;
+  const ordem =
+    Array.isArray(ordemFontes) && ordemFontes.length ? ordemFontes : ORDEM_PADRAO_CASCATA;
 
   const mapaClientes = {
     europe_pmc: () => clienteEuropePmc(http, doi),
     ncbi_pmc: () => clienteNcbiPmc(http, doi),
     unpaywall: () => clienteUnpaywall(http, doi),
-    openalex: () => clienteOpenAlex(http, doi),
+    openalex: () => clienteOpenAlex(http, doi, { pmid, titulo, issn, ano, autor: primeiroAutor }),
     semantic_scholar: () => clienteSemanticScholar(http, doi, { apiKey: semanticScholarApiKey }),
     doaj: () => clienteDoaj(http, doi),
     openaire_zenodo: () => clienteOpenAireZenodo(http, doi),
@@ -334,7 +437,7 @@ async function buscarTextoCompletoAberto(
     scielo: () => clienteScielo(http, doi),
   };
 
-  let houveErroTransitorio = false;
+  let houveErroTransitorio = !crossref.ok && ehStatusTemporario(crossref.status);
 
   for (const nomeFonte of ordem) {
     if (fontesAtivas && fontesAtivas[nomeFonte] === false) continue;
@@ -343,7 +446,8 @@ async function buscarTextoCompletoAberto(
 
     const resp = await fn();
     registroCascata.push(resp);
-    if (!resp.ok && (resp.status === 429 || (resp.status >= 500 && resp.status <= 599))) {
+    const opcionalSemChave = nomeFonte === 'semantic_scholar' && !semanticScholarApiKey;
+    if (!resp.ok && !opcionalSemChave && ehStatusTemporario(resp.status)) {
       houveErroTransitorio = true;
     }
     if (!resp.ok || !resp.encontrado) continue;
@@ -353,7 +457,7 @@ async function buscarTextoCompletoAberto(
       const val = validarArquivoTextoCompleto({
         xmlText: resp.xmlText,
         doi,
-        crossrefMeta,
+        crossrefMeta: metaConferencia,
         versaoApi: resp.versao,
         referenciaEhPublicado,
       });
@@ -381,9 +485,12 @@ async function buscarTextoCompletoAberto(
 
     // Caso 2: URL de PDF retornada -> baixar e validar
     if (resp.url) {
-      const dl = await http.request(resp.url, { responseType: 'buffer' });
+      const dl = await http.request(resp.url, {
+        responseType: 'buffer',
+        cacheKey: `dl_${resp.url}`,
+      });
       if (!dl.ok || !Buffer.isBuffer(dl.data)) {
-        if (dl.status === 429 || (dl.status >= 500 && dl.status <= 599)) houveErroTransitorio = true;
+        if (ehStatusTemporario(dl.status)) houveErroTransitorio = true;
         continue;
       }
       const primeiraPaginaTexto =
@@ -392,7 +499,7 @@ async function buscarTextoCompletoAberto(
         buffer: dl.data,
         primeiraPaginaTexto,
         doi,
-        crossrefMeta,
+        crossrefMeta: metaConferencia,
         versaoApi: resp.versao,
         referenciaEhPublicado,
       });

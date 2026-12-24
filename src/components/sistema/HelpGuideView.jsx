@@ -87,7 +87,7 @@ export function TutorialEtapa({
 }
 
 /**
- * 6 Capítulos do Manual de Uso e Referência (v1.2.0)
+ * 6 Capítulos do Manual de Uso e Referência (v1.2.1)
  */
 const CAPITULOS_MANUAL = [
   {
@@ -123,13 +123,15 @@ const CAPITULOS_MANUAL = [
         subtitulo: '2.2. Descrição de cada módulo',
         itens: [
           'Biblioteca: árvore de coleções e filtros à esquerda, tabela ordenável com status (A ler, Consultada, Citada) ao centro e inspetor CSL/PICO à direita.',
+          'Botões de PDF na tabela: ⬇ obtém o PDF (acesso aberto ou busca no navegador), 📎 anexa um arquivo do computador, PDF abre o leitor, 📁 mostra o arquivo na pasta e ℹ️ abre os detalhes.',
+          'Atualizar artigos: confere a pasta "pdfs/", religa arquivos já existentes e busca só o que falta em referências com DOI ou PMID. Sem esses identificadores, anexe o PDF à mão. Confira os arquivos baixados antes de citar.',
           'Buscadores: consulta integrada ao PubMed, Europe PMC, Crossref, OpenAlex, SciELO com botões claros ("Ir ao site" para abrir o portal externo e "Importar" quando houver resultados pela API).',
           'Manuscrito: controle de obras Consultadas vs. Citadas, vínculo com o Microsoft Word (porta 23119) e exportação do Pacote de Submissão (.zip) com revisão cega e SVGs PRISMA/RoB.',
           'Auditoria: revisão reversa com Guardião Simbólico, Cross-Encoder NLI (2º estágio), reconciliação de tabelas XML/Resumo/siglas, citações múltiplas, Raio-X Bibliométrico, Memória de Decisão SHA-256 e Pre-Flight Editorial.',
           'PRISMA: deduplicação, triagem de títulos e resumos, fluxograma PRISMA 2020 e painel de Risco de Viés (Cochrane RoB 2 / ROBINS-I).',
           'Grafo: navegação por referências citadas e citantes (citation chaining) e caderno de síntese.',
           'Tutorial: roteiro interativo e manual textual do sistema.',
-          'Rodapé: seletor de idioma (PT/EN), alternância de tema Claro/Escuro e janela de Diagnóstico / Versão v1.2.0 (incluindo Token Local do Web Clipper).',
+          'Rodapé: seletor de idioma (PT/EN), alternância de tema Claro/Escuro e janela de Diagnóstico / Versão v1.2.1 (incluindo Token Local do Web Clipper).',
         ],
       },
     ],
@@ -249,12 +251,14 @@ const CAPITULOS_MANUAL_EN = [
         subtitulo: '2.2. Module overview',
         itens: [
           'Library: collections & filters on the left, sortable table (To read, Consulted, Cited) in the center, and CSL/PICO inspector on the right.',
+          'PDF buttons in the table: ⬇ gets the PDF (open access or browser search), 📎 attaches a local file, PDF opens the reader, 📁 reveals the file and ℹ️ opens details.',
+          'Update articles: checks the "pdfs/" folder, relinks existing files and fetches only missing items that have a DOI or PMID. Check downloaded files before citing them.',
           'Search Hub: parallel queries across PubMed, Europe PMC, Crossref, OpenAlex, and SciELO with clear "Go to site" vs. "Import" actions.',
           'Manuscript: Cited vs. Consulted tracking, Microsoft Word bridge (port 23119), and Blind-Review Submission Package (.zip) export.',
           'Forensic Audit: reverse audit with Symbolic Guardian, 2nd-stage Cross-Encoder NLI, XML table/abstract/acronym reconciler, multiple-citation intruder detection, Bibliometric X-Ray, SHA-256 Decision Memory, and Editorial Pre-Flight.',
           'PRISMA: safe deduplication, title/abstract screening, PRISMA 2020 flow diagram, and Risk of Bias (RoB 2 / ROBINS-I).',
           'Citation Graph: earlier, later, and similar paper exploration (OpenAlex) plus synthesis notebook.',
-          'Tutorial: interactive walkthrough and searchable reference manual (v1.2.0).',
+          'Tutorial: interactive walkthrough and searchable reference manual (v1.2.1).',
         ],
       },
     ],
@@ -395,8 +399,8 @@ export default function HelpGuideView({
     }
     alert(
       tr(
-        'Manual de uso (v1.2.0) copiado para a área de transferência.',
-        'User manual (v1.2.0) copied to clipboard.'
+        'Manual de uso (v1.2.1) copiado para a área de transferência.',
+        'User manual (v1.2.1) copied to clipboard.'
       )
     );
   };
@@ -408,8 +412,8 @@ export default function HelpGuideView({
         <div>
           <h2>
             {tr(
-              'Guia de Operação e Manual de Referência (v1.2.0)',
-              'User Guide & Reference Manual (v1.2.0)'
+              'Guia de Operação e Manual de Referência (v1.2.1)',
+              'User Guide & Reference Manual (v1.2.1)'
             )}
           </h2>
           <p>
@@ -488,8 +492,8 @@ export default function HelpGuideView({
             <div className="manual-capa">
               <h1>
                 {tr(
-                  'MANUAL DE USO — BIBLIOGRAFIA CIENTÍFICA (v1.2.0)',
-                  'USER MANUAL — SCIENTIFIC BIBLIOGRAPHY (v1.2.0)'
+                  'MANUAL DE USO — BIBLIOGRAFIA CIENTÍFICA (v1.2.1)',
+                  'USER MANUAL — SCIENTIFIC BIBLIOGRAPHY (v1.2.1)'
                 )}
               </h1>
               <p>
@@ -854,8 +858,8 @@ export default function HelpGuideView({
                     </div>
                     <p style={{ margin: '6px 0 0 28px', fontSize: 13, lineHeight: 1.5 }}>
                       {tr(
-                        'No rodapé da barra lateral ficam os controles de idioma (PT/EN), alternância entre tema claro e escuro e o botão de versão (v1.2.0) com diagnóstico local e token do Web Clipper.',
-                        'At the bottom of the sidebar you can toggle language (PT/EN), switch Light/Dark mode, and open the v1.2.0 Diagnostics & Web Clipper Token modal.'
+                        'No rodapé da barra lateral ficam os controles de idioma (PT/EN), alternância entre tema claro e escuro e o botão de versão (v1.2.1) com diagnóstico local e token do Web Clipper.',
+                        'At the bottom of the sidebar you can toggle language (PT/EN), switch Light/Dark mode, and open the v1.2.1 Diagnostics & Web Clipper Token modal.'
                       )}
                     </p>
                   </div>

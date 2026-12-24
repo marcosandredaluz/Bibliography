@@ -8,6 +8,7 @@ const path = require('path');
 const { gerarInsightsCompletos } = require('../utils/insights.cjs');
 const { sincronizarLibraryBib } = require('../importers/bibtexSync.cjs');
 const { escreverJsonAtomico, copiarArquivoAtomico } = require('./atomicWrite.cjs');
+const { nomeSimples, nomePdfSeguro } = require('./acesso_arquivos.cjs');
 const {
   sanitizarCitekey,
   gerarCitekeyBase,
@@ -106,6 +107,10 @@ class Biblioteca {
           }
           ref.id = id;
           ref.csl = { ...(ref.csl || {}), id };
+          if (ref.pdf && !nomePdfSeguro(ref.pdf)) {
+            this.conflitos.push({ arquivo: f, motivo: `campo "pdf" inválido: ${ref.pdf}` });
+            ref.pdf = null;
+          }
           if (!ref.insights || !ref.pico?.p || !ref.notas) {
             const auto = await gerarInsightsCompletos(ref, { consultarOnline: false });
             ref.csl = { ...auto.csl, id };
@@ -157,6 +162,7 @@ class Biblioteca {
   }
 
   async salvar(ref) {
+    if (ref.pdf && !nomePdfSeguro(ref.pdf)) throw new Error('Nome de PDF inválido.');
     ref.modificadoEm = new Date().toISOString();
     await escreverJson(this.p('referencias', `${ref.id}.json`), ref);
     this.refs.set(ref.id, ref);
@@ -348,6 +354,7 @@ class Biblioteca {
 
   // ---------- Grifos e anotações dos PDFs (Fase 2) ----------
   async lerGrifos(id) {
+    if (!nomeSimples(id)) return [];
     try {
       const dados = JSON.parse(await fsp.readFile(this.p('grifos', `${id}.json`), 'utf8'));
       return dados.grifos || [];
@@ -357,6 +364,7 @@ class Biblioteca {
   }
 
   async salvarGrifos(id, grifos) {
+    if (!nomeSimples(id)) throw new Error('Identificador de referência inválido.');
     await escreverJson(this.p('grifos', `${id}.json`), {
       id,
       atualizadoEm: new Date().toISOString(),

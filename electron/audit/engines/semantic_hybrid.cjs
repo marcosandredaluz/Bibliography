@@ -778,14 +778,8 @@ function selecionarMelhorTrechoArtigo(fraseWord, sentencasArtigo) {
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase();
 
-    if (!aNorm || aNorm.length < 40) {
-      const pontos = 100;
-      if (pontos > maiorScore) {
-        maiorScore = pontos;
-        melhor = sa;
-      }
-      continue;
-    }
+    // Fragmentos curtos (cabeçalhos, rótulos) não são evidência
+    if (!aNorm || aNorm.length < 40) continue;
 
     let acertosNumericos = 0;
     if (numerosFrase.length > 0) {

@@ -946,7 +946,7 @@ function gerarHtmlLaudoPericial(resultado = {}, opcoes = {}) {
   <!-- RODAPÉ DISCRETO DE RASTREABILIDADE -->
   <footer class="rodape-pericial" style="margin-top: 24px; padding-top: 10px;">
     <div style="font-size: 7.8pt; color: #64748b;">
-      Gerado pelo Bibliografia v1.2.0 · Relatório de apoio à revisão autoral
+      Gerado pelo Bibliografia v1.2.1 · Relatório de apoio à revisão autoral
     </div>
     <div class="hash-integridade" style="text-align: right;">SHA-256: ${calcularHashIntegridade(JSON.stringify(resultado))}</div>
   </footer>

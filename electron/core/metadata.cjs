@@ -493,13 +493,32 @@ async function porPmid(entrada) {
   return csl;
 }
 
+/** NCBI escreve "Sobrenome Iniciais" ("Aminpour F"), o inverso de separarNome. */
+function nomeNcbi(nome) {
+  const m = String(nome || '')
+    .trim()
+    .match(/^(.+?)\s+([A-Z]{1,3})$/);
+  return m ? { family: m[1], given: m[2] } : separarNome(nome);
+}
+
+/** Conserta registros já gravados com iniciais no lugar do sobrenome. */
+function corrigirNomesInvertidos(autores) {
+  return (autores || []).map((a) =>
+    /^[A-Z]{1,3}$/.test(a.family || '') && /[a-zà-ÿ]{2}/.test(a.given || '')
+      ? { ...a, family: a.given, given: a.family }
+      : a
+  );
+}
+
 /** PMCID (PubMed Central) -> CSL-JSON via NCBI E-utilities. */
 async function porPmc(entrada) {
   const pmcid = String(entrada || '').replace(/[^0-9]/g, '');
   if (!pmcid) throw new Error('PMCID inválido.');
   const chave = `pmcid:${pmcid}`;
   const emCache = obterDoCache(chave);
-  if (emCache?.csl) return { ...emCache.csl };
+  if (emCache?.csl) {
+    return { ...emCache.csl, author: corrigirNomesInvertidos(emCache.csl.author) };
+  }
 
   const url = `https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pmc&id=${pmcid}&retmode=json`;
   const dados = await buscarJson(url);
@@ -516,7 +535,7 @@ async function porPmc(entrada) {
     page: doc.pages || undefined,
   };
   if (doc.authors?.length) {
-    csl.author = doc.authors.map((a) => separarNome(a.name)).filter(Boolean);
+    csl.author = doc.authors.map((a) => nomeNcbi(a.name)).filter(Boolean);
   }
   if (doc.pubdate) {
     const m = doc.pubdate.match(/(\d{4})/);
@@ -1188,7 +1207,7 @@ async function porUrlRegional(url) {
     const res = await fetch(u, {
       headers: {
         'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Bibliografia/1.2.0',
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Bibliografia/1.2.1',
         Accept: 'text/html,application/xhtml+xml,*/*',
       },
       signal: ctrl.signal,
@@ -1365,6 +1384,8 @@ async function resolverIdentificadoresNcbi({
 }
 
 module.exports = {
+  nomeNcbi,
+  corrigirNomesInvertidos,
   porDoi,
   porPmid,
   porPmc,

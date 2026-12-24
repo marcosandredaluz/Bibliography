@@ -13,7 +13,7 @@ const { spawn, execFile } = require('child_process');
 
 const PYTHON_PORT = Number(process.env.BIBLIOGRAPHY_PY_PORT || 23120);
 const BASE_URL = `http://127.0.0.1:${PYTHON_PORT}`;
-const BACKEND_DIR = path.join(__dirname, '..', 'backend');
+const { DIR_BACKEND: BACKEND_DIR } = require('./caminhos.cjs');
 
 let processoPython = null;
 let backendDisponivel = false;

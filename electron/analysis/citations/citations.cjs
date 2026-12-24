@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { escreverArquivoAtomico } = require('../../core/atomicWrite.cjs');
 
-const RECURSOS = path.join(__dirname, '..', 'resources');
+const RECURSOS = require('../../core/caminhos.cjs').recurso();
 
 const NOMES = {
   // Família ABNT (NBR 6023 / 10520 e Universidades)

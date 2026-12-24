@@ -297,9 +297,27 @@ function criarBibliotecaSnapshotSomenteLeitura(bibOriginal) {
   };
 }
 
+function contemEmOrdem(texto, fragmentos) {
+  let pos = 0;
+  return fragmentos.every((f) => {
+    const i = texto.indexOf(f, pos);
+    if (i < 0) return false;
+    pos = i + f.length;
+    return true;
+  });
+}
+
 function verificarMatchComGrifoUsuario(oc, grifosGroundTruth = []) {
   if (!grifosGroundTruth?.length) return null;
   const alvoQuote = normalizarChave(oc?.trechoDireto || '');
+  // Citação direta com supressão "[...]": cada fragmento deve aparecer, na ordem
+  const partesQuote = String(oc?.trechoDireto || '').split(
+    /\[\s*(?:\.{3}|…)\s*\]|\(\s*(?:\.{3}|…)\s*\)/
+  );
+  const fragmentosQuote =
+    partesQuote.length > 1
+      ? partesQuote.map((p) => normalizarChave(p)).filter((p) => p.length >= 12)
+      : [];
   const tokensFrase = new Set(
     String(oc?.fraseContextoSemantico || oc?.fraseContexto || '')
       .normalize('NFD')
@@ -315,6 +333,9 @@ function verificarMatchComGrifoUsuario(oc, grifosGroundTruth = []) {
     if (gTrecho.length < 15) continue;
     const gNorm = normalizarChave(gTrecho);
     if (alvoQuote.length >= 16 && (gNorm.includes(alvoQuote) || alvoQuote.includes(gNorm))) {
+      return g;
+    }
+    if (fragmentosQuote.length > 0 && contemEmOrdem(gNorm, fragmentosQuote)) {
       return g;
     }
     if (g.fraseWord && normalizarChave(g.fraseWord) === normalizarChave(oc?.fraseContexto || '')) {

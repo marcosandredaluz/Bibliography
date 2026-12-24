@@ -140,6 +140,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
   const [nomeNovoProjeto, setNomeNovoProjeto] = useState('');
   const [pastaBaseNovoProjeto, setPastaBaseNovoProjeto] = useState('');
   const [menuAcoesRapidas, setMenuAcoesRapidas] = useState(false);
+  const [atualizandoArtigos, setAtualizandoArtigos] = useState(false);
   const barraAbasRef = useRef(null);
 
   // Controle de execução da Auditoria Reversa em segundo plano (evita interrupção acidental)
@@ -347,6 +348,32 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     avisar('Tabela comprimida novamente para caber inteira na tela!', 'info');
   };
 
+  const atualizarTodosArtigos = async () => {
+    setAtualizandoArtigos(true);
+    avisar('Conferindo a pasta e buscando os artigos que faltam…', 'info');
+    try {
+      const r = await window.api.artigos.atualizarTodos();
+      if (r.bloqueado) {
+        avisar(r.motivo, 'info');
+        return;
+      }
+      await recarregarBiblioteca();
+      avisar(
+        `Reutilizados: ${r.reutilizados_localmente} · Baixados: ${r.baixados} · ` +
+          `Inválidos movidos para a lixeira: ${r.invalidos_removidos} · ` +
+          `Pendentes de rede: ${r.pendentes_rede} · Sem acesso aberto: ${r.sem_acesso_aberto}` +
+          (r.erros ? ` · Erros: ${r.erros}` : '') +
+          (r.sem_identificador ? ` · Sem DOI (anexar à mão): ${r.sem_identificador}` : ''),
+        'ok',
+        12000
+      );
+    } catch (e) {
+      avisar(e.message, 'erro');
+    } finally {
+      setAtualizandoArtigos(false);
+    }
+  };
+
   const recarregarBiblioteca = async () => {
     const estado = await window.api.bib.estado();
     if (estado) setBib(estado);
@@ -488,6 +515,18 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
             }
           } catch {
             /* detecção de PDFs indisponível — ignorado */
+          }
+          try {
+            const s = await window.api.artigos?.status?.();
+            const faltam = s ? s.ausentes.length + s.corrompidos.length : 0;
+            if (faltam > 0) {
+              avisar(
+                `Artigos na pasta: ${s.comArquivo} de ${s.total} com PDF, ${faltam} sem arquivo válido.`,
+                'info'
+              );
+            }
+          } catch {
+            /* status indisponível — ignorado */
           }
           // Limpa chaves legadas globais que não eram isoladas por projeto
           try {
@@ -768,6 +807,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
       else avisar('Link localizado e aberto no navegador.', 'info');
     } catch (e) {
       avisar(e.message, 'erro');
+      if (/Open Access/.test(e.message)) buscarPdfGoogleManual(r);
     }
   };
 
@@ -871,6 +911,13 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
   };
 
   const removerColecao = async (colId) => {
+    const col = (bib.colecoes || []).find((c) => c.id === colId);
+    const total = refs.filter((r) => r.colecoes?.includes(colId)).length;
+    const pergunta = tr(
+      `Remover a coleção "${col?.nome}" (${total} itens)? As referências continuam na biblioteca.`,
+      `Remove collection "${col?.nome}" (${total} items)? References stay in the library.`
+    );
+    if (!window.confirm(pergunta)) return;
     const novas = (bib.colecoes || []).filter((c) => c.id !== colId);
     await window.api.bib.salvarColecoes(novas);
     setBib((ant) => ({ ...ant, colecoes: novas }));
@@ -1596,6 +1643,19 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                 </form>
               )}
 
+              <button
+                className="btn-toolbar-zotero"
+                onClick={atualizarTodosArtigos}
+                disabled={atualizandoArtigos}
+                title={tr(
+                  'Conferir a pasta e buscar apenas os artigos que faltam',
+                  'Check the folder and fetch only missing articles'
+                )}
+              >
+                {atualizandoArtigos ? '⏳ ' : '⟳ '}
+                {tr('Atualizar artigos', 'Update articles')}
+              </button>
+
               {/* Menu de Ações */}
               <div style={{ position: 'relative' }} onClick={(e) => e.stopPropagation()}>
                 <button
@@ -1618,6 +1678,15 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                         'Buscar PDFs em acesso aberto (Unpaywall)',
                         'Fetch open-access PDFs (Unpaywall)'
                       )}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setMenuAcoesRapidas(false);
+                        atualizarTodosArtigos();
+                      }}
+                      disabled={atualizandoArtigos}
+                    >
+                      {tr('Atualizar todos os artigos da pasta', 'Update all articles in folder')}
                     </button>
                     <button
                       onClick={() => {
@@ -2624,20 +2693,6 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                                       PDF
                                     </button>
                                     <button
-                                      className="btn-icone-pdf-externo"
-                                      onClick={() =>
-                                        window.api.bib
-                                          .abrirPdf(r.id)
-                                          .catch((e) => avisar(e.message, 'erro'))
-                                      }
-                                      title={tr(
-                                        'Abrir no Navegador Externo (Edge/Chrome) ou Leitor Padrão do Windows',
-                                        'Open in external PDF viewer'
-                                      )}
-                                    >
-                                      ↗
-                                    </button>
-                                    <button
                                       className="btn-icone-pdf-pasta"
                                       onClick={() =>
                                         window.api.bib
@@ -2659,25 +2714,15 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                                     <button
                                       className="badge-pdf-nao-anexado"
                                       onClick={() => {
-                                        if (r.csl?.DOI || r.csl?.PMID || r.csl?.URL) baixarPdfDeUmaRef(r);
-                                        else anexarPdfManual(r.id);
+                                        if (r.csl?.DOI || r.csl?.PMID) baixarPdfDeUmaRef(r);
+                                        else buscarPdfGoogleManual(r);
                                       }}
                                       title={tr(
-                                        'Anexar ou baixar PDF desta obra',
-                                        'Attach or download PDF for this item'
+                                        'Obter PDF: baixa em acesso aberto; se não houver, abre a busca no navegador',
+                                        'Get PDF: open-access download, otherwise search in browser'
                                       )}
                                     >
                                       ⬇
-                                    </button>
-                                    <button
-                                      className="badge-pdf-nao-anexado"
-                                      onClick={() => buscarPdfGoogleManual(r)}
-                                      title={tr(
-                                        'Buscar este PDF no Google Acadêmico no navegador para baixar manualmente',
-                                        'Search PDF on Google Scholar'
-                                      )}
-                                    >
-                                      🌐
                                     </button>
                                     <button
                                       className="badge-pdf-nao-anexado"
@@ -2740,7 +2785,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                                     cursor: 'pointer',
                                   }}
                                 >
-                                  ℹ️ {tr('Detalhes')}
+                                  ℹ️
                                 </button>
                               </td>
                             </tr>

@@ -37,6 +37,7 @@ const buscadores = require('../search/searchers.cjs');
 const zotero = require('../importers/zotero_translation_connector.cjs');
 const cofre = require('./vault.cjs');
 const importadores = require('../importers/importers.cjs');
+const oaBiblioteca = require('../search/oa_library_update.cjs');
 const auditor = require('../audit/auditores/auditor.cjs');
 const semanticOnnx = require('../search/semantic_onnx.cjs');
 const pythonBridge = require('./pythonBridge.cjs');
@@ -60,6 +61,8 @@ const { gerarPacoteSubmissaoZip } = require('./submission_packager.cjs');
 const { execFile } = require('child_process');
 const { escreverArquivoAtomico, escreverJsonAtomico } = require('./atomicWrite.cjs');
 const updater = require('./updater.cjs');
+const { recurso } = require('./caminhos.cjs');
+const { SUBPASTAS, exigirPdf } = require('./acesso_arquivos.cjs');
 const {
   iniciarServidorWord,
   PORTA,
@@ -319,11 +322,10 @@ function registrarIpc() {
     cfg.localApiToken = tok;
     const candidatosClipper = [
       path.join(process.resourcesPath || '', 'web-clipper'),
-      path.join(__dirname, '..', 'resources', 'web-clipper'),
+      recurso('web-clipper'),
     ];
     const caminhoWebClipper =
-      candidatosClipper.find((p) => p && fs.existsSync(p)) ||
-      path.join(__dirname, '..', 'resources', 'web-clipper');
+      candidatosClipper.find((p) => p && fs.existsSync(p)) || recurso('web-clipper');
     return {
       token: tok,
       endpointClip: `http://127.0.0.1:${PORTA}/api/v1/clip`,
@@ -424,8 +426,29 @@ function registrarIpc() {
     return true;
   });
   h('bib:porDoi', async (doi) => exigirBiblioteca().porDoi(doi));
-  h('bib:anexarPdf', async (id, origem) => exigirBiblioteca().anexarPdf(id, origem));
-  h('bib:lerArquivo', async (caminho) => fs.promises.readFile(caminho));
+
+  // Situação dos artigos na pasta (somente disco, sem rede)
+  // Versão lida do package.json (fonte única)
+  ipcMain.on('versao:app', (e) => {
+    e.returnValue = app.getVersion();
+  });
+
+  h('artigos:status', async () => oaBiblioteca.inventariar(exigirBiblioteca()));
+  h('artigos:atualizarTodos', async () => {
+    const b = exigirBiblioteca();
+    if (auditoriaAtivaAbortController) {
+      return { bloqueado: true, motivo: 'Há uma auditoria em andamento.' };
+    }
+    const resumo = await oaBiblioteca.atualizarArtigos(b, {
+      email: process.env.OPENALEX_MAILTO || process.env.NCBI_EMAIL || '',
+    });
+    if (janela && !janela.isDestroyed()) janela.webContents.send('bib:atualizado');
+    return resumo;
+  });
+  h('bib:anexarPdf', async (id, origem) =>
+    exigirBiblioteca().anexarPdf(id, await exigirPdf(origem))
+  );
+  h('bib:lerArquivo', async (caminho) => fs.promises.readFile(await exigirPdf(caminho)));
   h('bib:abrirPdf', async (id) => {
     const p = exigirBiblioteca().caminhoPdf(id);
     if (!p) throw new Error('Esta referência não tem PDF.');
@@ -440,6 +463,7 @@ function registrarIpc() {
   });
   h('bib:abrirPasta', async (sub) => {
     const b = exigirBiblioteca();
+    if (sub && !SUBPASTAS.has(sub)) throw new Error('Pasta não permitida.');
     const erro = await shell.openPath(sub ? b.p(sub) : b.raiz);
     if (erro) throw new Error(erro);
     return true;
@@ -726,7 +750,7 @@ function registrarIpc() {
   });
 
   // Fase 3: Integração Nativa com o Microsoft Word (Office.js + VBA .dotm + Ref-Extractor + COM Direto + Atalho Zotero)
-  const DIR_RECURSOS_VBA = path.join(__dirname, '..', 'resources', 'word-vba-integration');
+  const DIR_RECURSOS_VBA = recurso('word-vba-integration');
 
   const injetarCitacaoNoCursorWordCom = async (
     citacaoTexto,
@@ -791,7 +815,7 @@ function registrarIpc() {
     return {
       porta: PORTA,
       urlPainel: `http://127.0.0.1:${PORTA}/word-addin/index.html`,
-      caminhoManifesto: path.join(__dirname, '..', 'resources', 'word-addin', 'manifest.xml'),
+      caminhoManifesto: recurso('word-addin', 'manifest.xml'),
       caminhoPastaVba: DIR_RECURSOS_VBA,
       caminhoModuloBas: extInfo.caminhoBas,
       pastaStartupWord: extInfo.pastaStartup,
@@ -855,7 +879,7 @@ function registrarIpc() {
     return true;
   });
   h('word:mostrarManifesto', async () => {
-    const p = path.join(__dirname, '..', 'resources', 'word-addin', 'manifest.xml');
+    const p = recurso('word-addin', 'manifest.xml');
     shell.showItemInFolder(p);
     return p;
   });
@@ -1371,6 +1395,10 @@ function registrarIpc() {
           ? caminhoDocx
           : null;
       try {
+        // Antes de buscar fora, religa os PDFs que já estão na pasta
+        if (!somenteLeitura) {
+          await oaBiblioteca.reconciliarLocal(b).catch((e) => console.warn(e.message));
+        }
         const res = await auditor.auditarManuscrito({
           texto,
           biblioteca: b,
@@ -2013,21 +2041,22 @@ if (!instanciaUnica) {
         try {
           const content = await fs.promises.readFile(alvo);
           const ext = path.extname(alvo).toLowerCase();
-          const contentType = {
-            '.html': 'text/html',
-            '.css': 'text/css',
-            '.js': 'application/javascript',
-            '.mjs': 'application/javascript',
-            '.svg': 'image/svg+xml',
-            '.png': 'image/png',
-            '.jpg': 'image/jpeg',
-            '.jpeg': 'image/jpeg',
-            '.ico': 'image/x-icon',
-            '.woff': 'font/woff',
-            '.woff2': 'font/woff2',
-            '.ttf': 'font/ttf',
-            '.otf': 'font/otf',
-          }[ext] || 'application/octet-stream';
+          const contentType =
+            {
+              '.html': 'text/html',
+              '.css': 'text/css',
+              '.js': 'application/javascript',
+              '.mjs': 'application/javascript',
+              '.svg': 'image/svg+xml',
+              '.png': 'image/png',
+              '.jpg': 'image/jpeg',
+              '.jpeg': 'image/jpeg',
+              '.ico': 'image/x-icon',
+              '.woff': 'font/woff',
+              '.woff2': 'font/woff2',
+              '.ttf': 'font/ttf',
+              '.otf': 'font/otf',
+            }[ext] || 'application/octet-stream';
           return new Response(content, {
             status: 200,
             headers: { 'Content-Type': contentType },
@@ -2084,7 +2113,11 @@ if (!instanciaUnica) {
         watcherCleanup();
         watcherCleanup = null;
       }
-      try { await encerrarServidorWord(); } catch { /* ignora falha ao encerrar servidor Word */ }
+      try {
+        await encerrarServidorWord();
+      } catch {
+        /* ignora falha ao encerrar servidor Word */
+      }
       semanticOnnx.encerrarWorkerOnnx();
       pythonBridge.encerrarBackendPython();
       try {

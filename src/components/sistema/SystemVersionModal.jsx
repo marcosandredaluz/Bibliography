@@ -2,6 +2,57 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Icone, Modal, useAviso } from '../../components/ui.jsx';
 import { useI18n } from '../../i18n.jsx';
 
+const HISTORICO_VERSOES = [
+  {
+    versao: '1.2.1',
+    titulo: ['Auditoria mais precisa e artigos em dia', 'Sharper audit, articles up to date'],
+    resumo: [
+      'Menos falsos alertas, botão “Atualizar artigos”, PRISMA 2020 com dois revisores e alertas de retratação.',
+      'Fewer false alerts, “Update articles” button, dual-reviewer PRISMA 2020 and retraction alerts.',
+    ],
+  },
+  {
+    versao: '1.2.0',
+    titulo: ['Conferência profunda e submissão', 'Deep checking and submission'],
+    resumo: [
+      'Detecção de contradições e inconsistências no manuscrito e pacote .zip para submissão.',
+      'Contradiction and inconsistency detection, plus a .zip submission package.',
+    ],
+  },
+  {
+    versao: '1.1.0',
+    titulo: ['Auditoria repetível e segura', 'Repeatable and safer audit'],
+    resumo: [
+      'Análise do PDF inteiro, edição direta do .docx e gravação segura em nuvem.',
+      'Whole-PDF analysis, direct .docx editing and safe cloud saving.',
+    ],
+  },
+  {
+    versao: '1.0.2',
+    titulo: ['Leitura de PDF e risco de viés', 'PDF reading and risk of bias'],
+    resumo: [
+      'PDFs em duas colunas, modelo semântico offline, RoB 2 / ROBINS-I e Web Clipper.',
+      'Two-column PDFs, offline semantic model, RoB 2 / ROBINS-I and Web Clipper.',
+    ],
+  },
+  {
+    versao: '1.0.1',
+    titulo: ['Integração com o Word', 'Word integration'],
+    resumo: [
+      'Extensão .dotm, inserção de citações e anexação de fontes pela auditoria.',
+      '.dotm add-in, citation insertion and source attachment from the audit.',
+    ],
+  },
+  {
+    versao: '1.0.0',
+    titulo: ['Lançamento', 'Launch'],
+    resumo: [
+      'Biblioteca local, inclusão por DOI/PMID/ISBN, leitor de PDF e exportação BibTeX.',
+      'Local library, add by DOI/PMID/ISBN, PDF reader and BibTeX export.',
+    ],
+  },
+];
+
 export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
   const { tr, ehEn, mudarIdioma } = useI18n();
   const avisar = useAviso();
@@ -709,505 +760,34 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
           </div>
         )}
 
-        {/* ABA 2: CHANGELOG HISTÓRICO DE VERSÕES */}
+        {/* ABA 2: HISTÓRICO DE VERSÕES (resumo; detalhes no CHANGELOG.md) */}
         {abaAtiva === 'changelog' && (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 14,
-              maxHeight: 380,
-              overflowY: 'auto',
-              paddingRight: 4,
-            }}
-          >
-            {/* VERSÃO 1.2.1 */}
-            <div
-              style={{
-                padding: '12px 14px',
-                borderRadius: 8,
-                background: 'rgba(168, 28, 36, 0.04)',
-                border: '1px solid rgba(168, 28, 36, 0.3)',
-                borderLeft: '4px solid var(--primaria)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <span
-                  style={{
-                    background: 'var(--primaria)',
-                    color: '#fff',
-                    fontSize: 11,
-                    fontWeight: 800,
-                    padding: '2px 8px',
-                    borderRadius: 4,
-                  }}
-                >
-                  v1.2.1
-                </span>
-                <strong style={{ fontSize: 13.5 }}>
-                  Novembro de 2026: correções de retratação, PRISMA 2020 e versão
-                </strong>
-                <span style={{ fontSize: 11, color: 'var(--texto-suave)', marginLeft: 'auto' }}>
-                  Versão Atual
-                </span>
-              </div>
-              <ul
+          <div style={{ maxHeight: 380, overflowY: 'auto', paddingRight: 4 }}>
+            {HISTORICO_VERSOES.map((v, i) => (
+              <div
+                key={v.versao}
                 style={{
-                  margin: '6px 0 0 18px',
-                  padding: 0,
-                  fontSize: 12,
-                  lineHeight: 1.6,
-                  color: 'var(--texto)',
+                  display: 'flex',
+                  gap: 12,
+                  padding: '10px 2px',
+                  borderBottom: '1px solid var(--borda)',
                 }}
               >
-                <li>
-                  <strong>Retratações no Crossref:</strong> leitura correta de{' '}
-                  <code>updated-by</code> (o artigo retratado) e de <code>update-to</code> (o aviso
-                  de retratação), com origem Retraction Watch ou editora; expressões de preocupação
-                  e correções aparecem como alerta, sem marcar o artigo como retratado.
-                </li>
-                <li>
-                  <strong>Fluxograma PRISMA 2020:</strong> caixas de relatórios buscados, não
-                  recuperados e avaliados quanto à elegibilidade; duplicatas contadas por registro;
-                  estudos incluídos separados das referências citadas no manuscrito.
-                </li>
-                <li>
-                  <strong>Triagem com rigor metodológico:</strong> modo com dois revisores
-                  independentes (decisões cegas na interface, conflitos, resolução registrada e
-                  kappa de Cohen), desduplicação aproximada com revisão par a par e confirmação na
-                  mescla em lote, e priorização local da fila por aprendizado ativo, sem decisões
-                  automáticas.
-                </li>
-                <li>
-                  <strong>Versão única:</strong> package.json, README, CITATION.cff, pyproject.toml
-                  e backend declaram 1.2.1.
-                </li>
-              </ul>
-            </div>
-
-            {/* VERSÃO 1.2.0 */}
-            <div
-              style={{
-                padding: '12px 14px',
-                borderRadius: 8,
-                background: 'rgba(168, 28, 36, 0.04)',
-                border: '1px solid rgba(168, 28, 36, 0.3)',
-                borderLeft: '4px solid var(--primaria)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <span
+                <strong
                   style={{
-                    background: 'var(--primaria)',
-                    color: '#fff',
-                    fontSize: 11,
-                    fontWeight: 800,
-                    padding: '2px 8px',
-                    borderRadius: 4,
+                    minWidth: 52,
+                    fontSize: 12.5,
+                    color: i === 0 ? 'var(--primaria)' : 'var(--texto-suave)',
                   }}
                 >
-                  v1.2.0
-                </span>
-                <strong style={{ fontSize: 13.5 }}>
-                  Novembro de 2026 — Guardião Simbólico, Cross-Encoder NLI, Raio-X &amp; Submissão
+                  v{v.versao}
                 </strong>
+                <div style={{ fontSize: 12.5, lineHeight: 1.5 }}>
+                  <strong>{tr(...v.titulo)}</strong>
+                  <div style={{ color: 'var(--texto-suave)' }}>{tr(...v.resumo)}</div>
+                </div>
               </div>
-              <ul
-                style={{
-                  margin: '6px 0 0 18px',
-                  padding: 0,
-                  fontSize: 12,
-                  lineHeight: 1.6,
-                  color: 'var(--texto)',
-                }}
-              >
-                <li>
-                  <strong>Guardião Simbólico Forense &amp; Retratações:</strong> Detecção de
-                  inversão de polaridade (NegEx PT/EN), divergência numérica tipada, <em>apud</em>{' '}
-                  oculto na Introdução e artigos retratados (Crossref/OpenAlex).
-                </li>
-                <li>
-                  <strong>
-                    Reconciliador Intra-Documento, Citações Múltiplas &amp; Raio-X Bibliométrico:
-                  </strong>{' '}
-                  Confronto de tabelas XML (<code>&lt;w:tbl&gt;</code>) × texto, Resumo ×
-                  Resultados, rastreio de siglas, detecção de obra intrusa em citações compostas e
-                  Pirâmide de Evidência em 7 níveis.
-                </li>
-                <li>
-                  <strong>Cross-Encoder NLI em Cascata (2º Estágio):</strong> Inferência opcional
-                  com <code>custom-forensic-nli-int8</code> sobre Top-3 blocos do Bi-Encoder para
-                  detecção de contradição lógica (<code>CONTRADICAO_LOGICA_NLI</code>) com fallback
-                  determinístico seguro.
-                </li>
-                <li>
-                  <strong>Fluxo Editorial Contínuo &amp; Pacote de Submissão (.zip):</strong>{' '}
-                  Memória de decisão editorial SHA-256 (<code>auditoria_decisoes.json</code>),
-                  Pre-Flight Editorial (ICMJE / Saúde Coletiva Brasil / Personalizado) e exportação{' '}
-                  <code>.zip</code> com <code>.docx</code> limpo para revisão cega + SVGs PRISMA
-                  2020 e RoB.
-                </li>
-              </ul>
-            </div>
-
-            {/* VERSÃO 1.1.0 */}
-            <div
-              style={{
-                padding: '12px 14px',
-                borderRadius: 8,
-                background: 'var(--fundo)',
-                border: '1px solid var(--borda)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <span
-                  style={{
-                    background: '#475569',
-                    color: '#fff',
-                    fontSize: 11,
-                    fontWeight: 800,
-                    padding: '2px 8px',
-                    borderRadius: 4,
-                  }}
-                >
-                  v1.1.0
-                </span>
-                <strong style={{ fontSize: 13.5 }}>
-                  Novembro de 2026 — Determinismo 100%, Cobertura Integral ONNX &amp; Segurança
-                </strong>
-              </div>
-              <ul
-                style={{
-                  margin: '6px 0 0 18px',
-                  padding: 0,
-                  fontSize: 12,
-                  lineHeight: 1.6,
-                  color: 'var(--texto)',
-                }}
-              >
-                <li>
-                  <strong>Triagem BM25 + Top-12 ONNX em Todo o PDF:</strong> Cobertura integral de
-                  artigos de 30.000+ caracteres com pré-aquecimento singleton do modelo ONNX INT8 e
-                  janela de contexto anafórico entre sentenças do Word.
-                </li>
-                <li>
-                  <strong>Auditoria de Ciclo Único, Normas SUS &amp; Ground Truth:</strong>{' '}
-                  Reconhecimento direto de CONITEC, Portarias MS, ANVISA, ANS, CFM e HL7 FHIR/RNDS,
-                  modo <em>Auditoria Isolada (Somente Leitura)</em> e consulta prioritária a{' '}
-                  <em>Trechos Citados</em> da Biblioteca.
-                </li>
-                <li>
-                  <strong>Ponte Python PDF Layout, OpenXML Nativo &amp; Cirurgia .DOCX:</strong>{' '}
-                  Extração silenciosa de múltiplas colunas e tabelas via Python com fallback
-                  calibrado em PDF.js, leitura de campos CSL/Mendeley/Zotero e editor cirúrgico
-                  unificado de comentários.
-                </li>
-                <li>
-                  <strong>UI Modular, Segurança Electron &amp; Escrita Atômica:</strong> Submódulos
-                  coesos na auditoria, pontes de 1 clique para Leitor/Biblioteca, CSP sem script
-                  inline, <code>sandbox: true</code>, sanitização PowerShell e gravação atômica
-                  completa em OneDrive/nuvem.
-                </li>
-              </ul>
-            </div>
-
-            {/* VERSÃO 1.0.2 */}
-            <div
-              style={{
-                padding: '12px 14px',
-                borderRadius: 8,
-                background: 'var(--fundo)',
-                border: '1px solid var(--borda)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <span
-                  style={{
-                    background: '#475569',
-                    color: '#fff',
-                    fontSize: 11,
-                    fontWeight: 800,
-                    padding: '2px 8px',
-                    borderRadius: 4,
-                  }}
-                >
-                  v1.0.2
-                </span>
-                <strong style={{ fontSize: 13.5 }}>
-                  Novembro de 2026 — Modelo ONNX Forense, Leitura PDF 2 Colunas &amp; Módulos
-                  Clean-Room
-                </strong>
-              </div>
-              <ul
-                style={{
-                  margin: '6px 0 0 18px',
-                  padding: 0,
-                  fontSize: 12,
-                  lineHeight: 1.6,
-                  color: 'var(--texto)',
-                }}
-              >
-                <li>
-                  <strong>
-                    Modelo Semântico ONNX Fine-Tuned (<code>custom-forensic-minilm</code> INT8):
-                  </strong>{' '}
-                  Suporte offline embarcado ao modelo ajustado via Colab para validação bilíngue
-                  PT↔EN.
-                </li>
-                <li>
-                  <strong>Leitura de PDFs em 2 Colunas &amp; Vancouver:</strong> Segmentação
-                  geométrica por calha central, detecção de sobrescritos numéricos e remoção total
-                  de dependências AGPL do backend Python (<code>pdfplumber</code> MIT +{' '}
-                  <code>pypdf</code> BSD).
-                </li>
-                <li>
-                  <strong>Módulos Clean-Room Integrados:</strong> Web Clipper Manifest V3 (
-                  <code>POST /api/v1/clip</code> com token local), Risco de Viés Cochrane RoB 2 /
-                  ROBINS-I com revisão humana obrigatória + trilha SHA-256 e API Pandoc/Quarto (
-                  <code>&gt;= 1.4.0</code> MIT).
-                </li>
-              </ul>
-            </div>
-
-            {/* VERSÃO 1.0.1 */}
-            <div
-              style={{
-                padding: '12px 14px',
-                borderRadius: 8,
-                background: 'var(--fundo)',
-                border: '1px solid var(--borda)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <span
-                  style={{
-                    background: '#475569',
-                    color: '#fff',
-                    fontSize: 11,
-                    fontWeight: 800,
-                    padding: '2px 8px',
-                    borderRadius: 4,
-                  }}
-                >
-                  v1.0.1
-                </span>
-                <strong style={{ fontSize: 13.5 }}>
-                  Novembro de 2026 — Extensão Word (.dotm), Calibração Forense &amp; Manifesto Open
-                  Source
-                </strong>
-              </div>
-              <ul
-                style={{
-                  margin: '6px 0 0 18px',
-                  padding: 0,
-                  fontSize: 12,
-                  lineHeight: 1.6,
-                  color: 'var(--texto)',
-                }}
-              >
-                <li>
-                  <strong>
-                    Extensão Nativa Microsoft Word (<code>.dotm</code> + Ribbon):
-                  </strong>{' '}
-                  Gerador de template com faixa OOXML (<code>customUI14.xml</code>), seletor rápido{' '}
-                  <code>Ctrl+Shift+B</code>, sincronização em lote de campos dinâmicos e leitor
-                  reverso <code>w:instrText</code>.
-                </li>
-                <li>
-                  <strong>Calibração Forense Geral:</strong> Disambiguação de coautores no mesmo
-                  ano, classificação LeNER-Br de sites institucionais e apostilas, reconstrução PDF
-                  multi-página, DeCS/MeSH e estilometria refinada.
-                </li>
-                <li>
-                  <strong>Resolução Direta na Auditoria Reversa:</strong> Botões nos cards para
-                  anexar apostila/PDF local ou confirmar site oficial diretamente na Biblioteca.
-                </li>
-                <li>
-                  <strong>Transparência Apache 2.0:</strong> Inclusão de{' '}
-                  <code>THIRD_PARTY_NOTICES.md</code> e seção de inspirações open source no README.
-                </li>
-              </ul>
-            </div>
-
-            {/* MARCO INTERNO: ERGONOMIA MENDELEY */}
-            <div
-              style={{
-                padding: '12px 14px',
-                borderRadius: 8,
-                background: 'var(--painel)',
-                border: '1px solid var(--borda)',
-                borderLeft: '4px solid #64748b',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <span
-                  style={{
-                    background: '#64748b',
-                    color: '#fff',
-                    fontSize: 11,
-                    fontWeight: 800,
-                    padding: '2px 8px',
-                    borderRadius: 4,
-                  }}
-                >
-                  Marco de Ergonomia
-                </span>
-                <strong style={{ fontSize: 13.5 }}>
-                  Novembro de 2026 — Ergonomia Mendeley &amp; Painel Forense
-                </strong>
-              </div>
-              <ul
-                style={{
-                  margin: '6px 0 0 18px',
-                  padding: 0,
-                  fontSize: 12,
-                  lineHeight: 1.6,
-                  color: 'var(--texto)',
-                }}
-              >
-                <li>
-                  <strong>Activity Rail Permanente (86px):</strong> Novo menu vertical estilo
-                  Mendeley Desktop e Zotero 7 substituindo abas horizontais quebradas.
-                </li>
-                <li>
-                  <strong>Paleta Sóbria Grafite &amp; Carmim Mendeley:</strong> Identidade visual
-                  profissional com ardósia neutra e bordas de 1px.
-                </li>
-                <li>
-                  <strong>Modal de Bibliografia Formatada Expandido (1080px):</strong> Seletor de
-                  escopo (Citadas, Consultadas, Selecionadas, Todas) com cópia rica para o Word.
-                </li>
-                <li>
-                  <strong>Splash Screen Dinâmica Vetorial:</strong> Tela de abertura animada com
-                  livro em perspectiva, órbitas giratórias e temporizador de escape
-                  anti-congelamento.
-                </li>
-                <li>
-                  <strong>Auditoria Reversa Agrupada por Intercorrência:</strong> Classificação
-                  inteligente em IA/DOIs Falsos, Citações Trocadas, Plágio, Citações Órfãs e
-                  Metadados.
-                </li>
-                <li>
-                  <strong>Módulo de Diagnóstico e Versionamento:</strong> Visualização em tempo real
-                  de portas, versões do runtime e histórico de lançamentos.
-                </li>
-              </ul>
-            </div>
-
-            {/* MARCO INTERNO: AUDITORIA FORENSE E WORD SERVER */}
-            <div
-              style={{
-                padding: '12px 14px',
-                borderRadius: 8,
-                background: 'var(--painel)',
-                border: '1px solid var(--borda)',
-                borderLeft: '4px solid #2563eb',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <span
-                  style={{
-                    background: '#2563eb',
-                    color: '#fff',
-                    fontSize: 11,
-                    fontWeight: 800,
-                    padding: '2px 8px',
-                    borderRadius: 4,
-                  }}
-                >
-                  Marco Forense
-                </span>
-                <strong style={{ fontSize: 13.5 }}>
-                  Outubro de 2026 — Auditoria Forense, Word Server &amp; PRISMA 2020
-                </strong>
-              </div>
-              <ul
-                style={{
-                  margin: '6px 0 0 18px',
-                  padding: 0,
-                  fontSize: 12,
-                  lineHeight: 1.6,
-                  color: 'var(--texto)',
-                }}
-              >
-                <li>
-                  <strong>Auditoria Reversa Avançada:</strong> Extração cruzada de citações no texto
-                  Word (.docx) com checagem anti-alucinação de IA e plágio sem aspas.
-                </li>
-                <li>
-                  <strong>Localizador de Citações no PDF:</strong> Leitura automática página a
-                  página do artigo para identificar o parágrafo e a página exata da citação.
-                </li>
-                <li>
-                  <strong>Servidor Local Microsoft Word (Porta 23119):</strong> Inserção dinâmica de
-                  citações no documento Word via manifesto XML local.
-                </li>
-                <li>
-                  <strong>Triagem Sistemática PRISMA 2020:</strong> Fluxo com Identificação, Triagem
-                  e Incluídos, avaliação do texto completo e geração de fluxograma visual
-                  exportável.
-                </li>
-                <li>
-                  <strong>Hub de Buscadores de Saúde:</strong> Conexão direta com PubMed, SciELO,
-                  CAPES, Europe PMC e OpenAlex com cofre de senhas criptografado.
-                </li>
-              </ul>
-            </div>
-
-            {/* VERSÃO 1.0.0 */}
-            <div
-              style={{
-                padding: '12px 14px',
-                borderRadius: 8,
-                background: 'var(--painel)',
-                border: '1px solid var(--borda)',
-                borderLeft: '4px solid #16a34a',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <span
-                  style={{
-                    background: '#16a34a',
-                    color: '#fff',
-                    fontSize: 11,
-                    fontWeight: 800,
-                    padding: '2px 8px',
-                    borderRadius: 4,
-                  }}
-                >
-                  v1.0.0
-                </span>
-                <strong style={{ fontSize: 13.5 }}>
-                  Outubro de 2026 — Lançamento da Plataforma Bibliografia
-                </strong>
-              </div>
-              <ul
-                style={{
-                  margin: '6px 0 0 18px',
-                  padding: 0,
-                  fontSize: 12,
-                  lineHeight: 1.6,
-                  color: 'var(--texto)',
-                }}
-              >
-                <li>
-                  <strong>Arquitetura Desacoplada Electron + React 19:</strong> Persistência atômica
-                  em arquivos JSON individuais na nuvem (OneDrive / Google Drive).
-                </li>
-                <li>
-                  <strong>Varinha Mágica por Identificador:</strong> Resolução automática
-                  instantânea por DOI, PMID e ISBN via Crossref e PubMed.
-                </li>
-                <li>
-                  <strong>Visualizador Nativo PDF.js:</strong> Renderização com marcações coloridas,
-                  anotações de fichamento e PICO clínico.
-                </li>
-                <li>
-                  <strong>Catálogo Unificado BibTeX:</strong> Sincronização em tempo real com
-                  arquivo `library.bib` para interoperabilidade com LaTeX e Overleaf.
-                </li>
-              </ul>
-            </div>
+            ))}
           </div>
         )}
 
