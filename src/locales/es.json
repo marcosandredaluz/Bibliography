@@ -465,7 +465,6 @@
     "Abrir Rol de Artigos na Biblioteca Principal": "Abrir Lista de Artículos en la Biblioteca Principal",
     "Na lista final (Consultada)": "En la lista final (Consultada)",
     "PDF Completo Disponível": "PDF Completo Disponible",
-    "PDF Fechado / Paywall (Metadados Indexados)": "PDF Cerrado / Paywall (Metadatos Indexados)",
     "Abrir o PDF no leitor interno": "Abrir el PDF en el lector interno",
     "Abrir PDF": "Abrir PDF",
     "Pesquisar PDF no Google Acadêmico": "Buscar PDF en Google Académico",
@@ -1030,7 +1029,6 @@
     "Selecione pelo menos um item na tabela.": "Seleccione al menos un elemento en la tabla.",
     "Citação copiada ({0} {1})! Cole no Word.": "¡Cita copiada ({0} {1})! Péguela en Word.",
     "Bibliografia com {0} {1} para o Word!": "¡Bibliografía con {0} {1} para Word!",
-    "{0} novo(s) PDF(s) detectado(s) na pasta e adicionado(s) à biblioteca.": "{0} PDF nuevo(s) detectado(s) en la carpeta y añadido(s) a la biblioteca.",
     "Todos os PDFs da pasta já estão na biblioteca.": "Todos los PDF de la carpeta ya están en la biblioteca.",
     "Nenhum PDF encontrado na pasta.": "No se encontró ningún PDF en la carpeta.",
     "Filtrar {0}…": "Filtrar {0}…",
@@ -1860,6 +1858,17 @@
     "Revisor (nome ou iniciais):": "Revisor (nombre o iniciales):",
     "✓ Conferida em base bibliográfica": "✓ Comprobada en una base bibliográfica",
     "Sem alerta; não conferida em base": "Sin alerta; no comprobada en una base",
-    "Verificar: parece citada no parágrafo": "Verificar: parece citada en el párrafo"
+    "Verificar: parece citada no parágrafo": "Verificar: parece citada en el párrafo",
+    "Nenhuma versão gratuita encontrada nas bases consultadas": "Ninguna versión gratuita encontrada en las bases consultadas",
+    "O site recusou o download automático; baixe pelo navegador e salve na pasta": "El sitio rechazó la descarga automática; descárguelo en el navegador y guárdelo en la carpeta",
+    "O endereço abre uma página sem PDF para baixar": "La dirección abre una página sin PDF para descargar",
+    "O arquivo encontrado não corresponde à obra citada": "El archivo encontrado no corresponde a la obra citada",
+    "O endereço da referência não existe mais": "La dirección de la referencia ya no existe",
+    "O site não respondeu; tente de novo mais tarde": "El sitio no respondió; inténtelo de nuevo más tarde",
+    "Uma das bases de busca não respondeu; tente de novo mais tarde": "Una de las bases de búsqueda no respondió; inténtelo de nuevo más tarde",
+    "Arquivo não baixado nesta auditoria": "Archivo no descargado en esta auditoría",
+    "{0} cópia(s) movida(s) para a lixeira.": "{0} copia(s) movida(s) a la papelera.",
+    "Varredura da pasta: {0} artigo(s) novo(s) cadastrado(s) e {1} arquivo(s) religado(s) à referência que já existia.": "Revisión de la carpeta: {0} artículo(s) nuevo(s) registrado(s) y {1} archivo(s) vinculado(s) a la referencia que ya existía.",
+    "A pasta tem {0} cópia(s) de artigos que já estão na biblioteca (reconhecidas por DOI, título e autores):\n\n{1}\n\nMover as cópias (à esquerda) para a lixeira da biblioteca? O arquivo da direita continua ligado à referência, e as cópias podem ser recuperadas.": "La carpeta tiene {0} copia(s) de artículos que ya están en la biblioteca (reconocidas por DOI, título y autores):\n\n{1}\n\n¿Mover las copias (a la izquierda) a la papelera de la biblioteca? El archivo de la derecha sigue vinculado a la referencia y las copias se pueden recuperar."
   }
 }

@@ -465,7 +465,6 @@
     "Abrir Rol de Artigos na Biblioteca Principal": "在主文献库中打开文章列表",
     "Na lista final (Consultada)": "在文末列表中（已查阅）",
     "PDF Completo Disponível": "完整 PDF 可用",
-    "PDF Fechado / Paywall (Metadados Indexados)": "PDF 未开放 / 付费墙（元数据已索引）",
     "Abrir o PDF no leitor interno": "在内置阅读器中打开 PDF",
     "Abrir PDF": "打开 PDF",
     "Pesquisar PDF no Google Acadêmico": "在 Google 学术中搜索 PDF",
@@ -1030,7 +1029,6 @@
     "Selecione pelo menos um item na tabela.": "请在表格中至少选择一个项目。",
     "Citação copiada ({0} {1})! Cole no Word.": "引用已复制（{0} {1}）！请粘贴到 Word。",
     "Bibliografia com {0} {1} para o Word!": "已为 Word 生成参考文献列表（{0} {1}）！",
-    "{0} novo(s) PDF(s) detectado(s) na pasta e adicionado(s) à biblioteca.": "在文件夹中检测到 {0} 个新 PDF，已添加到文献库。",
     "Todos os PDFs da pasta já estão na biblioteca.": "文件夹中的所有 PDF 均已在文献库中。",
     "Nenhum PDF encontrado na pasta.": "文件夹中未找到 PDF。",
     "Filtrar {0}…": "筛选{0}…",
@@ -1860,6 +1858,17 @@
     "Revisor (nome ou iniciais):": "审阅者（姓名或缩写）：",
     "✓ Conferida em base bibliográfica": "✓ 已在书目数据库中核对",
     "Sem alerta; não conferida em base": "无警示；未在数据库中核对",
-    "Verificar: parece citada no parágrafo": "请核对：似乎引用于段落"
+    "Verificar: parece citada no parágrafo": "请核对：似乎引用于段落",
+    "Nenhuma versão gratuita encontrada nas bases consultadas": "在所查询的数据库中未找到免费版本",
+    "O site recusou o download automático; baixe pelo navegador e salve na pasta": "网站拒绝自动下载；请在浏览器中下载并保存到文件夹",
+    "O endereço abre uma página sem PDF para baixar": "该地址打开的页面没有可下载的 PDF",
+    "O arquivo encontrado não corresponde à obra citada": "找到的文件与所引作品不符",
+    "O endereço da referência não existe mais": "参考文献中的地址已不存在",
+    "O site não respondeu; tente de novo mais tarde": "网站没有响应；请稍后重试",
+    "Uma das bases de busca não respondeu; tente de novo mais tarde": "其中一个检索数据库没有响应；请稍后重试",
+    "Arquivo não baixado nesta auditoria": "本次审核未下载文件",
+    "{0} cópia(s) movida(s) para a lixeira.": "已将 {0} 个副本移至回收站。",
+    "Varredura da pasta: {0} artigo(s) novo(s) cadastrado(s) e {1} arquivo(s) religado(s) à referência que já existia.": "文件夹扫描：新增 {0} 篇文章，{1} 个文件已关联到现有参考文献。",
+    "A pasta tem {0} cópia(s) de artigos que já estão na biblioteca (reconhecidas por DOI, título e autores):\n\n{1}\n\nMover as cópias (à esquerda) para a lixeira da biblioteca? O arquivo da direita continua ligado à referência, e as cópias podem ser recuperadas.": "文件夹中有 {0} 个文献库已有文章的副本（按 DOI、标题和作者识别）：\n\n{1}\n\n是否将左侧的副本移至文献库回收站？右侧的文件仍与参考文献关联，副本可以恢复。"
   }
 }

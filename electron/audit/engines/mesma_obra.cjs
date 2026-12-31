@@ -67,4 +67,4 @@ function encontrarMesmaObra(refs, refDoc) {
   return candidatas[0] || null;
 }
 
-module.exports = { encontrarMesmaObra, institucionalCompativel, arquivoConfirmaObra };
+module.exports = { encontrarMesmaObra, institucionalCompativel, arquivoConfirmaObra, atoDe };

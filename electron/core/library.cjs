@@ -9,6 +9,7 @@ const { gerarInsightsCompletos } = require('../utils/insights.cjs');
 const { sincronizarLibraryBib } = require('../importers/bibtexSync.cjs');
 const { escreverJsonAtomico, copiarArquivoAtomico } = require('./atomicWrite.cjs');
 const { nomeSimples, nomePdfSeguro } = require('./acesso_arquivos.cjs');
+const { acharCopiaIdentica } = require('./pdfs_soltos.cjs');
 const {
   sanitizarCitekey,
   gerarCitekeyBase,
@@ -334,10 +335,27 @@ class Biblioteca {
     this.refs.delete(id);
   }
 
-  /** Copia um PDF para a pasta "pdfs" com o mesmo nome da referência. */
+  /** Liga o PDF à referência; só copia para "pdfs" o arquivo que ainda não está lá, com qualquer nome. */
   async anexarPdf(id, origem) {
     const ref = this.refs.get(id);
     if (!ref) throw new Error('Referência não encontrada');
+    const deOutra = new Set(
+      [...this.refs.values()].filter((r) => r.id !== id && r.pdf).map((r) => r.pdf.toLowerCase())
+    );
+    const livre = (n) => nomePdfSeguro(n) && !n.startsWith('.') && !deOutra.has(n.toLowerCase());
+    const naPasta =
+      path.resolve(path.dirname(origem)).toLowerCase() ===
+      path.resolve(this.p('pdfs')).toLowerCase();
+    const jaExiste =
+      naPasta && livre(path.basename(origem))
+        ? path.basename(origem)
+        : await acharCopiaIdentica(this.p('pdfs'), origem, livre);
+    if (jaExiste) {
+      if (ref.pdf && ref.pdf !== jaExiste && fs.existsSync(this.p('pdfs', ref.pdf))) {
+        await this.mover(this.p('pdfs', ref.pdf), this.p('lixeira'));
+      }
+      return this.atualizar(id, { pdf: jaExiste });
+    }
     let nome = `${id}.pdf`;
     for (let n = 2; fs.existsSync(this.p('pdfs', nome)) && nome !== ref.pdf; n++)
       nome = `${id}-${n}.pdf`;

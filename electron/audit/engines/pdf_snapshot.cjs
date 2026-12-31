@@ -9,6 +9,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const pythonBridge = require('../../core/pythonBridge.cjs');
+const { carregarPdfjs } = require('../../core/ler_pdf.cjs');
 
 function normalizarChave(s) {
   return String(s || '')
@@ -18,7 +19,8 @@ function normalizarChave(s) {
     .replace(/[^a-z0-9]/g, '');
 }
 
-function localizarPdfNoAcervoLocal({ refBib, refDoc, bibliotecaRaiz }) {
+/** @param emUso nomes (minúsculos) de PDFs da biblioteca já ligados a outra referência */
+function localizarPdfNoAcervoLocal({ refBib, refDoc, bibliotecaRaiz, emUso = new Set() }) {
   const pastasAcervo = [
     path.join(bibliotecaRaiz || '', 'pdfs'),
     path.join(os.homedir(), 'Downloads'),
@@ -47,6 +49,8 @@ function localizarPdfNoAcervoLocal({ refBib, refDoc, bibliotecaRaiz }) {
       const arquivos = fs.readdirSync(pasta);
       for (const arq of arquivos) {
         if (!arq.toLowerCase().endsWith('.pdf')) continue;
+        // Mesmo autor e ano não é a mesma obra: o arquivo de outra referência não serve
+        if (pasta === pastasAcervo[0] && emUso.has(arq.toLowerCase())) continue;
         const arqNorm = normalizarChave(arq);
         const arqSemPontoMilhar = arq.toLowerCase().replace(/(\d)\.(\d{3})\b/g, '$1$2');
         const tokensNumArq = new Set(arqSemPontoMilhar.match(/\d+/g) || []);
@@ -115,7 +119,6 @@ function localizarPdfNoAcervoLocal({ refBib, refDoc, bibliotecaRaiz }) {
   return melhorCaminho;
 }
 
-let pdfjsNodePromise = null;
 function formatarLayoutPython(pyLayout, maxChars) {
   if (!pyLayout?.sucesso || !pyLayout?.texto_completo) return '';
   const tabelasTxt = (pyLayout.tabelas || [])
@@ -160,10 +163,7 @@ async function extrairTextoPdfNoNode(caminhoOuBytes, maxCharsOrOpts = 150000, op
         ? await fs.promises.readFile(caminhoOuBytes)
         : null;
     if (!buf || !buf.length) return '';
-    if (!pdfjsNodePromise) {
-      pdfjsNodePromise = import('pdfjs-dist/legacy/build/pdf.mjs').catch(() => null);
-    }
-    const pdfjs = await pdfjsNodePromise;
+    const pdfjs = await carregarPdfjs();
     if (!pdfjs || typeof pdfjs.getDocument !== 'function') return '';
     const tarefa = pdfjs.getDocument({
       data: new Uint8Array(buf),

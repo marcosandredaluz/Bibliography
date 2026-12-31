@@ -136,7 +136,7 @@ async function salvarResultado(biblioteca, id, resultado) {
 
 async function atualizarArtigos(
   biblioteca,
-  { email = '', buscar = buscarTextoCompletoAberto, onProgresso = null } = {}
+  { email = '', buscar = buscarTextoCompletoAberto, localizar = null, onProgresso = null } = {}
 ) {
   return executarComTravaPasta(async () => {
     const inventario = await reconciliarLocal(biblioteca);
@@ -170,7 +170,23 @@ async function atualizarArtigos(
       if (!ref) continue; // excluída enquanto a busca rodava
       const dados = dadosDaReferencia(ref);
       if (onProgresso) onProgresso({ atual: i + 1, total: fila.length, id });
-      // Sem DOI/PMID não dá para garantir que é o mesmo documento: anexar à mão
+      if (localizar) {
+        const achado = await localizar(ref).catch(() => null);
+        if (achado?.ok) {
+          try {
+            if (biblioteca.refs.has(id)) {
+              await biblioteca.anexarPdf(id, achado.caminho);
+              resumo.baixados++;
+            }
+          } catch {
+            resumo.erros++;
+          } finally {
+            fs.rmSync(achado.caminho, { force: true });
+          }
+          continue;
+        }
+      }
+      // Sem DOI/PMID a cascata não garante que é o mesmo documento: anexar à mão
       if (!dados.doi && !dados.pmid) {
         resumo.sem_identificador++;
         continue;

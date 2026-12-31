@@ -118,6 +118,18 @@
     "Suporte à decisão clínica (EBSCO).": "Suporte à decisão clínica (EBSCO).",
     "✓ Conferida em base bibliográfica": "✓ Conferida em base bibliográfica",
     "Sem alerta; não conferida em base": "Sem alerta; não conferida em base",
-    "Verificar: parece citada no parágrafo": "Verificar: parece citada no parágrafo"
+    "Verificar: parece citada no parágrafo": "Verificar: parece citada no parágrafo",
+    "Nenhuma versão gratuita encontrada nas bases consultadas": "Nenhuma versão gratuita encontrada nas bases consultadas",
+    "O site recusou o download automático; baixe pelo navegador e salve na pasta": "O site recusou o download automático; baixe pelo navegador e salve na pasta",
+    "O endereço abre uma página sem PDF para baixar": "O endereço abre uma página sem PDF para baixar",
+    "O arquivo encontrado não corresponde à obra citada": "O arquivo encontrado não corresponde à obra citada",
+    "O endereço da referência não existe mais": "O endereço da referência não existe mais",
+    "O site não respondeu; tente de novo mais tarde": "O site não respondeu; tente de novo mais tarde",
+    "Uma das bases de busca não respondeu; tente de novo mais tarde": "Uma das bases de busca não respondeu; tente de novo mais tarde",
+    "Arquivo não baixado nesta auditoria": "Arquivo não baixado nesta auditoria",
+    "Abrir no navegador": "Abrir no navegador",
+    "{0} cópia(s) movida(s) para a lixeira.": "{0} cópia(s) movida(s) para a lixeira.",
+    "Varredura da pasta: {0} artigo(s) novo(s) cadastrado(s) e {1} arquivo(s) religado(s) à referência que já existia.": "Varredura da pasta: {0} artigo(s) novo(s) cadastrado(s) e {1} arquivo(s) religado(s) à referência que já existia.",
+    "A pasta tem {0} cópia(s) de artigos que já estão na biblioteca (reconhecidas por DOI, título e autores):\n\n{1}\n\nMover as cópias (à esquerda) para a lixeira da biblioteca? O arquivo da direita continua ligado à referência, e as cópias podem ser recuperadas.": "A pasta tem {0} cópia(s) de artigos que já estão na biblioteca (reconhecidas por DOI, título e autores):\n\n{1}\n\nMover as cópias (à esquerda) para a lixeira da biblioteca? O arquivo da direita continua ligado à referência, e as cópias podem ser recuperadas."
   }
 }

@@ -827,6 +827,49 @@ function rotuloEvidencia(oc) {
   return 'Citada no texto; fonte sem texto disponível para comparar';
 }
 
+/** Por que a obra ficou sem arquivo. Sem `tr`, devolve o texto em português (relatório exportado). */
+function motivoSemPdf(r, tr = (pt) => pt) {
+  switch (r.buscaOriginal?.motivo) {
+    case 'sem_endereco':
+      return tr(
+        'Nenhuma versão gratuita encontrada nas bases consultadas',
+        'No free version found in the databases searched'
+      );
+    case 'bloqueado':
+      return tr(
+        'O site recusou o download automático; baixe pelo navegador e salve na pasta',
+        'The site refused the automatic download; download it in the browser and save it to the folder'
+      );
+    case 'pagina_sem_pdf':
+      return tr(
+        'O endereço abre uma página sem PDF para baixar',
+        'The address opens a page with no PDF to download'
+      );
+    case 'outra_obra':
+      return tr(
+        'O arquivo encontrado não corresponde à obra citada',
+        'The file found does not match the cited work'
+      );
+    case 'link_quebrado':
+      return tr(
+        'O endereço da referência não existe mais',
+        'The address in the reference no longer exists'
+      );
+    case 'rede':
+      return tr(
+        'O site não respondeu; tente de novo mais tarde',
+        'The site did not respond; try again later'
+      );
+    case 'base_fora':
+      return tr(
+        'Uma das bases de busca não respondeu; tente de novo mais tarde',
+        'One of the search databases did not respond; try again later'
+      );
+    default:
+      return tr('Arquivo não baixado nesta auditoria', 'File not downloaded in this audit');
+  }
+}
+
 /** Só há "conferida em base" quando uma base externa devolveu a mesma obra. */
 const conferidaEmBase = (r) =>
   ['autenticada', 'autenticada_com_divergencia_campos'].includes(r.statusAutenticidade);
@@ -2843,7 +2886,7 @@ export default function ReverseAuditView({
         `${idx + 1}. **${r.primeiroSobrenome} (${r.ano})** — ${r.tituloOficial || r.tituloBuscado}`
       );
       blocos.push(
-        `   - Status: ${conferidaEmBase(r) ? 'Conferida em base bibliográfica' : 'Sem alerta; não conferida em base bibliográfica'} | ${temPdfArq ? `✓ PDF Completo Disponível (${r.nomeArquivoPdf || refObj?.pdf || 'anexado'})` : '🔒 PDF Fechado/Paywall'}`
+        `   - Status: ${conferidaEmBase(r) ? 'Conferida em base bibliográfica' : 'Sem alerta; não conferida em base bibliográfica'} | ${temPdfArq ? `✓ PDF Completo Disponível (${r.nomeArquivoPdf || refObj?.pdf || 'anexado'})` : `⬇ Sem arquivo: ${motivoSemPdf(r)}${r.buscaOriginal?.abrirEm ? ` — abrir: ${r.buscaOriginal.abrirEm}` : ''}`}`
       );
       if (r.doiOficial) blocos.push(`   - DOI Oficial: https://doi.org/${r.doiOficial}`);
       blocos.push(
@@ -7566,10 +7609,18 @@ export default function ReverseAuditView({
                                   fontSize: 11,
                                 }}
                               >
-                                🔒{' '}
-                                {tr(
-                                  'PDF Fechado / Paywall (Metadados Indexados)',
-                                  'Closed PDF / Paywall (Indexed Metadata)'
+                                ⬇ {motivoSemPdf(r, tr)}
+                                {r.buscaOriginal?.abrirEm && (
+                                  <>
+                                    {' · '}
+                                    <a
+                                      href={r.buscaOriginal.abrirEm}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                    >
+                                      {tr('Abrir no navegador', 'Open in browser')}
+                                    </a>
+                                  </>
                                 )}
                               </span>
                             )}

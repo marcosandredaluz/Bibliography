@@ -1,6 +1,7 @@
 'use strict';
 
 const { OaHttpClient, ehStatusTemporario } = require('./oa_http_client.cjs');
+const { lerInicioDoPdf } = require('../core/ler_pdf.cjs');
 const {
   normalizarDoi,
   normalizarTexto,
@@ -21,17 +22,11 @@ const ORDEM_PADRAO_CASCATA = [
 
 async function extrairPrimeiraPaginaPdfPadrao(buffer) {
   if (!Buffer.isBuffer(buffer)) return '';
-  let parser = null;
   try {
-    const { PDFParse } = require('pdf-parse');
-    parser = new PDFParse({ data: new Uint8Array(buffer) });
-    const parsed = await parser.getText({ partial: [1] });
-    return String(parsed?.text || '').slice(0, 8000);
+    return (await lerInicioDoPdf(buffer)).texto.slice(0, 8000);
   } catch {
-    // PDF ilegível pelo parser: segue sem texto
+    // PDF ilegível pelo leitor: segue sem texto
     return '';
-  } finally {
-    await parser?.destroy?.().catch(() => {});
   }
 }
 

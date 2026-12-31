@@ -62,7 +62,14 @@ const { escreverArquivoAtomico, escreverJsonAtomico } = require('./atomicWrite.c
 const updater = require('./updater.cjs');
 const { recurso } = require('./caminhos.cjs');
 const { SUBPASTAS, exigirPdf, urlWeb } = require('./acesso_arquivos.cjs');
-const { cadastrarPdfsSoltos } = require('./pdfs_soltos.cjs');
+const {
+  cadastrarPdfsSoltos,
+  moverCopiasParaLixeira,
+  copiarSemDuplicar,
+} = require('./pdfs_soltos.cjs');
+const { localizarOriginal } = require('../search/localizar_original.cjs');
+const { salvarPaginaEmPdf } = require('./pagina_pdf.cjs');
+const { extrairTextoPdfNoNode } = require('../audit/engines/pdf_snapshot.cjs');
 const { gerarDocxBibliografia } = require('../word/docx_bibliografia.cjs');
 const {
   iniciarServidorWord,
@@ -126,6 +133,33 @@ async function abrirBiblioteca(caminho, nomeCustomizado) {
 function exigirBiblioteca() {
   if (!biblioteca) throw new Error('Nenhuma pasta de biblioteca configurada.');
   return biblioteca;
+}
+
+/** Procura o original de uma referência da biblioteca e baixa para um arquivo temporário. */
+async function baixarOriginalDaRef(ref, extra = {}) {
+  const csl = ref?.csl || {};
+  const destino = path.join(
+    os.tmpdir(),
+    `bib-oa-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.pdf`
+  );
+  return localizarOriginal(
+    {
+      doi: csl.DOI,
+      pmcid: csl.PMCID,
+      titulo: csl.title,
+      autor: csl.author?.[0]?.family || csl.author?.[0]?.literal || '',
+      ano: csl.issued?.['date-parts']?.[0]?.[0],
+      url: csl.URL,
+      textoOriginal: csl.note,
+      ...extra,
+    },
+    {
+      destino,
+      salvarPagina: salvarPaginaEmPdf,
+      extrairTexto: (caminho) =>
+        extrairTextoPdfNoNode(caminho, { maxChars: 20000, modoRapido: true }),
+    }
+  );
 }
 
 function criarJanela() {
@@ -449,6 +483,7 @@ function registrarIpc() {
     }
     const resumo = await oaBiblioteca.atualizarArtigos(b, {
       email: process.env.OPENALEX_MAILTO || process.env.NCBI_EMAIL || '',
+      localizar: baixarOriginalDaRef,
     });
     if (janela && !janela.isDestroyed()) janela.webContents.send('bib:atualizado');
     return resumo;
@@ -500,6 +535,9 @@ function registrarIpc() {
     const b = exigirBiblioteca();
     return cadastrarPdfsSoltos(b, () => biblioteca === b);
   });
+  h('bib:moverCopiasParaLixeira', async (nomes) =>
+    moverCopiasParaLixeira(exigirBiblioteca(), nomes)
+  );
 
   // Fase 2 & 4: RIS/BibTeX, Unpaywall PDF aberto, Retratação e Rede de Citações
   h('imp:escolherEImportar', async (statusInicial = 'a_ler') => {
@@ -564,23 +602,16 @@ function registrarIpc() {
     const b = exigirBiblioteca();
     const ref = b.refs.get(id);
     if (!ref) throw new Error('Referência não encontrada.');
-    const achado = await importadores.localizarUrlPdfAberto({
-      doi: ref.csl?.DOI,
-      pmid: ref.csl?.PMID,
-    });
-    if (!achado?.urlPdf)
-      throw new Error('Nenhum PDF gratuito (Open Access) encontrado para este artigo.');
-    if (achado.retratado) await b.atualizar(id, { retratado: true });
-    const temp = path.join(os.tmpdir(), `bib-oa-${Date.now()}.pdf`);
+    const achado = await baixarOriginalDaRef(ref);
+    if (!achado.ok) {
+      if (!achado.abrirEm) throw new Error(`${achado.mensagem}.`);
+      await shell.openExternal(achado.abrirEm);
+      return { baixado: false, ref: b.refs.get(id), url: achado.abrirEm };
+    }
     try {
-      await importadores.baixarPdfParaArquivo(achado.urlPdf, temp);
-      const atualizada = await b.anexarPdf(id, temp);
-      await fs.promises.rm(temp, { force: true });
-      return { baixado: true, ref: atualizada, url: achado.urlPdf };
-    } catch {
-      await fs.promises.rm(temp, { force: true });
-      await shell.openExternal(achado.urlPdf);
-      return { baixado: false, ref: b.refs.get(id), url: achado.urlPdf };
+      return { baixado: true, ref: await b.anexarPdf(id, achado.caminho), url: achado.url };
+    } finally {
+      await fs.promises.rm(achado.caminho, { force: true });
     }
   });
 
@@ -995,7 +1026,9 @@ function registrarIpc() {
       try {
         // Antes de buscar fora, religa os PDFs que já estão na pasta
         if (!somenteLeitura) {
-          await oaBiblioteca.reconciliarLocal(b).catch((e) => console.warn(e.message));
+          await cadastrarPdfsSoltos(b, () => biblioteca === b).catch((e) =>
+            console.warn(e.message)
+          );
         }
         const res = await auditor.auditarManuscrito({
           texto,
@@ -1007,6 +1040,7 @@ function registrarIpc() {
           caminhoDocx: caminhoDocxValido,
           pastaProjeto: path.dirname(b.p('caderno.json')),
           signal: signalAtual,
+          salvarPagina: salvarPaginaEmPdf,
           onProgresso: (p) => {
             if (janela && !janela.isDestroyed()) {
               janela.webContents.send('audit:progresso', p);
@@ -1032,45 +1066,49 @@ function registrarIpc() {
     let baixados = 0;
     let copiados = 0;
     let erros = 0;
-    for (const r of refs || []) {
+    const lista = [...(refs || [])];
+    const tratar = async (r) => {
       try {
-        if (r.refBibId) {
-          const refBib = b.refs.get(r.refBibId);
-          if (refBib?.pdf) {
-            const origem = b.p('pdfs', refBib.pdf);
-            const destino = path.join(pastaDestino, refBib.pdf);
-            if (fs.existsSync(origem)) {
-              if (!fs.existsSync(destino)) {
-                await fs.promises.copyFile(origem, destino);
-              }
-              copiados++;
-              continue;
-            }
-          }
+        const refBib = r.refBibId ? b.refs.get(r.refBibId) : null;
+        if (refBib?.pdf && fs.existsSync(b.p('pdfs', refBib.pdf))) {
+          await copiarSemDuplicar(b.p('pdfs', refBib.pdf), pastaDestino, refBib.pdf);
+          copiados++;
+          return;
         }
-        const doiOuUrl =
-          r.doi || r.doiOficial || r.textoOriginal?.match(/https?:\/\/[^\s)>]+/i)?.[0];
-        if (doiOuUrl) {
-          const achado = await importadores.localizarUrlPdfAberto({
-            doi: r.doi || r.doiOficial,
-            titulo: r.tituloOficial || r.tituloBuscado,
-            autor: r.primeiroSobrenome,
-            ano: r.anoBase,
-          });
-          if (achado?.urlPdf) {
-            const nomeArq = `${r.anoBase || 'artigo'}-${(r.primeiroSobrenome || 'autor').toLowerCase().replace(/[^a-z0-9]/g, '-')}.pdf`;
-            const destino = path.join(pastaDestino, nomeArq);
-            await importadores.baixarPdfParaArquivo(achado.urlPdf, destino);
-            baixados++;
-            if (r.refBibId) {
-              await b.anexarPdf(r.refBibId, destino);
-            }
-          }
+        const achado = await baixarOriginalDaRef(refBib, {
+          doi: r.doiOficial || r.doi || refBib?.csl?.DOI,
+          titulo: r.tituloBuscado,
+          tituloOficial: r.tituloOficial,
+          autor: r.primeiroSobrenome,
+          ano: r.anoBase,
+          textoOriginal: r.textoOriginal,
+        });
+        if (!achado.ok) return;
+        try {
+          // O título no nome evita que duas obras do mesmo autor e ano se sobrescrevam
+          const nome = [r.anoBase || 'sem-ano', r.primeiroSobrenome || 'autor', r.tituloBuscado]
+            .join(' ')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .slice(0, 70)
+            .replace(/^-|-$/g, '');
+          await copiarSemDuplicar(achado.caminho, pastaDestino, `${nome}.pdf`);
+          if (refBib) await b.anexarPdf(refBib.id, achado.caminho);
+          baixados++;
+        } finally {
+          await fs.promises.rm(achado.caminho, { force: true });
         }
-      } catch (err) {
+      } catch {
         erros++;
       }
-    }
+    };
+    await Promise.all(
+      Array.from({ length: 4 }, async () => {
+        while (lista.length) await tratar(lista.shift());
+      })
+    );
     if (janela && !janela.isDestroyed()) {
       janela.webContents.send('bib:atualizado');
     }

@@ -340,6 +340,69 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     );
   };
 
+  // Reconhece os PDFs da pasta pelo conteúdo e oferece tirar as cópias; nada sai sem confirmação
+  const varrerPastaDePdfs = async ({ raiz, manual = false }) => {
+    const r = await window.api.bib.detectarNovosPDFs?.();
+    if (!r) return;
+    if (r.criados > 0 || r.religados > 0) {
+      await recarregarBiblioteca();
+      avisar(
+        tr(
+          'Varredura da pasta: {0} artigo(s) novo(s) cadastrado(s) e {1} arquivo(s) religado(s) à referência que já existia.',
+          'Folder scan: {0} new article(s) added and {1} file(s) linked to the reference that already existed.',
+          [r.criados, r.religados]
+        ),
+        'ok',
+        8000
+      );
+    } else if (manual && !r.copias.length) {
+      avisar(
+        r.detectados > 0
+          ? tr(
+              'Todos os PDFs da pasta já estão na biblioteca.',
+              'Every PDF in the folder is already in the library.'
+            )
+          : tr('Nenhum PDF encontrado na pasta.', 'No PDF found in the folder.'),
+        'ok'
+      );
+    }
+    if (!r.copias.length) return;
+
+    // Quem já respondeu "não" para estas mesmas cópias só é perguntado de novo se pedir a varredura
+    const chaveRecusa = `bib_copias_mantidas:${raiz || ''}`;
+    const assinatura = r.copias.map((c) => c.arquivo).join('|');
+    try {
+      if (!manual && localStorage.getItem(chaveRecusa) === assinatura) return;
+    } catch {
+      /* ignorado propositalmente */
+    }
+    const lista = r.copias
+      .slice(0, 12)
+      .map((c) => `• ${c.arquivo}  =  ${c.mantido}`)
+      .join('\n');
+    const resto = r.copias.length > 12 ? `\n… +${r.copias.length - 12}` : '';
+    const aceito = window.confirm(
+      tr(
+        'A pasta tem {0} cópia(s) de artigos que já estão na biblioteca (reconhecidas por DOI, título e autores):\n\n{1}\n\nMover as cópias (à esquerda) para a lixeira da biblioteca? O arquivo da direita continua ligado à referência, e as cópias podem ser recuperadas.',
+        'The folder has {0} copy(ies) of articles already in the library (recognized by DOI, title and authors):\n\n{1}\n\nMove the copies (left) to the library trash? The file on the right stays linked to the reference, and the copies can be recovered.',
+        [r.copias.length, lista + resto]
+      )
+    );
+    if (!aceito) {
+      try {
+        localStorage.setItem(chaveRecusa, assinatura);
+      } catch {
+        /* ignorado propositalmente */
+      }
+      return;
+    }
+    const { movidos } = await window.api.bib.moverCopiasParaLixeira(r.copias.map((c) => c.arquivo));
+    avisar(
+      tr('{0} cópia(s) movida(s) para a lixeira.', '{0} copy(ies) moved to the trash.', [movidos]),
+      'ok'
+    );
+  };
+
   const atualizarTodosArtigos = async () => {
     setAtualizandoArtigos(true);
     avisar(
@@ -431,6 +494,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
         ]),
         'ok'
       );
+      varrerPastaDePdfs({ raiz: estado?.raiz }).catch(() => {});
     } catch (e) {
       avisar(
         tr('Erro ao alternar projeto: {0}', 'Error switching project: {0}', [e.message]),
@@ -548,13 +612,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
             setEstadoAuditoriaState(carregarAuditoriaDoProjeto(estado.raiz));
           }
           try {
-            const resultadoPDFs = await window.api.bib.detectarNovosPDFs?.();
-            if (resultadoPDFs?.criados > 0) {
-              await recarregarBiblioteca();
-              console.log(
-                `[carregarInicial] ${resultadoPDFs.criados} novo(s) PDF(s) detectado(s) na pasta.`
-              );
-            }
+            await varrerPastaDePdfs({ raiz: estado?.raiz });
           } catch {
             /* detecção de PDFs indisponível — ignorado */
           }
@@ -645,6 +703,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
       setCfg(await window.api.config.obter());
       setEstilos(await window.api.cit.estilos());
       avisar(tr('Biblioteca ativa em: {0}', 'Active library: {0}', [caminho]), 'ok');
+      varrerPastaDePdfs({ raiz: estado?.raiz }).catch(() => {});
     } catch (e) {
       avisar(e.message, 'erro');
     }
@@ -1880,31 +1939,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                 className="btn-toolbar-zotero"
                 onClick={async () => {
                   try {
-                    const resultado = await window.api.bib.detectarNovosPDFs?.();
-                    await recarregarBiblioteca();
-                    if (resultado.criados > 0) {
-                      avisar(
-                        tr(
-                          '{0} novo(s) PDF(s) detectado(s) na pasta e adicionado(s) à biblioteca.',
-                          '{0} new PDF(s) found in the folder and added to the library.',
-                          [resultado.criados]
-                        ),
-                        'ok'
-                      );
-                    } else if (resultado.detectados > 0) {
-                      avisar(
-                        tr(
-                          'Todos os PDFs da pasta já estão na biblioteca.',
-                          'Every PDF in the folder is already in the library.'
-                        ),
-                        'ok'
-                      );
-                    } else {
-                      avisar(
-                        tr('Nenhum PDF encontrado na pasta.', 'No PDF found in the folder.'),
-                        'ok'
-                      );
-                    }
+                    await varrerPastaDePdfs({ raiz: bib?.raiz, manual: true });
                   } catch (e) {
                     avisar(e.message, 'erro');
                   }

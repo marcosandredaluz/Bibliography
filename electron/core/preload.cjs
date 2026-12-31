@@ -53,6 +53,7 @@ contextBridge.exposeInMainWorld('api', {
     robConfirmar: (opts) => chamar('bib:robConfirmar', opts),
     robHistorico: () => chamar('bib:robHistorico'),
     detectarNovosPDFs: () => chamar('bib:detectarNovosPDFs'),
+    moverCopiasParaLixeira: (nomes) => chamar('bib:moverCopiasParaLixeira', nomes),
     aoAtualizar: (cb) => {
       const fn = () => cb();
       ipcRenderer.on('bib:atualizado', fn);

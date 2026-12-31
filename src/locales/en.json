@@ -118,6 +118,18 @@
     "Suporte à decisão clínica (EBSCO).": "Clinical decision support (EBSCO).",
     "✓ Conferida em base bibliográfica": "✓ Checked in a bibliographic database",
     "Sem alerta; não conferida em base": "No alert; not checked in a database",
-    "Verificar: parece citada no parágrafo": "Check: it seems to be cited in paragraph"
+    "Verificar: parece citada no parágrafo": "Check: it seems to be cited in paragraph",
+    "Nenhuma versão gratuita encontrada nas bases consultadas": "No free version found in the databases searched",
+    "O site recusou o download automático; baixe pelo navegador e salve na pasta": "The site refused the automatic download; download it in the browser and save it to the folder",
+    "O endereço abre uma página sem PDF para baixar": "The address opens a page with no PDF to download",
+    "O arquivo encontrado não corresponde à obra citada": "The file found does not match the cited work",
+    "O endereço da referência não existe mais": "The address in the reference no longer exists",
+    "O site não respondeu; tente de novo mais tarde": "The site did not respond; try again later",
+    "Uma das bases de busca não respondeu; tente de novo mais tarde": "One of the search databases did not respond; try again later",
+    "Arquivo não baixado nesta auditoria": "File not downloaded in this audit",
+    "Abrir no navegador": "Open in browser",
+    "{0} cópia(s) movida(s) para a lixeira.": "{0} copy(ies) moved to the trash.",
+    "Varredura da pasta: {0} artigo(s) novo(s) cadastrado(s) e {1} arquivo(s) religado(s) à referência que já existia.": "Folder scan: {0} new article(s) added and {1} file(s) linked to the reference that already existed.",
+    "A pasta tem {0} cópia(s) de artigos que já estão na biblioteca (reconhecidas por DOI, título e autores):\n\n{1}\n\nMover as cópias (à esquerda) para a lixeira da biblioteca? O arquivo da direita continua ligado à referência, e as cópias podem ser recuperadas.": "The folder has {0} copy(ies) of articles already in the library (recognized by DOI, title and authors):\n\n{1}\n\nMove the copies (left) to the library trash? The file on the right stays linked to the reference, and the copies can be recovered."
   }
 }

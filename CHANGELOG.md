@@ -4,6 +4,11 @@ Todas as mudanças relevantes do projeto Bibliography são documentadas neste ar
 
 ## [Não lançado]
 
+- **Originais das referências:** a auditoria procura o arquivo de qualquer tipo de obra (artigo, livro, tese, lei, relatório), tenta todos os endereços abertos conhecidos, entra na página quando o link não é o PDF e só aceita o arquivo que confere com a obra. Leis e páginas oficiais sem PDF são salvas em PDF.
+- **Motivo real no lugar de “Fechado/Paywall”:** sem versão gratuita, site que recusou, link quebrado, arquivo de outra obra ou base fora do ar, com o endereço para abrir.
+- **Varredura da pasta:** ao abrir ou trocar de projeto, cada PDF é reconhecido por DOI, título e autores, com qualquer nome; as cópias são apontadas e só vão para a lixeira com confirmação.
+- **PDFs duplicados:** anexar um arquivo que já está na pasta não cria outra cópia, e “Baixar PDFs para a pasta” não sobrescreve obras do mesmo autor e ano.
+- **Leitura de PDF:** um leitor só; antes, dois leitores se anulavam e a auditoria ou a varredura ficava sem ler os arquivos até reiniciar o app.
 - **Auditoria, leitura de citações:** artigo, capítulo, anexo, tabela e `[...]` depois do ano; Vancouver `(1,3)`, Chicago, APA, Harvard, IEEE e ISO 690 em vários idiomas; o ano da obra não é mais trocado pelo da atualização ou revogação.
 - **Auditoria, segunda conferência:** “não citada” ou “sem referência” com indício em contrário aparece como “verificar”, com o lugar no texto.
 - **Auditoria, selos:** “Confirmado no resumo” e “Autenticada” só dizem o que foi conferido; regras escritas para obras específicas foram retiradas.
@@ -11,7 +16,7 @@ Todas as mudanças relevantes do projeto Bibliography são documentadas neste ar
 - **Cascata de acesso aberto:** cache negativo (404 por 7 dias; 429/5xx por 10 min), falta de rede tratada como erro temporário, reserva no OpenAlex por PMID ou título/ISSN e leitura correta da 1ª página do PDF.
 - **Artigos na pasta:** conferência ao iniciar e antes da auditoria; botão “Atualizar artigos”.
 - **Tabela:** botões de PDF simplificados e botão de detalhes só com o ícone; Tutorial atualizado.
-- **Busca por título:** sem DOI/PMID o app não baixa automaticamente, para não anexar o documento errado.
+- **Busca por título:** sem DOI/PMID, o arquivo só é anexado se o conteúdo confirmar título e autor.
 - **Referência duplicada:** autores do PubMed Central deixam de entrar invertidos e a auditoria reencontra obras sem DOI em vez de criar cópia.
 - **Autor institucional:** a auditoria não mistura mais obras diferentes do mesmo órgão e ano; arquivo do computador sem DOI só é anexado se trouxer o título ou o número do ato.
 - **Caminhos:** estilos de citação, suplemento do Word, captura web e backend Python voltam a ser encontrados.

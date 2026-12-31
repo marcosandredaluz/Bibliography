@@ -21,7 +21,8 @@ const {
   extrairIdentificadoresRegionais,
   inferirColecaoScieloPorUrl,
 } = require('../../importers/scielo_bvs_parser.cjs');
-const { localizarUrlPdfAberto, baixarPdfParaArquivo } = require('../../importers/importers.cjs');
+const { localizarOriginal } = require('../../search/localizar_original.cjs');
+const { copiarSemDuplicar } = require('../../core/pdfs_soltos.cjs');
 const { classificarReferenciaHarmonizada } = require('../detectors/lener_br_classifier.cjs');
 const {
   calcularSimilaridadeSemanticaOnnx,
@@ -1042,7 +1043,12 @@ function ehInicioNovaReferencia(linha, bufferAnterior) {
     )
   )
     return true;
-  if (RE_INICIO_AUTOR_INICIAIS.test(s) || RE_INICIO_AUTOR_APA.test(s)) return true;
+  if (
+    RE_INICIO_AUTOR_INICIAIS.test(s) ||
+    RE_INICIO_AUTOR_APA.test(s) ||
+    (RE_AUTOR_UNICO_VANCOUVER.test(s) && (!buf || /[.)\]\d/]\s*$/.test(buf)))
+  )
+    return true;
   if (
     /^(?:BRASIL|MINIST[EÉ]RIO DA SA[UÚ]DE|SECRETARIA MUNICIPAL|SECRETARIA DE ESTADO|INSTITUTO NACIONAL|INSTITUTO FEDERAL|ORGANIZA[CÇ][AÃ]O MUNDIAL|CONASS|CONASEMS|WORLD HEALTH|HL7 INTERNATIONAL|IHE INTERNATIONAL|CURITIBA|GOI[AÁ]S|WHO|S[AÃ]O PAULO|PARAN[AÁ]|SANTA CATARINA|CONSELHO NACIONAL|NATIONAL LIBRARY|VIRGINIA-MARYLAND|SNOMED INTERNATIONAL|INTERNATIONAL ORGANIZATION)\b/i.test(
       s
@@ -1074,6 +1080,10 @@ function ehInicioNovaReferencia(linha, bufferAnterior) {
   }
   return false;
 }
+
+/** Vancouver com um autor só: "Damacena GVC. Título". Sigla de estado não é inicial de autor. */
+const RE_AUTOR_UNICO_VANCOUVER =
+  /^\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’-]+)? (?!(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\.)\p{Lu}{1,3}\. ["“']?\p{Lu}\p{L}*[ :]/u;
 
 function ehLinhaReferenciaValida(linha) {
   const s = sanitizarCamposGerenciadorBibliografia(String(linha || '')).trim();
@@ -1112,7 +1122,8 @@ function ehLinhaReferenciaValida(linha) {
   const comecaComAutor =
     /^(?:\[\d+\]\s*|\d+\.\s*)(?:[A-Za-zÀ-ÿ0-9“"']{2,}|[A-ZÀ-Ú]\.)|^[A-ZÀ-Ú0-9]{2,}/.test(s) ||
     RE_INICIO_AUTOR_INICIAIS.test(s) ||
-    RE_INICIO_AUTOR_APA.test(s);
+    RE_INICIO_AUTOR_APA.test(s) ||
+    RE_AUTOR_UNICO_VANCOUVER.test(s);
   return comecaComAutor;
 }
 
@@ -2509,6 +2520,13 @@ function rotularDecisoesAlertas(lista = [], origemPadrao = null) {
 /**
  * Executa a auditoria reversa e forense completa no texto do manuscrito.
  */
+const pdfsDeOutras = (biblioteca, id) =>
+  new Set(
+    [...biblioteca.refs.values()]
+      .filter((r) => r.pdf && r.id !== id)
+      .map((r) => r.pdf.toLowerCase())
+  );
+
 async function auditarManuscrito({
   texto,
   biblioteca: bibliotecaOriginal,
@@ -2524,6 +2542,7 @@ async function auditarManuscrito({
   anoReferencia = 2026,
   pastaProjeto = null,
   decisoesEditoriais = null,
+  salvarPagina = null,
 }) {
   const biblioteca = somenteLeitura
     ? criarBibliotecaSnapshotSomenteLeitura(bibliotecaOriginal)
@@ -3292,6 +3311,7 @@ async function auditarManuscrito({
       // Parallel local PDF lookup and fast text extraction in Stage 2A to avoid sequential bottlenecks in Stage 2B
       let arqLocalPre = null;
       let textoPdfPre = null;
+      let buscaOriginal = null;
       if (!signal?.aborted && !ehFonteInexistenteOuFalsa) {
         if (refBibRes?.pdf && !refBibRes?.textoExtraido) {
           try {
@@ -3314,6 +3334,7 @@ async function auditarManuscrito({
                 refBib: refBibRes,
                 refDoc,
                 bibliotecaRaiz: biblioteca.raiz,
+                emUso: pdfsDeOutras(biblioteca, refBibRes.id),
               })
             : null;
           if (arqLocal) {
@@ -3328,29 +3349,38 @@ async function auditarManuscrito({
             }
           } else if (buscarEBaixar) {
             try {
-              const urlNaRef =
-                refDoc.textoOriginal?.match(/https?:\/\/[^\s)>]+/i)?.[0] ||
-                refDoc.infoRepositorio?.url;
-              const achado = await localizarUrlPdfAberto({
-                doi: csl?.DOI || refBibRes?.csl?.DOI || refDoc.doi,
-                pmid: csl?.PMID || refBibRes?.csl?.PMID,
-                url: urlNaRef,
-                titulo: refDoc.tituloBuscado,
-                autor: refDoc.primeiroSobrenome,
-                ano: refDoc.anoBase,
-              });
-              if (achado?.urlPdf && !signal?.aborted) {
-                const temp = path.join(
-                  os.tmpdir(),
-                  `audit-${i}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.pdf`
-                );
-                await baixarPdfParaArquivo(achado.urlPdf, temp);
+              const temp = path.join(
+                os.tmpdir(),
+                `audit-${i}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.pdf`
+              );
+              const achado = await localizarOriginal(
+                {
+                  doi: csl?.DOI || refBibRes?.csl?.DOI || refDoc.doi,
+                  pmcid: refDoc.pmcid || csl?.PMCID,
+                  titulo: refDoc.tituloBuscado,
+                  tituloOficial: csl?.title || refBibRes?.csl?.title,
+                  autor: refDoc.primeiroSobrenome,
+                  ano: refDoc.anoBase,
+                  textoOriginal: refDoc.textoOriginal,
+                  url: refDoc.infoRepositorio?.url,
+                },
+                {
+                  destino: temp,
+                  signal,
+                  salvarPagina,
+                  extrairTexto: (c) =>
+                    extrairTextoPdfNoNode(c, { maxChars: 150000, modoRapido: true }),
+                }
+              );
+              if (achado.ok) {
                 pdfTempPath = temp;
-                textoPdfPre = await extrairTextoPdfNoNode(temp, {
-                  maxChars: 150000,
-                  modoRapido: true,
-                });
+                textoPdfPre = achado.texto;
               }
+              buscaOriginal = {
+                motivo: achado.ok ? null : achado.motivo,
+                origem: achado.origem || null,
+                abrirEm: achado.ok ? achado.url : achado.abrirEm,
+              };
             } catch {
               /* ignora falha na extração de PDF baixado */
             }
@@ -3372,6 +3402,7 @@ async function auditarManuscrito({
         pdfTempPath,
         arqLocalPre,
         textoPdfPre,
+        buscaOriginal,
       };
 
       concluidasPrefetch++;
@@ -3432,6 +3463,7 @@ async function auditarManuscrito({
       pdfTempPath,
       arqLocalPre,
       textoPdfPre,
+      buscaOriginal = null,
     } = pre;
 
     if (refDoc.defeitoPreposicaoEntrada) {
@@ -3514,11 +3546,18 @@ async function auditarManuscrito({
     let ocorrenciasEnriquecidas = null;
 
     if (refBib && !ehFonteInexistenteOuFalsa) {
-      if (!refBib.pdf) {
+      // O original já baixado e conferido vem antes da procura por nome de arquivo
+      if (!refBib.pdf && !pdfTempPath) {
         try {
+          const emUso = pdfsDeOutras(biblioteca, refBib.id);
           const arqLocal =
-            arqLocalPre ||
-            localizarPdfNoAcervoLocal({ refBib, refDoc, bibliotecaRaiz: biblioteca.raiz });
+            (arqLocalPre && !emUso.has(path.basename(arqLocalPre).toLowerCase()) && arqLocalPre) ||
+            localizarPdfNoAcervoLocal({
+              refBib,
+              refDoc,
+              bibliotecaRaiz: biblioteca.raiz,
+              emUso,
+            });
           if (arqLocal) {
             const txtCandLocal =
               arqLocal === arqLocalPre && typeof textoPdfPre === 'string'
@@ -3559,10 +3598,7 @@ async function auditarManuscrito({
             }
             if (!somenteLeitura && pastaDestino && fs.existsSync(pastaDestino) && refBib.pdf) {
               try {
-                const destinoPdf = path.join(pastaDestino, refBib.pdf);
-                if (!fs.existsSync(destinoPdf)) {
-                  await fs.promises.copyFile(pdfTempPath, destinoPdf);
-                }
+                await copiarSemDuplicar(pdfTempPath, pastaDestino, refBib.pdf);
               } catch {
                 /* ignora falha ao copiar PDF para destino */
               }
@@ -3633,9 +3669,8 @@ async function auditarManuscrito({
       ) {
         try {
           const origemPdf = biblioteca.p('pdfs', refBib.pdf);
-          const destinoPdf = path.join(pastaDestino, refBib.pdf);
-          if (fs.existsSync(origemPdf) && !fs.existsSync(destinoPdf)) {
-            await fs.promises.copyFile(origemPdf, destinoPdf);
+          if (fs.existsSync(origemPdf)) {
+            await copiarSemDuplicar(origemPdf, pastaDestino, refBib.pdf);
           }
         } catch {
           /* ignora falha ao copiar PDF do acervo local */
@@ -3752,6 +3787,11 @@ async function auditarManuscrito({
         !ehFonteInexistenteOuFalsa && !idsPdfContaminado.has(refBib?.id)
           ? refBib?.pdf || null
           : null,
+      // Baixou, mas a conferência posterior recusou o arquivo
+      buscaOriginal:
+        buscaOriginal && !buscaOriginal.motivo && !refBib?.pdf
+          ? { ...buscaOriginal, motivo: 'outra_obra' }
+          : buscaOriginal,
       retratado: !ehFonteInexistenteOuFalsa && (!!refBib?.retratado || !!refDoc.retratado),
       divergenciaMetadados,
       statusAutenticidade,
