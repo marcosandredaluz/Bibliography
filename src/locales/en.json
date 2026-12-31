@@ -115,6 +115,9 @@
     "Descritores em Ciências da Saúde (português/inglês/espanhol).": "Health Sciences Descriptors (Portuguese/English/Spanish).",
     "Medical Subject Headings – vocabulário do PubMed.": "Medical Subject Headings – PubMed’s vocabulary.",
     "Suporte à decisão clínica (assinatura).": "Clinical decision support (subscription).",
-    "Suporte à decisão clínica (EBSCO).": "Clinical decision support (EBSCO)."
+    "Suporte à decisão clínica (EBSCO).": "Clinical decision support (EBSCO).",
+    "✓ Conferida em base bibliográfica": "✓ Checked in a bibliographic database",
+    "Sem alerta; não conferida em base": "No alert; not checked in a database",
+    "Verificar: parece citada no parágrafo": "Check: it seems to be cited in paragraph"
   }
 }

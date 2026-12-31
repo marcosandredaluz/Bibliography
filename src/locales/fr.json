@@ -463,7 +463,6 @@
     "Rol de Obras em Conformidade & Injeção Automática no Rol de Artigos da Área de Trabalho": "Liste des références conformes et ajout automatique à la liste d'articles de l'espace de travail",
     "Abre a tela principal de artigos filtrando pelas obras auditadas": "Ouvre l'écran principal des articles en filtrant sur les références auditées",
     "Abrir Rol de Artigos na Biblioteca Principal": "Ouvrir la liste d'articles dans la bibliothèque principale",
-    "Em Conformidade (Autenticada)": "Conforme (authentifiée)",
     "Na lista final (Consultada)": "Dans la liste finale (consultée)",
     "PDF Completo Disponível": "PDF complet disponible",
     "PDF Fechado / Paywall (Metadados Indexados)": "PDF fermé / accès payant (métadonnées indexées)",
@@ -1858,6 +1857,9 @@
     "esta obra não tem DOI nem PMID": "cette œuvre n’a ni DOI ni PMID",
     "Sem DOI: adicione manualmente.": "Sans DOI : ajoutez-la manuellement.",
     "Informe quem está revisando (nome ou iniciais) para registrar a avaliação.": "Indiquez qui relit (nom ou initiales) pour enregistrer l'évaluation.",
-    "Revisor (nome ou iniciais):": "Relecteur (nom ou initiales) :"
+    "Revisor (nome ou iniciais):": "Relecteur (nom ou initiales) :",
+    "✓ Conferida em base bibliográfica": "✓ Vérifiée dans une base bibliographique",
+    "Sem alerta; não conferida em base": "Sans alerte ; non vérifiée dans une base",
+    "Verificar: parece citada no parágrafo": "À vérifier : semble citée au paragraphe"
   }
 }

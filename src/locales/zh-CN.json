@@ -463,7 +463,6 @@
     "Rol de Obras em Conformidade & Injeção Automática no Rol de Artigos da Área de Trabalho": "合规文献列表与自动写入工作区文章列表",
     "Abre a tela principal de artigos filtrando pelas obras auditadas": "打开文章主界面，仅显示已审计的文献",
     "Abrir Rol de Artigos na Biblioteca Principal": "在主文献库中打开文章列表",
-    "Em Conformidade (Autenticada)": "合规（已验证）",
     "Na lista final (Consultada)": "在文末列表中（已查阅）",
     "PDF Completo Disponível": "完整 PDF 可用",
     "PDF Fechado / Paywall (Metadados Indexados)": "PDF 未开放 / 付费墙（元数据已索引）",
@@ -1858,6 +1857,9 @@
     "esta obra não tem DOI nem PMID": "该文献没有 DOI 或 PMID",
     "Sem DOI: adicione manualmente.": "无 DOI：请手动添加。",
     "Informe quem está revisando (nome ou iniciais) para registrar a avaliação.": "请填写审阅者（姓名或缩写）以记录评估。",
-    "Revisor (nome ou iniciais):": "审阅者（姓名或缩写）："
+    "Revisor (nome ou iniciais):": "审阅者（姓名或缩写）：",
+    "✓ Conferida em base bibliográfica": "✓ 已在书目数据库中核对",
+    "Sem alerta; não conferida em base": "无警示；未在数据库中核对",
+    "Verificar: parece citada no parágrafo": "请核对：似乎引用于段落"
   }
 }

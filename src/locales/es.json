@@ -463,7 +463,6 @@
     "Rol de Obras em Conformidade & Injeção Automática no Rol de Artigos da Área de Trabalho": "Lista de Obras Conformes e Inserción Automática en la Lista de Artículos del Área de Trabajo",
     "Abre a tela principal de artigos filtrando pelas obras auditadas": "Abre la pantalla principal de artículos filtrada por las obras auditadas",
     "Abrir Rol de Artigos na Biblioteca Principal": "Abrir Lista de Artículos en la Biblioteca Principal",
-    "Em Conformidade (Autenticada)": "Conforme (Autenticada)",
     "Na lista final (Consultada)": "En la lista final (Consultada)",
     "PDF Completo Disponível": "PDF Completo Disponible",
     "PDF Fechado / Paywall (Metadados Indexados)": "PDF Cerrado / Paywall (Metadatos Indexados)",
@@ -1858,6 +1857,9 @@
     "esta obra não tem DOI nem PMID": "esta obra no tiene DOI ni PMID",
     "Sem DOI: adicione manualmente.": "Sin DOI: agréguela manualmente.",
     "Informe quem está revisando (nome ou iniciais) para registrar a avaliação.": "Indique quién revisa (nombre o iniciales) para registrar la evaluación.",
-    "Revisor (nome ou iniciais):": "Revisor (nombre o iniciales):"
+    "Revisor (nome ou iniciais):": "Revisor (nombre o iniciales):",
+    "✓ Conferida em base bibliográfica": "✓ Comprobada en una base bibliográfica",
+    "Sem alerta; não conferida em base": "Sin alerta; no comprobada en una base",
+    "Verificar: parece citada no parágrafo": "Verificar: parece citada en el párrafo"
   }
 }

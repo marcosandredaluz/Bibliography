@@ -232,7 +232,7 @@ function extrairChavesAutorDeCitacao(trechoAutorBruto) {
     coautores = [primeiroBloco];
   } else {
     // Separa coautores por ";", " e ", " & ", " and " ou vírgula entre autores
-    coautores = limpo.split(/\s*;\s*|\s+(?:e|&|and)\s+|\s*,\s*/i).filter(Boolean);
+    coautores = limpo.split(/\s*;\s*|\s+(?:e|&|and|und|et|y)\s+|\s*,\s*/i).filter(Boolean);
     // Se o primeiro elemento for uma sigla contextual de sistema/saúde (ex.: 'APS', 'SUS'), remove-o para pegar o autor real
     while (coautores.length > 1 && SIGLAS_CONTEXTO_NAO_AUTOR.has(normalizarChave(coautores[0]))) {
       coautores.shift();
@@ -297,6 +297,7 @@ function extrairChavesAutorDeCitacao(trechoAutorBruto) {
   const aliases = expandirAliasesAutor(Array.from(aliasesSet));
 
   return {
+    citacaoPeloTitulo: ehCitacaoTitulo,
     autorExibicao: primeiroBloco,
     chavePrincipal,
     chavesAlias: aliases,
@@ -332,6 +333,37 @@ function semOrgaosSubordinados(resto) {
     m = atual.match(RE_ORGAO_SUBORDINADO);
   }
   return atual;
+}
+
+/** "Sem data" em português, inglês e espanhol, reduzido à forma única "s.d."; maiúsculas são iniciais de autor ("Jensen, S. D.") */
+const RE_SEM_DATA =
+  /(?<![A-Za-zÀ-ÿ])(?:n\.\s?d\.|s\.\s?[df]\.|(?<=[[(,]\s?)S\.\s?d\.|[Ss]em\s+data|[Ss]in\s+fecha|[Nn]o\s+date|[Ss]ans\s+date|[Ss]ine\s+data|[Ss]enza\s+data|[Oo]hne\s+Datum|o\.\s?J\.)(?![A-Za-zÀ-ÿ])/g;
+
+/**
+ * Entrada que abre com os autores e, logo depois, a data: APA e Harvard "Silva, A. (2019).",
+ * Chicago "Silva, Ana, and Ivo Reis. 2019.", ISO 690 "SILVA, Ana, 2019a.". Devolve autores e data, ou null.
+ */
+function lerAutoresEDataIniciais(linha) {
+  const s = String(linha || '')
+    .trim()
+    .replace(/^(?:\[\d+\]|\d+\.|\(\d+\))\s+/, '')
+    .replace(RE_SEM_DATA, 's.d.');
+  const m = s.match(
+    /^([^“"”:]{2,400}?)(?:\s*\(|[.,]\s+)((?:19|20)\d\d[a-z]?|s\.d\.)(?:,[^()]{0,30})?(?:\)|[.,]|(?=\s))\s*[.,:]?\s+\S/
+  );
+  if (!m) return null;
+  const autores = m[1].trim();
+  if (!/[A-Za-zÀ-ÿ]{2}/.test(autores) || /\d/.test(autores)) return null;
+  // Só nomes: palavra minúscula comum indica que o título já começou
+  const minusculas = autores.match(/(?<![A-Za-zÀ-ÿ'’.-])[a-zà-ÿ][a-zà-ÿ'’-]*/g) || [];
+  const ligacao =
+    /^(?:de|da|do|dos|das|del|della|di|du|des|la|le|los|las|van|von|der|den|el|al|et|e|y|and|und|of|for|the|on|in|para|em|org|orgs|ed|eds|coord|coords|s)$/;
+  if (minusculas.some((p) => !ligacao.test(p))) return null;
+  // Autor pessoal ou entidade; "SILVA, A. Título Curto, 2019" tem ponto entre autor e título
+  const miolo = autores.replace(/(?<![A-Za-zÀ-ÿ])[A-ZÀ-Ú]\./g, '').replace(/\bet\s+al\./gi, '');
+  if (/\.\s*[A-Za-zÀ-ÿ]{2,}/.test(miolo) && !/\((?:orgs?|eds?|coords?)\.\)/i.test(miolo))
+    return null;
+  return { autores, ano: m[2].toLowerCase() };
 }
 
 function extrairAutorETituloDeReferencia(linha) {
@@ -460,7 +492,11 @@ function extrairAutorETituloDeReferencia(linha) {
       } else if (mPrep) {
         primeiroSegmento = mPrep[2];
       } else {
-        primeiroSegmento = antesVirgula.replace(/\.\s+.*$/, '').trim();
+        // IEEE: iniciais antes do sobrenome ("K. Owens")
+        primeiroSegmento = antesVirgula
+          .replace(/^(?:[A-ZÀ-Ú]\.[\s-]*)+(?=[A-Za-zÀ-ÿ'’-]{2,})/, '')
+          .replace(/\.\s+.*$/, '')
+          .trim();
       }
     }
   }
@@ -657,46 +693,25 @@ function extrairAutorETituloDeReferencia(linha) {
 }
 
 /**
- * Regra R7 e R8: Publicações institucionais com URI/handle devem ser verificadas no repositório.
- * Extrai citação canônica, detecta e audita erratas associadas.
+ * Reconhece o endereço de um repositório institucional (handle). Só identifica o endereço que a
+ * referência declara: não prova que a obra foi aberta nem que o conteúdo confere.
  */
 function verificarHandleRepositorio(linhaOuUri) {
   const s = String(linhaOuUri || '');
-  const mHandle = s.match(/handle\/(\d+\/\d+)/i) || s.match(/ninho\.inca\.gov\.br\/[^\s.]+/i);
-  if (!mHandle) return null;
-
-  const handleId = mHandle[1] || '123456789/17914';
-
-  // Repositório Institucional do INCA - DSpace (handle 123456789/17914)
-  if (handleId === '123456789/17914' || /ninho\.inca\.gov\.br/i.test(s)) {
-    return {
-      handle: '123456789/17914',
-      tipo: 'dspace_inca',
-      repositorio: 'Repositório Institucional do INCA (Ninho)',
-      url: 'https://ninho.inca.gov.br/jspui/handle/123456789/17914',
-      tituloCanonico: 'Estimativa 2026: incidência de câncer no Brasil',
-      anoCanonico: '2026',
-      paginacaoCanonica: '168 p.',
-      editoraCanonica: 'Rio de Janeiro: INCA, 2026',
-      possuiErrata: true,
-      arquivoErrata: 'Errata 2026_1.pdf',
-      errataAuditada: true,
-      errataAfetaMama: false,
-      detalhesErrata:
-        'Errata lida integralmente (2 páginas): corrige tiragem, frase metodológica (p. 36), citação (p. 39), marcadores nas Tabelas 2 e 3, e taxas de tumores de traqueia, brônquio, pulmão, pâncreas, fígado, leucemias e SNC (Tabelas 42, 44, 56, 59, 61). Não afeta dados de câncer de mama feminina (mantidos válidos 78.610 casos novos/ano, taxa 71,57/100 mil e 20.165 óbitos em 2023).',
-      statusAutenticidade: 'repositorio_handle_autenticado',
-      alertaAutenticidade:
-        '🏛 Fonte Institucional Autenticada no Repositório INCA (Handle 123456789/17914) | PDF e Errata auditados',
-    };
-  }
-
+  const mHandle = s.match(/handle\/(\d+(?:\.\d+)*\/[\w.-]*\w)/i);
+  const ehInca = /ninho\.inca\.gov\.br/i.test(s);
+  if (!mHandle && !ehInca) return null;
+  const handle = mHandle ? mHandle[1] : null;
+  const repositorio = ehInca
+    ? 'Repositório Institucional do INCA (Ninho)'
+    : 'Repositório institucional';
   return {
-    handle: handleId,
-    tipo: 'repositorio_generico',
-    url: s.match(/https?:\/\/\S+/)?.[0] || '',
-    possuiErrata: false,
-    statusAutenticidade: 'repositorio_handle_autenticado',
-    alertaAutenticidade: `🏛 Repositório Institucional com Handle (${handleId})`,
+    handle,
+    tipo: ehInca ? 'dspace_inca' : 'repositorio_generico',
+    repositorio,
+    url: (s.match(/https?:\/\/\S+/)?.[0] || '').replace(/[.,;)]+$/, ''),
+    statusAutenticidade: 'repositorio_handle_identificado',
+    alertaAutenticidade: `🏛 ${repositorio}${handle ? ` (Handle ${handle})` : ''} — endereço identificado; conteúdo não conferido`,
   };
 }
 
@@ -843,6 +858,20 @@ function extrairAnoPublicacaoReferencia(linha) {
   );
   s = s.replace(/\b(19\d\d|20\d\d)\s*(?:[-–—/]|a|e|to|and)\s*(19\d\d|20\d\d)\b/gi, ' ');
 
+  // Notas posteriores à publicação ("Atualizado em: 10 dez. 2025", "Revogada pela Lei... de 2017") não são o ano da obra
+  const semNotas = s.replace(
+    /(?<=[.;,\])]\s*)[[(]?(?:(?:[ÚUúu]ltima\s+)?atualiza[cç][aã]o|atualizad[oa]|modificad[oa]|revisad[oa]\s+em|revogad[oa]|alterad[oa]|retificad[oa]|republicad[oa]|consolidad[oa]|(?:obra\s+)?originalmente\s+publicad[oa]|publicad[oa]\s+originalmente|(?:trabalho\s+)?original\s+publicad[oa]|updated|last\s+updated|revised|originally\s+published|original\s+work\s+published)\b[\s\S]*$/i,
+    ' '
+  );
+  if (/\b(?:19|20)\d\d[a-z]?\b/.test(semNotas)) s = semNotas;
+
+  const inicial = lerAutoresEDataIniciais(linha);
+  if (inicial) {
+    const [, base, sufixo] = inicial.ano.match(/^(s\.d\.|\d{4})([a-z]?)$/);
+    return { anoCompleto: inicial.ano, anoBase: base, sufixoAno: sufixo };
+  }
+  s = s.replace(RE_SEM_DATA, 's.d.');
+
   // 6. Procura todos os anos candidatos (inclui colchetes, sufixos a-f, e formatos especiais como [20--a], [s.d.])
   const todosAnos = [
     ...s.matchAll(
@@ -889,6 +918,9 @@ function classificarNaturezaReferencia(linha, doi, metadadoCslEmbutido = null) {
 // ---------- 3. Delimitação de Corpo do Texto, Seção de Referências e Pós-Referências ----------
 function ehTituloSecao(texto) {
   const s = String(texto || '').trim();
+  // Título numerado em subnível pode ser longo: "3.2 O câncer de mama, a perda de seguimento e..."
+  if (/^\d{1,2}(?:\.\d{1,2})+\.?\s+[A-ZÀ-Ú]/.test(s) && !/[.!?;,:]$/.test(s) && s.length <= 170)
+    return s.split(/\s+/).length <= 24;
   if (!s || s.length > 90) return false;
   if (/[.!?;,]$/.test(s)) return false;
   // Nunca trata legendas de figuras/quadros/tabelas, fontes ou células/fórmulas tabulares como títulos de seção
@@ -951,7 +983,7 @@ function ehInicioNovaReferencia(linha, bufferAnterior) {
 
   // Fragmentos de continuação (página isolada, anos isolados, cauda de DOI/URL, linha iniciada em minúscula) nunca iniciam referência
   if (/^\d{1,4}$/.test(s)) return false;
-  if (/^[a-zà-ÿ]/.test(s)) return false;
+  if (/^[a-zà-ÿ]/.test(s) && !lerAutoresEDataIniciais(s)) return false;
   if (/^(?:19|20)\d\d[a-z]?(?:\.|,|;|:|\s|$)/.test(s)) return false;
   if (
     /^\d+(?:\.\d+)?-[a-z0-9-]+/i.test(s) ||
@@ -973,6 +1005,7 @@ function ehInicioNovaReferencia(linha, bufferAnterior) {
     buf &&
     !/\b(?:19\d\d|20\d\d|20--|19--)[a-z]?\b/i.test(buf) &&
     !/\[s\.d\.?\]/i.test(buf) &&
+    buf.search(RE_SEM_DATA) < 0 &&
     !/\b10\.\d{4,9}\/\S+/.test(buf) &&
     !/https?:\/\//.test(buf) &&
     !/www\.\S+/i.test(buf)
@@ -999,6 +1032,8 @@ function ehInicioNovaReferencia(linha, bufferAnterior) {
     )
   )
     return false;
+
+  if (lerAutoresEDataIniciais(s)) return true;
 
   // Início de nova referência ABNT / Vancouver
   if (
@@ -1046,7 +1081,9 @@ function ehLinhaReferenciaValida(linha) {
   if (/^(?:refer[eê]ncias|bibliografia)/i.test(s) && s.length < 45) return false;
 
   // Uma referência válida precisa ter um ano (19xx/20xx) OU um DOI/URL e começar com padrão de autoria
+  if (lerAutoresEDataIniciais(s)) return true;
   const temAnoOuDoi =
+    s.search(RE_SEM_DATA) >= 0 ||
     /\b(19\d\d|20\d\d)[a-f]?\b/.test(s) ||
     /\b10\.\d{4,9}\/\S+/.test(s) ||
     /https?:\/\/\S+/i.test(s) ||
@@ -1073,7 +1110,7 @@ function ehLinhaReferenciaValida(linha) {
 
   // Deve começar com numeração Vancouver ([1], 1.) seguida de autor (inclusive partículas como "da Silva") ou SOBRENOME/INSTITUIÇÃO em maiúsculas
   const comecaComAutor =
-    /^(?:\[\d+\]\s*|\d+\.\s*)[A-Za-zÀ-ÿ0-9“"']{2,}|^[A-ZÀ-Ú0-9]{2,}/.test(s) ||
+    /^(?:\[\d+\]\s*|\d+\.\s*)(?:[A-Za-zÀ-ÿ0-9“"']{2,}|[A-ZÀ-Ú]\.)|^[A-ZÀ-Ú0-9]{2,}/.test(s) ||
     RE_INICIO_AUTOR_INICIAIS.test(s) ||
     RE_INICIO_AUTOR_APA.test(s);
   return comecaComAutor;
@@ -1091,7 +1128,7 @@ function dividirCorpoEReferencias(textoCompleto) {
   }
 
   const reCabecalhoRef =
-    /^(?:\d+(?:\.\d+)*\s*)?(?:refer[eê]ncias(?:\s+bibliogr[aá]ficas)?|bibliografia(?:\s+consultada)?|references|bibliography)\s*:?\s*$/i;
+    /^(?:\d+(?:\.\d+)*\s*)?(?:refer[eê]ncias(?:\s+bibliogr[aá]ficas)?|bibliografia(?:\s+consultada)?|references|bibliography|works\s+cited|literature\s+cited|reference\s+list|obras\s+citadas|trabalhos\s+citados|bibliograf[ií]a|r[eé]f[eé]rences(?:\s+bibliographiques)?|bibliographie|ouvrages\s+cit[eé]s|riferimenti(?:\s+bibliografici)?|opere\s+citate|literaturverzeichnis|literatur|zitierte\s+werke|quellenverzeichnis)\s*:?\s*$/i;
   let indiceRef = -1;
   for (let i = Math.floor(itensComLinha.length * 0.25); i < itensComLinha.length; i++) {
     if (reCabecalhoRef.test(itensComLinha[i].texto)) {
@@ -1278,8 +1315,20 @@ function dividirCorpoEReferencias(textoCompleto) {
   // 3. Agrupa linhas da seção de referências em entradas bibliográficas completas e coesas, reparando DOIs/URLs quebrados em PDF
   const linhasReferenciasBrutas = [];
   let bufferRef = '';
+  // Quando quase toda linha já é uma entrada completa (Word), as demais também são: evita colar a
+  // entrada pelo título ou por partícula minúscula na anterior. Em PDF quebrado a proporção é baixa.
+  const cadaLinhaEhEntrada =
+    fatiaRef.length >= 5 &&
+    fatiaRef.filter((l) => l.length >= 40 && ehLinhaReferenciaValida(l)).length >=
+      fatiaRef.length * 0.7;
+  const ehEntradaMinoritaria = (l) =>
+    cadaLinhaEhEntrada &&
+    l.length >= 40 &&
+    /[.)\]/\w]$/.test(bufferRef.trim()) &&
+    (/\b(?:19|20)\d\d[a-z]?\b/.test(l) || l.search(RE_SEM_DATA) >= 0 || /https?:\/\//.test(l)) &&
+    !/^(?:dispon[ií]vel|available|acess|accessed|doi\b|https?:|v\.|n\.|p\.)/i.test(l);
   for (const l of fatiaRef) {
-    if (ehInicioNovaReferencia(l, bufferRef)) {
+    if (ehInicioNovaReferencia(l, bufferRef) || ehEntradaMinoritaria(l)) {
       if (bufferRef.trim()) {
         linhasReferenciasBrutas.push(bufferRef.trim());
       }
@@ -1460,12 +1509,22 @@ function resolverRefPareadaPorCoautores(infoAutor, anoCompleto, anoBase, refsFin
       if (!filtrarPorAno(r, estrito)) continue;
       const aliasesRef = new Set(r.chavesAutorAlias || [r.chaveAutor]);
       const aliasesCit = infoAutor.chavesAlias || [infoAutor.chavePrincipal];
+      const chaveRef = r.chaveAutor || '';
+      // "Curitiba [...]" remete à entrada pelo título ("CURITIBA lança..."), não ao órgão "CURITIBA."
+      const tituloBate =
+        infoAutor.citacaoPeloTitulo &&
+        chaveRef !== infoAutor.chavePrincipal &&
+        normalizarChave(r.textoOriginal || '').startsWith(infoAutor.chavePrincipal) &&
+        !/^[^.]{2,95}\.\s+(?:Secretaria|Minist|Departamento|Lei|Decreto|Portaria)/.test(
+          r.textoOriginal || ''
+        );
       const principalBate =
-        aliasesRef.has(infoAutor.chavePrincipal) || aliasesCit.includes(r.chaveAutor);
+        tituloBate || aliasesRef.has(infoAutor.chavePrincipal) || aliasesCit.includes(r.chaveAutor);
       const algumAliasBate = aliasesCit.some((al) => al && aliasesRef.has(al));
       if (!principalBate && !algumAliasBate) continue;
 
       let score = principalBate ? 20 : 8;
+      if (tituloBate) score += 40;
       for (const al of aliasesCit) {
         if (al && aliasesRef.has(al)) score += 6;
       }
@@ -1577,6 +1636,17 @@ function detectarEstiloBibliograficoLista(refsMapeadas = []) {
 }
 
 // ---------- 4. Extração de Citações no Corpo do Texto (ABNT + Vancouver Numérico) e Alertas de Forma ----------
+/** O que pode vir depois do ano: página, artigo de lei, capítulo, anexo, tabela, "grifo nosso"... */
+const RE_COMPLEMENTO_CITACAO =
+  /^(?:(?:p|pp|p[aá]gs?|p[aá]ginas?|pages?|fls?|f|arts?|artigos?|articles?|par|par[aá]grafos?|paras?|paragraphs?|incs?|incisos?|al|al[ií]neas?|caps?|cap[ií]tulos?|chap|ch|chapters?|vols?|v|t|tomo|n|se[cç][aã]o|se[cç][oõ]es|sec|sections?|anexos?|annex|ap[eê]ndices?|appendix|tabs?|tabelas?|tables?|figs?|figuras?|figures?|quadros?|gr[aá]ficos?|item|itens|cl[aá]usulas?|s[uú]mula|considerandos?|on-?line|no\s+prelo|in\s+press|grifos?|tradu[cç][aã]o|[eê]nfase|destaques?|passim|slides?|notas?|loc|local|posi[cç][aã]o|s\.\s*p)(?=[\s.,:;º°ª\d]|$)|§|\d+(?:\s*[-–]\s*\d+)?$)/i;
+
+function paginaDoComplemento(complemento) {
+  const m = String(complemento || '').match(
+    /(?:^|[\s,;])(?:pp?|p[aá]gs?|p[aá]ginas?|pages?)\.?\s*(\d+(?:-\d+)?)|^(\d+(?:-\d+)?)$/i
+  );
+  return m ? m[1] || m[2] : null;
+}
+
 function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
   const citacoes = [];
   const alertasFormaAbnt = [];
@@ -1669,6 +1739,43 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
   const maxRefNumerada =
     refsPorNumero.size > 0 ? Math.max(...refsPorNumero.keys()) : Math.max(refsFinais.length, 150);
 
+  // Lista numerada cujas chamadas aparecem entre parênteses: "(1)", "(1,3)", "(4-6)" (Vancouver, ISO 690)
+  const reParentesesNum = /\(\s*(\d{1,3}(?:\s*[,;–—-]\s*\d{1,3})*)\s*\)/g;
+  const numerosValidos = (expr) => {
+    const nums = expr.split(/[^\d]+/).map(Number);
+    return nums.every((n) => n >= 1 && n <= maxRefNumerada + 3);
+  };
+  // Enumeração "(1) coletar; (2) limpar" abre item: vem no início ou após dois-pontos, ponto e vírgula ou "e"
+  // "43 (19,5)" é contagem com percentual, não chamada; "em 2019 (12)" continua valendo
+  const ehEnumeracao = (texto, pos, fim) => {
+    const antes = texto.slice(0, pos);
+    if (/[\d%]\s*$/.test(antes) && !/(?<!\d)(?:19|20)\d\d\s*$/.test(antes)) return true;
+    return (
+      /(?:^|[:;]|[;,]\s+(?:e|and|y|ou|or))\s*$/.test(antes) &&
+      /^\s+[A-Za-zÀ-ÿ]/.test(texto.slice(fim))
+    );
+  };
+  let semVirgulaPareadas = 0;
+  let numericaEntreParenteses = false;
+  if (refsPorNumero.size >= 3 && refsPorNumero.size >= refsFinais.length * 0.6) {
+    const citadas = new Set();
+    let colchetes = 0;
+    let autorData = 0;
+    for (const p of paragrafos) {
+      const texto = typeof p === 'string' ? p : p.texto || '';
+      colchetes += (texto.match(/\[\s*\d{1,3}(?:\s*[,;–—-]\s*\d{1,3})*\s*\]/g) || []).length;
+      autorData += (texto.match(/\([^()]*[A-Za-zÀ-ÿ.],?\s(?:19|20)\d\d[a-z]?\)/g) || []).length;
+      for (const x of texto.matchAll(reParentesesNum)) {
+        if (numerosValidos(x[1]) && !ehEnumeracao(texto, x.index, x.index + x[0].length))
+          x[1].split(/[^\d]+/).forEach((n) => citadas.add(n));
+      }
+    }
+    numericaEntreParenteses =
+      citadas.size > colchetes &&
+      citadas.size > autorData &&
+      citadas.size >= Math.max(3, refsPorNumero.size * 0.3);
+  }
+
   // Função auxiliar para dividir parágrafo em frases sem quebrar após "et al.", "v.", "n.", "p.", "fig.", etc.
   const dividirEmFrasesSemQuebrarAbreviaturas = (textoPar) => {
     const protegido = String(textoPar || '').replace(
@@ -1713,7 +1820,11 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
 
     const frases = dividirEmFrasesSemQuebrarAbreviaturas(par);
     for (let idxFrase = 0; idxFrase < frases.length; idxFrase++) {
-      const frase = frases[idxFrase];
+      const frase = frases[idxFrase]
+        .replace(/\([^()]*(?:\([^()]*\)[^()]*)*\)/g, (trecho) =>
+          trecho.replace(RE_SEM_DATA, 's.d.')
+        )
+        .replace(/(?<=[A-Za-zÀ-ÿ])’(?=[A-Za-zÀ-ÿ])/g, "'");
       if (
         /^\s*(?:fonte|nota)\s*:\s*(?:elaborad[oa]|produzid[oa]|organizad[oa]|autoria\s+pr[oó]pria)/i.test(
           frase
@@ -1769,10 +1880,16 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
 
       // 1) Parentéticas ABNT: (AUTOR..., 2020a, p. 12) ou (ENTIDADE, [20--?])
       const rePar =
-        /\(([^()]{2,220}?(?:\[?(?:19\d\d|20\d\d|20--)[a-z]?\]?|\[?s\.d\.\]?)[^()]{0,40})\)/gi;
+        /\(([^()]{2,220}?(?:\[?(?:19\d\d|20\d\d|20--)[a-z]?\]?|\[?s\.d\.\]?)[^()]{0,160})\)/gi;
       let m;
-      while ((m = rePar.exec(frase)) !== null) {
-        const interior = m[1];
+      // Sigla entre parênteses dentro da própria citação: "(Organização Mundial da Saúde (OMS), 2020)"
+      const fraseSemSiglas = frase.replace(
+        /(\([^()]*)\((?![^()]*(?:19|20)\d\d)[^()]*\)([^()]*\))/g,
+        '$1$2'
+      );
+      while ((m = rePar.exec(fraseSemSiglas)) !== null) {
+        // Supressão de título na NBR 10520: "Curitiba [...]" equivale a "Curitiba..."
+        const interior = m[1].replace(/\s*\[\s*(?:\.\.\.|…)\s*\]/g, '...');
         const partes = [];
         let buffer = '';
         for (const fatia of interior.split(';')) {
@@ -1784,7 +1901,15 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
         }
         if (buffer.trim()) partes.push(buffer.trim());
 
-        for (const parte of partes) {
+        for (const parteBruta of partes) {
+          // Chicago e ISO 690 não usam vírgula antes da data: "(Silva et al. 2019, 45)"
+          const semVirgula = !/,\s*\[?(?:(?:19|20)\d\d|20--|s\.d\.)/i.test(parteBruta);
+          const parte = semVirgula
+            ? parteBruta.replace(
+                /^(.*?[A-Za-zÀ-ÿ.])\s+((?:19|20)\d\d[a-z]?|s\.d\.)(?=\s*(?:[,:]|$))/i,
+                '$1, $2'
+              )
+            : parteBruta;
           // Suporta também múltiplos anos separados por vírgula para o mesmo autor: (Autor, 2024, 2026b)
           const mMultiAno = parte.match(
             /^([A-ZÀ-Ú0-9][A-Za-zÀ-ÿ0-9\s.,;&'-]{1,95}?)\s*,\s*((?:19\d\d|20\d\d|20--)[a-z]?(?:\s*,\s*(?:19\d\d|20\d\d|20--)[a-z]?)+)$/i
@@ -1797,8 +1922,9 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
 
           for (const subParte of subPartes) {
             const mItem = subParte.match(
-              /^([A-ZÀ-Ú0-9][A-Za-zÀ-ÿ0-9\s.,;&'-]{1,95}?)\s*,\s*(\[?(?:19\d\d|20\d\d|20--)[a-z]?\]?|\[?s\.d\.\]?)(?:\s*,\s*(?:p\.?|p[aá]g\.?|pp\.?)\s*(\d+(?:-\d+)?))?$/i
+              /^([A-ZÀ-Ú0-9][A-Za-zÀ-ÿ0-9\s.,;&'-]{1,95}?)\s*,\s*(\[?(?:19\d\d|20\d\d|20--)[a-z]?\]?|\[?s\.d\.\]?)(?:\s*[,:]\s*(.+))?$/i
             );
+            if (mItem?.[3] && !RE_COMPLEMENTO_CITACAO.test(mItem[3].trim())) continue;
             // (2017, 2023) sozinho é só a data de uma citação narrativa, não um autor
             if (!mItem || !/[A-Za-zÀ-ÿ]/.test(mItem[1])) continue;
             const infoAutor = extrairChavesAutorDeCitacao(mItem[1]);
@@ -1811,13 +1937,18 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
             }
             const anoCompleto = mItem[2].replace(/[\[\]]/g, '').toLowerCase(); // eslint-disable-line no-useless-escape
             const anoBase = anoCompleto.slice(0, 4);
-            const paginaDeclarada = mItem[3] || null;
+            const paginaDeclarada = paginaDoComplemento(mItem[3]);
             const refCorrespondente = resolverRefPareadaPorCoautores(
               infoAutor,
               anoCompleto,
               anoBase,
               refsFinais
             );
+            // Sem a vírgula, "(Curitiba 2020)" pode ser só lugar e data: exige par
+            // na lista, "et al." ou que o documento já tenha mostrado usar essa forma
+            if (semVirgula && refCorrespondente) semVirgulaPareadas++;
+            if (semVirgula && !refCorrespondente && !infoAutor.temEtAl && semVirgulaPareadas < 3)
+              continue;
             const chaveUnificada = refCorrespondente
               ? refCorrespondente.chave
               : `${infoAutor.chavePrincipal}:${anoCompleto}`;
@@ -1847,8 +1978,14 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
 
       // 2) Narrativas ABNT/Vancouver (usa (?<![A-Za-zÀ-ÿ0-9_]) para aceitar sobrenomes acentuados como Órgão/Ávila sem /i global)
       const reNar =
-        /(?<![A-Za-zÀ-ÿ0-9_])([A-ZÀ-Ú][A-Za-zÀ-ÿ0-9'.-]+(?:(?:\s+(?:de|da|do|dos|das|van|von|del|e|&|and)\s+|\s*,\s*|\s+)[A-ZÀ-Ú][A-Za-zÀ-ÿ0-9'.-]+)*(?:\s+[Ee][Tt]\s+[Aa][Ll]\.?)?)\s*\(\s*(\[?(?:19\d\d|20\d\d|20--)[a-zA-Z]?\]?(?:\s*[,;]\s*(?:19\d\d|20\d\d)[a-zA-Z]?)*|\[?[Ss]\.[Dd]\.\]?)(?:\s*,\s*(?:[Pp](?:[ÁáAa][Gg])?\.?|[Pp]{2}\.?)\s*(\d+(?:-\d+)?))?\s*\)/g;
-      while ((m = reNar.exec(frase)) !== null) {
+        /(?<![A-Za-zÀ-ÿ0-9_])([A-ZÀ-Ú][A-Za-zÀ-ÿ0-9'.-]+(?:(?:\s+(?:de|da|do|dos|das|van|von|del|e|&|and|und|et|y)\s+|\s*,\s*|\s+)[A-ZÀ-Ú][A-Za-zÀ-ÿ0-9'.-]+)*(?:\s+[Ee][Tt]\s+[Aa][Ll]\.?)?)\s*\(\s*(\[?(?:19\d\d|20\d\d|20--)[a-zA-Z]?\]?(?:\s*[,;]\s*(?:19\d\d|20\d\d)[a-zA-Z]?)*|\[?[Ss]\.[Dd]\.\]?)(?:\s*[,:]\s*([^()]{1,160}?))?\s*\)/g;
+      // "Instituto Nacional de Câncer (Brasil) (2018)": a jurisdição não separa o autor da data
+      const fraseNar = frase.replace(
+        /\s*\([A-ZÀ-Ú][^()\d]{1,30}\)(?=\s*\(\s*\[?(?:(?:19|20)\d\d|20--|s\.d\.))/g,
+        ''
+      );
+      while ((m = reNar.exec(fraseNar)) !== null) {
+        if (m[3] && !RE_COMPLEMENTO_CITACAO.test(m[3].trim())) continue;
         let autLimpo = m[1]
           .replace(
             /^(?:(?:por\s+outro\s+lado|al[eé]m\s+disso|adicionalmente|outrossim)\s*,\s*)?(?:(?:segundo|conforme|consoante|como|para|de\s+acordo\s+com|em|no\s+estudo\s+de|nos\s+estudos\s+de)\s+)?(?:(?:o|a|os|as)\s+)?(?:(?:dados|diretrizes|relat[oó]rio|estudos?|pesquisas?|orienta[cç][oõ]es)\s+d[ea]\s+)?(?:(?:apontad[oa]|verificad[oa]|demonstrad[oa]|relatad[oa]|descrit[oa])\s+por\s+)?(?:(?:o|a|os|as)\s+)?/i,
@@ -1865,7 +2002,7 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
         for (const anoItem of m[2].split(/\s*[,;]\s*/)) {
           const anoCompleto = anoItem.replace(/[\[\]]/g, '').toLowerCase(); // eslint-disable-line no-useless-escape
           const anoBase = anoCompleto.slice(0, 4);
-          const paginaDeclarada = m[3] || null;
+          const paginaDeclarada = paginaDoComplemento(m[3]);
           let autAno = autLimpo;
           let infoAutor = extrairChavesAutorDeCitacao(autAno);
           while (autAno.includes(',') && refsFinais.length > 0) {
@@ -1950,7 +2087,7 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
 
       // 2b) Narrativas com colchetes diretos: Autor [20--a], Órgão, [20--b], Organizacao [2021] (aceita iniciais acentuadas, sem /i global)
       const reNarColchetes =
-        /(?<!\()(?<![A-Za-zÀ-ÿ0-9_])([A-ZÀ-Ú][A-Za-zÀ-ÿ0-9'.-]+(?:(?:\s+(?:de|da|do|dos|das|van|von|del|e|&|and)\s+|\s*,\s*|\s+)[A-ZÀ-Ú][A-Za-zÀ-ÿ0-9'.-]+)*(?:\s+[Ee][Tt]\s+[Aa][Ll]\.?)?)(?:,\s*|\s+)\[\s*((?:19\d\d|20\d\d|20--)[a-zA-Z]?|[Ss]\.[Dd]\.)(?:\s*,\s*(?:[Pp](?:[ÁáAa][Gg])?\.?|[Pp]{2}\.?)\s*(\d+(?:-\d+)?))?\s*\](?!\))/g;
+        /(?<!\()(?<![A-Za-zÀ-ÿ0-9_])([A-ZÀ-Ú][A-Za-zÀ-ÿ0-9'.-]+(?:(?:\s+(?:de|da|do|dos|das|van|von|del|e|&|and|und|et|y)\s+|\s*,\s*|\s+)[A-ZÀ-Ú][A-Za-zÀ-ÿ0-9'.-]+)*(?:\s+[Ee][Tt]\s+[Aa][Ll]\.?)?)(?:,\s*|\s+)\[\s*((?:19\d\d|20\d\d|20--)[a-zA-Z]?|[Ss]\.[Dd]\.)(?:\s*,\s*(?:[Pp](?:[ÁáAa][Gg])?\.?|[Pp]{2}\.?)\s*(\d+(?:-\d+)?))?\s*\](?!\))/g;
       while ((m = reNarColchetes.exec(frase)) !== null) {
         const autLimpo = m[1]
           .replace(
@@ -2015,7 +2152,12 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
       while ((m = reColchetesNum.exec(frase)) !== null) {
         expressoesNumericas.push({ bruto: m[0], expr: m[1] });
       }
-      if (!objPar.ehCelulaTabela) {
+      if (numericaEntreParenteses) {
+        for (const x of frase.matchAll(reParentesesNum)) {
+          if (numerosValidos(x[1]) && !ehEnumeracao(frase, x.index, x.index + x[0].length))
+            expressoesNumericas.push({ bruto: x[0], expr: x[1] });
+        }
+      } else if (!objPar.ehCelulaTabela) {
         const reParentesesMultiNum =
           /(?<!\d\s*)\(\s*(\d{1,3}(?:\s*,\s+\d{1,3})*(?:\s*,\s+\d{1,3}|\s+e\s+\d{1,3}))\s*\)/gi;
         while ((m = reParentesesMultiNum.exec(frase)) !== null) {
@@ -2057,7 +2199,10 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
       }
 
       for (const itemNum of expressoesNumericas) {
-        const nums = expandirIntervalosNumericosVancouver(itemNum.expr, maxRefNumerada);
+        const nums = expandirIntervalosNumericosVancouver(
+          itemNum.expr,
+          maxRefNumerada + (numericaEntreParenteses ? 3 : 0)
+        );
         for (const n of nums) {
           const refAlvo = refsPorNumero.get(n);
           const autorExib = refAlvo ? `[${n}] ${refAlvo.primeiroSobrenome}` : `Referência [${n}]`;
@@ -2096,12 +2241,87 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
 }
 
 /** Analisa cada entrada da seção final de Referências com extração precisa de ano de publicação, autor, número Vancouver, título e metadados CSL-JSON embutidos. */
+/** Texto para busca tolerante: sem acento, minúsculo, mantendo a pontuação. */
+const paraBusca = (s) =>
+  String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+const escaparRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Segunda conferência antes de afirmar "não citada": procura autor e ano próximos no corpo,
+ * fora das citações já reconhecidas. Devolve o lugar para o usuário verificar, ou null.
+ */
+function localizarMencaoProvavel(ref, paragrafosCorpo, citacoes = [], exigirAno = true) {
+  const nome = paraBusca(ref.primeiroSobrenome)
+    .replace(/[.…]+$/, '')
+    .trim();
+  const ano = String(ref.ano || '').toLowerCase();
+  if (nome.length < 3) return null;
+  if (!exigirAno) {
+    // Citações pouco lidas neste documento (norma sem ano, como a MLA): basta o nome aparecer
+    const reNome = new RegExp(`(?<![a-z0-9])${escaparRe(nome)}(?![a-z0-9]).{0,40}`);
+    for (const p of paragrafosCorpo) {
+      const m = paraBusca(p.texto).match(reNome);
+      if (m)
+        return { numParagrafo: p.numParagrafo, numLinha: p.numLinha, secao: p.secao, trecho: m[0] };
+    }
+    return null;
+  }
+  if (!/^(?:19|20)\d\d[a-z]?$/.test(ano)) return null;
+  const re = new RegExp(
+    `(?<![a-z0-9])${escaparRe(nome)}(?![a-z0-9])[^.!?]{0,20}(?:et al\\.)?[^!?]{0,60}?(?<!\\d)${ano}(?![a-z0-9])`
+  );
+  for (const p of paragrafosCorpo) {
+    let texto = paraBusca(p.texto);
+    if (!texto.includes(ano)) continue;
+    for (const c of citacoes) {
+      if (c.numParagrafo !== p.numParagrafo) continue;
+      texto = texto.replace(paraBusca(c.bruto).replace(/^\(|\)$/g, ''), ' # ');
+    }
+    const m = texto.match(re);
+    if (m)
+      return { numParagrafo: p.numParagrafo, numLinha: p.numLinha, secao: p.secao, trecho: m[0] };
+  }
+  return null;
+}
+
+/** Antes de afirmar "sem referência": há entrada do mesmo autor que contenha o ano citado? */
+function localizarReferenciaProvavel(citacao, refsFinais) {
+  const nome = paraBusca(citacao.autor)
+    .replace(/\s*et al\.?.*$/, '')
+    .split(/[;,]/)[0]
+    .trim();
+  if (nome.length < 3) return null;
+  const ano = String(citacao.anoBase || '');
+  const achada = refsFinais.find((r) => {
+    const texto = paraBusca(r.textoOriginal).replace(/\bacesso em[\s\S]*$|\baccessed[\s\S]*$/, '');
+    return (
+      texto.replace(/^[\d.\s[\]]+/, '').startsWith(nome) &&
+      new RegExp(`(?<!\\d)${escaparRe(ano)}(?!\\d)`).test(texto.replace(/https?:\S+/g, ' '))
+    );
+  });
+  return achada ? achada.textoOriginal : null;
+}
+
 function analisarLinhasReferencias(linhas, mapaCslEmbutido = obterUltimoMapaCslDocx()) {
   const linhasExpandidas = separarReferenciasNumeradasConcatenadas(linhas);
   const entradas = [];
+  // Numa lista bem formada, a entrada sem autor (começa pelo título) também é referência
+  const listaBemFormada =
+    linhasExpandidas.length >= 5 &&
+    linhasExpandidas.filter(ehLinhaReferenciaValida).length >= linhasExpandidas.length * 0.7;
+  const ehEntradaPorTitulo = (l) =>
+    listaBemFormada &&
+    l.length >= 40 &&
+    /^[“"«„A-ZÀ-Ú]/.test(l) &&
+    (/\((?:19|20)\d\d[a-z]?\)|,\s*(?:19|20)\d\d[a-z]?\.|https?:\/\//.test(l) ||
+      l.search(RE_SEM_DATA) >= 0) &&
+    !/^(?:esta|este|o\s+texto|nota|obs)\b/i.test(l);
   for (const lBruta of linhasExpandidas) {
     const l = sanitizarCamposGerenciadorBibliografia(lBruta).trim();
-    if (!ehLinhaReferenciaValida(l)) continue;
+    if (!ehLinhaReferenciaValida(l) && !ehEntradaPorTitulo(l)) continue;
 
     let doi = normalizarDoi(l);
     const mPmc = l.match(
@@ -2195,222 +2415,6 @@ function analisarLinhasReferencias(linhas, mapaCslEmbutido = obterUltimoMapaCslD
 /**
  * Verifica se há extrapolações finas ou imprecisões metodológicas conhecidas entre a frase do Word e o texto do artigo.
  */
-function verificarPrecisaoMetodologicaFina(oc, rm, textoArtigoCompleto) {
-  const avisos = [];
-  const fNorm = String(oc.fraseContexto || '').toLowerCase();
-  const aNorm = String(textoArtigoCompleto || '').toLowerCase();
-
-  // Caso 1: Reece et al. (2021) — "18 publications reporting on 17 studies... All studies were conducted in the United States, except one study from the Netherlands" (16 nos EUA + 1 nos Países Baixos = 17 estudos no total)
-  if (
-    rm.chaveAutor === 'reece' &&
-    /dezessete\s+estudos\s+dos\s+estados\s+unidos\s+e\s+um\s+dos\s+pa[ií]ses\s+baixos/i.test(
-      oc.fraseContexto
-    )
-  ) {
-    avisos.push({
-      tipo: 'precisao_quantitativa',
-      numParagrafo: oc.numParagrafo,
-      numLinha: oc.numLinha,
-      secao: oc.secao,
-      autorCitado: `${rm.primeiroSobrenome} (${rm.ano})`,
-      fraseWord: oc.fraseContexto,
-      mensagem: `🔎 Ajuste de Precisão Numérica (${rm.primeiroSobrenome}, ${rm.ano}): No Parágrafo §${oc.numParagrafo}, o texto diz "reunindo dezessete estudos dos Estados Unidos e um dos Países Baixos" (o que somaria 18 estudos). O resumo original de Reece et al. (2021) informa: "Eighteen publications reporting on 17 studies... All studies were conducted in the United States, except one study from the Netherlands" (são 17 estudos no total: 16 nos EUA e 1 nos Países Baixos).`,
-    });
-  }
-
-  // Caso 2: Tomazelli et al. (2023) — perda de seguimento especificamente de "lesões benignas" ("high benign lesion loss to follow-up")
-  if (
-    rm.chaveAutor === 'tomazelli' &&
-    /perda\s+de\s+seguimento\s+em\s+les[oõ]es\s+que\s+demandavam/i.test(oc.fraseContexto) &&
-    !/benign/i.test(oc.fraseContexto)
-  ) {
-    avisos.push({
-      tipo: 'precisao_conceitual',
-      numParagrafo: oc.numParagrafo,
-      numLinha: oc.numLinha,
-      secao: oc.secao,
-      autorCitado: `${rm.primeiroSobrenome} (${rm.ano})`,
-      fraseWord: oc.fraseContexto,
-      mensagem: `🔎 Sugestão de Precisão Conceitual (${rm.primeiroSobrenome}, ${rm.ano}): No Parágrafo §${oc.numParagrafo}, o artigo de Tomazelli et al. (2023) especifica que a elevada perda de seguimento identificada no SISCAN ocorreu nas "lesões benignas" ("elevada perda de seguimento das lesões benignas" / BI-RADS 3). Explicitar "lesões benignas" torna a citação ainda mais exata.`,
-    });
-  }
-
-  // Caso 3: Oliveira, Silva e Souza (2021) — extrapolações "planilhas isoladas" e "buscas manuais em telas administrativas"
-  if (rm.chaveAutor === 'oliveira' && rm.ano === '2021' && aNorm.length > 500) {
-    if (
-      fNorm.includes('planilhas isoladas') &&
-      !aNorm.includes('planilha') &&
-      !aNorm.includes('spreadsheet')
-    ) {
-      avisos.push({
-        tipo: 'extrapolacao_detalhe',
-        numParagrafo: oc.numParagrafo,
-        numLinha: oc.numLinha,
-        secao: oc.secao,
-        autorCitado: `OLIVEIRA; SILVA; SOUZA (2021)`,
-        fraseWord: oc.fraseContexto,
-        mensagem: `🔎 Ressalva de Escopo / Extrapolação (OLIVEIRA; SILVA; SOUZA, 2021 — Parágrafo §${oc.numParagrafo}): O artigo documenta a comunicação por papel e telefone ("on paper or phone") em um município da Bahia, mas não menciona "planilhas isoladas". Recomenda-se retirar "planilhas isoladas" ou vincular a generalização nacional ao Diagnóstico de Maturidade em Saúde Digital (BRASIL, 2024).`,
-      });
-    }
-    if (
-      fNorm.includes('telas administrativas') &&
-      !aNorm.includes('administrative screen') &&
-      !aNorm.includes('telas administrativas')
-    ) {
-      avisos.push({
-        tipo: 'extrapolacao_detalhe',
-        numParagrafo: oc.numParagrafo,
-        numLinha: oc.numLinha,
-        secao: oc.secao,
-        autorCitado: `OLIVEIRA; SILVA; SOUZA (2021)`,
-        fraseWord: oc.fraseContexto,
-        mensagem: `🔎 Ressalva de Escopo / Extrapolação (OLIVEIRA; SILVA; SOUZA, 2021 — Parágrafo §${oc.numParagrafo}): O artigo sustenta integralmente que os pacientes retornam à APS sem contrarreferência e sem informação clínica ("almost all are returning to the service of origin without the counter-referral"), mas o detalhe "buscas manuais em telas administrativas" não consta do estudo de 2021.`,
-      });
-    }
-  }
-
-  // Caso 4 (Regra R35): Protocolo de Prevenção do Câncer de Mama de Curitiba (PRT.DAPS.MAE.001 / CURITIBA, 2026)
-  if (
-    rm.chaveAutor === 'curitiba' ||
-    rm.codigoControlado === 'PRT.DAPS.MAE.001' ||
-    /PRT\.DAPS\.MAE\.001|Secretaria Municipal da Sa[uú]de/i.test(rm.textoOriginal || '')
-  ) {
-    const afirmaContrarreferenciaOuContinuo =
-      /\b(comunica[cç][aã]o\s+cont[ií]nua|contrarrefer[eê]ncia|cuidado\s+compartilhado|retorno\s+estruturado|fluxo\s+sist[eê]mico\s+de\s+retorno)\b/i.test(
-        oc.fraseContexto || ''
-      );
-    if (afirmaContrarreferenciaOuContinuo) {
-      avisos.push({
-        tipo: 'falsa_atribuicao_prescritiva_normativa',
-        numParagrafo: oc.numParagrafo,
-        numLinha: oc.numLinha,
-        secao: oc.secao,
-        autorCitado: `${rm.primeiroSobrenome} (${rm.ano})`,
-        fraseWord: oc.fraseContexto,
-        mensagem: `🚨 FALHA DE CONFORMIDADE SEMÂNTICA (Regra R35): No Parágrafo §${oc.numParagrafo}, o texto atribui ao protocolo municipal (${rm.primeiroSobrenome}, ${rm.ano}) a prescrição de 'comunicação contínua' / 'contrarreferência' / 'cuidado compartilhado' sistêmico. O documento oficial (PRT.DAPS.MAE.001, 2026) não prescreve contrarreferência sistêmica (o termo ocorre 0 vezes em 30 páginas) e prescreve apenas o retorno físico manual do laudo conduzido pela paciente ('a usuária deve ser orientada a retornar à Unidade de Saúde com o laudo em mãos'). A afirmação deve ser reescrita como diagnóstico de lacuna do fluxo e não como prescrição formal existente.`,
-      });
-    }
-  }
-
-  return avisos;
-}
-
-/**
- * Regras R34 e R37: Pertinência da escala narrativa e simetria entre fluxo legal e conceitual.
- * Detecta quando um instrumento regulatório/protocolo municipal local é enxertado prematuramente
- * em seção introdutória ou conceitual geral, entre dispositivos legais federais e teoria geral de redes.
- */
-function verificarEscalaNarrativaFluxo(paragrafosCorpo, citacoes) {
-  const alertasEscala = [];
-  const citacoesPorParagrafo = new Map();
-
-  for (const c of citacoes) {
-    const lista = citacoesPorParagrafo.get(c.numParagrafo) || [];
-    lista.push(c);
-    citacoesPorParagrafo.set(c.numParagrafo, lista);
-  }
-
-  const ehSecaoIntrodutoriaOuConceitual = (secao) => {
-    const s = String(secao || '')
-      .trim()
-      .toLowerCase();
-    return (
-      s.includes('introducao') ||
-      s.includes('introduction') ||
-      s.includes('justificativa') ||
-      s.includes('referencial') ||
-      s.includes('fundamentacao') ||
-      s === 'corpo do texto'
-    );
-  };
-
-  const ehCitacaoLegalFederal = (c) => {
-    const s = `${c.autor} ${c.fraseContexto}`.toLowerCase();
-    return (
-      c.chaveAutor === 'brasil' ||
-      s.includes('lei n') ||
-      s.includes('portaria') ||
-      s.includes('ministerio da saude') ||
-      s.includes('ministeriodasaude') ||
-      s.includes('11.664') ||
-      s.includes('8.080')
-    );
-  };
-
-  const ehCitacaoMunicipalLocal = (c) => {
-    const s = `${c.autor} ${c.fraseContexto}`.toLowerCase();
-    return (
-      c.chaveAutor === 'curitiba' ||
-      s.includes('curitiba') ||
-      s.includes('secretaria municipal') ||
-      s.includes('protocolo municipal') ||
-      s.includes('mae curitibana') ||
-      s.includes('prt.daps')
-    );
-  };
-
-  const ehCitacaoTeoriaRedes = (c) => {
-    const ch = c.chaveAutor;
-    return (
-      ch === 'mendes' ||
-      ch === 'starfield' ||
-      ch === 'almeida' ||
-      ch === 'giovanella' ||
-      /mendes|starfield/i.test(c.autor)
-    );
-  };
-
-  for (let i = 0; i < paragrafosCorpo.length; i++) {
-    const parObj = paragrafosCorpo[i];
-    if (!ehSecaoIntrodutoriaOuConceitual(parObj.secao)) continue;
-
-    const citsDestePar = citacoesPorParagrafo.get(parObj.numParagrafo) || [];
-    const citLocal = citsDestePar.find(ehCitacaoMunicipalLocal);
-
-    if (citLocal) {
-      // Verifica se há citação federal em parágrafos anteriores imediatos (até 3 parágrafos antes)
-      let temFederalAnterior = false;
-      for (let j = Math.max(0, i - 3); j < i; j++) {
-        const citsAnt = citacoesPorParagrafo.get(paragrafosCorpo[j].numParagrafo) || [];
-        if (
-          citsAnt.some(ehCitacaoLegalFederal) ||
-          /lei\s+n[º°.]?\s*11\.664/i.test(paragrafosCorpo[j].texto)
-        ) {
-          temFederalAnterior = true;
-          break;
-        }
-      }
-
-      // Verifica se há citação de teoria geral de redes em parágrafos posteriores imediatos (até 3 parágrafos depois)
-      let temTeoriaPosterior = false;
-      for (let j = i + 1; j < Math.min(paragrafosCorpo.length, i + 4); j++) {
-        const citsPos = citacoesPorParagrafo.get(paragrafosCorpo[j].numParagrafo) || [];
-        if (
-          citsPos.some(ehCitacaoTeoriaRedes) ||
-          /\b(mendes|starfield)\b/i.test(paragrafosCorpo[j].texto)
-        ) {
-          temTeoriaPosterior = true;
-          break;
-        }
-      }
-
-      if (temFederalAnterior && temTeoriaPosterior) {
-        alertasEscala.push({
-          tipo: 'quebra_escala_narrativa',
-          numParagrafo: parObj.numParagrafo,
-          numLinha: parObj.numLinha,
-          secao: parObj.secao,
-          autorCitado: citLocal.autor,
-          fraseWord: citLocal.fraseContexto,
-          mensagem: `📐 Quebra Prematura de Escala Narrativa (Regras R34 / R37): No Parágrafo §${parObj.numParagrafo} (${parObj.secao}), a citação de instrumento regulatório/protocolo municipal local (${citLocal.autor}) foi inserida no meio de uma cadeia de normas federais e teoria geral de redes. Recomenda-se preservar a simetria entre o dispositivo legal federal e a fundamentação conceitual (Mendes/Starfield), transferindo o protocolo e a caracterização do cenário local para o Percurso Metodológico (Capítulo 3).`,
-        });
-      }
-    }
-  }
-
-  return alertasEscala;
-}
-
 /**
  * Localiza no acervo local (pasta da biblioteca, pasta MIGRACAO/fontes_pdf ou Downloads)
  * o arquivo PDF já existente correspondente à obra auditada.
@@ -2547,8 +2551,7 @@ async function auditarManuscrito({
   const refsFinais = analisarLinhasReferencias(linhasReferencias);
   const { citacoes, alertasFormaAbnt } = extrairCitacoesDoCorpo(paragrafosCorpo, refsFinais);
 
-  const alertasEscala = verificarEscalaNarrativaFluxo(paragrafosCorpo, citacoes);
-  const alertasPrecisao = [...alertasFormaAbnt, ...alertasEscala];
+  const alertasPrecisao = [...alertasFormaAbnt];
   const alertasAtribuicaoFalsa = [];
 
   // Agrupa citações únicas por chave (autor:anoCompleto)
@@ -2968,7 +2971,7 @@ async function auditarManuscrito({
         refDoc.infoRepositorio = infoHandle;
       } else if (refDoc.codigoControlado) {
         statusAutenticidade = 'protocolo_controlado_aprovado';
-        alertaAutenticidade = `🏛 Protocolo Institucional Controlado (${refDoc.codigoControlado}) — Metadados Aprovados`;
+        alertaAutenticidade = `🏛 Protocolo Institucional Controlado (${refDoc.codigoControlado}) — código identificado; conteúdo não conferido`;
       } else if (ehNormaLivroOuInstitucional && refDoc.categoriaErro === 'fonte_cinza') {
         statusAutenticidade = 'fonte_cinza';
         alertaAutenticidade = refDoc.rotuloLener || 'Fonte cinza — verificação manual recomendada';
@@ -3939,42 +3942,6 @@ async function auditarManuscrito({
       });
     }
     await new Promise((resolve) => setImmediate(resolve));
-    // Regra R35: Verificação de prescrição sistêmica em fontes normativas e protocolos locais
-    const ehProtocoloLocal =
-      rm.chaveAutor === 'curitiba' ||
-      rm.codigoControlado === 'PRT.DAPS.MAE.001' ||
-      /PRT\.DAPS\.MAE\.001|Secretaria Municipal da Sa[uú]de/i.test(rm.textoOriginal || '');
-
-    if (ehProtocoloLocal) {
-      for (const oc of rm.ocorrenciasNoTexto || []) {
-        const afirmaContrarreferenciaOuContinuo =
-          /\b(comunica[cç][aã]o\s+cont[ií]nua|contrarrefer[eê]ncia|cuidado\s+compartilhado|retorno\s+estruturado|fluxo\s+sist[eê]mico\s+de\s+retorno)\b/i.test(
-            oc.fraseContexto || oc.paragrafoCompleto || ''
-          );
-        if (afirmaContrarreferenciaOuContinuo) {
-          const msg = `🚨 FALHA DE CONFORMIDADE SEMÂNTICA (Regra R35): No Parágrafo §${oc.numParagrafo}, o texto atribui ao protocolo municipal (${rm.primeiroSobrenome}, ${rm.ano}) a prescrição de 'comunicação contínua' / 'contrarreferência' / 'cuidado compartilhado' sistêmico. O documento oficial (PRT.DAPS.MAE.001, 2026) não prescreve contrarreferência sistêmica (o termo ocorre 0 vezes em 30 páginas) e prescreve apenas o retorno físico manual do laudo conduzido pela paciente ('a usuária deve ser orientada a retornar à Unidade de Saúde com o laudo em mãos'). A afirmação deve ser reescrita como diagnóstico de lacuna do fluxo e não como prescrição formal existente.`;
-          alertasPrecisao.push({
-            tipo: 'falsa_atribuicao_prescritiva_normativa',
-            numParagrafo: oc.numParagrafo,
-            numLinha: oc.numLinha,
-            secao: oc.secao,
-            autorCitado: `${rm.primeiroSobrenome} (${rm.ano})`,
-            fraseWord: oc.fraseContexto,
-            mensagem: msg,
-          });
-          alertasAtribuicaoFalsa.push({
-            numParagrafo: oc.numParagrafo,
-            numLinha: oc.numLinha,
-            secao: oc.secao,
-            autorCitado: `${rm.primeiroSobrenome} (${rm.ano})`,
-            fraseWord: oc.fraseContexto,
-            mensagem: msg,
-            outroArtigoSugerido: null,
-          });
-        }
-      }
-    }
-
     // REGRA DE OURO 1: Não faz teste de aderência de resumo em fonte já marcada como inexistente/alucinada (evita duplicação A -> B)
     if (
       ['ia_doi_inexistente', 'ia_doi_trocado', 'suspeita_ia_fantasma'].includes(
@@ -4042,10 +4009,6 @@ async function auditarManuscrito({
         registrarOcorrenciaGrupo(rm, oc, { sustentada: true, scorePct: oc.compatibilidadeTexto });
         continue;
       }
-
-      // Verifica alertas finos de precisão metodológica / escopo (ex.: Reece 17 estudos, Tomazelli lesões benignas, Oliveira planilhas/telas)
-      const avisosFinos = verificarPrecisaoMetodologicaFina(oc, rm, textoAlvoArtigo);
-      alertasPrecisao.push(...avisosFinos);
 
       // Verificação semântica bilíngue PT↔EN + âncoras quantitativas
       const verBilingue = verificarCompatibilidadeBilingue(textoContextoWord, textoAlvoArtigo);
@@ -4404,6 +4367,20 @@ async function auditarManuscrito({
     }
   }
 
+  // Segunda conferência: o que tem indício em contrário vira "verificar", não erro
+  for (const c of citacoesSemReferencia) {
+    c.referenciaProvavel = localizarReferenciaProvavel(c, refsMapeadas);
+  }
+  const citacoesReconhecidas = [...gruposCitacao.values()].flatMap((g) => g.ocorrencias || []);
+  const totalCitadas = refsMapeadas.filter((r) => r.citadaNoTexto).length;
+  const leituraInsuficiente = refsMapeadas.length >= 5 && totalCitadas < refsMapeadas.length * 0.4;
+  for (const r of refsMapeadas) {
+    if (r.citadaNoTexto) continue;
+    r.mencaoProvavel =
+      localizarMencaoProvavel(r, paragrafosCorpo, citacoesReconhecidas) ||
+      (leituraInsuficiente ? localizarMencaoProvavel(r, paragrafosCorpo, [], false) : null);
+  }
+
   // Regra R6: Falha de pareamento nunca pode isentar a obra da verificação de conteúdo.
   // Toda obra deve passar pelo teste de conteúdo, e o relatório deve trazer o status de cada uma em seção própria.
   const statusVerificacaoObras = [];
@@ -4423,9 +4400,16 @@ async function auditarManuscrito({
         '🚨 Artigo formalmente retratado na literatura científica (Retraction Watch / PubMed / Crossref)';
       totalNaoVerificadas++;
     } else if (refMapeada?.infoRepositorio) {
-      statusObra = 'conteudo_confirmado';
-      motivo = `${refMapeada.infoRepositorio.repositorio} — PDF e errata auditados (${refMapeada.infoRepositorio.detalhesErrata || 'sem errata'})`;
-      totalVerificadas++;
+      const artRepo = corpusArtigos.find((a) => a.id === refMapeada.refBibId);
+      if (artRepo?.textoTotal?.length >= 200) {
+        statusObra = 'conteudo_confirmado';
+        motivo = `${refMapeada.infoRepositorio.repositorio} — texto da obra disponível e comparado`;
+        totalVerificadas++;
+      } else {
+        statusObra = 'nao_verificavel';
+        motivo = `${refMapeada.infoRepositorio.repositorio} — endereço identificado, sem o texto da obra para conferir`;
+        totalNaoVerificadas++;
+      }
     } else if (
       refMapeada?.statusAutenticidade === 'fonte_cinza' ||
       refMapeada?.categoriaErro === 'fonte_cinza'
@@ -4897,8 +4881,10 @@ module.exports = {
   extrairAnoPublicacaoReferencia,
   classificarNaturezaReferencia,
   verificarHandleRepositorio,
+  lerAutoresEDataIniciais,
+  localizarMencaoProvavel,
+  localizarReferenciaProvavel,
   compararCamposDoiOficial,
-  verificarEscalaNarrativaFluxo,
   analisarPlagioComDiffMatchPatch,
   calcularSimilaridadeCossenoRadicais,
   verificarCompatibilidadeBilingue,

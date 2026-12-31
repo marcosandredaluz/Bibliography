@@ -166,13 +166,9 @@ console.log('  ✅ T5 passou: Alertas contraditórios em D e E suprimidos por co
 // ----------------------------------------------------------------------
 console.log('▶ [T6] Verificando autenticação de publicação institucional via handle...');
 const infoHandle = verificarHandleRepositorio(refInca);
-assert.ok(infoHandle, 'R7: O handle 123456789/17914 deve ser reconhecido.');
-assert.equal(infoHandle.tituloCanonico, 'Estimativa 2026: incidência de câncer no Brasil');
-assert.equal(infoHandle.anoCanonico, '2026');
-assert.equal(infoHandle.paginacaoCanonica, '168 p.');
-assert.equal(infoHandle.possuiErrata, true, 'R8: Deve detectar a existência de errata no repositório.');
-assert.equal(infoHandle.statusAutenticidade, 'repositorio_handle_autenticado');
-console.log('  ✅ T6 passou: Registro DSpace recuperado, citação canônica 168 p. e errata identificadas.\n');
+assert.equal(infoHandle.handle, '123456789/17914', 'R7: O handle declarado deve ser reconhecido.');
+assert.equal(infoHandle.statusAutenticidade, 'repositorio_handle_identificado');
+console.log('  ✅ T6 passou: Endereço do repositório reconhecido.\n');
 
 // ----------------------------------------------------------------------
 // T7: Regra R9 — Comparação campo a campo via DOI (Fascículo de Santos n. 1)
@@ -199,16 +195,12 @@ assert.ok(compDoi.divergencias[0].mensagem.includes('fascículo'));
 console.log('  ✅ T7 passou: Divergência no campo fascículo (n. 1) detectada e alertada.\n');
 
 // ----------------------------------------------------------------------
-// T8: Regra R8 — Auditoria da Errata do INCA e Confronto com Dados de Mama
+// T8: O auditor não afirma conferência que não fez
 // ----------------------------------------------------------------------
-console.log('▶ [T8] Verificando confronto com a Errata 2026_1.pdf...');
-assert.equal(infoHandle.errataAuditada, true, 'R8: A errata deve ser auditada.');
-assert.equal(infoHandle.errataAfetaMama, false, 'R8: A errata NÃO afeta dados de câncer de mama feminina.');
-assert.ok(
-  infoHandle.detalhesErrata.includes('78.610') && infoHandle.detalhesErrata.includes('20.165'),
-  'R8: Os três números do Parágrafo 1 (78.610 novos casos e 20.165 óbitos) permanecem íntegros.'
-);
-console.log('  ✅ T8 passou: Errata confrontada comprovando validade dos números citados no Parágrafo 1.\n');
+console.log('▶ [T8] Verificando que a errata não é dada como lida...');
+assert.match(infoHandle.alertaAutenticidade, /conteúdo não conferido/);
+assert.equal(infoHandle.errataAuditada, undefined, 'O auditor não pode afirmar que leu a errata.');
+console.log('  ✅ T8 passou: o auditor não afirma ter lido a errata.\n');
 
 console.log('================================================================');
 console.log('🎉 TODOS OS 8 CASOS DE TESTE DA LIÇÃO 01 PASSARAM COM SUCESSO!');

@@ -299,15 +299,18 @@ function gerarHtmlLaudoPericial(resultado = {}, opcoes = {}) {
           numLinha: c.ocorrencias?.[0]?.numLinha,
           autorCitado: `${c.autor} (${c.ano})`,
           fraseWord: c.ocorrencias?.[0]?.fraseContexto || '',
-          mensagem: `Citada ${c.ocorrencias?.length || 1}x no corpo do texto sem entrada correspondente nas Referências finais.`,
+          mensagem: c.referenciaProvavel
+            ? `Verificar: pode corresponder à referência "${c.referenciaProvavel.slice(0, 140)}…".`
+            : `Citada ${c.ocorrencias?.length || 1}x no corpo do texto sem entrada correspondente nas Referências finais.`,
         })),
         ...naoCitadasAtivas.map((r) => ({
           tipo: 'referencia_nao_citada',
           secao: 'Referências',
           autorCitado: `${r.primeiroSobrenome || 'Obra'} (${r.ano || 's.d.'})`,
           fraseWord: r.textoOriginal,
-          mensagem:
-            'Entrada listada nas Referências finais sem chamada identificada no corpo do texto.',
+          mensagem: r.mencaoProvavel
+            ? `Verificar: parece citada no §${r.mencaoProvavel.numParagrafo} ("${r.mencaoProvavel.trecho}").`
+            : 'Entrada listada nas Referências finais sem chamada identificada no corpo do texto.',
         })),
       ],
     },

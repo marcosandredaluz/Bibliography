@@ -4,6 +4,9 @@ Todas as mudanças relevantes do projeto Bibliography são documentadas neste ar
 
 ## [Não lançado]
 
+- **Auditoria, leitura de citações:** artigo, capítulo, anexo, tabela e `[...]` depois do ano; Vancouver `(1,3)`, Chicago, APA, Harvard, IEEE e ISO 690 em vários idiomas; o ano da obra não é mais trocado pelo da atualização ou revogação.
+- **Auditoria, segunda conferência:** “não citada” ou “sem referência” com indício em contrário aparece como “verificar”, com o lugar no texto.
+- **Auditoria, selos:** “Confirmado no resumo” e “Autenticada” só dizem o que foi conferido; regras escritas para obras específicas foram retiradas.
 - **Auditoria, menos falsos positivos:** cada citação responde só pelo próprio trecho; lista de referências e cabeçalhos repetidos da fonte fora da busca; `Autor et al. (2017, 2023)` e citação direta com `[...]` reconhecidas.
 - **Cascata de acesso aberto:** cache negativo (404 por 7 dias; 429/5xx por 10 min), falta de rede tratada como erro temporário, reserva no OpenAlex por PMID ou título/ISSN e leitura correta da 1ª página do PDF.
 - **Artigos na pasta:** conferência ao iniciar e antes da auditoria; botão “Atualizar artigos”.

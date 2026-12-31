@@ -816,6 +816,21 @@ function localizarOcorrenciaNoPdf(ocorrencia, paginas) {
   };
 }
 
+/** O que o trecho da fonte permite afirmar sobre a citação, sem prometer confirmação. */
+function rotuloEvidencia(oc) {
+  if (oc.confirmadoPorGrifoUsuario) return 'Trecho marcado por você no PDF';
+  if ((oc.avaliacaoNli?.melhorBloco?.probabilidades?.contradiction || 0) >= 0.72)
+    return 'Possível contradição com a fonte — verificar';
+  if (oc.alertaFidelidade) return 'Pouca relação com o texto da fonte — verificar';
+  if (oc.trechoArtigoResumo)
+    return 'Trecho mais parecido da fonte (comparação automática, não confirma a afirmação)';
+  return 'Citada no texto; fonte sem texto disponível para comparar';
+}
+
+/** Só há "conferida em base" quando uma base externa devolveu a mesma obra. */
+const conferidaEmBase = (r) =>
+  ['autenticada', 'autenticada_com_divergencia_campos'].includes(r.statusAutenticidade);
+
 export default function ReverseAuditView({
   refs,
   bib,
@@ -2463,7 +2478,9 @@ export default function ReverseAuditView({
           tipo: 'CITAÇÃO ÓRFÃ',
           autorCitado: c.autor,
           fraseWord: c.ocorrencias?.[0]?.fraseContexto || '',
-          mensagem: `${c.autor} (${c.ano}) citado no texto, mas ausente nas referências finais.`,
+          mensagem: c.referenciaProvavel
+            ? `${c.autor} (${c.ano}): verificar, pode corresponder a "${c.referenciaProvavel.slice(0, 140)}…"`
+            : `${c.autor} (${c.ano}) citado no texto, mas ausente nas referências finais.`,
         })),
         ...alertasMetadadosAbntAtivos,
         ...alertasPdfAtivos.map((p) => ({
@@ -2743,11 +2760,13 @@ export default function ReverseAuditView({
     citacoesSemReferenciaAtivas.forEach((c, idx) => {
       const oc0 = c.ocorrencias?.[0];
       itensRastreabilidade.push(
-        `- **[ÓRFÃ-${idx + 1}]** \`${c.autor} (${c.ano})\` — citada ${c.ocorrencias?.length || 1}x (${fmtLoc(oc0?.numParagrafo, oc0?.numLinha)}) sem entrada nas Referências finais.${oc0?.fraseContexto ? ` Trecho: "${oc0.fraseContexto}"` : ''}`
+        `- **[ÓRFÃ-${idx + 1}]** \`${c.autor} (${c.ano})\` — citada ${c.ocorrencias?.length || 1}x (${fmtLoc(oc0?.numParagrafo, oc0?.numLinha)}) ${c.referenciaProvavel ? `— verificar: pode corresponder à referência "${c.referenciaProvavel.slice(0, 140)}…"` : 'sem entrada nas Referências finais.'}${oc0?.fraseContexto ? ` Trecho: "${oc0.fraseContexto}"` : ''}`
       );
     });
     refsNaoCitadasNoTextoAtivas.forEach((r, idx) => {
-      itensRastreabilidade.push(`- **[NÃO-CITADA-${idx + 1}]** ${r.textoOriginal}`);
+      itensRastreabilidade.push(
+        `- **[NÃO-CITADA-${idx + 1}]** ${r.mencaoProvavel ? `(verificar: parece citada no §${r.mencaoProvavel.numParagrafo}, "${r.mencaoProvavel.trecho}") ` : ''}${r.textoOriginal}`
+      );
     });
     adicionarSecao(
       `4. RASTREABILIDADE BIDIRECIONAL (TEXTO ↔ REFERÊNCIAS) (${citacoesSemReferenciaAtivas.length + refsNaoCitadasNoTextoAtivas.length})`,
@@ -2815,7 +2834,7 @@ export default function ReverseAuditView({
     }
 
     blocos.push(
-      `## 📥 PARTE 2 — ROL DE OBRAS EM CONFORMIDADE & ADICIONADAS À BIBLIOTECA (${obrasConformes.length} obras · ${totalConformesComPdf} com PDF baixado):`
+      `## 📥 PARTE 2 — OBRAS SEM ALERTA DE AUTENTICIDADE & ADICIONADAS À BIBLIOTECA (${obrasConformes.length} obras · ${totalConformesComPdf} com PDF baixado):`
     );
     obrasConformes.forEach((r, idx) => {
       const refObj = refs.find((x) => x.id === r.refBibId);
@@ -2824,7 +2843,7 @@ export default function ReverseAuditView({
         `${idx + 1}. **${r.primeiroSobrenome} (${r.ano})** — ${r.tituloOficial || r.tituloBuscado}`
       );
       blocos.push(
-        `   - Status: Em Conformidade (Autenticada) | ${temPdfArq ? `✓ PDF Completo Disponível (${r.nomeArquivoPdf || refObj?.pdf || 'anexado'})` : '🔒 PDF Fechado/Paywall'}`
+        `   - Status: ${conferidaEmBase(r) ? 'Conferida em base bibliográfica' : 'Sem alerta; não conferida em base bibliográfica'} | ${temPdfArq ? `✓ PDF Completo Disponível (${r.nomeArquivoPdf || refObj?.pdf || 'anexado'})` : '🔒 PDF Fechado/Paywall'}`
       );
       if (r.doiOficial) blocos.push(`   - DOI Oficial: https://doi.org/${r.doiOficial}`);
       blocos.push(
@@ -2845,7 +2864,7 @@ export default function ReverseAuditView({
         ? r.verificacoesPdf
         : (r.ocorrenciasNoTexto || []).map((o) => ({
             ocorrencia: o,
-            mensagem: o.trechoArtigoResumo ? 'Confirmado no resumo' : 'Citado no Word',
+            mensagem: rotuloEvidencia(o),
           }));
       listaOc.forEach((v) => {
         const oc = v.ocorrencia || v;
@@ -3145,9 +3164,7 @@ export default function ReverseAuditView({
                   status: 'resumo',
                   paginaPdf: oc.paginaPdf || null,
                   trechoPdf: oc.trechoPdf || null,
-                  mensagem: oc.trechoArtigoResumo
-                    ? '📋 Localizado no Resumo/PICO do artigo'
-                    : '📍 Citação localizada no seu Word',
+                  mensagem: rotuloEvidencia(oc),
                 }))
             ).map((v, i) => {
               const oc = v.ocorrencia || v;
@@ -6649,6 +6666,15 @@ export default function ReverseAuditView({
                               >
                                 <div style={{ flex: 1 }}>
                                   <strong>{r.textoOriginal}</strong>
+                                  {r.mencaoProvavel && (
+                                    <div style={{ fontSize: 12, marginTop: 4 }}>
+                                      {tr(
+                                        'Verificar: parece citada no parágrafo',
+                                        'Check: it seems to be cited in paragraph'
+                                      )}{' '}
+                                      {r.mencaoProvavel.numParagrafo}: “{r.mencaoProvavel.trecho}”
+                                    </div>
+                                  )}
                                   <div
                                     style={{
                                       color: 'var(--txt-ambar)',
@@ -7476,7 +7502,15 @@ export default function ReverseAuditView({
                                 fontWeight: 700,
                               }}
                             >
-                              ✓ {tr('Em Conformidade (Autenticada)', 'Compliant (Verified)')}
+                              {conferidaEmBase(r)
+                                ? tr(
+                                    '✓ Conferida em base bibliográfica',
+                                    '✓ Checked in a bibliographic database'
+                                  )
+                                : tr(
+                                    'Sem alerta; não conferida em base',
+                                    'No alert; not checked in a database'
+                                  )}
                             </span>
                             {r.citadaNoTexto ? (
                               <span
