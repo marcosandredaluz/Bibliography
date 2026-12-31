@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Modal, Icone, useAviso } from '../ui.jsx';
 import { useI18n } from '../../i18n.jsx';
+import { semHtml } from '../../lib/parsers/csl.js';
 
 function detectarTipo(texto) {
   const s = String(texto || '').trim();
@@ -22,13 +23,20 @@ function detectarTipo(texto) {
   return { tipo: 'titulo', valor: s };
 }
 
-export default function QuickAddModal({ onFechar, onImportarCsl, onImportarPdfs, onRecarregar }) {
+export default function QuickAddModal({ onFechar, onImportarCsl, onImportarPdfs, onImportarRis }) {
   const avisar = useAviso();
   const { tr } = useI18n();
   const [entrada, setEntrada] = useState('');
   const [statusInicial, setStatusInicial] = useState('consultada');
   const [carregando, setCarregando] = useState(false);
   const [resultados, setResultados] = useState([]);
+
+  const importar = (csl) =>
+    onImportarCsl(
+      csl,
+      statusInicial,
+      tr('Importado: {0}…', 'Imported: {0}…', [semHtml(csl.title).slice(0, 60)])
+    );
 
   const submeter = async (e) => {
     e.preventDefault();
@@ -38,21 +46,22 @@ export default function QuickAddModal({ onFechar, onImportarCsl, onImportarPdfs,
     setResultados([]);
     try {
       if (det.tipo === 'doi') {
-        const csl = await window.api.meta.doi(det.valor);
-        await onImportarCsl(csl, statusInicial);
+        await importar(await window.api.meta.doi(det.valor));
         onFechar();
       } else if (det.tipo === 'pmid') {
-        const csl = await window.api.meta.pmid(det.valor);
-        await onImportarCsl(csl, statusInicial);
+        await importar(await window.api.meta.pmid(det.valor));
         onFechar();
       } else if (det.tipo === 'isbn') {
-        const csl = await window.api.meta.isbn(det.valor);
-        await onImportarCsl(csl, statusInicial);
+        await importar(await window.api.meta.isbn(det.valor));
         onFechar();
       } else {
         const lista = await window.api.meta.buscar(det.valor);
         setResultados(lista);
-        if (!lista.length) avisar('Nenhum resultado encontrado para este título.', 'info');
+        if (!lista.length)
+          avisar(
+            tr('Nenhum resultado encontrado para este título.', 'No results found for this title.'),
+            'info'
+          );
       }
     } catch (err) {
       avisar(err.message, 'erro');
@@ -64,9 +73,7 @@ export default function QuickAddModal({ onFechar, onImportarCsl, onImportarPdfs,
   const importarDoResultado = async (r) => {
     setCarregando(true);
     try {
-      const csl = await window.api.meta.doi(r.doi);
-      await onImportarCsl(csl, statusInicial);
-      avisar(`Importado: ${r.titulo.slice(0, 60)}…`, 'ok');
+      await importar(await window.api.meta.doi(r.doi));
     } catch (err) {
       avisar(err.message, 'erro');
     } finally {
@@ -76,7 +83,7 @@ export default function QuickAddModal({ onFechar, onImportarCsl, onImportarPdfs,
 
   const criarEmBranco = async () => {
     await onImportarCsl(
-      { type: 'article-journal', title: entrada.trim() || 'Nova referência' },
+      { type: 'article-journal', title: entrada.trim() || tr('Nova referência', 'New reference') },
       statusInicial
     );
     onFechar();
@@ -96,7 +103,10 @@ export default function QuickAddModal({ onFechar, onImportarCsl, onImportarPdfs,
       onFechar();
       await onImportarPdfs(caminhos, statusInicial);
     } else if (caminhos) {
-      avisar('Nenhum arquivo .pdf encontrado nessa pasta.', 'info');
+      avisar(
+        tr('Nenhum arquivo .pdf encontrado nessa pasta.', 'No .pdf file found in this folder.'),
+        'info'
+      );
     }
   };
 
@@ -161,18 +171,7 @@ export default function QuickAddModal({ onFechar, onImportarCsl, onImportarPdfs,
               type="button"
               className="btn secundario"
               onClick={async () => {
-                const res = await window.api.imp.escolherEImportar(statusInicial);
-                if (res?.importadas) {
-                  await onRecarregar?.();
-                  avisar(
-                    tr(
-                      `${res.importadas} referências importadas do arquivo RIS/BibTeX!`,
-                      `${res.importadas} references imported from RIS/BibTeX!`
-                    ),
-                    'ok'
-                  );
-                  onFechar();
-                }
+                if (await onImportarRis(statusInicial)) onFechar();
               }}
               title={tr(
                 'Importar arquivo .ris, .nbib (PubMed) ou .bib (BibTeX) exportado das bases',
@@ -182,7 +181,7 @@ export default function QuickAddModal({ onFechar, onImportarCsl, onImportarPdfs,
               <Icone nome="file" tam={14} /> RIS / BibTeX
             </button>
             <button type="button" className="btn fantasma" onClick={criarEmBranco}>
-              <Icone nome="plus" tam={14} /> Manual
+              <Icone nome="plus" tam={14} /> {tr('Manual', 'Manual')}
             </button>
           </div>
         </div>

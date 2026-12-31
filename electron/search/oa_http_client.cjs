@@ -1,5 +1,7 @@
 'use strict';
 
+const { lerCorpoLimitado } = require('../core/acesso_arquivos.cjs');
+
 const fs = require('fs');
 const path = require('path');
 
@@ -184,8 +186,7 @@ class OaHttpClient {
           } else if (responseType === 'text') {
             data = await res.text();
           } else if (responseType === 'buffer') {
-            const ab = await res.arrayBuffer();
-            data = Buffer.from(ab);
+            data = await lerCorpoLimitado(res);
           }
 
           const result = {

@@ -205,8 +205,8 @@ async function compilarDotmViaWordCom({ caminhoBas, caminhoCustomUi, caminhoSaid
     } catch {
       Write-Output ("ERR_COM:" + $_.Exception.Message)
     } finally {
-      if ($doc) { try { $doc.Close($false) } catch { /* ignora falha ao fechar documento Word */ } }
-      if ($word) { try { $word.Quit($false) } catch { /* ignora falha ao encerrar Word COM */ } }
+      if ($doc) { try { $doc.Close($false) } catch {} }
+      if ($word) { try { $word.Quit($false) } catch {} }
     }
   `;
 

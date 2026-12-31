@@ -1,16 +1,15 @@
 // Utilidades para lidar com CSL-JSON na interface.
 
 export const STATUS = [
-  { id: 'a_ler', nome: 'A ler', nomeEn: 'To read', cor: '#8a94a6' },
-  { id: 'consultada', nome: 'Consultada', nomeEn: 'Consulted', cor: '#2f80ed' },
-  { id: 'citada', nome: 'Citada', nomeEn: 'Cited', cor: '#27ae60' },
-  { id: 'descartada', nome: 'Descartada', nomeEn: 'Excluded', cor: '#c0392b' },
+  { id: 'a_ler', nome: 'A ler', nomeEn: 'To read', cor: 'var(--texto-suave)' },
+  { id: 'consultada', nome: 'Consultada', nomeEn: 'Consulted', cor: 'var(--txt-azul)' },
+  { id: 'citada', nome: 'Citada', nomeEn: 'Cited', cor: 'var(--txt-verde)' },
+  { id: 'descartada', nome: 'Descartada', nomeEn: 'Excluded', cor: 'var(--txt-vermelho)' },
 ];
 export const statusPorId = Object.fromEntries(STATUS.map((s) => [s.id, s]));
-export const rotuloStatus = (id, idioma = 'pt-BR') => {
+export const rotuloStatus = (id, tr) => {
   const s = statusPorId[id];
-  if (!s) return id;
-  return idioma === 'en' ? s.nomeEn || s.nome : s.nome;
+  return s ? tr(s.nome, s.nomeEn) : id;
 };
 
 export const TIPOS = [
@@ -28,38 +27,32 @@ export const TIPOS = [
   { id: 'dataset', nome: 'Conjunto de dados', nomeEn: 'Dataset' },
   { id: 'document', nome: 'Outro documento', nomeEn: 'Other document' },
 ];
-export const tipoPorId = Object.fromEntries(TIPOS.map((t) => [t.id, t]));
-export const rotuloTipo = (id, idioma = 'pt-BR') => {
-  const t = tipoPorId[id];
-  if (!t) return id;
-  return idioma === 'en' ? t.nomeEn || t.nome : t.nome;
-};
 
-// Campos exibidos no editor, por tipo. [campo CSL, rótulo]
+// Campos exibidos no editor, por tipo. [campo CSL, rótulo, rótulo em inglês]
 const C = {
-  container: ['container-title', 'Periódico'],
-  volume: ['volume', 'Volume'],
-  issue: ['issue', 'Número/fascículo'],
-  page: ['page', 'Páginas'],
-  publisher: ['publisher', 'Editora'],
-  place: ['publisher-place', 'Local'],
-  edition: ['edition', 'Edição'],
-  pages: ['number-of-pages', 'Nº de páginas'],
+  container: ['container-title', 'Periódico', 'Journal'],
+  volume: ['volume', 'Volume', 'Volume'],
+  issue: ['issue', 'Número/fascículo', 'Issue'],
+  page: ['page', 'Páginas', 'Pages'],
+  publisher: ['publisher', 'Editora', 'Publisher'],
+  place: ['publisher-place', 'Local', 'Place'],
+  edition: ['edition', 'Edição', 'Edition'],
+  pages: ['number-of-pages', 'Nº de páginas', 'Number of pages'],
   doi: ['DOI', 'DOI'],
   url: ['URL', 'URL'],
   isbn: ['ISBN', 'ISBN'],
   issn: ['ISSN', 'ISSN'],
-  genre: ['genre', 'Tipo de trabalho'],
-  number: ['number', 'Número'],
-  event: ['event-title', 'Nome do evento'],
-  eventPlace: ['event-place', 'Local do evento'],
-  collection: ['collection-title', 'Série/coleção'],
+  genre: ['genre', 'Tipo de trabalho', 'Type of work'],
+  number: ['number', 'Número', 'Number'],
+  event: ['event-title', 'Nome do evento', 'Event name'],
+  eventPlace: ['event-place', 'Local do evento', 'Event place'],
+  collection: ['collection-title', 'Série/coleção', 'Series/collection'],
 };
 export const CAMPOS_POR_TIPO = {
   'article-journal': [C.container, C.volume, C.issue, C.page, C.doi, C.issn, C.url],
   book: [C.edition, C.place, C.publisher, C.pages, C.collection, C.isbn, C.doi, C.url],
   chapter: [
-    ['container-title', 'Título do livro'],
+    ['container-title', 'Título do livro', 'Book title'],
     C.edition,
     C.place,
     C.publisher,
@@ -69,7 +62,7 @@ export const CAMPOS_POR_TIPO = {
     C.url,
   ],
   'paper-conference': [
-    ['container-title', 'Anais / proceedings'],
+    ['container-title', 'Anais / proceedings', 'Proceedings'],
     C.event,
     C.eventPlace,
     C.place,
@@ -79,31 +72,48 @@ export const CAMPOS_POR_TIPO = {
     C.url,
   ],
   thesis: [
-    ['genre', 'Grau (ex.: Tese (Doutorado em Educação))'],
-    ['publisher', 'Instituição'],
+    ['genre', 'Grau (ex.: Tese (Doutorado em Educação))', 'Degree (e.g., PhD thesis in Education)'],
+    ['publisher', 'Instituição', 'Institution'],
     C.place,
     C.pages,
     C.url,
   ],
-  report: [['publisher', 'Instituição'], C.place, C.number, C.collection, C.doi, C.url],
-  webpage: [['container-title', 'Nome do site'], C.url],
-  'article-newspaper': [
-    ['container-title', 'Jornal'],
+  report: [
+    ['publisher', 'Instituição', 'Institution'],
     C.place,
-    C.page,
-    ['section', 'Caderno/seção'],
+    C.number,
+    C.collection,
+    C.doi,
     C.url,
   ],
-  'article-magazine': [['container-title', 'Revista'], C.volume, C.issue, C.page, C.url],
+  webpage: [['container-title', 'Nome do site', 'Website name'], C.url],
+  'article-newspaper': [
+    ['container-title', 'Jornal', 'Newspaper'],
+    C.place,
+    C.page,
+    ['section', 'Caderno/seção', 'Section'],
+    C.url,
+  ],
+  'article-magazine': [
+    ['container-title', 'Revista', 'Magazine'],
+    C.volume,
+    C.issue,
+    C.page,
+    C.url,
+  ],
   legislation: [
-    ['container-title', 'Publicação (ex.: Diário Oficial da União)'],
+    [
+      'container-title',
+      'Publicação (ex.: Diário Oficial da União)',
+      'Publication (e.g., Official Gazette)',
+    ],
     C.number,
     C.place,
     C.page,
     C.url,
   ],
-  standard: [['publisher', 'Órgão (ex.: ABNT)'], C.number, C.place, C.url],
-  dataset: [C.publisher, ['version', 'Versão'], C.doi, C.url],
+  standard: [['publisher', 'Órgão (ex.: ABNT)', 'Body (e.g., ISO)'], C.number, C.place, C.url],
+  dataset: [C.publisher, ['version', 'Versão', 'Version'], C.doi, C.url],
   document: [C.container, C.publisher, C.place, C.page, C.doi, C.url],
 };
 export const camposDoTipo = (tipo) => CAMPOS_POR_TIPO[tipo] || CAMPOS_POR_TIPO.document;
@@ -190,7 +200,22 @@ export function hoje() {
   return { 'date-parts': [[d.getFullYear(), d.getMonth() + 1, d.getDate()]] };
 }
 
-export function textoDeBusca(ref) {
+/** Guarda o resultado por referência; uma referência alterada chega como objeto novo. */
+function memorizar(calcular) {
+  const cache = new WeakMap();
+  return (ref) => {
+    let texto = cache.get(ref);
+    if (texto === undefined) {
+      texto = calcular(ref);
+      cache.set(ref, texto);
+    }
+    return texto;
+  };
+}
+
+export const textoPdfDeBusca = memorizar((ref) => normalizar(ref.textoExtraido));
+
+export const textoDeBusca = memorizar((ref) => {
   const c = ref.csl || {};
   return normalizar(
     [
@@ -208,4 +233,4 @@ export function textoDeBusca(ref) {
       ref.textoExtraido,
     ].join(' ')
   );
-}
+});

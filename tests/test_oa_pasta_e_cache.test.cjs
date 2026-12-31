@@ -126,6 +126,22 @@ async function main() {
   const r2 = await atualizarArtigos(b, { buscar });
   assert.deepStrictEqual(pedidos, []);
   assert.strictEqual(r2.reutilizados_localmente, 3);
+
+  // Referências excluídas durante a busca (antes ou depois da vez delas) não interrompem o resto
+  for (const id of ['x1', 'x2', 'x3']) b.refs.set(id, { id, csl: { DOI: `10.1/${id}` } });
+  const r3 = await atualizarArtigos(b, {
+    buscar: async (doi) => {
+      b.refs.delete('x1');
+      b.refs.delete('x2');
+      return doi === '10.1/x3'
+        ? { status: 'aberto_validado', pdfBuffer: Buffer.from('%PDF-1.4 x') }
+        : { status: 'aberto_validado', pdfBuffer: Buffer.from('%PDF-1.4 y') };
+    },
+  });
+  assert.strictEqual(r3.erros, 0);
+  assert.strictEqual(r3.baixados, 1);
+  assert.strictEqual(b.refs.get('x3').pdf, 'x3.pdf');
+  assert.ok(!fs.existsSync(b.p('pdfs', 'x1.pdf')));
   fs.rmSync(raiz, { recursive: true, force: true });
 
   // 5. Sem DOI, um resultado apenas parecido não é aceito

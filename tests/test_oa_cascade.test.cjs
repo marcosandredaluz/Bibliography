@@ -2,14 +2,20 @@
 
 const assert = require('assert');
 const { OaHttpClient } = require('../electron/search/oa_http_client.cjs');
-const { validarArquivoTextoCompleto, normalizarDoi } = require('../electron/search/oa_validator.cjs');
+const {
+  validarArquivoTextoCompleto,
+  normalizarDoi,
+} = require('../electron/search/oa_validator.cjs');
 const { buscarTextoCompletoAberto } = require('../electron/search/oa_cascade.cjs');
 
 async function runTests() {
   console.log('=== Testes de Aceitação: Módulo de Busca de Texto Completo em Acesso Aberto ===');
 
   // 1. Normalização de DOI
-  assert.strictEqual(normalizarDoi('https://doi.org/10.1001/JAMANetworkOpen.2023.3572'), '10.1001/jamanetworkopen.2023.3572');
+  assert.strictEqual(
+    normalizarDoi('https://doi.org/10.1001/JAMANetworkOpen.2023.3572'),
+    '10.1001/jamanetworkopen.2023.3572'
+  );
   assert.strictEqual(normalizarDoi('doi:10.2196/jmir.8775'), '10.2196/jmir.8775');
   console.log('✓ 1. Normalização de DOI validada');
 
@@ -106,7 +112,9 @@ async function runTests() {
   ];
   for (const doi of doisAceitacao) {
     const r = await buscarTextoCompletoAberto(doi, { email: 'pesquisa@ufma.br' });
-    console.log(`  - ${doi}: status=${r.status}, fonte=${r.fonte || '-'}, nivel=${r.nivelConferencia}`);
+    console.log(
+      `  - ${doi}: status=${r.status}, fonte=${r.fonte || '-'}, nivel=${r.nivelConferencia}`
+    );
     assert(r.status && r.nivelConferencia, `Resultado válido esperado para ${doi}`);
   }
   console.log('✓ 5. Testes de aceitação dos 7 DOIs executados');

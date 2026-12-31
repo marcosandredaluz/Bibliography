@@ -15,7 +15,10 @@ const os = require('os');
 const path = require('path');
 
 const { Biblioteca } = require('../electron/core/library.cjs');
-const { cslParaBibtexEntry, sincronizarLibraryBib } = require('../electron/importers/bibtexSync.cjs');
+const {
+  cslParaBibtexEntry,
+  sincronizarLibraryBib,
+} = require('../electron/importers/bibtexSync.cjs');
 const {
   resolverChavesPandoc,
   construirBibliografiaPandoc,

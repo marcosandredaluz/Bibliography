@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Icone, useAviso } from '../ui.jsx';
+import { Icone, Modal, useAviso, porTeclado } from '../ui.jsx';
 import { autoresResumo, ano, semHtml, normalizar, rotuloStatus } from '../../lib/parsers/csl.js';
 import { useI18n } from '../../i18n.jsx';
 import RiskOfBiasPanel from '../audit/RiskOfBiasPanel.jsx';
@@ -45,13 +45,17 @@ const gravarPreferencia = (chave, valor) => {
 };
 const ROTULO_DECISAO = { incluir: 'Incluir', excluir: 'Excluir', talvez: 'Talvez' };
 
+// O texto em português é o que fica gravado na referência
 const MOTIVOS_EXCLUSAO = [
-  'Fora do escopo / PICO',
-  'População diferente',
-  'Intervenção/exposição diferente',
-  'Delineamento inadequado (ex.: revisão narrativa / relato de caso)',
-  'Idioma ou período fora do critério',
-  'Texto completo indisponível',
+  ['Fora do escopo / PICO', 'Out of scope / PICO'],
+  ['População diferente', 'Different population'],
+  ['Intervenção/exposição diferente', 'Different intervention/exposure'],
+  [
+    'Delineamento inadequado (ex.: revisão narrativa / relato de caso)',
+    'Inadequate study design (e.g., narrative review / case report)',
+  ],
+  ['Idioma ou período fora do critério', 'Language or period outside the criteria'],
+  ['Texto completo indisponível', 'Full text not available'],
 ];
 
 export function WordHubView({
@@ -61,7 +65,6 @@ export function WordHubView({
   estilos,
   idioma,
   onMudarEstilo,
-  onAtualizarRef,
   onRecarregar,
 }) {
   const avisar = useAviso();
@@ -113,12 +116,20 @@ export function WordHubView({
       });
       if (res?.cancelado) return;
       avisar(
-        `✓ Pacote de submissão gerado (${res.arquivosIncluidos?.length || 0} arquivo(s) em .zip)!`,
+        tr(
+          '✓ Pacote de submissão gerado ({0} arquivo(s) em .zip)!',
+          '✓ Submission package generated ({0} file(s) in .zip)!',
+          [res.arquivosIncluidos?.length || 0]
+        ),
         'ok'
       );
       setMostrarPacoteSubmissao(false);
     } catch (e) {
-      avisar(e.message || 'Erro ao exportar pacote de submissão.', 'erro');
+      avisar(
+        e.message ||
+          tr('Erro ao exportar pacote de submissão.', 'Error exporting the submission package.'),
+        'erro'
+      );
     } finally {
       setExportandoPacote(false);
     }
@@ -139,8 +150,11 @@ export function WordHubView({
     setSempreNoTopo(novo);
     avisar(
       novo
-        ? 'Janela fixada sempre no topo! Abra o Word ao lado e clique em "Citar no Word".'
-        : 'Janela desafixada do topo.',
+        ? tr(
+            'Janela fixada sempre no topo! Abra o Word ao lado e clique em "Citar no Word".',
+            'Window pinned on top! Open Word beside it and click "Cite in Word".'
+          )
+        : tr('Janela desafixada do topo.', 'Window unpinned.'),
       'info'
     );
   };
@@ -188,12 +202,24 @@ export function WordHubView({
       onRecarregar?.();
       if (res?.injetadoDireto) {
         avisar(
-          `✓ ${res.citacaoTexto} injetada direto no Word (${res.documentoAtivoNome}) ${usarCampoNativo ? 'como Campo protegido' : 'no cursor'} + copiada!`,
+          tr(
+            '✓ {0} injetada direto no Word ({1}) {2} + copiada!',
+            '✓ {0} inserted straight into Word ({1}) {2} + copied!',
+            [
+              res.citacaoTexto,
+              res.documentoAtivoNome,
+              usarCampoNativo ? 'como Campo protegido' : 'no cursor',
+            ]
+          ),
           'ok'
         );
       } else {
         avisar(
-          `Copiado: ${res?.citacaoTexto || ''} — cole no Word (Ctrl+V). Marcada(s) como Citada!`,
+          tr(
+            'Copiado: {0} — cole no Word (Ctrl+V). Marcada(s) como Citada!',
+            'Copied: {0} — paste into Word (Ctrl+V). Marked as Cited!',
+            [res?.citacaoTexto || '']
+          ),
           'ok'
         );
       }
@@ -208,14 +234,30 @@ export function WordHubView({
       const res = await window.api.word.inserirBibliografiaWordAtivo({ escopo, estilo, idioma });
       if (res?.injetadoDireto) {
         avisar(
-          `✓ ${escopo === 'citadas' ? 'REFERÊNCIAS' : 'BIBLIOGRAFIA CONSULTADA'} (${res.total} obras) inserida/atualizada direto no Word (${res.documentoAtivoNome})!`,
+          tr(
+            '✓ {0} ({1} obras) inserida/atualizada direto no Word ({2})!',
+            '✓ {0} ({1} works) inserted/updated straight in Word ({2})!',
+            [
+              escopo === 'citadas' ? 'REFERÊNCIAS' : 'BIBLIOGRAFIA CONSULTADA',
+              res.total,
+              res.documentoAtivoNome,
+            ]
+          ),
           'ok'
         );
       } else {
         avisar(
           escopo === 'citadas'
-            ? `Lista de REFERÊNCIAS (${res.total} obras citadas) copiada! Cole no fim do Word (Ctrl+V).`
-            : `Lista de BIBLIOGRAFIA CONSULTADA (${res.total} obras) copiada! Cole no Word (Ctrl+V).`,
+            ? tr(
+                'Lista de REFERÊNCIAS ({0} obras citadas) copiada! Cole no fim do Word (Ctrl+V).',
+                'REFERENCES list ({0} cited works) copied! Paste it at the end of Word (Ctrl+V).',
+                [res.total]
+              )
+            : tr(
+                'Lista de BIBLIOGRAFIA CONSULTADA ({0} obras) copiada! Cole no Word (Ctrl+V).',
+                'CONSULTED BIBLIOGRAPHY list ({0} works) copied! Paste it into Word (Ctrl+V).',
+                [res.total]
+              ),
           'ok'
         );
       }
@@ -231,7 +273,11 @@ export function WordHubView({
       if (!res) return;
       setExtracaoDocx(res);
       avisar(
-        `Extraídas ${res.resumo.totalObrasUnicas} obra(s) de "${res.nomeArquivo}" (${res.resumo.novasParaImportar} nova(s) p/ importar).`,
+        tr(
+          'Extraídas {0} obra(s) de "{1}" ({2} nova(s) p/ importar).',
+          'Extracted {0} work(s) from "{1}" ({2} new to import).',
+          [res.resumo.totalObrasUnicas, res.nomeArquivo, res.resumo.novasParaImportar]
+        ),
         'ok'
       );
     } catch (e) {
@@ -253,7 +299,11 @@ export function WordHubView({
       const atualizada = await window.api.word.extrairReferenciasDocx(extracaoDocx.caminhoDocx);
       if (atualizada) setExtracaoDocx(atualizada);
       avisar(
-        `✓ Importação concluída: ${res.adicionadas} obra(s) adicionada(s), ${res.atualizadasCitada} atualizada(s) como Citada (${res.jaExistentes} já estavam na biblioteca).`,
+        tr(
+          '✓ Importação concluída: {0} obra(s) adicionada(s), {1} atualizada(s) como Citada ({2} já estavam na biblioteca).',
+          '✓ Import finished: {0} work(s) added, {1} updated to Cited ({2} already in the library).',
+          [res.adicionadas, res.atualizadasCitada, res.jaExistentes]
+        ),
         'ok'
       );
     } catch (e) {
@@ -271,14 +321,24 @@ export function WordHubView({
       await carregarInfoWord();
       if (res?.ok) {
         avisar(
-          '✓ Extensão "Bibliografia Forense" (.dotm) instalada na pasta STARTUP do Word! Reinicie o Word para ver a aba.',
+          tr(
+            '✓ Extensão "Bibliografia Forense" (.dotm) instalada na pasta STARTUP do Word! Reinicie o Word para ver a aba.',
+            '✓ "Bibliografia Forense" add-in (.dotm) installed in Word’s STARTUP folder! Restart Word to see the tab.'
+          ),
           'ok'
         );
       } else if (res?.precisaConfiarVba) {
         setAvisoTrustVba(true);
         avisar(res.mensagem, 'info');
       } else {
-        avisar(res?.mensagem || 'Não foi possível gerar o .dotm automaticamente.', 'erro');
+        avisar(
+          res?.mensagem ||
+            tr(
+              'Não foi possível gerar o .dotm automaticamente.',
+              'Could not generate the .dotm automatically.'
+            ),
+          'erro'
+        );
       }
     } catch (e) {
       avisar(e.message, 'erro');
@@ -293,7 +353,13 @@ export function WordHubView({
       if (!res) return;
       await carregarInfoWord();
       setAvisoTrustVba(false);
-      avisar('✓ Arquivo .dotm instalado no STARTUP do Word com sucesso!', 'ok');
+      avisar(
+        tr(
+          '✓ Arquivo .dotm instalado no STARTUP do Word com sucesso!',
+          '✓ .dotm file installed in Word’s STARTUP folder!'
+        ),
+        'ok'
+      );
     } catch (e) {
       avisar(e.message, 'erro');
     }
@@ -303,7 +369,13 @@ export function WordHubView({
     try {
       await window.api.word.removerExtensaoWord();
       await carregarInfoWord();
-      avisar('Extensão removida da pasta STARTUP do Word.', 'info');
+      avisar(
+        tr(
+          'Extensão removida da pasta STARTUP do Word.',
+          'Add-in removed from Word’s STARTUP folder.'
+        ),
+        'info'
+      );
     } catch (e) {
       avisar(e.message, 'erro');
     }
@@ -315,7 +387,11 @@ export function WordHubView({
       const res = await window.api.word.atualizarCamposWordAtivo({ estilo, idioma });
       await onRecarregar?.();
       avisar(
-        `✓ ${res.totalCamposAtualizados} citação(ões) dinâmica(s) e ${res.totalReferencias} referência(s) atualizadas no Word (${res.documentoAtivoNome})!`,
+        tr(
+          '✓ {0} citação(ões) dinâmica(s) e {1} referência(s) atualizadas no Word ({2})!',
+          '✓ {0} dynamic citation(s) and {1} reference(s) updated in Word ({2})!',
+          [res.totalCamposAtualizados, res.totalReferencias, res.documentoAtivoNome]
+        ),
         'ok'
       );
     } catch (e) {
@@ -331,8 +407,11 @@ export function WordHubView({
       await carregarInfoWord();
       avisar(
         res.atalhoAtivo
-          ? '⌨️ Atalho Zotero Ctrl+Shift+B ativado! Pressione Ctrl+Shift+B dentro do Word para abrir o seletor rápido.'
-          : 'Atalho global Ctrl+Shift+B desativado.',
+          ? tr(
+              '⌨️ Atalho Zotero Ctrl+Shift+B ativado! Pressione Ctrl+Shift+B dentro do Word para abrir o seletor rápido.',
+              '⌨️ Zotero shortcut Ctrl+Shift+B enabled! Press Ctrl+Shift+B inside Word to open the quick picker.'
+            )
+          : tr('Atalho global Ctrl+Shift+B desativado.', 'Global shortcut Ctrl+Shift+B disabled.'),
         'info'
       );
     } catch (e) {
@@ -588,7 +667,7 @@ export function WordHubView({
                 }}
               >
                 • <strong>{tr('Aba no Word:', 'Word Ribbon:')}</strong> {tr('Instala', 'Installs')}{' '}
-                <code>Bibliografia.dotm</code> em{' '}
+                <code>Bibliografia.dotm</code> {tr('em', 'in')}{' '}
                 <code>{infoWord.pastaStartupWord || '%APPDATA%\\Microsoft\\Word\\STARTUP'}</code>.
                 <br />•{' '}
                 <strong>
@@ -601,7 +680,7 @@ export function WordHubView({
                   style={{
                     border: 'none',
                     background: 'none',
-                    color: '#2563eb',
+                    color: 'var(--txt-azul)',
                     fontWeight: 600,
                     cursor: 'pointer',
                     padding: 0,
@@ -687,7 +766,7 @@ export function WordHubView({
                 <button
                   className="btn pequeno fantasma"
                   onClick={removerExtensaoDoWord}
-                  style={{ color: '#b91c1c' }}
+                  style={{ color: 'var(--txt-vermelho)' }}
                 >
                   {tr('Remover', 'Remove')}
                 </button>
@@ -781,7 +860,7 @@ export function WordHubView({
                 🔍 {tr('Extrator Reverso de Citações', 'Reverse Citation Extractor')} (
                 {extracaoDocx.nomeArquivo})
               </strong>
-              <div style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>
+              <div style={{ fontSize: 12, color: 'var(--texto-suave)', marginTop: 2 }}>
                 {tr('Modo:', 'Mode:')}{' '}
                 <strong>
                   {extracaoDocx.origemModo === 'campos_dinamicos'
@@ -794,7 +873,7 @@ export function WordHubView({
                         'Static References (ABNT/Vancouver)'
                       )}
                 </strong>{' '}
-                · Total: <strong>{extracaoDocx.resumo.totalObrasUnicas}</strong>{' '}
+                {tr('· Total:', '· Total:')} <strong>{extracaoDocx.resumo.totalObrasUnicas}</strong>{' '}
                 {tr('obra(s)', 'work(s)')} · {tr('Já na biblioteca:', 'Already in library:')}{' '}
                 <strong>{extracaoDocx.resumo.jaNaBiblioteca}</strong> · {tr('Novas:', 'New:')}{' '}
                 <strong>{extracaoDocx.resumo.novasParaImportar}</strong>
@@ -972,10 +1051,12 @@ export function WordHubView({
 
 export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
   const avisar = useAviso();
-  const { tr } = useI18n();
+  const { tr, fmtNum } = useI18n();
   const [aba, setAba] = useState('duplicatas'); // 'duplicatas' | 'triagem' | 'prisma'
   const [historicoBuscas, setHistoricoBuscas] = useState([]);
-  const [motivoPadrao, setMotivoPadrao] = useState(MOTIVOS_EXCLUSAO[0]);
+  const [conflitoAberto, setConflitoAberto] = useState(null); // { ref, decisao }
+  const [justificativa, setJustificativa] = useState('');
+  const [motivoPadrao, setMotivoPadrao] = useState(MOTIVOS_EXCLUSAO[0][0]);
   const [buscaTriagem, setBuscaTriagem] = useState('');
   const [buscaDuplicatas, setBuscaDuplicatas] = useState('');
   const [processandoMescla, setProcessandoMescla] = useState(false);
@@ -1026,11 +1107,14 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
       );
       await onRecarregar();
       avisar(
-        `Duplicata mesclada! Todos os PDFs, anotações e tags foram transferidos para o registro principal mantido.`,
+        tr(
+          'Duplicata mesclada! Todos os PDFs, anotações e tags foram transferidos para o registro principal mantido.',
+          'Duplicate merged! All PDFs, notes and tags were moved to the main record that was kept.'
+        ),
         'ok'
       );
     } catch (e) {
-      avisar(`Falha ao mesclar grupo: ${e.message}`, 'erro');
+      avisar(tr('Falha ao mesclar grupo: {0}', 'Failed to merge group: {0}', [e.message]), 'erro');
     }
   };
 
@@ -1054,11 +1138,18 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
       }
       await onRecarregar();
       avisar(
-        `Concluído com sucesso! ${totalMescladas} registros duplicados foram unificados sem nenhuma perda de dados.`,
+        tr(
+          'Concluído com sucesso! {0} registros duplicados foram unificados sem nenhuma perda de dados.',
+          'Done! {0} duplicate records were merged with no data loss.',
+          [totalMescladas]
+        ),
         'ok'
       );
     } catch (e) {
-      avisar(`Erro na deduplicação em lote: ${e.message}`, 'erro');
+      avisar(
+        tr('Erro na deduplicação em lote: {0}', 'Batch deduplication error: {0}', [e.message]),
+        'erro'
+      );
     } finally {
       setProcessandoMescla(false);
     }
@@ -1156,7 +1247,10 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
         });
       await onAtualizarRef(r.id, patch);
       if (decisao === 'excluir')
-        avisar(`${tr('Artigo excluído:', 'Article excluded:')} "${motivo}"`, 'info');
+        avisar(
+          `${tr('Artigo excluído:', 'Article excluded:')} "${tr(...(MOTIVOS_EXCLUSAO.find(([m]) => m === motivo) || [motivo]))}"`,
+          'info'
+        );
       else
         avisar(
           citar
@@ -1198,15 +1292,14 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
       );
   };
 
-  const resolverConflitoUi = async (r, decisao) => {
-    const justificativa = window.prompt(
-      tr(
-        'Justificativa da resolução (consenso ou terceiro revisor):',
-        'Resolution rationale (consensus or third reviewer):'
-      ),
-      ''
-    );
-    if (justificativa === null) return;
+  const abrirConflito = (ref, decisao) => {
+    setJustificativa('');
+    setConflitoAberto({ ref, decisao });
+  };
+
+  const resolverConflitoUi = async () => {
+    const { ref: r, decisao } = conflitoAberto;
+    setConflitoAberto(null);
     try {
       const patch = resolverConflito(r, {
         decisao,
@@ -1230,7 +1323,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
         'ok'
       );
     } catch (e) {
-      avisar(`Falha ao mesclar: ${e.message}`, 'erro');
+      avisar(tr('Falha ao mesclar: {0}', 'Failed to merge: {0}', [e.message]), 'erro');
     }
   };
 
@@ -1294,18 +1387,30 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
         });
       }
     } catch (e) {
-      avisar(`Falha ao registrar a decisão: ${e.message}`, 'erro');
+      avisar(
+        tr('Falha ao registrar a decisão: {0}', 'Failed to record the decision: {0}', [e.message]),
+        'erro'
+      );
     }
   };
 
   const copiarRelatorioPrisma = () => {
     window.api.sistema.copiarTexto(gerarRelatorioPrismaTexto(fluxoPrisma));
-    avisar('Resumo PRISMA 2020 copiado para colar no Word!', 'ok');
+    avisar(
+      tr(
+        'Resumo PRISMA 2020 copiado para colar no Word!',
+        'PRISMA 2020 summary copied, ready to paste into Word!'
+      ),
+      'ok'
+    );
   };
 
   const copiarTabelaMarkdown = () => {
     window.api.sistema.copiarTexto(gerarTabelaPrismaMarkdown(fluxoPrisma));
-    avisar('Tabela Markdown do PRISMA 2020 copiada!', 'ok');
+    avisar(
+      tr('Tabela Markdown do PRISMA 2020 copiada!', 'PRISMA 2020 Markdown table copied!'),
+      'ok'
+    );
   };
 
   const gruposFiltrados = useMemo(() => {
@@ -1348,7 +1453,10 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
       <div className="prisma-passos-banner">
         <div
           className={`prisma-passo-card ${aba === 'duplicatas' ? 'ativo' : ''}`}
+          role="button"
+          aria-pressed={aba === 'duplicatas'}
           onClick={() => setAba('duplicatas')}
+          {...porTeclado(() => setAba('duplicatas'))}
         >
           <strong>1. {tr('Desduplicação Segura', 'Safe Deduplication')}</strong>
           <span>
@@ -1375,7 +1483,10 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
 
         <div
           className={`prisma-passo-card ${aba === 'triagem' ? 'ativo' : ''}`}
+          role="button"
+          aria-pressed={aba === 'triagem'}
           onClick={() => setAba('triagem')}
+          {...porTeclado(() => setAba('triagem'))}
         >
           <strong>2. {tr('Triagem de Títulos e Resumos', 'Title & Abstract Screening')}</strong>
           <span>
@@ -1403,7 +1514,10 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
 
         <div
           className={`prisma-passo-card ${aba === 'prisma' ? 'ativo' : ''}`}
+          role="button"
+          aria-pressed={aba === 'prisma'}
           onClick={() => setAba('prisma')}
+          {...porTeclado(() => setAba('prisma'))}
         >
           <strong>3. {tr('Fluxograma PRISMA 2020', 'PRISMA 2020 Flowchart')}</strong>
           <span>
@@ -1426,7 +1540,10 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
 
         <div
           className={`prisma-passo-card ${aba === 'rob' ? 'ativo' : ''}`}
+          role="button"
+          aria-pressed={aba === 'rob'}
           onClick={() => setAba('rob')}
+          {...porTeclado(() => setAba('rob'))}
         >
           <strong>
             4. {tr('Risco de Viés (RoB 2 / ROBINS-I)', 'Risk of Bias (RoB 2 / ROBINS-I)')}
@@ -1539,10 +1656,17 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
 
           {gruposDuplicados.length === 0 ? (
             <div className="bloco-painel" style={{ textAlign: 'center', padding: '36px 20px' }}>
-              <div style={{ fontSize: 24, fontWeight: 700, color: '#166534', marginBottom: 8 }}>
+              <div
+                style={{
+                  fontSize: 24,
+                  fontWeight: 700,
+                  color: 'var(--txt-verde)',
+                  marginBottom: 8,
+                }}
+              >
                 ✓
               </div>
-              <h3 style={{ margin: '0 0 6px', color: '#166534' }}>
+              <h3 style={{ margin: '0 0 6px', color: 'var(--txt-verde)' }}>
                 {tr('Nenhuma duplicata detectada', 'No duplicates detected')}
               </h3>
               <p
@@ -1685,7 +1809,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
                                           : '#475569',
                                   }}
                                 >
-                                  Status:{' '}
+                                  {tr('Status:', 'Status:')}{' '}
                                   {r.status === 'citada'
                                     ? tr('✓ Citada', '✓ Cited')
                                     : r.status === 'consultada'
@@ -1702,7 +1826,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
                                 ) : (
                                   <span
                                     className="pill-contagem"
-                                    style={{ background: '#f8fafc', color: '#94a3b8' }}
+                                    style={{ background: 'var(--bg)', color: 'var(--texto-suave)' }}
                                   >
                                     {tr('Sem PDF', 'No PDF')}
                                   </span>
@@ -1774,7 +1898,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
               )}
             </p>
             {candidatosAproximados.length === 0 ? (
-              <div style={{ fontSize: 12.5, color: '#166534' }}>
+              <div style={{ fontSize: 12.5, color: 'var(--txt-verde)' }}>
                 ✓ {tr('Nenhum par semelhante encontrado.', 'No similar pairs found.')}
               </div>
             ) : (
@@ -1929,7 +2053,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
               )}
             </span>
             {modoDuplo && aguardandoSegundo > 0 && (
-              <span style={{ fontSize: 11.5, color: '#1e40af', flexBasis: '100%' }}>
+              <span style={{ fontSize: 11.5, color: 'var(--txt-azul)', flexBasis: '100%' }}>
                 {aguardandoSegundo}{' '}
                 {tr(
                   'registro(s) aguardando o segundo revisor.',
@@ -1989,9 +2113,9 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
                 onChange={(e) => setMotivoPadrao(e.target.value)}
                 style={{ padding: '4px 8px', borderRadius: 6, border: '1px solid var(--borda)' }}
               >
-                {MOTIVOS_EXCLUSAO.map((m) => (
+                {MOTIVOS_EXCLUSAO.map(([m, en]) => (
                   <option key={m} value={m}>
-                    {m}
+                    {tr(m, en)}
                   </option>
                 ))}
               </select>
@@ -2001,7 +2125,12 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
           {modoDuplo && !revisorId ? (
             <div
               className="bloco-painel"
-              style={{ textAlign: 'center', padding: '28px 20px', color: '#b91c1c', fontSize: 13 }}
+              style={{
+                textAlign: 'center',
+                padding: '28px 20px',
+                color: 'var(--txt-vermelho)',
+                fontSize: 13,
+              }}
             >
               {tr(
                 'Informe o nome do revisor para abrir a sua fila de triagem.',
@@ -2011,7 +2140,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
           ) : filaOrdenada.length === 0 ? (
             <div className="bloco-painel" style={{ textAlign: 'center', padding: '36px 20px' }}>
               <div style={{ fontSize: 32, marginBottom: 8 }}>✅</div>
-              <h3 style={{ margin: '0 0 6px', color: '#166534' }}>
+              <h3 style={{ margin: '0 0 6px', color: 'var(--txt-verde)' }}>
                 {tr('Fila de triagem vazia', 'Screening queue empty')}
               </h3>
               <p
@@ -2057,7 +2186,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
                         </div>
                         {pontuacao != null && (
                           <div
-                            style={{ fontSize: 11, color: '#1e40af', marginTop: 3 }}
+                            style={{ fontSize: 11, color: 'var(--txt-azul)', marginTop: 3 }}
                             title={tr(
                               'Estimativa do modelo local; não é decisão.',
                               'Local model estimate; not a decision.'
@@ -2124,7 +2253,12 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
                         <button
                           className="btn fantasma pequeno"
                           onClick={() => toggleResumo(r.id)}
-                          style={{ padding: '2px 0', fontSize: 11, color: '#2563eb', marginTop: 3 }}
+                          style={{
+                            padding: '2px 0',
+                            fontSize: 11,
+                            color: 'var(--txt-azul)',
+                            marginTop: 3,
+                          }}
                         >
                           {aberto
                             ? tr('▲ Recolher Resumo', '▲ Collapse Abstract')
@@ -2152,7 +2286,8 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
                     <>
                       {' · '}
                       {tr('observada', 'observed')}{' '}
-                      {Math.round(concordancia.concordanciaObservada * 100)}%{' · '}kappa de Cohen ={' '}
+                      {Math.round(concordancia.concordanciaObservada * 100)}%{' · '}
+                      {tr('kappa de Cohen =', 'Cohen’s kappa =')}{' '}
                       {concordancia.kappa == null
                         ? tr('indefinido', 'undefined')
                         : concordancia.kappa.toFixed(2)}{' '}
@@ -2165,7 +2300,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
                 </p>
               )}
               {conflitos.length === 0 ? (
-                <div style={{ fontSize: 12.5, color: '#166534' }}>
+                <div style={{ fontSize: 12.5, color: 'var(--txt-verde)' }}>
                   ✓ {tr('Nenhum conflito pendente.', 'No pending conflicts.')}
                 </div>
               ) : (
@@ -2192,13 +2327,13 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
                         >
                           <button
                             className="btn pequeno primario"
-                            onClick={() => resolverConflitoUi(r, 'incluir')}
+                            onClick={() => abrirConflito(r, 'incluir')}
                           >
                             {tr('Resolver: incluir', 'Resolve: include')}
                           </button>
                           <button
                             className="btn pequeno perigo"
-                            onClick={() => resolverConflitoUi(r, 'excluir')}
+                            onClick={() => abrirConflito(r, 'excluir')}
                           >
                             {tr('Resolver: excluir', 'Resolve: exclude')} (
                             {motivoPadrao.split(' ')[0]}…)
@@ -2225,7 +2360,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
               )}
             </p>
             {aguardandoElegibilidade.length === 0 ? (
-              <div style={{ fontSize: 12.5, color: '#166534' }}>
+              <div style={{ fontSize: 12.5, color: 'var(--txt-verde)' }}>
                 ✓ {tr('Nenhum relatório aguardando decisão.', 'No reports awaiting a decision.')}
               </div>
             ) : (
@@ -2241,7 +2376,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
                           {[
                             autoresResumo(r.csl),
                             ano(r.csl),
-                            rotuloStatus(r.status),
+                            rotuloStatus(r.status, tr),
                             r.pdf ? 'PDF' : tr('sem PDF', 'no PDF'),
                           ]
                             .filter(Boolean)
@@ -2324,7 +2459,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
                 textAlign: 'center',
                 fontWeight: 700,
                 fontSize: 13,
-                color: '#1e40af',
+                color: 'var(--txt-azul)',
                 textTransform: 'uppercase',
                 letterSpacing: 0.5,
               }}
@@ -2340,7 +2475,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
                   )}
                 </h5>
                 <div className="prisma-numero">
-                  {fluxoPrisma.identificacao.registrosIdentificados.toLocaleString('pt-BR')}
+                  {fmtNum(fluxoPrisma.identificacao.registrosIdentificados)}
                 </div>
                 <div style={{ fontSize: 11.5, color: 'var(--texto-suave)', marginTop: 4 }}>
                   {fluxoPrisma.identificacao.fonteContagem === 'historico'
@@ -2377,7 +2512,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
                 textAlign: 'center',
                 fontWeight: 700,
                 fontSize: 13,
-                color: '#1e40af',
+                color: 'var(--txt-azul)',
                 textTransform: 'uppercase',
                 letterSpacing: 0.5,
                 marginTop: 10,
@@ -2388,9 +2523,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
             <div className="prisma-etapa-linha">
               <div className="prisma-caixa">
                 <h5>{tr('Registros triados', 'Records screened')}</h5>
-                <div className="prisma-numero">
-                  {fluxoPrisma.triagem.registrosTriados.toLocaleString('pt-BR')}
-                </div>
+                <div className="prisma-numero">{fmtNum(fluxoPrisma.triagem.registrosTriados)}</div>
                 <div style={{ fontSize: 11.5, color: 'var(--texto-suave)', marginTop: 4 }}>
                   {fluxoPrisma.triagem.pendentes > 0
                     ? `(${fluxoPrisma.triagem.pendentes} ${tr('pendentes na fila de triagem', 'pending in screening queue')})`
@@ -2421,9 +2554,7 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
                 <h5>
                   {tr('Relatórios buscados para recuperação', 'Reports sought for retrieval')}
                 </h5>
-                <div className="prisma-numero">
-                  {fluxoPrisma.relatorios.buscados.toLocaleString('pt-BR')}
-                </div>
+                <div className="prisma-numero">{fmtNum(fluxoPrisma.relatorios.buscados)}</div>
               </div>
               <div className="prisma-seta-lado">➔</div>
               <div className="prisma-caixa exclusao">
@@ -2442,11 +2573,9 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
                     'Reports assessed for eligibility'
                   )}
                 </h5>
-                <div className="prisma-numero">
-                  {fluxoPrisma.relatorios.avaliados.toLocaleString('pt-BR')}
-                </div>
+                <div className="prisma-numero">{fmtNum(fluxoPrisma.relatorios.avaliados)}</div>
                 {fluxoPrisma.relatorios.aguardandoDecisao > 0 && (
-                  <div style={{ fontSize: 11.5, color: '#b45309', marginTop: 4 }}>
+                  <div style={{ fontSize: 11.5, color: 'var(--txt-ambar)', marginTop: 4 }}>
                     {fluxoPrisma.relatorios.aguardandoDecisao}{' '}
                     {tr('aguardando decisão (Aba 2)', 'awaiting decision (Tab 2)')}
                   </div>
@@ -2484,14 +2613,15 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
               {tr('Incluídos', 'Included')}
             </div>
             <div className="prisma-caixa inclusao" style={{ width: '100%', maxWidth: 520 }}>
-              <h5 style={{ color: '#065f46', fontSize: 14 }}>
+              <h5 style={{ color: 'var(--txt-verde)', fontSize: 14 }}>
                 🏆 {tr('Estudos incluídos na revisão', 'Studies included in review')}
               </h5>
               <div className="prisma-numero">{fluxoPrisma.incluidos.estudos}</div>
-              <p style={{ margin: '6px 0 0', fontSize: 12, color: '#047857' }}>
+              <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--txt-verde)' }}>
                 {tr(
-                  `Referências citadas no manuscrito (informação complementar, fora do fluxograma): ${fluxoPrisma.citadosNoManuscrito}.`,
-                  `References cited in the manuscript (supplementary, outside the diagram): ${fluxoPrisma.citadosNoManuscrito}.`
+                  'Referências citadas no manuscrito (informação complementar, fora do fluxograma): {0}.',
+                  'References cited in the manuscript (supplementary, outside the diagram): {0}.',
+                  [fluxoPrisma.citadosNoManuscrito]
                 )}
               </p>
             </div>
@@ -2501,6 +2631,40 @@ export function PrismaAndScreeningView({ refs, onAtualizarRef, onRecarregar }) {
 
       {/* ABA 4: RISCO DE VIÉS (RoB 2 / ROBINS-I + REVISÃO HUMANA OBRIGATÓRIA) */}
       {aba === 'rob' && <RiskOfBiasPanel refs={refs} onRecarregar={onRecarregar} />}
+
+      {conflitoAberto && (
+        <Modal
+          titulo={tr('Resolver conflito entre revisores', 'Resolve reviewer conflict')}
+          onFechar={() => setConflitoAberto(null)}
+          rodape={
+            <>
+              <button className="btn secundario" onClick={() => setConflitoAberto(null)}>
+                {tr('Cancelar', 'Cancel')}
+              </button>
+              <button className="btn primario" onClick={resolverConflitoUi}>
+                {conflitoAberto.decisao === 'incluir'
+                  ? tr('Confirmar inclusão', 'Confirm inclusion')
+                  : tr('Confirmar exclusão', 'Confirm exclusion')}
+              </button>
+            </>
+          }
+        >
+          <label htmlFor="justificativa-conflito">
+            {tr(
+              'Justificativa da resolução (consenso ou terceiro revisor):',
+              'Resolution rationale (consensus or third reviewer):'
+            )}
+          </label>
+          <textarea
+            id="justificativa-conflito"
+            autoFocus
+            rows={3}
+            style={{ width: '100%', marginTop: 8 }}
+            value={justificativa}
+            onChange={(e) => setJustificativa(e.target.value)}
+          />
+        </Modal>
+      )}
     </div>
   );
 }

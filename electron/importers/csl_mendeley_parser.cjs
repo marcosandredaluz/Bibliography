@@ -10,13 +10,6 @@
  *   - Nota: nunca permite que o campo `abstract` interno do JSON do Mendeley vaze para o corpo do texto.
  */
 
-let mammoth = null;
-try {
-  mammoth = require('mammoth');
-} catch {
-  mammoth = null;
-}
-
 function normalizarChaveSimples(s) {
   return String(s || '')
     .normalize('NFD')
@@ -235,21 +228,7 @@ function extrairMetadadosCslEmbutidosNoXml(xmlStr) {
   };
 }
 
-/**
- * Extração auxiliar via Mammoth (quando disponível) para validação cruzada de parágrafos limpos.
- */
-async function extrairTextoLimpoComMammoth(caminhoDocx) {
-  if (!mammoth) return null;
-  try {
-    const res = await mammoth.extractRawText({ path: caminhoDocx });
-    return res?.value || null;
-  } catch {
-    return null;
-  }
-}
-
 module.exports = {
   extrairBlocosJsonCslDeString,
   extrairMetadadosCslEmbutidosNoXml,
-  extrairTextoLimpoComMammoth,
 };

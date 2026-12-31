@@ -153,6 +153,7 @@ async function atualizarArtigos(
     // Corrompidos vão para a lixeira da biblioteca (recuperáveis), nunca são apagados
     for (const id of inventario.corrompidos) {
       const ref = biblioteca.refs.get(id);
+      if (!ref) continue;
       await biblioteca.mover(biblioteca.p('pdfs', ref.pdf), biblioteca.p('lixeira'));
       await biblioteca.atualizar(id, { pdf: null });
       resumo.invalidos_removidos++;
@@ -165,7 +166,9 @@ async function atualizarArtigos(
 
     for (let i = 0; i < fila.length; i++) {
       const id = fila[i];
-      const dados = dadosDaReferencia(biblioteca.refs.get(id));
+      const ref = biblioteca.refs.get(id);
+      if (!ref) continue; // excluída enquanto a busca rodava
+      const dados = dadosDaReferencia(ref);
       if (onProgresso) onProgresso({ atual: i + 1, total: fila.length, id });
       // Sem DOI/PMID não dá para garantir que é o mesmo documento: anexar à mão
       if (!dados.doi && !dados.pmid) {
@@ -183,6 +186,7 @@ async function atualizarArtigos(
       }
       try {
         const r = await buscar(dados.doi, { ...dados, email, cacheDir, httpClient });
+        if (!biblioteca.refs.has(id)) continue;
         const registro = {
           doi: r.doi || dados.doi,
           status: r.status,

@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { porTeclado } from '../ui.jsx';
 import { autoresResumo, ano, semHtml } from '../../lib/parsers/csl.js';
+import { removerCitacao } from '../../lib/analysis/removerCitacao.mjs';
 import { useI18n } from '../../i18n.jsx';
 
 /**
@@ -155,7 +157,7 @@ export function AcoesResolucaoAlerta({
           )}
           style={{ fontSize: 11.3, padding: '3px 8px' }}
         >
-          ⚖️ Word ↔ PDF
+          {tr('⚖️ Word ↔ PDF', '⚖️ Word ↔ PDF')}
         </button>
       )}
       {onAbrirWord && (
@@ -171,7 +173,7 @@ export function AcoesResolucaoAlerta({
             fontSize: 11.3,
             padding: '3px 7px',
             borderColor: 'rgba(37,99,235,0.3)',
-            color: '#1d4ed8',
+            color: 'var(--txt-azul)',
           }}
         >
           📂 {tr('Ir ao Word', 'Go to Word')}
@@ -183,7 +185,7 @@ export function AcoesResolucaoAlerta({
         onClick={() => onDefinirStatus(idItem, 'resolvido')}
         title={tr('Já corrigi este problema no meu texto', 'I already fixed this issue in my text')}
         style={{
-          color: '#15803d',
+          color: 'var(--txt-verde)',
           borderColor: 'rgba(22, 163, 74, 0.35)',
           fontSize: 11.2,
           padding: '3px 7px',
@@ -302,12 +304,19 @@ export default function AuditResolutionModal({
       }
       onDefinirStatus?.(itemResolucao.idItem, 'ignorado');
       avisar?.(
-        'Decisão editorial salva (SHA-256). Este alerta ficará suprimido enquanto a frase não for alterada.',
+        tr(
+          'Decisão editorial salva (SHA-256). Este alerta ficará suprimido enquanto a frase não for alterada.',
+          'Editorial decision saved (SHA-256). This alert stays suppressed until the sentence changes.'
+        ),
         'ok'
       );
       onFechar?.();
     } catch (e) {
-      avisar?.(e.message || 'Erro ao salvar decisão editorial.', 'erro');
+      avisar?.(
+        e.message ||
+          tr('Erro ao salvar decisão editorial.', 'Error saving the editorial decision.'),
+        'erro'
+      );
     } finally {
       setSalvandoDecisao(false);
     }
@@ -377,10 +386,19 @@ export default function AuditResolutionModal({
       const criado = await onImportarCsl(itemOnline.csl || itemOnline, 'citada');
       if (criado) {
         await selecionarRefBiblioteca(criado);
-        avisar?.('Obra importada na Biblioteca e formatada!', 'ok');
+        avisar?.(
+          tr(
+            'Obra importada na Biblioteca e formatada!',
+            'Work imported to the Library and formatted!'
+          ),
+          'ok'
+        );
       }
     } catch (e) {
-      avisar?.('Erro ao importar obra: ' + e.message, 'erro');
+      avisar?.(
+        tr('Erro ao importar obra: {0}', 'Error importing the work: {0}', [e.message]),
+        'erro'
+      );
     } finally {
       setSalvando(false);
     }
@@ -394,7 +412,10 @@ export default function AuditResolutionModal({
       const res = await window.api.busc.resultados(fonteOnline, buscaRef.trim());
       setResultadosOnline(res || []);
     } catch (err) {
-      avisar?.('Falha ao buscar online: ' + err.message, 'erro');
+      avisar?.(
+        tr('Falha ao buscar online: {0}', 'Online search failed: {0}', [err.message]),
+        'erro'
+      );
     } finally {
       setCarregandoOnline(false);
     }
@@ -409,43 +430,17 @@ export default function AuditResolutionModal({
 
   // Ação rápida 1: Remover apenas a citação do trecho (ex: tira "(Curitiba lança..., 2026)" ou "(Brasil, 2019)")
   const aplicarRemocaoCitacaoNaCaixa = () => {
-    let novo = textoEditado;
-    const chave = itemResolucao?.chaveCitacao || '';
-    let removeu = false;
-
-    if (chave) {
-      // Tenta construir padrão tolerante para (Autor, 2026) ou Autor (2026)
-      const autorParte = chave
-        .split(/\(\d{4}/)[0]
-        .replace(/[.\s]+$/g, '')
-        .trim();
-      const anoParte = (chave.match(/(\d{4}[a-z]?)/i) || [])[1] || '';
-      if (autorParte && anoParte) {
-        const regexParen = new RegExp(
-          `\\s*\\([^)]*${autorParte.slice(0, 12).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^)]*${anoParte}[^)]*\\)`,
-          'gi'
-        );
-        if (regexParen.test(novo)) {
-          novo = novo.replace(regexParen, '');
-          removeu = true;
-        }
-      }
-    }
-
-    if (!removeu) {
-      // Fallback: remove qualquer citação parentética (Autor..., 20XX) na frase
-      novo = novo.replace(
-        /\s*\([A-ZÀ-Ú][^()]{2,55},?\s*(?:19|20)\d{2}[a-z]?(?:,\s*p\.\s*\d+(?:-\d+)?)?\)/g,
-        ''
+    const novo = removerCitacao(textoEditado, itemResolucao?.chaveCitacao || '');
+    if (novo === textoEditado) {
+      avisar?.(
+        tr(
+          'Não achei esta citação entre parênteses no trecho. Apague-a à mão no texto abaixo.',
+          'This citation was not found in parentheses in the excerpt. Delete it by hand in the text below.'
+        ),
+        'info'
       );
+      return;
     }
-
-    // Limpa espaços antes de pontuação
-    novo = novo
-      .replace(/\s+([.,;:!?])/g, '$1')
-      .replace(/,\s*\./g, '.')
-      .replace(/\s{2,}/g, ' ')
-      .trim();
     setTextoEditado(novo);
     setModoExclusaoCompleta(false);
   };
@@ -463,28 +458,47 @@ export default function AuditResolutionModal({
       itemResolucao.termoDetectado.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
       'gi'
     );
-    setTextoEditado((prev) => prev.replace(reg, itemResolucao.termoCanonica));
+    setTextoEditado((prev) => prev.replace(reg, () => itemResolucao.termoCanonica));
   };
 
   // Ação rápida 4: Envolver trecho coincidente com aspas e página (para plágio sem aspas)
   const aplicarAspasCitacaoDireta = () => {
     const alvo = itemResolucao?.trechoCoincidente;
     if (!alvo) return;
-    const autor = itemResolucao?.autorFonte || 'AUTOR';
+    const fonte = itemResolucao?.autorFonte || 'AUTOR';
+    const autorAno = fonte.replace(/\s*\((\d{4}[a-z]?)\)\s*$/, ', $1'); // "SILVA (2020)" → "SILVA, 2020"
     const pag = itemResolucao?.paginaPdf ? `, p. ${itemResolucao.paginaPdf}` : '';
     setTextoEditado((prev) => {
-      if (prev.includes(`"${alvo}&quot;`)) return prev;
+      if (prev.includes(`"${alvo}"`)) return prev;
+      const jaCitada = removerCitacao(prev, fonte) !== prev;
+      const chamada = jaCitada ? '' : ` (${autorAno}${pag})`;
       return prev.includes(alvo)
-        ? prev.replace(alvo, `"${alvo}&quot; (${autor}${pag})`)
-        : `"${prev}&quot; (${autor}${pag})`;
+        ? prev.replace(alvo, () => `"${alvo}"${chamada}`)
+        : `"${prev}"${chamada}`;
     });
   };
+
+  // Nada mudou no arquivo: avisa e mantém a janela aberta, com o alerta ainda pendente
+  const avisarTrechoNaoAchado = () =>
+    avisar?.(
+      tr(
+        'Nada foi alterado: não achei este trecho no manuscrito. O texto pode ter mudado depois da auditoria.',
+        'Nothing was changed: this excerpt was not found in the manuscript. The text may have changed since the audit.'
+      ),
+      'erro'
+    );
 
   // Salvar Edição de Texto no Manuscrito + .DOCX
   const salvarEdicaoTexto = async () => {
     const alvoOriginal = textoBaseOriginal;
     if (!alvoOriginal) {
-      avisar?.('Trecho original não identificado para substituição automática.', 'erro');
+      avisar?.(
+        tr(
+          'Trecho original não identificado para substituição automática.',
+          'Original excerpt not identified for automatic replacement.'
+        ),
+        'erro'
+      );
       return;
     }
     setSalvando(true);
@@ -504,20 +518,38 @@ export default function AuditResolutionModal({
         if (res?.ok) {
           onDefinirStatus(itemResolucao.idItem, 'resolvido');
           avisar?.(
-            res.mensagem || 'Correção salva no arquivo Word (.docx) e marcada como Resolvida!',
+            res.mensagem ||
+              tr(
+                'Correção salva no arquivo Word (.docx) e marcada como Resolvida!',
+                'Fix saved to the Word file (.docx) and marked as Resolved!'
+              ),
             'ok'
           );
           onFechar();
           return;
         }
+        avisarTrechoNaoAchado();
+        return;
       }
-      // Fallback: atualiza no texto em memória na tela de Auditoria
-      onAtualizarTextoLocal(alvoOriginal, textoEditado);
+      // Texto colado, sem arquivo: atualiza na tela de Auditoria
+      if (!onAtualizarTextoLocal(alvoOriginal, textoEditado)) {
+        avisarTrechoNaoAchado();
+        return;
+      }
       onDefinirStatus(itemResolucao.idItem, 'resolvido');
-      avisar?.('Alteração aplicada no texto do manuscrito e marcada como Resolvida!', 'ok');
+      avisar?.(
+        tr(
+          'Alteração aplicada no texto do manuscrito e marcada como Resolvida!',
+          'Change applied to the manuscript text and marked as Resolved!'
+        ),
+        'ok'
+      );
       onFechar();
     } catch (e) {
-      avisar?.('Erro ao salvar alteração: ' + e.message, 'erro');
+      avisar?.(
+        tr('Erro ao salvar alteração: {0}', 'Error saving the change: {0}', [e.message]),
+        'erro'
+      );
     } finally {
       setSalvando(false);
     }
@@ -526,7 +558,13 @@ export default function AuditResolutionModal({
   // Inserir Referência na lista final REFERÊNCIAS do Word (.DOCX) + atualizar texto
   const salvarInsercaoReferenciaNoWord = async () => {
     if (!textoRefFormatada.trim()) {
-      avisar?.('Selecione ou digite o texto da referência formatada antes de inserir.', 'erro');
+      avisar?.(
+        tr(
+          'Selecione ou digite o texto da referência formatada antes de inserir.',
+          'Select or type the formatted reference text before inserting.'
+        ),
+        'erro'
+      );
       return;
     }
     setSalvando(true);
@@ -544,13 +582,27 @@ export default function AuditResolutionModal({
         if (res?.cancelado) return;
         if (res?.ok) {
           onDefinirStatus(itemResolucao.idItem, 'resolvido');
-          avisar?.('Referência inserida em ordem alfabética direto nas REFERÊNCIAS do Word!', 'ok');
+          avisar?.(
+            tr(
+              'Referência inserida em ordem alfabética direto nas REFERÊNCIAS do Word!',
+              'Reference inserted in alphabetical order straight into the Word REFERENCES!'
+            ),
+            'ok'
+          );
           onFechar();
           return;
         }
+        avisar?.(
+          tr(
+            'Nada foi alterado: esta referência já está na lista final do Word.',
+            'Nothing was changed: this reference is already in the final list in Word.'
+          ),
+          'info'
+        );
+        return;
       }
 
-      // Fallback para texto em memória
+      // Texto colado, sem arquivo
       let novoTxt = textoManuscrito;
       if (atualizarChamadaTexto && chaveOrig && novaChamadaTexto) {
         novoTxt = novoTxt.replaceAll(chaveOrig, novaChamadaTexto);
@@ -559,12 +611,18 @@ export default function AuditResolutionModal({
       onAtualizarTextoLocal(textoManuscrito, novoTxt, true);
       onDefinirStatus(itemResolucao.idItem, 'resolvido');
       avisar?.(
-        'Referência inserida no final do texto da auditoria e marcada como Resolvida!',
+        tr(
+          'Referência inserida no final do texto da auditoria e marcada como Resolvida!',
+          'Reference inserted at the end of the audit text and marked as Resolved!'
+        ),
         'ok'
       );
       onFechar();
     } catch (e) {
-      avisar?.('Erro ao inserir referência: ' + e.message, 'erro');
+      avisar?.(
+        tr('Erro ao inserir referência: {0}', 'Error inserting the reference: {0}', [e.message]),
+        'erro'
+      );
     } finally {
       setSalvando(false);
     }
@@ -584,17 +642,37 @@ export default function AuditResolutionModal({
         if (res?.cancelado) return;
         if (res?.ok) {
           onDefinirStatus(itemResolucao.idItem, 'resolvido');
-          avisar?.('Referência não citada removida da lista final do Word!', 'ok');
+          avisar?.(
+            tr(
+              'Referência não citada removida da lista final do Word!',
+              'Uncited reference removed from the final list in Word!'
+            ),
+            'ok'
+          );
           onFechar();
           return;
         }
+        avisarTrechoNaoAchado();
+        return;
       }
-      onAtualizarTextoLocal(alvo, '');
+      if (!onAtualizarTextoLocal(alvo, '')) {
+        avisarTrechoNaoAchado();
+        return;
+      }
       onDefinirStatus(itemResolucao.idItem, 'resolvido');
-      avisar?.('Referência removida da lista e marcada como Resolvida!', 'ok');
+      avisar?.(
+        tr(
+          'Referência removida da lista e marcada como Resolvida!',
+          'Reference removed from the list and marked as Resolved!'
+        ),
+        'ok'
+      );
       onFechar();
     } catch (e) {
-      avisar?.('Erro ao remover referência: ' + e.message, 'erro');
+      avisar?.(
+        tr('Erro ao remover referência: {0}', 'Error removing the reference: {0}', [e.message]),
+        'erro'
+      );
     } finally {
       setSalvando(false);
     }
@@ -613,7 +691,10 @@ export default function AuditResolutionModal({
       await navigator.clipboard?.writeText(declaracaoTexto.trim()).catch(() => {});
       onDefinirStatus(itemResolucao.idItem, 'resolvido');
       avisar?.(
-        'Declaração adicionada ao manuscrito (e copiada no Ctrl+V caso queira colar direto no Word)!',
+        tr(
+          'Declaração adicionada ao manuscrito (e copiada no Ctrl+V caso queira colar direto no Word)!',
+          'Statement added to the manuscript (and copied, in case you want to paste it in Word with Ctrl+V)!'
+        ),
         'ok'
       );
       onFechar();
@@ -678,7 +759,7 @@ export default function AuditResolutionModal({
                 </span>
               )}
             </div>
-            <div style={{ fontSize: 12.5, color: '#b91c1c', fontWeight: 600 }}>
+            <div style={{ fontSize: 12.5, color: 'var(--txt-vermelho)', fontWeight: 600 }}>
               {itemResolucao.diagnostico}
             </div>
           </div>
@@ -697,7 +778,7 @@ export default function AuditResolutionModal({
         <div
           style={{
             padding: '8px 18px',
-            background: 'var(--fundo)',
+            background: 'var(--bg)',
             borderBottom: '1px solid var(--borda)',
             display: 'flex',
             justifyContent: 'space-between',
@@ -740,7 +821,7 @@ export default function AuditResolutionModal({
                 className={`btn pequeno ${abaAtiva === 'lista_sob' ? 'primario' : 'secundario'}`}
                 onClick={() => setAbaAtiva('lista_sob')}
               >
-                🗑️ Remover das Referências
+                {tr('🗑️ Remover das Referências', '🗑️ Remove from References')}
               </button>
             )}
           </div>
@@ -759,7 +840,7 @@ export default function AuditResolutionModal({
                   'Open PDF in internal reader at this page'
                 )}
               >
-                📄 Abrir PDF (Pág. {itemResolucao.paginaPdf || 1})
+                {tr('📄 Abrir PDF (Pág.', '📄 Open PDF (p.')} {itemResolucao.paginaPdf || 1})
               </button>
             )}
             {onSalvarTrechoCitado &&
@@ -804,10 +885,10 @@ export default function AuditResolutionModal({
                   }}
                 >
                   {trechoSalvoOk
-                    ? '✓ Trecho Citado Salvo'
+                    ? tr('✓ Trecho Citado Salvo', '✓ Cited Excerpt Saved')
                     : salvandoTrecho
-                      ? 'Salvando…'
-                      : '📌 Salvar Trecho Citado'}
+                      ? tr('Salvando…', 'Saving…')
+                      : tr('📌 Salvar Trecho Citado', '📌 Save Cited Excerpt')}
                 </button>
               )}
             {onAbrirSplitView && itemResolucao?.refBibItem?.pdf && (
@@ -819,16 +900,19 @@ export default function AuditResolutionModal({
                   onAbrirSplitView();
                 }}
               >
-                ⚖️ Comparar Word ↔ PDF
+                {tr('⚖️ Comparar Word ↔ PDF', '⚖️ Compare Word ↔ PDF')}
               </button>
             )}
             <button
               type="button"
               className="btn pequeno secundario"
               onClick={() => onAbrirNoWord(textoBaseOriginal || itemResolucao?.chaveCitacao || '')}
-              title="Abre o .DOCX no Microsoft Word e salta automaticamente para este trecho (e copia para Ctrl+V)"
+              title={tr(
+                'Abre o .DOCX no Microsoft Word e salta automaticamente para este trecho (e copia para Ctrl+V)',
+                'Opens the .DOCX in Microsoft Word and jumps to this excerpt (also copied for Ctrl+V)'
+              )}
             >
-              📂 Abrir e Saltar no Word
+              {tr('📂 Abrir e Saltar no Word', '📂 Open and Jump in Word')}
             </button>
           </div>
         </div>
@@ -857,24 +941,33 @@ export default function AuditResolutionModal({
                 }}
               >
                 <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--texto)' }}>
-                  ⚡ Atalhos Rápidos de Correção (1 Clique):
+                  {tr(
+                    '⚡ Atalhos Rápidos de Correção (1 Clique):',
+                    '⚡ Quick Fix Shortcuts (1 Click):'
+                  )}
                 </span>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <button
                     type="button"
                     className="btn pequeno secundario"
                     onClick={aplicarRemocaoCitacaoNaCaixa}
-                    title="Retira apenas a chamada da citação (Autor, Ano) mantendo o restante da sua frase"
+                    title={tr(
+                      'Retira apenas a chamada da citação (Autor, Ano) mantendo o restante da sua frase',
+                      'Removes only the citation call (Author, Year), keeping the rest of your sentence'
+                    )}
                   >
-                    ✂️ Tirar Apenas a Citação
+                    {tr('✂️ Tirar Apenas a Citação', '✂️ Remove Only the Citation')}
                   </button>
                   <button
                     type="button"
                     className="btn pequeno perigo"
                     onClick={prepararExclusaoCompleta}
-                    title="Apaga completamente esta frase/trecho do manuscrito"
+                    title={tr(
+                      'Apaga completamente esta frase/trecho do manuscrito',
+                      'Deletes this whole sentence/excerpt from the manuscript'
+                    )}
                   >
-                    🗑️ Excluir Todo o Trecho
+                    {tr('🗑️ Excluir Todo o Trecho', '🗑️ Delete the Whole Excerpt')}
                   </button>
                   {itemResolucao?.termoDetectado && itemResolucao?.termoCanonica && (
                     <button
@@ -882,7 +975,8 @@ export default function AuditResolutionModal({
                       className="btn pequeno primario"
                       onClick={aplicarSubstituicaoTermo}
                     >
-                      ✨ Trocar para &quot;{itemResolucao.termoCanonica}&quot;
+                      {tr('✨ Trocar para "', '✨ Replace with "')}
+                      {itemResolucao.termoCanonica}&quot;
                     </button>
                   )}
                   {itemResolucao?.trechoCoincidente && (
@@ -891,7 +985,7 @@ export default function AuditResolutionModal({
                       className="btn pequeno primario"
                       onClick={aplicarAspasCitacaoDireta}
                     >
-                      💬 Colocar Aspas & Citação Direta
+                      {tr('💬 Colocar Aspas & Citação Direta', '💬 Add Quotes & Direct Citation')}
                     </button>
                   )}
                   <button
@@ -901,7 +995,7 @@ export default function AuditResolutionModal({
                       setTextoEditado(textoBaseOriginal) || setModoExclusaoCompleta(false)
                     }
                   >
-                    ↺ Restaurar Original
+                    {tr('↺ Restaurar Original', '↺ Restore Original')}
                   </button>
                   {onCopiarPromptIa && (
                     <button
@@ -909,7 +1003,7 @@ export default function AuditResolutionModal({
                       className="btn pequeno fantasma"
                       onClick={onCopiarPromptIa}
                     >
-                      🤖 Copiar p/ IA Reescrever
+                      {tr('🤖 Copiar p/ IA Reescrever', '🤖 Copy for AI to Rewrite')}
                     </button>
                   )}
                 </div>
@@ -925,9 +1019,15 @@ export default function AuditResolutionModal({
                     fontSize: 12,
                   }}
                 >
-                  <strong style={{ color: '#15803d' }}>
-                    📄 O que diz o Artigo/PDF Original
-                    {itemResolucao.paginaPdf ? ` (pág. ${itemResolucao.paginaPdf})` : ''}:
+                  <strong style={{ color: 'var(--txt-verde)' }}>
+                    {tr(
+                      '📄 O que diz o Artigo/PDF Original',
+                      '📄 What the Original Article/PDF Says'
+                    )}
+                    {itemResolucao.paginaPdf
+                      ? tr(' (pág. {0})', ' (p. {0})', [itemResolucao.paginaPdf])
+                      : ''}
+                    :
                   </strong>{' '}
                   <em>&quot;{itemResolucao.trechoOriginalArtigo}&quot;</em>
                 </div>
@@ -944,8 +1044,14 @@ export default function AuditResolutionModal({
                   }}
                 >
                   {modoExclusaoCompleta
-                    ? '⚠️ Modo Exclusão Ativo: este trecho será REMOVIDO do documento ao salvar abaixo!'
-                    : 'Edite abaixo como este trecho deve ficar no seu Word:'}
+                    ? tr(
+                        '⚠️ Modo Exclusão Ativo: este trecho será REMOVIDO do documento ao salvar abaixo!',
+                        '⚠️ Delete Mode On: this excerpt will be REMOVED from the document when you save below!'
+                      )
+                    : tr(
+                        'Edite abaixo como este trecho deve ficar no seu Word:',
+                        'Edit below how this excerpt should read in your Word:'
+                      )}
                 </label>
                 <textarea
                   rows={5}
@@ -954,7 +1060,10 @@ export default function AuditResolutionModal({
                     setTextoEditado(e.target.value);
                     setModoExclusaoCompleta(e.target.value.trim() === '');
                   }}
-                  placeholder="(Trecho será excluído do manuscrito ao salvar)"
+                  placeholder={tr(
+                    '(Trecho será excluído do manuscrito ao salvar)',
+                    '(Excerpt will be deleted from the manuscript when saved)'
+                  )}
                   style={{
                     width: '100%',
                     padding: 12,
@@ -982,8 +1091,15 @@ export default function AuditResolutionModal({
               >
                 <span style={{ fontSize: 11.5, color: 'var(--texto-suave)' }}>
                   {caminhoDocx
-                    ? `💾 Arquivo vinculado: ${caminhoDocx.split(/[\\/]/).pop()} (backup automático criado antes da cirurgia)`
-                    : '💡 Dica: carrega a alteração no texto da auditoria. Se quiser gravar direto no .docx, selecione o arquivo ao salvar.'}
+                    ? tr(
+                        '💾 Arquivo vinculado: {0} (backup automático criado antes da cirurgia)',
+                        '💾 Linked file: {0} (automatic backup created before editing)',
+                        [caminhoDocx.split(/[\\/]/).pop()]
+                      )
+                    : tr(
+                        '💡 Dica: carrega a alteração no texto da auditoria. Se quiser gravar direto no .docx, selecione o arquivo ao salvar.',
+                        '💡 Tip: this loads the change into the audit text. To write straight to the .docx, select the file when saving.'
+                      )}
                 </span>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button
@@ -994,7 +1110,7 @@ export default function AuditResolutionModal({
                       onFechar();
                     }}
                   >
-                    🚫 Ignorar (Não Alterar)
+                    {tr('🚫 Ignorar (Não Alterar)', '🚫 Ignore (Do Not Change)')}
                   </button>
                   <button
                     type="button"
@@ -1005,10 +1121,16 @@ export default function AuditResolutionModal({
                     }
                   >
                     {salvando
-                      ? 'Gravando…'
+                      ? tr('Gravando…', 'Writing…')
                       : modoExclusaoCompleta
-                        ? '🗑️ Confirmar Exclusão do Trecho & Resolver'
-                        : '💾 Salvar Correção no Word & Resolver'}
+                        ? tr(
+                            '🗑️ Confirmar Exclusão do Trecho & Resolver',
+                            '🗑️ Confirm Excerpt Deletion & Resolve'
+                          )
+                        : tr(
+                            '💾 Salvar Correção no Word & Resolver',
+                            '💾 Save Fix to Word & Resolve'
+                          )}
                   </button>
                 </div>
               </div>
@@ -1025,7 +1147,10 @@ export default function AuditResolutionModal({
                 <input
                   value={buscaRef}
                   onChange={(e) => setBuscaRef(e.target.value)}
-                  placeholder="Digite autor, ano, título ou DOI para localizar a obra correta…"
+                  placeholder={tr(
+                    'Digite autor, ano, título ou DOI para localizar a obra correta…',
+                    'Type author, year, title or DOI to find the correct work…'
+                  )}
                   style={{
                     flex: 1,
                     minWidth: 220,
@@ -1045,13 +1170,15 @@ export default function AuditResolutionModal({
                     fontSize: 12.5,
                   }}
                 >
-                  <option value="openalex">OpenAlex (Global)</option>
-                  <option value="pubmed">PubMed (Saúde)</option>
+                  <option value="openalex">{tr('OpenAlex (Global)', 'OpenAlex (Global)')}</option>
+                  <option value="pubmed">{tr('PubMed (Saúde)', 'PubMed (Health)')}</option>
                   <option value="europepmc">Europe PMC</option>
                   <option value="crossref">Crossref (DOI)</option>
                 </select>
                 <button type="submit" className="btn pequeno primario" disabled={carregandoOnline}>
-                  {carregandoOnline ? 'Buscando…' : '🌐 Buscar Online'}
+                  {carregandoOnline
+                    ? tr('Buscando…', 'Searching…')
+                    : tr('🌐 Buscar Online', '🌐 Search Online')}
                 </button>
               </form>
 
@@ -1067,22 +1194,39 @@ export default function AuditResolutionModal({
                     border: '1px solid var(--borda)',
                     borderRadius: 8,
                     padding: 10,
-                    background: 'var(--fundo)',
+                    background: 'var(--bg)',
                   }}
                 >
-                  <strong style={{ fontSize: 11.8, color: '#15803d', textTransform: 'uppercase' }}>
-                    📚 Obras Compatíveis na Sua Biblioteca ({matchesBiblioteca.length}):
+                  <strong
+                    style={{
+                      fontSize: 11.8,
+                      color: 'var(--txt-verde)',
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    {tr(
+                      '📚 Obras Compatíveis na Sua Biblioteca (',
+                      '📚 Matching Works in Your Library ('
+                    )}
+                    {matchesBiblioteca.length}):
                   </strong>
                   {matchesBiblioteca.length === 0 ? (
                     <div style={{ fontSize: 12, color: 'var(--texto-suave)' }}>
-                      Nenhuma obra parecida com &quot;{buscaRef}&quot; na biblioteca local. Tente
-                      buscar online ao lado.
+                      {tr('Nenhuma obra parecida com "', 'No work similar to "')}
+                      {buscaRef}
+                      {tr(
+                        '" na biblioteca local. Tente buscar online ao lado.',
+                        '" in the local library. Try searching online alongside.'
+                      )}
                     </div>
                   ) : (
                     matchesBiblioteca.map((r) => (
                       <div
                         key={r.id}
+                        role="button"
+                        aria-pressed={refSelecionada?.id === r.id}
                         onClick={() => selecionarRefBiblioteca(r)}
+                        {...porTeclado(() => selecionarRefBiblioteca(r))}
                         style={{
                           padding: '7px 9px',
                           borderRadius: 6,
@@ -1111,12 +1255,13 @@ export default function AuditResolutionModal({
                       <strong
                         style={{
                           fontSize: 11.8,
-                          color: '#1d4ed8',
+                          color: 'var(--txt-azul)',
                           textTransform: 'uppercase',
                           marginTop: 8,
                         }}
                       >
-                        🌐 Resultados Online ({resultadosOnline.length}):
+                        {tr('🌐 Resultados Online (', '🌐 Online Results (')}
+                        {resultadosOnline.length}):
                       </strong>
                       {resultadosOnline.slice(0, 8).map((it, idx) => (
                         <div
@@ -1135,7 +1280,7 @@ export default function AuditResolutionModal({
                         >
                           <div style={{ flex: 1 }}>
                             <div style={{ fontWeight: 700 }}>
-                              {it.autores || 'Autor'} ({it.ano || 's.d.'})
+                              {it.autores || tr('Autor', 'Author')} ({it.ano || 's.d.'})
                             </div>
                             <div style={{ fontSize: 11.3, color: 'var(--texto-suave)' }}>
                               {it.titulo}
@@ -1147,7 +1292,7 @@ export default function AuditResolutionModal({
                             onClick={() => selecionarArtigoOnline(it)}
                             disabled={salvando}
                           >
-                            + Selecionar
+                            {tr('+ Selecionar', '+ Select')}
                           </button>
                         </div>
                       ))}
@@ -1168,14 +1313,21 @@ export default function AuditResolutionModal({
                   }}
                 >
                   <strong style={{ fontSize: 12, color: 'var(--texto)' }}>
-                    2. Confirme a Referência Formatada ({estilo.toUpperCase()}) para Inserir no
-                    Word:
+                    {tr(
+                      '2. Confirme a Referência Formatada (',
+                      '2. Confirm the Formatted Reference ('
+                    )}
+                    {estilo.toUpperCase()}
+                    {tr(') para Inserir no Word:', ') to Insert in Word:')}
                   </strong>
                   <textarea
                     rows={4}
                     value={textoRefFormatada}
                     onChange={(e) => setTextoRefFormatada(e.target.value)}
-                    placeholder="Clique em uma obra à esquerda ou digite/cole aqui a referência completa formatada..."
+                    placeholder={tr(
+                      'Clique em uma obra à esquerda ou digite/cole aqui a referência completa formatada...',
+                      'Click a work on the left, or type/paste the full formatted reference here...'
+                    )}
                     style={{
                       width: '100%',
                       padding: 8,
@@ -1190,7 +1342,7 @@ export default function AuditResolutionModal({
                     <div
                       style={{
                         padding: '8px 10px',
-                        background: 'var(--fundo)',
+                        background: 'var(--bg)',
                         borderRadius: 6,
                         border: '1px solid var(--borda)',
                         fontSize: 12,
@@ -1211,8 +1363,11 @@ export default function AuditResolutionModal({
                           onChange={(e) => setAtualizarChamadaTexto(e.target.checked)}
                         />
                         <span>
-                          Corrigir também a citação no texto de{' '}
-                          <code>{itemResolucao.chaveCitacao}</code> para:
+                          {tr(
+                            'Corrigir também a citação no texto de',
+                            'Also fix the in-text citation from'
+                          )}{' '}
+                          <code>{itemResolucao.chaveCitacao}</code> {tr('para:', 'to:')}
                         </span>
                       </label>
                       {atualizarChamadaTexto && (
@@ -1240,8 +1395,11 @@ export default function AuditResolutionModal({
                     disabled={salvando || !textoRefFormatada.trim()}
                   >
                     {salvando
-                      ? 'Inserindo no .DOCX…'
-                      : '📥 Inserir nas REFERÊNCIAS Direto no Word (.DOCX)'}
+                      ? tr('Inserindo no .DOCX…', 'Inserting into .DOCX…')
+                      : tr(
+                          '📥 Inserir nas REFERÊNCIAS Direto no Word (.DOCX)',
+                          '📥 Insert into REFERENCES Directly in Word (.DOCX)'
+                        )}
                   </button>
                 </div>
               </div>
@@ -1252,8 +1410,10 @@ export default function AuditResolutionModal({
           {abaAtiva === 'declaracao' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <strong style={{ fontSize: 12.5, color: 'var(--texto)' }}>
-                ⚡ Declaração Acadêmica / Normativa Sugerida (edite se necessário e insira antes das
-                Referências):
+                {tr(
+                  '⚡ Declaração Acadêmica / Normativa Sugerida (edite se necessário e insira antes das Referências):',
+                  '⚡ Suggested Academic / Regulatory Statement (edit if needed and insert before the References):'
+                )}
               </strong>
               <textarea
                 rows={4}
@@ -1275,7 +1435,10 @@ export default function AuditResolutionModal({
                   onClick={inserirDeclaracaoPadrao}
                   disabled={salvando || !declaracaoTexto.trim()}
                 >
-                  ⚡ Inserir Declaração no Final do Texto & Resolver
+                  {tr(
+                    '⚡ Inserir Declaração no Final do Texto & Resolver',
+                    '⚡ Insert Statement at the End of the Text & Resolve'
+                  )}
                 </button>
               </div>
             </div>
@@ -1287,13 +1450,18 @@ export default function AuditResolutionModal({
               <div
                 style={{
                   padding: 12,
-                  background: 'var(--fundo)',
+                  background: 'var(--bg)',
                   borderRadius: 6,
                   border: '1px solid var(--borda)',
                   fontSize: 12.5,
                 }}
               >
-                <strong>Referência sobrando na lista final (sem chamada no texto):</strong>
+                <strong>
+                  {tr(
+                    'Referência sobrando na lista final (sem chamada no texto):',
+                    'Leftover reference in the final list (never cited in the text):'
+                  )}
+                </strong>
                 <div style={{ marginTop: 6, fontStyle: 'italic' }}>
                   {itemResolucao?.textoReferencia}
                 </div>
@@ -1309,7 +1477,10 @@ export default function AuditResolutionModal({
                     onFechar();
                   }}
                 >
-                  🚫 Manter como Bibliografia Consultada (Ignorar)
+                  {tr(
+                    '🚫 Manter como Bibliografia Consultada (Ignorar)',
+                    '🚫 Keep as Consulted Bibliography (Ignore)'
+                  )}
                 </button>
                 <button
                   type="button"
@@ -1317,7 +1488,10 @@ export default function AuditResolutionModal({
                   onClick={removerReferenciaSobrando}
                   disabled={salvando}
                 >
-                  🗑️ Remover Entrada da Lista Final no Word (.DOCX)
+                  {tr(
+                    '🗑️ Remover Entrada da Lista Final no Word (.DOCX)',
+                    '🗑️ Remove Entry from the Final List in Word (.DOCX)'
+                  )}
                 </button>
               </div>
             </div>

@@ -52,31 +52,6 @@ function carregarRegras(forcarRecarregamento = false) {
 }
 
 /**
- * Verifica se uma sigla está na lista protegida (não gera alerta).
- */
-function ehSiglaProtegida(sigla, regras = null) {
-  const r = regras || carregarRegras();
-  if (!sigla) return false;
-  const s = String(sigla).toUpperCase().trim();
-  return Array.isArray(r.siglasProtegidas) && r.siglasProtegidas.includes(s);
-}
-
-/**
- * Verifica se um nome próprio está na lista protegida.
- */
-function ehNomeProprioProtegido(nome, regras = null) {
-  const r = regras || carregarRegras();
-  if (!nome) return false;
-  const n = String(nome).toLowerCase().trim();
-  return (
-    Array.isArray(r.nomesPropriosProtegidos) &&
-    r.nomesPropriosProtegidos.some(
-      (np) => np.toLowerCase().includes(n) || n.includes(np.toLowerCase())
-    )
-  );
-}
-
-/**
  * Retorna o limiar ML configurado para um módulo específico.
  */
 function limiarML(modulo, regras = null) {
@@ -84,14 +59,6 @@ function limiarML(modulo, regras = null) {
   const limiares = r.limiaresML || {};
   const valor = limiares[modulo];
   return Number.isFinite(Number(valor)) ? Number(valor) : 0.72;
-}
-
-/**
- * Retorna o mapeamento de preposições NBR 6023.
- */
-function preposicoesNBR6023(regras = null) {
-  const r = regras || carregarRegras();
-  return Array.isArray(r.mapeamentoPreposicoesNBR6023) ? r.mapeamentoPreposicoesNBR6023 : [];
 }
 
 /**
@@ -153,38 +120,12 @@ function extrairAnoBase(str) {
   return m ? m[0] : null;
 }
 
-/**
- * Compara duas chaves de citação (autor + ano) com tolerância fuzzy.
- * Retorna true se forem provavelmente a mesma obra.
- */
-function chavesCitaçãoIguais(citacaoTexto, referenciaTexto, regras = null) {
-  const r = regras || carregarRegras();
-  if (!citacaoTexto || !referenciaTexto) return false;
-
-  const anoCitacao = extrairAnoBase(citacaoTexto);
-  const anoRef = extrairAnoBase(referenciaTexto);
-  if (!anoCitacao || !anoRef || anoCitacao !== anoRef) return false;
-
-  const autorCitacao = normalizarAutor(citacaoTexto);
-  const autorRef = normalizarAutor(referenciaTexto);
-  if (!autorCitacao || !autorRef) return false;
-
-  // Contém um no outro (cobre "Silva" vs "Silva Santos")
-  return (
-    autorCitacao.includes(autorRef.split(' ')[0]) || autorRef.includes(autorCitacao.split(' ')[0])
-  );
-}
-
 module.exports = {
   carregarRegras,
-  ehSiglaProtegida,
-  ehNomeProprioProtegido,
   limiarML,
-  preposicoesNBR6023,
   fontesCinzasPadrao,
   acoesAlerta,
   normalizarAutor,
   extrairAnoBase,
-  chavesCitaçãoIguais,
   CAMINHO_REGRAS,
 };

@@ -48,6 +48,10 @@ function contarMotivos(lista, padrao) {
   return m;
 }
 
+/** Iniciais no lugar do sobrenome ("F, Aminpour"): cadastro com o nome invertido. */
+const nomeInvertido = (a) =>
+  /^[A-Z]{1,3}$/.test(a?.family || '') && /[a-zà-ÿ]{2}/.test(a?.given || '');
+
 /** Pontuação de completude usada para sugerir o registro principal de um grupo. */
 export function pontuarCompletude(ref) {
   let pts = 0;
@@ -61,6 +65,8 @@ export function pontuarCompletude(ref) {
   if (ref.csl?.DOI) pts += 4;
   if (ref.csl?.PMID) pts += 3;
   pts += Object.keys(ref.csl || {}).length;
+  // PDF, notas e tags passam para o registro mantido; o autor, não: fica o de nome certo
+  if ((ref.csl?.author || []).some(nomeInvertido)) pts -= 40;
   return pts;
 }
 

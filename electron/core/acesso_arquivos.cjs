@@ -31,4 +31,42 @@ async function exigirPdf(caminho) {
   return caminho;
 }
 
-module.exports = { nomeSimples, nomePdfSeguro, SUBPASTAS, exigirPdf };
+/** Endereço http(s) bem formado; barra file:, javascript: e afins. */
+function urlWeb(url) {
+  try {
+    return /^https?:$/.test(new URL(String(url)).protocol);
+  } catch {
+    return false;
+  }
+}
+
+const MAX_PDF_BYTES = 200 * 1024 * 1024;
+
+/** Lê o corpo da resposta sem passar do limite, para não esgotar a memória. */
+async function lerCorpoLimitado(res, maximo = MAX_PDF_BYTES) {
+  const erro = () => new Error(`O arquivo passa do limite de ${Math.round(maximo / 1048576)} MB.`);
+  if (Number(res.headers?.get?.('content-length')) > maximo) throw erro();
+  if (!res.body?.[Symbol.asyncIterator]) {
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > maximo) throw erro();
+    return buf;
+  }
+  const partes = [];
+  let total = 0;
+  for await (const parte of res.body) {
+    total += parte.length;
+    if (total > maximo) throw erro();
+    partes.push(parte);
+  }
+  return Buffer.concat(partes);
+}
+
+module.exports = {
+  nomeSimples,
+  nomePdfSeguro,
+  SUBPASTAS,
+  exigirPdf,
+  urlWeb,
+  lerCorpoLimitado,
+  MAX_PDF_BYTES,
+};

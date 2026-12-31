@@ -14,19 +14,6 @@
 
 'use strict';
 
-const TIPOS_ILUSTRACAO = [
-  'figura',
-  'tabela',
-  'quadro',
-  'grafico',
-  'mapa',
-  'diagrama',
-  'fluxograma',
-  'fotografia',
-  'organograma',
-  'esquema',
-];
-
 // Regex para detectar títulos/legendas de ilustrações e tabelas (tolera número de página residual de PDF antes do rótulo)
 // Ex: "Figura 1 – Distribuição geográfica", "Tabela 2: Casos notificados", "27 Quadro 3: Indicadores"
 const REGEX_TITULO_ELEMENTO =
@@ -257,7 +244,6 @@ function auditarFigurasETabelasDoManuscrito(paragrafosCorpo = []) {
 }
 
 module.exports = {
-  TIPOS_ILUSTRACAO,
   REGEX_TITULO_ELEMENTO,
   REGEX_CHAMADA_TEXTO,
   REGEX_FONTE,

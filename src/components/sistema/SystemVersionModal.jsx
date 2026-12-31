@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Icone, Modal, useAviso } from '../../components/ui.jsx';
+import { Icone, Modal, SeletorIdioma, useAviso } from '../../components/ui.jsx';
 import { useI18n } from '../../i18n.jsx';
 
 const HISTORICO_VERSOES = [
@@ -54,7 +54,7 @@ const HISTORICO_VERSOES = [
 ];
 
 export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
-  const { tr, ehEn, mudarIdioma } = useI18n();
+  const { tr } = useI18n();
   const avisar = useAviso();
   const [infoSistema, setInfoSistema] = useState(null);
   const [infoWord, setInfoWord] = useState(null);
@@ -94,7 +94,14 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
       window.api.word
         .info()
         .then((dados) => setInfoWord(dados))
-        .catch(() => setInfoWord({ erro: 'Servidor Word inativo ou indisponível' }));
+        .catch(() =>
+          setInfoWord({
+            erro: tr(
+              'Servidor Word inativo ou indisponível',
+              'Word server inactive or unavailable'
+            ),
+          })
+        );
     }
 
     // Obtém token local e caminho do Web Clipper
@@ -109,7 +116,7 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
   // Verificar atualizações no GitHub
   const verificarAtualizacoes = useCallback(async () => {
     if (!window.api?.updater?.verificar) {
-      setErroAtualizacao('Módulo de atualização não disponível');
+      setErroAtualizacao(tr('Módulo de atualização não disponível', 'Update module not available'));
       return;
     }
 
@@ -121,7 +128,9 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
       const info = await window.api.updater.verificar();
       setInfoAtualizacao(info);
     } catch (err) {
-      setErroAtualizacao(err.message || 'Erro ao verificar atualizações');
+      setErroAtualizacao(
+        err.message || tr('Erro ao verificar atualizações', 'Error checking for updates')
+      );
     } finally {
       setVerificandoAtualizacao(false);
     }
@@ -130,7 +139,7 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
   // Baixar e instalar atualização
   const baixarEInstalarAtualizacao = useCallback(async () => {
     if (!window.api?.updater?.baixarInstalar) {
-      setErroAtualizacao('Módulo de atualização não disponível');
+      setErroAtualizacao(tr('Módulo de atualização não disponível', 'Update module not available'));
       return;
     }
 
@@ -138,17 +147,12 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
     setProgressoDownload(0);
     setErroAtualizacao(null);
 
-    // Para progresso real, precisaríamos de eventos IPC (webContents.send)
-    // Por simplicidade, usamos um progresso simulado/indeterminado
-    const progressInterval = setInterval(() => {
-      setProgressoDownload((p) => (p >= 90 ? 90 : p + 10));
-    }, 500);
+    const pararDeOuvir = window.api.updater.aoProgresso(({ progresso }) =>
+      setProgressoDownload(progresso)
+    );
 
     try {
       const resultado = await window.api.updater.baixarInstalar();
-
-      clearInterval(progressInterval);
-      setProgressoDownload(100);
 
       if (resultado.sucesso) {
         avisar?.(resultado.mensagem, 'ok');
@@ -158,11 +162,13 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
         avisar?.(resultado.mensagem, 'erro');
       }
     } catch (err) {
-      clearInterval(progressInterval);
-      const msg = err.message || 'Erro ao baixar/instalar atualização';
+      const msg =
+        err.message ||
+        tr('Erro ao baixar/instalar atualização', 'Error downloading/installing update');
       setErroAtualizacao(msg);
       avisar?.(msg, 'erro');
     } finally {
+      pararDeOuvir();
       setBaixandoAtualizacao(false);
       setProgressoDownload(0);
     }
@@ -191,7 +197,7 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
       `URL do Painel Add-in: ${infoWord?.urlPainel || 'http://127.0.0.1:23119/word-addin/index.html'}`,
       ``,
       `--- BIBLIOTECA ATIVA ---`,
-      `Caminho Base: ${bib?.raiz || 'C:\\Users\\Marcos\\OneDrive\\Bibliografia'}`,
+      `Caminho Base: ${bib?.raiz || '—'}`,
       `Total de Obras Indexadas: ${refs.length}`,
       `Obras com PDF Anexado: ${totalComPdf}`,
       `Obras Marcadas como Citadas: ${totalCitadas}`,
@@ -215,7 +221,10 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
 
   return (
     <Modal
-      titulo="Bibliografia Científica · Versão e Diagnóstico"
+      titulo={tr(
+        'Bibliografia Científica · Versão e Diagnóstico',
+        'Bibliografia Científica · Version and Diagnostics'
+      )}
       onFechar={aoFechar}
       largura={820}
     >
@@ -269,7 +278,7 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
               <span
                 style={{
                   background: 'rgba(22, 163, 74, 0.15)',
-                  color: '#16a34a',
+                  color: 'var(--txt-verde)',
                   border: '1px solid rgba(22, 163, 74, 0.3)',
                   fontSize: 11,
                   fontWeight: 700,
@@ -332,31 +341,16 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
             >
               <div>
                 <strong style={{ fontSize: 13 }}>
-                  {tr('🌐 Idioma da Interface (Language Pack)', '🌐 Interface Language Pack')}
+                  🌐 {tr('Idioma da interface', 'Interface language')}
                 </strong>
                 <div style={{ fontSize: 11.5, color: 'var(--texto-suave)' }}>
                   {tr(
-                    'Padrão: Português (Brasil). Pacote English incluído nativamente na instalação.',
-                    'Default: Português (Brasil). English pack bundled in installation.'
+                    'Todos os idiomas já vêm instalados; a troca vale na hora.',
+                    'All languages are built in; the change takes effect immediately.'
                   )}
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <button
-                  type="button"
-                  className={`btn pequeno ${!ehEn ? 'primario' : 'secundario'}`}
-                  onClick={() => mudarIdioma('pt-BR')}
-                >
-                  🇧🇷 Português (Padrão)
-                </button>
-                <button
-                  type="button"
-                  className={`btn pequeno ${ehEn ? 'primario' : 'secundario'}`}
-                  onClick={() => mudarIdioma('en')}
-                >
-                  🇺🇸 English
-                </button>
-              </div>
+              <SeletorIdioma />
             </div>
 
             {/* QUADRO 1: STATUS DO SERVIDOR MICROSOFT WORD */}
@@ -524,13 +518,13 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
                   </div>
                   <div>
                     <strong>{tr('Citadas no Manuscrito:', 'Cited in Manuscript:')}</strong>{' '}
-                    <span style={{ color: '#2563eb', fontWeight: 600 }}>
+                    <span style={{ color: 'var(--txt-azul)', fontWeight: 600 }}>
                       {totalCitadas} {tr('obras', 'items')}
                     </span>
                   </div>
                   <div>
                     <strong>{tr('Coleções / Capítulos:', 'Collections / Chapters:')}</strong>{' '}
-                    {bib?.colecoes?.length || 0} {tr('pastas', 'folders')}
+                    {bib?.colecoes?.length || 0}
                   </div>
                 </div>
               </div>
@@ -571,7 +565,8 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
                     7th, Vancouver, Chicago
                   </div>
                   <div>
-                    <strong>{tr('Leitor de PDF:', 'PDF Reader:')}</strong> PDF.js Web Worker
+                    <strong>{tr('Leitor de PDF:', 'PDF Reader:')}</strong>{' '}
+                    {tr('PDF.js Web Worker', 'PDF.js Web Worker')}
                   </div>
                   <div>
                     <strong>{tr('Persistência:', 'Storage:')}</strong>{' '}
@@ -586,7 +581,7 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
               style={{
                 padding: '10px 12px',
                 borderRadius: 8,
-                background: 'var(--fundo)',
+                background: 'var(--bg)',
                 border: '1px solid var(--borda)',
                 fontSize: 12,
               }}
@@ -602,7 +597,10 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
               >
                 <div style={{ flex: 1, minWidth: 200 }}>
                   <span style={{ color: 'var(--texto-suave)', fontWeight: 600 }}>
-                    📁 Pasta da Biblioteca Ativa (Nuvem):
+                    {tr(
+                      '📁 Pasta da Biblioteca Ativa (Nuvem):',
+                      '📁 Active Library Folder (Cloud):'
+                    )}
                   </span>
                   <div
                     style={{
@@ -612,7 +610,7 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
                       wordBreak: 'break-all',
                     }}
                   >
-                    {bib?.raiz || 'C:\\Users\\Marcos\\OneDrive\\Bibliografia'}
+                    {bib?.raiz || '—'}
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 6 }}>
@@ -643,9 +641,12 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
                     <button
                       className="btn pequeno secundario"
                       onClick={() => window.api?.bib?.abrirPasta?.()}
-                      title="Abrir esta pasta no Windows Explorer"
+                      title={tr(
+                        'Abrir esta pasta no Windows Explorer',
+                        'Open this folder in Windows Explorer'
+                      )}
                     >
-                      Abrir no Explorer ↗
+                      {tr('Abrir no Explorer ↗', 'Open in Explorer ↗')}
                     </button>
                   )}
                 </div>
@@ -657,7 +658,7 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
               style={{
                 padding: '12px 14px',
                 borderRadius: 8,
-                background: 'var(--fundo)',
+                background: 'var(--bg)',
                 border: '1px solid var(--borda)',
                 borderLeft: '4px solid #2563eb',
                 fontSize: 12,
@@ -692,14 +693,19 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
                   marginBottom: 8,
                 }}
               >
-                <strong>1.</strong> Abra <code>chrome://extensions</code> (ou{' '}
-                <code>edge://extensions</code>) e ative o <strong>Modo do desenvolvedor</strong>.
+                <strong>1.</strong> {tr('Abra', 'Open')} <code>chrome://extensions</code>{' '}
+                {tr('(ou', '(or')} <code>edge://extensions</code>
+                {tr(') e ative o', ') and turn on')}{' '}
+                <strong>{tr('Modo do desenvolvedor', 'Developer mode')}</strong>.
                 <br />
-                <strong>2.</strong> Clique em <strong>Carregar sem compactação</strong> e cole o
-                caminho abaixo.
+                <strong>2.</strong> {tr('Clique em', 'Click')}{' '}
+                <strong>{tr('Carregar sem compactação', 'Load unpacked')}</strong>{' '}
+                {tr('e cole o caminho abaixo.', 'and paste the path below.')}
                 <br />
-                <strong>3.</strong> Abra o popup da extensão e cole o <strong>Token Local</strong>{' '}
-                para parear na porta <code>23119</code>.
+                <strong>3.</strong>{' '}
+                {tr('Abra o popup da extensão e cole o', 'Open the extension popup and paste the')}{' '}
+                <strong>{tr('Token Local', 'Local Token')}</strong>{' '}
+                {tr('para parear na porta', 'to pair on port')} <code>23119</code>.
               </div>
               <div
                 style={{
@@ -732,7 +738,9 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
                       }
                     }}
                   >
-                    {copiadoClipper === 'caminho' ? '✓ Caminho Copiado' : '📋 Copiar Caminho'}
+                    {copiadoClipper === 'caminho'
+                      ? tr('✓ Caminho Copiado', '✓ Path copied')
+                      : tr('📋 Copiar Caminho', '📋 Copy path')}
                   </button>
                   <button
                     type="button"
@@ -752,7 +760,9 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
                       }
                     }}
                   >
-                    {copiadoClipper === 'token' ? '✓ Token Copiado' : '🔑 Copiar Token Local'}
+                    {copiadoClipper === 'token'
+                      ? tr('✓ Token Copiado', '✓ Token copied')
+                      : tr('🔑 Copiar Token Local', '🔑 Copy local token')}
                   </button>
                 </div>
               </div>
@@ -830,7 +840,9 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
                         borderRadius: 4,
                       }}
                     >
-                      {infoAtualizacao?.temAtualizacao ? 'NOVA VERSÃO' : 'ATUALIZADO'}
+                      {infoAtualizacao?.temAtualizacao
+                        ? tr('NOVA VERSÃO', 'NEW VERSION')
+                        : tr('ATUALIZADO', 'UP TO DATE')}
                     </span>
                     <strong style={{ fontSize: 13.5 }}>
                       {infoAtualizacao?.temAtualizacao
@@ -913,7 +925,7 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
                 style={{
                   padding: '12px 14px',
                   borderRadius: 8,
-                  background: 'var(--fundo)',
+                  background: 'var(--bg)',
                   border: '1px solid var(--borda)',
                 }}
               >
@@ -958,7 +970,7 @@ export function SystemVersionModal({ aberto, aoFechar, bib, refs = [] }) {
               style={{
                 padding: '12px 14px',
                 borderRadius: 8,
-                background: 'var(--fundo)',
+                background: 'var(--bg)',
                 border: '1px solid var(--borda)',
                 fontSize: 11.5,
                 lineHeight: 1.6,

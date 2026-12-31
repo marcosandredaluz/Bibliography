@@ -124,7 +124,12 @@ function validarArquivoTextoCompleto({
   }
 
   if (ehPaginaBloqueioOuLogin(textoBase)) {
-    return { valido: false, testes, hashSha256, motivo: 'Página de login/cookies/bloqueio detectada' };
+    return {
+      valido: false,
+      testes,
+      hashSha256,
+      motivo: 'Página de login/cookies/bloqueio detectada',
+    };
   }
   testes.naoBloqueioLogin = true;
 
@@ -132,7 +137,10 @@ function validarArquivoTextoCompleto({
   const textoNorm = normalizarTexto(textoBase);
   const temDoi = doiNorm ? textoNorm.includes(normalizarTexto(doiNorm)) : false;
   const tituloMeta = normalizarTexto(extrairTituloCrossref(crossrefMeta));
-  const palavrasTitulo = tituloMeta.split(' ').filter((w) => w.length >= 4).slice(0, 6);
+  const palavrasTitulo = tituloMeta
+    .split(' ')
+    .filter((w) => w.length >= 4)
+    .slice(0, 6);
   const hitsTitulo = palavrasTitulo.filter((w) => textoNorm.includes(w)).length;
   const temTitulo = palavrasTitulo.length > 0 && hitsTitulo >= Math.min(3, palavrasTitulo.length);
 

@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useI18n, IDIOMAS_INTERFACE } from '../i18n.jsx';
 
 // ---------- Ícones (SVG no estilo "lucide") ----------
 const P = {
@@ -59,6 +60,16 @@ export function Icone({ nome, tam = 16, cheio = false, className = '' }) {
 
 // ---------- Avisos (toasts) ----------
 const CtxAviso = createContext(() => {});
+/** Enter ou espaço acionam elementos clicáveis que não são <button>. */
+export const porTeclado = (acao) => ({
+  tabIndex: 0,
+  onKeyDown: (e) => {
+    if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    acao(e);
+  },
+});
+
 export const useAviso = () => useContext(CtxAviso);
 
 export function ProvedorAvisos({ children }) {
@@ -69,10 +80,19 @@ export function ProvedorAvisos({ children }) {
     if (ms) setTimeout(() => setAvisos((a) => a.filter((x) => x.id !== id)), ms);
     return id;
   }, []);
+  // Ação que falhou sem tratamento próprio: avisa, em vez de o botão parecer morto
+  useEffect(() => {
+    const aoFalhar = ({ reason }) => {
+      if (/Abort|Cancel/.test(reason?.name || '')) return;
+      avisar(reason?.message || String(reason), 'erro', 6000);
+    };
+    window.addEventListener('unhandledrejection', aoFalhar);
+    return () => window.removeEventListener('unhandledrejection', aoFalhar);
+  }, [avisar]);
   return (
     <CtxAviso.Provider value={avisar}>
       {children}
-      <div className="avisos">
+      <div className="avisos" role="status" aria-live="polite">
         {avisos.map((a) => (
           <div
             key={a.id}
@@ -87,8 +107,28 @@ export function ProvedorAvisos({ children }) {
   );
 }
 
+// ---------- Seletor com todos os idiomas da interface ----------
+export function SeletorIdioma() {
+  const { idioma, mudarIdioma, tr } = useI18n();
+  return (
+    <select
+      className="seletor-idioma"
+      value={idioma}
+      onChange={(e) => mudarIdioma(e.target.value)}
+      aria-label={tr('Idioma da interface', 'Interface language')}
+    >
+      {IDIOMAS_INTERFACE.map((i) => (
+        <option key={i.id} value={i.id}>
+          {i.nome}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 // ---------- Modal ----------
 export function Modal({ titulo, onFechar, children, largura = 560, rodape }) {
+  const { tr } = useI18n();
   useEffect(() => {
     const f = (e) => e.key === 'Escape' && onFechar?.();
     window.addEventListener('keydown', f);
@@ -99,7 +139,7 @@ export function Modal({ titulo, onFechar, children, largura = 560, rodape }) {
       <div className="modal" style={{ width: largura }}>
         <div className="modal-topo">
           <h3>{titulo}</h3>
-          <button className="btn-icone" onClick={onFechar} title="Fechar">
+          <button className="btn-icone" onClick={onFechar} title={tr('Fechar', 'Close')}>
             <Icone nome="x" />
           </button>
         </div>
@@ -148,14 +188,6 @@ export function Campo({
       {multilinha ? <textarea rows={linhas} {...props} /> : <input type={tipo} {...props} />}
       {dica && <span className="campo-dica">{dica}</span>}
     </label>
-  );
-}
-
-export function Carregando({ texto = 'Carregando…' }) {
-  return (
-    <div className="carregando">
-      <span className="spinner" /> {texto}
-    </div>
   );
 }
 

@@ -1,6 +1,11 @@
 # Dependências Python estritamente permissivas (MIT / Apache-2.0 / BSD)
 fastapi>=0.115.0
 pydantic>=2.0.0
+pydantic-settings>=2.0.0
+numpy>=2.0.0
+loguru>=0.7.0
+pluggy>=1.5.0
+beautifulsoup4>=4.12.0
 uvicorn>=0.30.0
 pdfplumber>=0.11.0
 pypdf>=7.0.0

@@ -61,6 +61,9 @@ function removerProjetoRecente(caminho) {
   return cfg.projetosRecentes;
 }
 
+/** A pasta já é uma biblioteca do app (tem a subpasta referencias/)? */
+const ehBiblioteca = (pasta) => fs.existsSync(path.join(pasta, 'referencias'));
+
 function sugestoesDePasta() {
   const home = os.homedir();
   const out = [];
@@ -76,10 +79,10 @@ function sugestoesDePasta() {
     });
   }
 
-  // 2. Pastas em drives locais conhecidos (D:\BIBLIOGRAFIA, C:\BIBLIOGRAFIA)
+  // 2. Bibliotecas em drives locais (uma pasta de mesmo nome com outro conteúdo não serve)
   for (const letra of ['D', 'C']) {
     const p = `${letra}:\\BIBLIOGRAFIA`;
-    if (fs.existsSync(p)) {
+    if (ehBiblioteca(p)) {
       out.push({ nome: `Pasta Local (${letra}:\\BIBLIOGRAFIA)`, caminho: p });
     }
   }
@@ -111,7 +114,8 @@ function obterProjetosRecentes() {
   const cfg = carregar();
   let lista = Array.isArray(cfg.projetosRecentes) ? cfg.projetosRecentes : [];
 
-  // Se houver menos de 10 projetos na lista histórica, completa com pastas acadêmicas detectadas
+  // Se houver menos de 10 projetos na lista histórica, completa com bibliotecas já existentes.
+  // Abrir um projeto cria as subpastas da biblioteca, por isso outras pastas não entram aqui
   if (lista.length < 10) {
     const existentes = new Set(lista.map((x) => path.resolve(x.caminho).toLowerCase()));
     if (cfg.libraryPath && !existentes.has(path.resolve(cfg.libraryPath).toLowerCase())) {
@@ -126,7 +130,7 @@ function obterProjetosRecentes() {
     const sugestoes = sugestoesDePasta();
     for (const s of sugestoes) {
       const norm = path.resolve(s.caminho).toLowerCase();
-      if (!existentes.has(norm) && fs.existsSync(s.caminho)) {
+      if (!existentes.has(norm) && ehBiblioteca(s.caminho)) {
         lista.push({
           nome: s.nome,
           caminho: path.resolve(s.caminho),

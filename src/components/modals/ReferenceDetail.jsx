@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   STATUS,
   TIPOS,
-  rotuloStatus,
   camposDoTipo,
   autoresParaTexto,
   textoParaAutores,
@@ -15,17 +14,43 @@ import {
 import { Icone, Campo, useAviso } from '../../components/ui.jsx';
 import { useI18n } from '../../i18n.jsx';
 
+/** Versões anteriores gravaram aspas como &quot; em algumas anotações. */
+const semEntidade = (texto) => String(texto || '').replace(/&quot;/g, '"');
 const NIVEIS_EVIDENCIA = [
-  { id: '', nome: '— Não classificado —' },
-  { id: '1a', nome: '1A – Revisão sistemática / meta-análise de ECRs' },
-  { id: '1b', nome: '1B – Ensaio clínico randomizado (ECR)' },
-  { id: '2a', nome: '2A – Revisão sistemática de coortes' },
-  { id: '2b', nome: '2B – Estudo de coorte' },
-  { id: '3a', nome: '3A – Revisão sistemática de caso-controle' },
-  { id: '3b', nome: '3B – Estudo caso-controle' },
-  { id: '4', nome: '4 – Série de casos / transversal' },
-  { id: '5', nome: '5 – Opinião de especialista / revisão narrativa' },
-  { id: 'diretriz', nome: 'Diretriz clínica / consenso' },
+  { id: '', nome: '— Não classificado —', nomeEn: '— Not classified —' },
+  {
+    id: '1a',
+    nome: '1A – Revisão sistemática / meta-análise de ECRs',
+    nomeEn: '1A – Systematic review / meta-analysis of RCTs',
+  },
+  {
+    id: '1b',
+    nome: '1B – Ensaio clínico randomizado (ECR)',
+    nomeEn: '1B – Randomized controlled trial (RCT)',
+  },
+  {
+    id: '2a',
+    nome: '2A – Revisão sistemática de coortes',
+    nomeEn: '2A – Systematic review of cohort studies',
+  },
+  { id: '2b', nome: '2B – Estudo de coorte', nomeEn: '2B – Cohort study' },
+  {
+    id: '3a',
+    nome: '3A – Revisão sistemática de caso-controle',
+    nomeEn: '3A – Systematic review of case-control studies',
+  },
+  { id: '3b', nome: '3B – Estudo caso-controle', nomeEn: '3B – Case-control study' },
+  {
+    id: '4',
+    nome: '4 – Série de casos / transversal',
+    nomeEn: '4 – Case series / cross-sectional',
+  },
+  {
+    id: '5',
+    nome: '5 – Opinião de especialista / revisão narrativa',
+    nomeEn: '5 – Expert opinion / narrative review',
+  },
+  { id: 'diretriz', nome: 'Diretriz clínica / consenso', nomeEn: 'Clinical guideline / consensus' },
 ];
 
 export default function ReferenceDetail({
@@ -42,7 +67,7 @@ export default function ReferenceDetail({
   onFechar,
 }) {
   const avisar = useAviso();
-  const { idioma: idiomaUi, tr } = useI18n();
+  const { tr } = useI18n();
   const [aba, setAba] = useState('dados'); // 'dados' | 'fichamento' | 'citacao' | 'rede'
   const [novaTag, setNovaTag] = useState('');
   const [previa, setPrevia] = useState({ citacao: '', bibliografiaHtml: '' });
@@ -72,7 +97,10 @@ export default function ReferenceDetail({
       });
       await onRecarregar?.();
       avisar(
-        'Insights do artigo, Nota da Revista, Resumo, Notas de Fichamento e PICO atualizados automaticamente!',
+        tr(
+          'Insights do artigo, Nota da Revista, Resumo, Notas de Fichamento e PICO atualizados automaticamente!',
+          'Article insights, journal rating, abstract, reading notes and PICO updated automatically!'
+        ),
         'ok'
       );
     } catch (e) {
@@ -91,7 +119,10 @@ export default function ReferenceDetail({
       `https://scholar.google.com.br/scholar?q=${encodeURIComponent(q)}`
     );
     avisar(
-      'Google Acadêmico aberto! Baixe o PDF no navegador e depois clique em "📎 Anexar PDF do PC".',
+      tr(
+        'Google Acadêmico aberto! Baixe o PDF no navegador e depois clique em "📎 Anexar PDF do PC".',
+        'Google Scholar opened! Download the PDF in the browser, then click "📎 Attach PDF from computer".'
+      ),
       'info'
     );
   };
@@ -138,7 +169,13 @@ export default function ReferenceDetail({
     setNovaFraseWord('');
     setNovaPag('');
     setOndeCitei('');
-    avisar('Localização no Word + Trecho do artigo salvos e referência marcada como Citada!', 'ok');
+    avisar(
+      tr(
+        'Localização no Word + Trecho do artigo salvos e referência marcada como Citada!',
+        'Word location and article excerpt saved, and reference marked as Cited!'
+      ),
+      'ok'
+    );
   };
 
   const removerTrecho = async (idGrifo) => {
@@ -153,9 +190,21 @@ export default function ReferenceDetail({
       const res = await window.api.meta.buscarPdfAberto(refItem.id);
       await onRecarregar?.();
       if (res.baixado) {
-        avisar('PDF gratuito encontrado e salvo automaticamente no OneDrive!', 'ok');
+        avisar(
+          tr(
+            'PDF gratuito encontrado e salvo automaticamente no OneDrive!',
+            'Free PDF found and saved automatically to OneDrive!'
+          ),
+          'ok'
+        );
       } else {
-        avisar('Link de acesso aberto localizado e aberto no navegador!', 'info');
+        avisar(
+          tr(
+            'Link de acesso aberto localizado e aberto no navegador!',
+            'Open-access link found and opened in the browser!'
+          ),
+          'info'
+        );
       }
     } catch (e) {
       avisar(e.message, 'erro');
@@ -177,6 +226,23 @@ export default function ReferenceDetail({
     }
   };
 
+  const botaoImportarDaRede = (it, estilo) => (
+    <button
+      className={`btn pequeno ${estilo}`}
+      disabled={!it.doi}
+      title={it.doi ? undefined : tr('Sem DOI: adicione manualmente.', 'No DOI: add it manually.')}
+      onClick={async () =>
+        onImportarCsl(
+          await window.api.meta.doi(it.doi),
+          'a_ler',
+          tr('Artigo importado para a fila "A ler"!', 'Article imported into the "To read" queue!')
+        )
+      }
+    >
+      {tr('+ A ler', '+ To read')}
+    </button>
+  );
+
   if (!refItem) {
     return (
       <aside className="painel-detalhe vazio-detalhe">
@@ -193,7 +259,7 @@ export default function ReferenceDetail({
               type="button"
               className="btn pequeno fantasma"
               onClick={onFechar}
-              title="Fechar painel lateral de detalhes"
+              title={tr('Fechar painel lateral de detalhes', 'Close side details panel')}
               style={{
                 fontSize: 12,
                 cursor: 'pointer',
@@ -202,14 +268,16 @@ export default function ReferenceDetail({
                 gap: 4,
               }}
             >
-              ✕ Ocultar Painel
+              {tr('✕ Ocultar Painel', '✕ Hide panel')}
             </button>
           </div>
         )}
         <Icone nome="book" tam={36} />
         <p>
-          Selecione uma referência para ver e editar os detalhes, notas, PICO e formatação
-          ABNT/APA/Vancouver.
+          {tr(
+            'Selecione uma referência para ver e editar os detalhes, notas, PICO e formatação ABNT/APA/Vancouver.',
+            'Select a reference to view and edit its details, notes, PICO and ABNT/APA/Vancouver formatting.'
+          )}
         </p>
       </aside>
     );
@@ -231,14 +299,20 @@ export default function ReferenceDetail({
       else if (csl.PMID) novo = await window.api.meta.pmid(csl.PMID);
       else if (csl.ISBN) novo = await window.api.meta.isbn(csl.ISBN);
       if (!novo) {
-        avisar('Preencha um DOI, PMID ou ISBN antes de buscar.', 'erro');
+        avisar(
+          tr(
+            'Preencha um DOI, PMID ou ISBN antes de buscar.',
+            'Fill in a DOI, PMID or ISBN before searching.'
+          ),
+          'erro'
+        );
         return;
       }
       onAtualizar(refItem.id, {
         csl: { ...csl, ...novo, id: refItem.id },
         metadadosIncompletos: false,
       });
-      avisar('Metadados atualizados com sucesso!', 'ok');
+      avisar(tr('Metadados atualizados com sucesso!', 'Metadata updated successfully!'), 'ok');
     } catch (e) {
       avisar(e.message, 'erro');
     } finally {
@@ -251,8 +325,14 @@ export default function ReferenceDetail({
       await window.api.cit.copiar({ ids: [refItem.id], estilo, idioma, tipo });
       avisar(
         tipo === 'citacao'
-          ? 'Citação copiada! Cole no Word com Ctrl+V.'
-          : 'Referência bibliográfica copiada! Cole no Word com Ctrl+V.',
+          ? tr(
+              'Citação copiada! Cole no Word com Ctrl+V.',
+              'Citation copied! Paste it into Word with Ctrl+V.'
+            )
+          : tr(
+              'Referência bibliográfica copiada! Cole no Word com Ctrl+V.',
+              'Bibliographic reference copied! Paste it into Word with Ctrl+V.'
+            ),
         'ok'
       );
     } catch (e) {
@@ -286,14 +366,18 @@ export default function ReferenceDetail({
     <aside className="painel-detalhe">
       {/* Cabeçalho com Status (Consultada vs Citada) e Favorito */}
       <div className="detalhe-topo">
-        <div className="status-pills" role="group" aria-label="Status da referência">
+        <div
+          className="status-pills"
+          role="group"
+          aria-label={tr('Status da referência', 'Reference status')}
+        >
           {STATUS.map((s) => (
             <button
               key={s.id}
               className={`pill-status ${refItem.status === s.id ? 'ativo' : ''}`}
               style={{ '--cor-status': s.cor }}
               onClick={() => onAtualizar(refItem.id, { status: s.id })}
-              title={`Marcar como "${s.nome}&quot;`}
+              title={tr('Marcar como "{0}"', 'Mark as "{0}"', [s.nome])}
             >
               <span className="ponto-status" style={{ background: s.cor }} />
               {s.nome}
@@ -304,14 +388,18 @@ export default function ReferenceDetail({
           <button
             className={`btn-icone ${refItem.favorito ? 'favorito-ativo' : ''}`}
             onClick={() => onAtualizar(refItem.id, { favorito: !refItem.favorito })}
-            title={refItem.favorito ? 'Remover dos favoritos' : 'Marcar como favorito'}
+            title={
+              refItem.favorito
+                ? tr('Remover dos favoritos', 'Remove from favorites')
+                : tr('Marcar como favorito', 'Mark as favorite')
+            }
           >
             <Icone nome="star" cheio={refItem.favorito} />
           </button>
           <button
             className="btn-icone perigo"
             onClick={() => onExcluir([refItem.id])}
-            title="Mover para a lixeira"
+            title={tr('Mover para a lixeira', 'Move to trash')}
           >
             <Icone nome="trash" />
           </button>
@@ -320,7 +408,10 @@ export default function ReferenceDetail({
               type="button"
               className="btn-icone"
               onClick={onFechar}
-              title="Ocultar painel lateral de detalhes (expandir tabela de artigos)"
+              title={tr(
+                'Ocultar painel lateral de detalhes (expandir tabela de artigos)',
+                'Hide side details panel (expand the article table)'
+              )}
               style={{
                 marginLeft: 4,
                 fontSize: 13,
@@ -333,7 +424,7 @@ export default function ReferenceDetail({
                 height: 26,
                 borderRadius: 4,
                 border: '1px solid var(--borda)',
-                background: 'var(--fundo)',
+                background: 'var(--bg)',
                 cursor: 'pointer',
               }}
             >
@@ -347,10 +438,13 @@ export default function ReferenceDetail({
       <div className="detalhe-cabecalho">
         {refItem.retratado && (
           <div className="alerta-retratado">
-            ⚠ ATENÇÃO: Este artigo consta como RETRATADO nas bases científicas!
+            {tr(
+              '⚠ ATENÇÃO: Este artigo consta como RETRATADO nas bases científicas!',
+              '⚠ WARNING: this article is listed as RETRACTED in scientific databases!'
+            )}
           </div>
         )}
-        <h4>{semHtml(csl.title) || '(Sem título)'}</h4>
+        <h4>{semHtml(csl.title) || tr('(Sem título)', '(Untitled)')}</h4>
         {/* Barra de PDF */}
         <div className="barra-pdf">
           {refItem.pdf ? (
@@ -358,32 +452,44 @@ export default function ReferenceDetail({
               <button
                 className="btn primario pequeno"
                 onClick={() => onAbrirLeitorPdf?.(refItem)}
-                title="Abrir no leitor interno com grifos e anotações"
+                title={tr(
+                  'Abrir no leitor interno com grifos e anotações',
+                  'Open in the built-in reader with highlights and notes'
+                )}
               >
-                <Icone nome="book" tam={14} /> Ler e Grifar PDF
+                <Icone nome="book" tam={14} /> {tr('Ler e Grifar PDF', 'Read & Highlight PDF')}
               </button>
               <button
                 className="btn secundario pequeno"
                 onClick={() =>
                   window.api.bib.abrirPdf(refItem.id).catch((e) => avisar(e.message, 'erro'))
                 }
-                title="Abrir no navegador externo (Chrome/Edge) ou leitor padrão do Windows"
+                title={tr(
+                  'Abrir no navegador externo (Chrome/Edge) ou leitor padrão do Windows',
+                  'Open in external browser (Chrome/Edge) or the default Windows reader'
+                )}
               >
-                <Icone nome="file" tam={14} /> ↗ Abrir no Navegador
+                <Icone nome="file" tam={14} /> {tr('↗ Abrir no Navegador', '↗ Open in Browser')}
               </button>
               <button
                 className="btn fantasma pequeno"
                 onClick={() => window.api.bib.mostrarPdf(refItem.id)}
-                title="Mostrar arquivo na pasta do Windows Explorer"
+                title={tr(
+                  'Mostrar arquivo na pasta do Windows Explorer',
+                  'Show file in the Windows Explorer folder'
+                )}
               >
-                <Icone nome="folder" tam={14} /> 📁 Mostrar na Pasta
+                <Icone nome="folder" tam={14} /> {tr('📁 Mostrar na Pasta', '📁 Show in Folder')}
               </button>
               <button
                 className="btn fantasma pequeno"
                 onClick={() => onAnexarPdf(refItem.id)}
-                title="Substituir o PDF anexado por outro arquivo do computador"
+                title={tr(
+                  'Substituir o PDF anexado por outro arquivo do computador',
+                  'Replace the attached PDF with another file from this computer'
+                )}
               >
-                <Icone nome="upload" tam={14} /> Trocar PDF
+                <Icone nome="upload" tam={14} /> {tr('Trocar PDF', 'Replace PDF')}
               </button>
             </>
           ) : (
@@ -391,26 +497,38 @@ export default function ReferenceDetail({
               <button
                 className="btn primario pequeno"
                 onClick={() => onAnexarPdf(refItem.id)}
-                title="Escolher um arquivo PDF que você baixou no seu computador para vincular a esta referência"
+                title={tr(
+                  'Escolher um arquivo PDF que você baixou no seu computador para vincular a esta referência',
+                  'Choose a PDF file downloaded to your computer to link to this reference'
+                )}
               >
-                <Icone nome="upload" tam={14} /> 📎 Anexar PDF do PC
+                <Icone nome="upload" tam={14} />{' '}
+                {tr('📎 Anexar PDF do PC', '📎 Attach PDF from computer')}
               </button>
               {(csl.DOI || csl.PMID) && (
                 <button
                   className="btn secundario pequeno"
                   onClick={buscarPdfGratuito}
                   disabled={buscandoPdfOa}
-                  title="Procura e baixa automaticamente o PDF em Acesso Aberto (Unpaywall / OpenAlex / Europe PMC)"
+                  title={tr(
+                    'Procura e baixa automaticamente o PDF em Acesso Aberto (Unpaywall / OpenAlex / Europe PMC)',
+                    'Automatically finds and downloads the open-access PDF (Unpaywall / OpenAlex / Europe PMC)'
+                  )}
                 >
-                  {buscandoPdfOa ? 'Buscando PDF…' : '⬇ Baixar Automático'}
+                  {buscandoPdfOa
+                    ? tr('Buscando PDF…', 'Searching for PDF…')
+                    : tr('⬇ Baixar Automático', '⬇ Auto Download')}
                 </button>
               )}
               <button
                 className="btn secundario pequeno"
                 onClick={abrirBuscaManualPdf}
-                title="Abre o Google Acadêmico com o título/DOI deste artigo para você baixar o PDF manualmente"
+                title={tr(
+                  'Abre o Google Acadêmico com o título/DOI deste artigo para você baixar o PDF manualmente',
+                  'Opens Google Scholar with this article’s title/DOI so you can download the PDF manually'
+                )}
               >
-                🌐 Buscar PDF no Google
+                {tr('🌐 Buscar PDF no Google', '🌐 Find PDF on Google')}
               </button>
             </>
           )}
@@ -418,7 +536,7 @@ export default function ReferenceDetail({
             <button
               className="btn fantasma pequeno"
               onClick={() => window.api.sistema.abrirLink(`https://doi.org/${csl.DOI}`)}
-              title="Abrir página do DOI no navegador"
+              title={tr('Abrir página do DOI no navegador', 'Open the DOI page in the browser')}
             >
               <Icone nome="external" tam={14} /> DOI
             </button>
@@ -429,7 +547,7 @@ export default function ReferenceDetail({
               onClick={() =>
                 window.api.sistema.abrirLink(`https://pubmed.ncbi.nlm.nih.gov/${csl.PMID}/`)
               }
-              title="Abrir no PubMed"
+              title={tr('Abrir no PubMed', 'Open in PubMed')}
             >
               <Icone nome="external" tam={14} /> PubMed
             </button>
@@ -440,16 +558,16 @@ export default function ReferenceDetail({
       {/* Abas do detalhe */}
       <div className="abas-detalhe abas-4">
         <button className={aba === 'dados' ? 'ativa' : ''} onClick={() => setAba('dados')}>
-          Metadados
+          {tr('Metadados', 'Metadata')}
         </button>
         <button
           className={aba === 'fichamento' ? 'ativa' : ''}
           onClick={() => setAba('fichamento')}
         >
-          Notas &amp; PICO
+          {tr('Notas & PICO', 'Notes & PICO')}
         </button>
         <button className={aba === 'citacao' ? 'ativa' : ''} onClick={() => setAba('citacao')}>
-          Citar
+          {tr('Citar', 'Cite')}
         </button>
         <button
           className={aba === 'rede' ? 'ativa' : ''}
@@ -458,7 +576,7 @@ export default function ReferenceDetail({
             if (!rede && (csl.DOI || csl.PMID)) carregarRedeCitacoes();
           }}
         >
-          Rede Citações
+          {tr('Rede Citações', 'Citation Network')}
         </button>
       </div>
 
@@ -472,75 +590,86 @@ export default function ReferenceDetail({
                 disabled={carregandoRede}
               >
                 <Icone nome="refresh" tam={13} />{' '}
-                {carregandoRede ? 'Consultando OpenAlex…' : 'Atualizar Rede de Citações'}
+                {carregandoRede
+                  ? tr('Consultando OpenAlex…', 'Querying OpenAlex…')
+                  : tr('Atualizar Rede de Citações', 'Update Citation Network')}
               </button>
               {rede && (
                 <span className="pill-contagem">
-                  Citado por <strong>{rede.totalCitacoes}</strong> trabalhos
+                  {tr('Citado por', 'Cited by')} <strong>{rede.totalCitacoes}</strong>{' '}
+                  {tr('trabalhos', 'works')}
                 </span>
               )}
             </div>
 
             {!rede && !carregandoRede && (
               <p className="dica-texto">
-                Descubra quem citou este artigo e quais obras ele referenciou (Snowballing / estilo
-                Research Rabbit). Requer DOI ou PMID.
+                {tr(
+                  'Descubra quem citou este artigo e quais obras ele referenciou (Snowballing / estilo Research Rabbit). Requer DOI ou PMID.',
+                  'Find out who cited this article and which works it referenced (snowballing / Research Rabbit style). Requires a DOI or PMID.'
+                )}
               </p>
             )}
 
             {rede && (
               <>
-                <h5>Artigos que CITAM este trabalho ({rede.citantes.length} principais)</h5>
+                <h5>
+                  {tr('Artigos que CITAM este trabalho (', 'Articles CITING this work (')}
+                  {rede.citantes.length} {tr('principais)', 'main)')}
+                </h5>
+                {rede.totalCitacoes > 0 && !rede.citantes.length && (
+                  <p className="dica-texto" style={{ color: 'var(--txt-vermelho)' }}>
+                    {tr('Consulta não concluída: {0}', 'Query not completed: {0}', [
+                      tr(
+                        'o OpenAlex conta {0} citações, mas não enviou a lista',
+                        'OpenAlex counts {0} citations but did not send the list',
+                        [rede.totalCitacoes]
+                      ),
+                    ])}
+                  </p>
+                )}
                 {rede.citantes.map((it) => (
                   <div key={it.idOpenAlex} className="item-resultado-modal">
                     <div>
                       <strong>{it.titulo}</strong>
                       <div className="sub-meta">
-                        {[it.autores, it.ano, it.fonte, `${it.citacoes} citações`]
+                        {[
+                          it.autores,
+                          it.ano,
+                          it.fonte,
+                          tr('{0} citações', '{0} citations', [it.citacoes]),
+                        ]
                           .filter(Boolean)
                           .join(' · ')}
                       </div>
                     </div>
-                    <button
-                      className="btn pequeno primario"
-                      onClick={async () => {
-                        if (it.doi) {
-                          const novoCsl = await window.api.meta.doi(it.doi);
-                          await onImportarCsl(novoCsl, 'a_ler');
-                          avisar('Artigo importado para a fila "A ler"!', 'ok');
-                        }
-                      }}
-                    >
-                      + A ler
-                    </button>
+                    {botaoImportarDaRede(it, 'primario')}
                   </div>
                 ))}
 
                 <h5 style={{ marginTop: 14 }}>
-                  Referências citadas POR este artigo ({rede.referenciadas.length})
+                  {tr(
+                    'Referências citadas POR este artigo (',
+                    'References cited BY this article ('
+                  )}
+                  {rede.referenciadas.length})
                 </h5>
                 {rede.referenciadas.map((it) => (
                   <div key={it.idOpenAlex} className="item-resultado-modal">
                     <div>
                       <strong>{it.titulo}</strong>
                       <div className="sub-meta">
-                        {[it.autores, it.ano, it.fonte, `${it.citacoes} citações`]
+                        {[
+                          it.autores,
+                          it.ano,
+                          it.fonte,
+                          tr('{0} citações', '{0} citations', [it.citacoes]),
+                        ]
                           .filter(Boolean)
                           .join(' · ')}
                       </div>
                     </div>
-                    <button
-                      className="btn pequeno secundario"
-                      onClick={async () => {
-                        if (it.doi) {
-                          const novoCsl = await window.api.meta.doi(it.doi);
-                          await onImportarCsl(novoCsl, 'a_ler');
-                          avisar('Referência importada para a fila "A ler"!', 'ok');
-                        }
-                      }}
-                    >
-                      + A ler
-                    </button>
+                    {botaoImportarDaRede(it, 'secundario')}
                   </div>
                 ))}
               </>
@@ -552,9 +681,9 @@ export default function ReferenceDetail({
           <div className="secao-citacao">
             <div className="caixa-previa">
               <div className="caixa-previa-topo">
-                <span>Citação no texto</span>
+                <span>{tr('Citação no texto', 'In-text citation')}</span>
                 <button className="btn pequeno primario" onClick={() => copiar('citacao')}>
-                  <Icone nome="copy" tam={13} /> Copiar citação
+                  <Icone nome="copy" tam={13} /> {tr('Copiar citação', 'Copy citation')}
                 </button>
               </div>
               <div
@@ -565,9 +694,9 @@ export default function ReferenceDetail({
 
             <div className="caixa-previa">
               <div className="caixa-previa-topo">
-                <span>Entrada na lista de referências</span>
+                <span>{tr('Entrada na lista de referências', 'Reference list entry')}</span>
                 <button className="btn pequeno primario" onClick={() => copiar('bibliografia')}>
-                  <Icone nome="copy" tam={13} /> Copiar referência
+                  <Icone nome="copy" tam={13} /> {tr('Copiar referência', 'Copy reference')}
                 </button>
               </div>
               <div
@@ -577,14 +706,19 @@ export default function ReferenceDetail({
             </div>
 
             <p className="dica-texto">
-              Ao copiar e colar no Word (Ctrl+V), o texto já vai com itálico/negrito e espaçamento
-              da norma selecionada no topo.
+              {tr(
+                'Ao copiar e colar no Word (Ctrl+V), o texto já vai com itálico/negrito e espaçamento da norma selecionada no topo.',
+                'When you copy and paste into Word (Ctrl+V), the text already carries the italics/bold and spacing of the style selected at the top.'
+              )}
             </p>
 
             {/* Registro de Trechos Citados deste artigo + Parágrafo e Linha no Word */}
             <div className="bloco-pico" style={{ marginTop: 14 }}>
               <h5>
-                📍 Em qual Parágrafo/Linha você citou no Word e Qual Trecho do Artigo (
+                {tr(
+                  '📍 Em qual Parágrafo/Linha você citou no Word e Qual Trecho do Artigo (',
+                  '📍 Paragraph/line where you cited it in Word and article excerpt ('
+                )}
                 {grifos.length})
               </h5>
               <form
@@ -596,39 +730,61 @@ export default function ReferenceDetail({
                     style={{ flex: 1 }}
                     value={ondeCitei}
                     onChange={(e) => setOndeCitei(e.target.value)}
-                    placeholder="Onde usou no Word? (ex.: Parágrafo §4 · Linha 18 · Introdução)"
+                    placeholder={tr(
+                      'Onde usou no Word? (ex.: Parágrafo §4 · Linha 18 · Introdução)',
+                      'Where was it used in Word? (e.g., Paragraph §4 · Line 18 · Introduction)'
+                    )}
                   />
                   <input
                     style={{ width: 92 }}
                     value={novaPag}
                     onChange={(e) => setNovaPag(e.target.value)}
-                    placeholder="Pág. PDF (ex: 5)"
+                    placeholder={tr('Pág. PDF (ex: 5)', 'PDF p. (e.g., 5)')}
                   />
                 </div>
                 <input
                   value={novaFraseWord}
                   onChange={(e) => setNovaFraseWord(e.target.value)}
-                  placeholder="Frase como ficou escrita no seu Word (opcional)…"
+                  placeholder={tr(
+                    'Frase como ficou escrita no seu Word (opcional)…',
+                    'Sentence as written in your Word document (optional)…'
+                  )}
                 />
                 <textarea
                   rows={2}
                   value={novoTrecho}
                   onChange={(e) => setNovoTrecho(e.target.value)}
-                  placeholder="Trecho exato do artigo original que fundamentou sua citação…"
+                  placeholder={tr(
+                    'Trecho exato do artigo original que fundamentou sua citação…',
+                    'Exact excerpt from the original article that supports your citation…'
+                  )}
                 />
                 <button type="submit" className="btn pequeno primario">
-                  + Salvar Parágrafo/Linha do Word e Trecho do Artigo
+                  {tr(
+                    '+ Salvar Parágrafo/Linha do Word e Trecho do Artigo',
+                    '+ Save Word paragraph/line and article excerpt'
+                  )}
                 </button>
               </form>
 
               {grifos.length === 0 ? (
                 <p className="dica-texto">
-                  Nenhum trecho registrado ainda. Ao rodar a{' '}
-                  <strong>✔ Auditoria Reversa (.DOCX)</strong>, o programa preenche sozinho o{' '}
+                  {tr(
+                    'Nenhum trecho registrado ainda. Ao rodar a',
+                    'No excerpts recorded yet. When you run the'
+                  )}{' '}
+                  <strong>{tr('✔ Auditoria Reversa (.DOCX)', '✔ Reverse Audit (.DOCX)')}</strong>
+                  {tr(
+                    ', o programa preenche sozinho o',
+                    ', the program fills in by itself the'
+                  )}{' '}
                   <strong>
-                    Parágrafo, a Linha, a Frase do seu Word e o Trecho/Página do Artigo
+                    {tr(
+                      'Parágrafo, a Linha, a Frase do seu Word e o Trecho/Página do Artigo',
+                      'paragraph, line, sentence from your Word and article excerpt/page'
+                    )}
                   </strong>{' '}
-                  aqui!
+                  {tr('aqui!', 'here!')}
                 </p>
               ) : (
                 <div className="lista-grifos">
@@ -643,9 +799,13 @@ export default function ReferenceDetail({
                           📍{' '}
                           {g.ondeCitei ||
                             (g.numParagrafo
-                              ? `Parágrafo §${g.numParagrafo} · Linha ${g.numLinha}`
-                              : 'No trabalho')}{' '}
-                          · 📄 Pág. {g.pagina} do PDF {g.citadoNoTexto ? '· ✓ CITADO' : ''}
+                              ? tr('Parágrafo §{0} · Linha {1}', 'Paragraph §{0} · Line {1}', [
+                                  g.numParagrafo,
+                                  g.numLinha,
+                                ])
+                              : tr('No trabalho', 'In the manuscript'))}{' '}
+                          {tr('· 📄 Pág.', '· 📄 P.')} {g.pagina} {tr('do PDF', 'of the PDF')}{' '}
+                          {g.citadoNoTexto ? tr('· ✓ CITADO', '· ✓ CITED') : ''}
                         </strong>
                         <button className="btn-icone perigo" onClick={() => removerTrecho(g.id)}>
                           <Icone nome="trash" tam={12} />
@@ -653,19 +813,26 @@ export default function ReferenceDetail({
                       </div>
                       {g.fraseWord && (
                         <div style={{ fontSize: 12, marginTop: 4, color: 'var(--texto)' }}>
-                          <strong>📝 Frase no seu Word:</strong> <em>&quot;{g.fraseWord}&quot;</em>
+                          <strong>
+                            {tr('📝 Frase no seu Word:', '📝 Sentence in your Word:')}
+                          </strong>{' '}
+                          <em>&quot;{g.fraseWord}&quot;</em>
                         </div>
                       )}
                       {g.trecho && (
                         <blockquote style={{ marginTop: 4 }}>
-                          <strong>📄 Trecho do Artigo (p. {g.pagina}):</strong> {'"'}
+                          <strong>
+                            {tr('📄 Trecho do Artigo (p.', '📄 Article excerpt (p.')} {g.pagina}):
+                          </strong>{' '}
+                          {'"'}
                           {g.trecho}
                           {'"'}
                         </blockquote>
                       )}
-                      {g.nota && g.nota !== `No PDF (p. ${g.pagina}): "${g.trecho}&quot;` && (
-                        <p>{g.nota}</p>
-                      )}
+                      {g.nota &&
+                        semEntidade(g.nota) !== `No PDF (p. ${g.pagina}): "${g.trecho}"` && (
+                          <p>{semEntidade(g.nota)}</p>
+                        )}
                       <div
                         className="acoes-grifo"
                         style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}
@@ -675,7 +842,7 @@ export default function ReferenceDetail({
                             className="btn pequeno primario"
                             onClick={() => onAbrirLeitorPdf?.(refItem, g.pagina)}
                           >
-                            📖 Abrir PDF na Pág. {g.pagina}
+                            {tr('📖 Abrir PDF na Pág.', '📖 Open PDF on p.')} {g.pagina}
                           </button>
                         )}
                         <button
@@ -684,12 +851,19 @@ export default function ReferenceDetail({
                             const aut = (autoresResumo(csl) || 'AUTOR').toUpperCase();
                             const a = ano(csl) || 's.d.';
                             window.api.sistema.copiarTexto(
-                              `"${g.trecho}&quot; (${aut}, ${a}, p. ${g.pagina})`
+                              `"${g.trecho}" (${aut}, ${a}, p. ${g.pagina})`
                             );
-                            avisar('Citação direta com página copiada para colar no Word!', 'ok');
+                            avisar(
+                              tr(
+                                'Citação direta com página copiada para colar no Word!',
+                                'Direct quote with page copied, ready to paste into Word!'
+                              ),
+                              'ok'
+                            );
                           }}
                         >
-                          <Icone nome="copy" tam={12} /> Copiar citação direta c/ pág.
+                          <Icone nome="copy" tam={12} />{' '}
+                          {tr('Copiar citação direta c/ pág.', 'Copy direct quote w/ page')}
                         </button>
                       </div>
                     </div>
@@ -706,67 +880,95 @@ export default function ReferenceDetail({
             <div className="quadro-resumo-qualidade">
               <div className="quadro-resumo-topo">
                 <span className="quadro-resumo-titulo">
-                  🏆 NOTA &amp; QUALIDADE DA REVISTA · IMPACTO E NÍVEL DO ARTIGO
+                  {tr(
+                    '🏆 NOTA & QUALIDADE DA REVISTA · IMPACTO E NÍVEL DO ARTIGO',
+                    '🏆 JOURNAL RATING & QUALITY · ARTICLE IMPACT AND LEVEL'
+                  )}
                 </span>
                 <button
                   className="btn pequeno primario"
                   onClick={() => gerarInsightsEPicoAutomatico(true)}
                   disabled={gerandoInsights}
                 >
-                  {gerandoInsights ? '⏳ Atualizando…' : '✨ Atualizar Nota & PICO'}
+                  {gerandoInsights
+                    ? tr('⏳ Atualizando…', '⏳ Updating…')
+                    : tr('✨ Atualizar Nota & PICO', '✨ Update Rating & PICO')}
                 </button>
               </div>
               <div className="grade-score-qualidade" style={{ marginBottom: 0 }}>
                 <div className="card-score-item revista">
                   <div className="card-score-cabecalho">
-                    <span className="card-score-rotulo">🏛️ Nota Atual e Qualidade da Revista</span>
+                    <span className="card-score-rotulo">
+                      {tr(
+                        '🏛️ Nota Atual e Qualidade da Revista',
+                        '🏛️ Current Journal Rating and Quality'
+                      )}
+                    </span>
                     <span className="pilula-nota-grande azul">
-                      Nota {insights.notaRevista != null ? `${insights.notaRevista}/10` : '—'}
+                      {tr('Nota', 'Rating')}{' '}
+                      {insights.notaRevista != null ? `${insights.notaRevista}/10` : '—'}
                       {insights.quartil && insights.quartil !== '—'
-                        ? ` · ${insights.quartil} (Qualis ${insights.qualisEstimado})`
+                        ? tr(' · {0} (Qualis {1})', ' · {0} (Qualis {1})', [
+                            insights.quartil,
+                            insights.qualisEstimado,
+                          ])
                         : ''}
                     </span>
                   </div>
                   <div className="card-score-principal">
                     {semHtml(insights.nomeRevista || csl['container-title'] || '') ||
-                      'Periódico científico'}
+                      tr('Periódico científico', 'Scientific journal')}
                   </div>
                   <div className="card-score-metricas">
                     <span className="chip-metrica-qualidade">
-                      📈 Fator de Impacto (2 anos): <strong>{insights.fi2Anos ?? 'N/D'}</strong>
+                      {tr('📈 Fator de Impacto (2 anos):', '📈 Impact Factor (2 years):')}{' '}
+                      <strong>{insights.fi2Anos ?? 'N/D'}</strong>
                     </span>
                     <span className="chip-metrica-qualidade">
-                      🏅 H-Index da Revista: <strong>{insights.hIndexRevista ?? 'N/D'}</strong>
+                      {tr('🏅 H-Index da Revista:', '🏅 Journal H-Index:')}{' '}
+                      <strong>{insights.hIndexRevista ?? 'N/D'}</strong>
                     </span>
                     <span className="chip-metrica-qualidade">
-                      🎖️ {insights.seloRevista || 'Periódico Indexado'}
+                      🎖️ {insights.seloRevista || tr('Periódico Indexado', 'Indexed Journal')}
                     </span>
                   </div>
                 </div>
 
                 <div className="card-score-item artigo">
                   <div className="card-score-cabecalho">
-                    <span className="card-score-rotulo">🌟 Nota Atual e Impacto do Artigo</span>
+                    <span className="card-score-rotulo">
+                      {tr(
+                        '🌟 Nota Atual e Impacto do Artigo',
+                        '🌟 Current Article Rating and Impact'
+                      )}
+                    </span>
                     <span className="pilula-nota-grande verde">
                       ★ {insights.notaArtigo != null ? `${insights.notaArtigo}/10` : '—'} ·{' '}
-                      {insights.citacoes ?? 0} citações
+                      {insights.citacoes ?? 0} {tr('citações', 'citations')}
                     </span>
                   </div>
                   <div className="card-score-principal">
-                    {insights.classificacaoArtigo || 'Impacto científico avaliado'}
+                    {insights.classificacaoArtigo ||
+                      tr('Impacto científico avaliado', 'Assessed scientific impact')}
                   </div>
                   <div className="card-score-metricas">
                     <span className="chip-metrica-qualidade">
-                      📊 Média: <strong>{insights.citacoesPorAno ?? 0} cit./ano</strong>
+                      {tr('📊 Média:', '📊 Average:')}{' '}
+                      <strong>
+                        {insights.citacoesPorAno ?? 0} {tr('cit./ano', 'cit./year')}
+                      </strong>
                     </span>
                     {insights.fwci != null && (
                       <span className="chip-metrica-qualidade">
-                        ⚡ FWCI (Impacto Relativo): <strong>{insights.fwci}x</strong>
+                        {tr('⚡ FWCI (Impacto Relativo):', '⚡ FWCI (Relative Impact):')}{' '}
+                        <strong>{insights.fwci}x</strong>
                       </span>
                     )}
                     {insights.percentil != null && (
                       <span className="chip-metrica-qualidade">
-                        🔝 Top <strong>{Math.max(1, 100 - insights.percentil)}%</strong> da área
+                        {tr('🔝 Top', '🔝 Top')}{' '}
+                        <strong>{Math.max(1, 100 - insights.percentil)}%</strong>{' '}
+                        {tr('da área', 'of the field')}
                       </span>
                     )}
                   </div>
@@ -775,14 +977,18 @@ export default function ReferenceDetail({
                 <div className="card-score-item evidencia">
                   <div className="card-score-cabecalho">
                     <span className="card-score-rotulo">
-                      🩺 Nível do Artigo (Evidência Científica)
+                      {tr(
+                        '🩺 Nível do Artigo (Evidência Científica)',
+                        '🩺 Article Level (Scientific Evidence)'
+                      )}
                     </span>
                     <span className="pilula-nota-grande roxo">
-                      NÍVEL {(refItem.nivelEvidencia || insights.nivelId || '4').toUpperCase()}
+                      {tr('NÍVEL', 'LEVEL')}{' '}
+                      {(refItem.nivelEvidencia || insights.nivelId || '4').toUpperCase()}
                     </span>
                   </div>
                   <div className="card-score-principal">
-                    {insights.nivelNome || 'Estudo científico'}
+                    {insights.nivelNome || tr('Estudo científico', 'Scientific study')}
                   </div>
                 </div>
               </div>
@@ -790,7 +996,10 @@ export default function ReferenceDetail({
 
             <label className="campo">
               <span className="campo-rotulo">
-                Nível de evidência / delineamento (Saúde — detectado automaticamente)
+                {tr(
+                  'Nível de evidência / delineamento (Saúde — detectado automaticamente)',
+                  'Level of evidence / study design (Health — detected automatically)'
+                )}
               </span>
               <select
                 value={refItem.nivelEvidencia || ''}
@@ -798,57 +1007,85 @@ export default function ReferenceDetail({
               >
                 {NIVEIS_EVIDENCIA.map((n) => (
                   <option key={n.id} value={n.id}>
-                    {n.nome}
+                    {tr(n.nome, n.nomeEn)}
                   </option>
                 ))}
               </select>
             </label>
 
             <Campo
-              rotulo="Fichamento / anotações de leitura"
+              rotulo={tr('Fichamento / anotações de leitura', 'Reading notes / annotations')}
               valor={refItem.notas || ''}
               multilinha
               linhas={7}
-              placeholder="Principais achados, citações diretas com página, limitações metodológicas, onde usar na tese/artigo…"
+              placeholder={tr(
+                'Principais achados, citações diretas com página, limitações metodológicas, onde usar na tese/artigo…',
+                'Main findings, direct quotes with page, methodological limitations, where to use in the thesis/article…'
+              )}
               onSalvar={(v) => onAtualizar(refItem.id, { notas: v })}
             />
 
             <div className="bloco-pico">
-              <h5>Resumo estruturado PICO (preenchido automaticamente quando aplicável)</h5>
+              <h5>
+                {tr(
+                  'Resumo estruturado PICO (preenchido automaticamente quando aplicável)',
+                  'Structured PICO summary (filled in automatically when applicable)'
+                )}
+              </h5>
               <Campo
-                rotulo="P – População / Problema"
+                rotulo={tr('P – População / Problema', 'P – Population / Problem')}
                 valor={pico.p || ''}
-                placeholder="Ex.: Adultos com diabetes tipo 2"
+                placeholder={tr(
+                  'Ex.: Adultos com diabetes tipo 2',
+                  'E.g., Adults with type 2 diabetes'
+                )}
                 onSalvar={(v) => onAtualizar(refItem.id, { pico: { ...pico, p: v } })}
               />
               <Campo
-                rotulo="I – Intervenção / Exposição"
+                rotulo={tr('I – Intervenção / Exposição', 'I – Intervention / Exposure')}
                 valor={pico.i || ''}
-                placeholder="Ex.: Exercício aeróbico + resistido 3x/sem"
+                placeholder={tr(
+                  'Ex.: Exercício aeróbico + resistido 3x/sem',
+                  'E.g., Aerobic + resistance exercise 3x/week'
+                )}
                 onSalvar={(v) => onAtualizar(refItem.id, { pico: { ...pico, i: v } })}
               />
               <Campo
-                rotulo="C – Comparador / Controle"
+                rotulo={tr('C – Comparador / Controle', 'C – Comparator / Control')}
                 valor={pico.c || ''}
-                placeholder="Ex.: Cuidado usual / sem exercício supervisionado"
+                placeholder={tr(
+                  'Ex.: Cuidado usual / sem exercício supervisionado',
+                  'E.g., Usual care / no supervised exercise'
+                )}
                 onSalvar={(v) => onAtualizar(refItem.id, { pico: { ...pico, c: v } })}
               />
               <Campo
-                rotulo="O – Desfechos (Outcomes) e resultados principais"
+                rotulo={tr(
+                  'O – Desfechos (Outcomes) e resultados principais',
+                  'O – Outcomes and main results'
+                )}
                 valor={pico.o || ''}
                 multilinha
                 linhas={3}
-                placeholder="Ex.: Redução de HbA1c em -0,6% (IC95% -0,9 a -0,3; p<0,001)"
+                placeholder={tr(
+                  'Ex.: Redução de HbA1c em -0,6% (IC95% -0,9 a -0,3; p<0,001)',
+                  'E.g., HbA1c reduction of -0.6% (95% CI -0.9 to -0.3; p<0.001)'
+                )}
                 onSalvar={(v) => onAtualizar(refItem.id, { pico: { ...pico, o: v } })}
               />
             </div>
 
             {/* Coleções */}
             <div className="bloco-tags">
-              <span className="campo-rotulo">Coleções / capítulos</span>
+              <span className="campo-rotulo">
+                {tr('Coleções / capítulos', 'Collections / chapters')}
+              </span>
               {colecoes.length === 0 ? (
                 <p className="dica-texto">
-                  Crie coleções na barra lateral esquerda (ex.: &quot;Cap. 1 – Introdução&quot;).
+                  {tr(
+                    'Crie coleções na barra lateral esquerda (ex.: "Cap. 1 – Introdução").',
+                    'Create collections in the left sidebar (e.g., "Ch. 1 – Introduction").'
+                  )}
                 </p>
               ) : (
                 <div className="lista-chips">
@@ -870,12 +1107,12 @@ export default function ReferenceDetail({
 
             {/* Tags */}
             <div className="bloco-tags">
-              <span className="campo-rotulo">Etiquetas (tags)</span>
+              <span className="campo-rotulo">{tr('Etiquetas (tags)', 'Tags')}</span>
               <div className="lista-chips">
                 {(refItem.tags || []).map((t) => (
                   <span key={t} className="chip ativo">
                     #{t}
-                    <button onClick={() => removerTag(t)} title="Remover tag">
+                    <button onClick={() => removerTag(t)} title={tr('Remover tag', 'Remove tag')}>
                       ×
                     </button>
                   </span>
@@ -885,10 +1122,10 @@ export default function ReferenceDetail({
                 <input
                   value={novaTag}
                   onChange={(e) => setNovaTag(e.target.value)}
-                  placeholder="Nova tag (Enter para adicionar)…"
+                  placeholder={tr('Nova tag (Enter para adicionar)…', 'New tag (Enter to add)…')}
                 />
                 <button type="submit" className="btn pequeno secundario">
-                  Adicionar
+                  {tr('Adicionar', 'Add')}
                 </button>
               </form>
             </div>
@@ -899,14 +1136,14 @@ export default function ReferenceDetail({
           <div className="secao-dados">
             <div className="linha-tipo">
               <label className="campo">
-                <span className="campo-rotulo">Tipo de documento</span>
+                <span className="campo-rotulo">{tr('Tipo de documento', 'Document type')}</span>
                 <select
                   value={csl.type || 'article-journal'}
                   onChange={(e) => salvarCsl({ type: e.target.value })}
                 >
                   {TIPOS.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.nome}
+                      {tr(t.nome, t.nomeEn)}
                     </option>
                   ))}
                 </select>
@@ -915,15 +1152,20 @@ export default function ReferenceDetail({
                 className="btn pequeno secundario"
                 onClick={completarPorDoiOuPmid}
                 disabled={buscandoDoi}
-                title="Preenche automaticamente os campos a partir do DOI, PMID ou ISBN"
+                title={tr(
+                  'Preenche automaticamente os campos a partir do DOI, PMID ou ISBN',
+                  'Automatically fills in the fields from the DOI, PMID or ISBN'
+                )}
               >
                 <Icone nome="refresh" tam={13} />{' '}
-                {buscandoDoi ? 'Buscando…' : 'Completar por DOI/PMID'}
+                {buscandoDoi
+                  ? tr('Buscando…', 'Searching…')
+                  : tr('Completar por DOI/PMID', 'Complete by DOI/PMID')}
               </button>
             </div>
 
             <Campo
-              rotulo="Título"
+              rotulo={tr('Título', 'Title')}
               valor={csl.title || ''}
               multilinha
               linhas={2}
@@ -934,15 +1176,23 @@ export default function ReferenceDetail({
             <div className="quadro-resumo-qualidade">
               <div className="quadro-resumo-topo">
                 <span className="quadro-resumo-titulo">
-                  🏆 QUADRO DE RESUMO · NOTA &amp; QUALIDADE DA REVISTA E DO ARTIGO
+                  {tr(
+                    '🏆 QUADRO DE RESUMO · NOTA & QUALIDADE DA REVISTA E DO ARTIGO',
+                    '🏆 SUMMARY TABLE · JOURNAL AND ARTICLE RATING & QUALITY'
+                  )}
                 </span>
                 <button
                   className="btn pequeno primario"
                   onClick={() => gerarInsightsEPicoAutomatico(true)}
                   disabled={gerandoInsights}
-                  title="Consulta OpenAlex, PubMed e PDF para atualizar a Nota da Revista, Fator de Impacto, Nota do Artigo, Resumo e PICO"
+                  title={tr(
+                    'Consulta OpenAlex, PubMed e PDF para atualizar a Nota da Revista, Fator de Impacto, Nota do Artigo, Resumo e PICO',
+                    'Queries OpenAlex, PubMed and the PDF to update the journal rating, impact factor, article rating, abstract and PICO'
+                  )}
                 >
-                  {gerandoInsights ? '⏳ Atualizando…' : '✨ Atualizar Nota & Resumo'}
+                  {gerandoInsights
+                    ? tr('⏳ Atualizando…', '⏳ Updating…')
+                    : tr('✨ Atualizar Nota & Resumo', '✨ Update Rating & Abstract')}
                 </button>
               </div>
 
@@ -951,28 +1201,37 @@ export default function ReferenceDetail({
                 <div className="card-score-item revista">
                   <div className="card-score-cabecalho">
                     <span className="card-score-rotulo">
-                      🏛️ Nota Atual &amp; Qualidade da Revista
+                      {tr(
+                        '🏛️ Nota Atual & Qualidade da Revista',
+                        '🏛️ Current Rating & Journal Quality'
+                      )}
                     </span>
                     <span className="pilula-nota-grande azul">
-                      Nota {insights.notaRevista != null ? `${insights.notaRevista}/10` : '—'}
+                      {tr('Nota', 'Rating')}{' '}
+                      {insights.notaRevista != null ? `${insights.notaRevista}/10` : '—'}
                       {insights.quartil && insights.quartil !== '—'
-                        ? ` · ${insights.quartil} (Qualis ${insights.qualisEstimado})`
+                        ? tr(' · {0} (Qualis {1})', ' · {0} (Qualis {1})', [
+                            insights.quartil,
+                            insights.qualisEstimado,
+                          ])
                         : ''}
                     </span>
                   </div>
                   <div className="card-score-principal">
                     {semHtml(insights.nomeRevista || csl['container-title'] || '') ||
-                      'Periódico científico'}
+                      tr('Periódico científico', 'Scientific journal')}
                   </div>
                   <div className="card-score-metricas">
                     <span className="chip-metrica-qualidade">
-                      📈 Fator de Impacto (2 anos): <strong>{insights.fi2Anos ?? 'N/D'}</strong>
+                      {tr('📈 Fator de Impacto (2 anos):', '📈 Impact Factor (2 years):')}{' '}
+                      <strong>{insights.fi2Anos ?? 'N/D'}</strong>
                     </span>
                     <span className="chip-metrica-qualidade">
-                      🏅 H-Index da Revista: <strong>{insights.hIndexRevista ?? 'N/D'}</strong>
+                      {tr('🏅 H-Index da Revista:', '🏅 Journal H-Index:')}{' '}
+                      <strong>{insights.hIndexRevista ?? 'N/D'}</strong>
                     </span>
                     <span className="chip-metrica-qualidade">
-                      🎖️ {insights.seloRevista || 'Periódico Indexado'}
+                      🎖️ {insights.seloRevista || tr('Periódico Indexado', 'Indexed Journal')}
                     </span>
                   </div>
                 </div>
@@ -980,27 +1239,39 @@ export default function ReferenceDetail({
                 {/* 2. NOTA E IMPACTO DO ARTIGO */}
                 <div className="card-score-item artigo">
                   <div className="card-score-cabecalho">
-                    <span className="card-score-rotulo">🌟 Nota Atual &amp; Impacto do Artigo</span>
+                    <span className="card-score-rotulo">
+                      {tr(
+                        '🌟 Nota Atual & Impacto do Artigo',
+                        '🌟 Current Rating & Article Impact'
+                      )}
+                    </span>
                     <span className="pilula-nota-grande verde">
                       ★ {insights.notaArtigo != null ? `${insights.notaArtigo}/10` : '—'} ·{' '}
-                      {insights.citacoes ?? 0} citações
+                      {insights.citacoes ?? 0} {tr('citações', 'citations')}
                     </span>
                   </div>
                   <div className="card-score-principal">
-                    {insights.classificacaoArtigo || 'Impacto científico avaliado'}
+                    {insights.classificacaoArtigo ||
+                      tr('Impacto científico avaliado', 'Assessed scientific impact')}
                   </div>
                   <div className="card-score-metricas">
                     <span className="chip-metrica-qualidade">
-                      📊 Média: <strong>{insights.citacoesPorAno ?? 0} cit./ano</strong>
+                      {tr('📊 Média:', '📊 Average:')}{' '}
+                      <strong>
+                        {insights.citacoesPorAno ?? 0} {tr('cit./ano', 'cit./year')}
+                      </strong>
                     </span>
                     {insights.fwci != null && (
                       <span className="chip-metrica-qualidade">
-                        ⚡ FWCI (Impacto Relativo): <strong>{insights.fwci}x</strong>
+                        {tr('⚡ FWCI (Impacto Relativo):', '⚡ FWCI (Relative Impact):')}{' '}
+                        <strong>{insights.fwci}x</strong>
                       </span>
                     )}
                     {insights.percentil != null && (
                       <span className="chip-metrica-qualidade">
-                        🔝 Top <strong>{Math.max(1, 100 - insights.percentil)}%</strong> da área
+                        {tr('🔝 Top', '🔝 Top')}{' '}
+                        <strong>{Math.max(1, 100 - insights.percentil)}%</strong>{' '}
+                        {tr('da área', 'of the field')}
                       </span>
                     )}
                   </div>
@@ -1010,20 +1281,27 @@ export default function ReferenceDetail({
                 <div className="card-score-item evidencia">
                   <div className="card-score-cabecalho">
                     <span className="card-score-rotulo">
-                      🩺 Nível do Artigo &amp; Delineamento (Oxford CEBM)
+                      {tr(
+                        '🩺 Nível do Artigo & Delineamento (Oxford CEBM)',
+                        '🩺 Article Level & Study Design (Oxford CEBM)'
+                      )}
                     </span>
                     <span className="pilula-nota-grande roxo">
-                      NÍVEL {(refItem.nivelEvidencia || insights.nivelId || '4').toUpperCase()}
+                      {tr('NÍVEL', 'LEVEL')}{' '}
+                      {(refItem.nivelEvidencia || insights.nivelId || '4').toUpperCase()}
                     </span>
                   </div>
                   <div className="card-score-principal">
-                    {insights.nivelNome || 'Estudo científico'}
+                    {insights.nivelNome || tr('Estudo científico', 'Scientific study')}
                   </div>
                 </div>
               </div>
 
               <Campo
-                rotulo="📄 Resumo Completo do Artigo (Abstract + Síntese da Nota)"
+                rotulo={tr(
+                  '📄 Resumo Completo do Artigo (Abstract + Síntese da Nota)',
+                  '📄 Full Article Abstract (Abstract + Note Synthesis)'
+                )}
                 valor={csl.abstract || ''}
                 multilinha
                 linhas={9}
@@ -1042,12 +1320,13 @@ export default function ReferenceDetail({
                     marginBottom: 6,
                   }}
                 >
-                  <h5 style={{ margin: 0, color: 'var(--primaria)' }}>
-                    📍 Onde você usou no Word ({refItem.ocorrenciasWord?.length || grifos.length}x)
-                    &amp; Trecho do Artigo
+                  <h5 style={{ margin: 0, color: 'var(--txt-vermelho)' }}>
+                    {tr('📍 Onde você usou no Word (', '📍 Where you used it in Word (')}
+                    {refItem.ocorrenciasWord?.length || grifos.length}
+                    {tr('x) & Trecho do Artigo', 'x) & Article Excerpt')}
                   </h5>
                   <button className="btn pequeno fantasma" onClick={() => setAba('citacao')}>
-                    Ver / Editar todos →
+                    {tr('Ver / Editar todos →', 'View / edit all →')}
                   </button>
                 </div>
                 {(refItem.ocorrenciasWord?.length ? refItem.ocorrenciasWord : grifos).map(
@@ -1056,8 +1335,11 @@ export default function ReferenceDetail({
                     const trechoArtigo = oc.trechoPdf || oc.trechoArtigoResumo || oc.trecho || '';
                     const fraseNoWord = oc.fraseContexto || oc.fraseWord || '';
                     const rotuloLoc = oc.numParagrafo
-                      ? `Parágrafo §${oc.numParagrafo} · Linha ${oc.numLinha}${oc.secao ? ` (${oc.secao})` : ''}`
-                      : oc.ondeCitei || `Ocorrência ${i + 1}`;
+                      ? tr('Parágrafo §{0} · Linha {1}', 'Paragraph §{0} · Line {1}', [
+                          oc.numParagrafo,
+                          oc.numLinha,
+                        ]) + (oc.secao ? ` (${oc.secao})` : '')
+                      : oc.ondeCitei || tr('Ocorrência {0}', 'Occurrence {0}', [i + 1]);
                     return (
                       <div
                         key={i}
@@ -1079,8 +1361,9 @@ export default function ReferenceDetail({
                             gap: 6,
                           }}
                         >
-                          <strong style={{ color: '#1e3a8a' }}>
-                            📍 {rotuloLoc} {pag ? `· 📄 Pág. ${pag} do PDF` : ''}
+                          <strong style={{ color: 'var(--txt-azul)' }}>
+                            📍 {rotuloLoc}{' '}
+                            {pag ? tr('· 📄 Pág. {0} do PDF', '· 📄 P. {0} of the PDF', [pag]) : ''}
                           </strong>
                           {refItem.pdf && pag && (
                             <button
@@ -1088,18 +1371,20 @@ export default function ReferenceDetail({
                               style={{ padding: '1px 7px', fontSize: 11 }}
                               onClick={() => onAbrirLeitorPdf?.(refItem, pag)}
                             >
-                              📖 Pág. {pag}
+                              {tr('📖 Pág.', '📖 P.')} {pag}
                             </button>
                           )}
                         </div>
                         {fraseNoWord && (
                           <div style={{ marginTop: 3 }}>
-                            <strong>No seu Word:</strong> <em>&quot;{fraseNoWord}&quot;</em>
+                            <strong>{tr('No seu Word:', 'In your Word:')}</strong>{' '}
+                            <em>&quot;{fraseNoWord}&quot;</em>
                           </div>
                         )}
                         {trechoArtigo && trechoArtigo !== fraseNoWord && (
                           <div style={{ marginTop: 2, color: 'var(--texto-suave)' }}>
-                            <strong>Trecho no Artigo:</strong> &quot;{trechoArtigo}&quot;
+                            <strong>{tr('Trecho no Artigo:', 'Excerpt in the article:')}</strong>{' '}
+                            &quot;{trechoArtigo}&quot;
                           </div>
                         )}
                       </div>
@@ -1110,31 +1395,37 @@ export default function ReferenceDetail({
             )}
 
             <Campo
-              rotulo="Autores (um por linha: Sobrenome, Nome)"
+              rotulo={tr(
+                'Autores (um por linha: Sobrenome, Nome)',
+                'Authors (one per line: Last name, First name)'
+              )}
               valor={autoresParaTexto(csl.author)}
               multilinha
               linhas={3}
-              dica="Para autor institucional, coloque entre chaves: Ministério da Saúde"
+              dica={tr(
+                'Para autor institucional, coloque entre chaves: {Ministério da Saúde}',
+                'For an institutional author, use braces: {Ministry of Health}'
+              )}
               onSalvar={(v) => salvarCsl({ author: textoParaAutores(v) })}
             />
 
             <div className="grade-2">
               <Campo
-                rotulo="Data / Ano (AAAA ou AAAA-MM-DD)"
+                rotulo={tr('Data / Ano (AAAA ou AAAA-MM-DD)', 'Date / Year (YYYY or YYYY-MM-DD)')}
                 valor={dataParaTexto(csl.issued)}
                 onSalvar={(v) => salvarCsl({ issued: textoParaData(v) })}
               />
               <Campo
-                rotulo="PMID (PubMed)"
+                rotulo={tr('PMID (PubMed)', 'PMID (PubMed)')}
                 valor={csl.PMID || ''}
                 onSalvar={(v) => salvarCsl({ PMID: v.trim() })}
               />
             </div>
 
-            {campos.map(([chave, rotulo]) => (
+            {campos.map(([chave, rotulo, rotuloEn]) => (
               <Campo
                 key={chave}
-                rotulo={rotulo}
+                rotulo={tr(rotulo, rotuloEn)}
                 valor={csl[chave] || ''}
                 onSalvar={(v) => salvarCsl({ [chave]: v })}
               />

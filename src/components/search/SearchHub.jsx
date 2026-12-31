@@ -2,334 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Icone, Modal, useAviso } from '../ui.jsx';
 import { useI18n } from '../../i18n.jsx';
 
-// Auto-tradutor simples PT-BR -> EN para consultas científicas
-const TRADUCAO_PT_EN = {
-  câncer: 'cancer',
-  próstata: 'prostate',
-  mama: 'breast',
-  pulmão: 'lung',
-  diabetes: 'diabetes',
-  hipertensão: 'hypertension',
-  covid: 'covid',
-  pandemia: 'pandemic',
-  terapia: 'therapy',
-  tratamento: 'treatment',
-  estudo: 'study',
-  pesquisa: 'research',
-  revisão: 'review',
-  sistemática: 'systematic',
-  metanálise: 'meta-analysis',
-  aleatório: 'randomized',
-  controlado: 'controlled',
-  ensaio: 'trial',
-  clínico: 'clinical',
-  observacional: 'observational',
-  coorte: 'cohort',
-  transversal: 'cross-sectional',
-  prevalência: 'prevalence',
-  incidência: 'incidence',
-  mortalidade: 'mortality',
-  sobrevivência: 'survival',
-  risco: 'risk',
-  fator: 'factor',
-  diagnóstico: 'diagnosis',
-  prognóstico: 'prognosis',
-  sintoma: 'symptom',
-  sinal: 'sign',
-  exame: 'exam',
-  teste: 'test',
-  triagem: 'screening',
-  prevenção: 'prevention',
-  vacina: 'vaccine',
-  medicamento: 'drug',
-  fármaco: 'medication',
-  efeito: 'effect',
-  colateral: 'side',
-  adverso: 'adverse',
-  paciente: 'patient',
-  indivíduo: 'individual',
-  adulto: 'adult',
-  idoso: 'elderly',
-  criança: 'child',
-  adolescente: 'adolescent',
-  masculino: 'male',
-  feminino: 'female',
-  sexo: 'sex',
-  raça: 'race',
-  etnia: 'ethnicity',
-  população: 'population',
-  amostra: 'sample',
-  variável: 'variable',
-  resultado: 'outcome',
-  endpoint: 'endpoint',
-  sensibilidade: 'sensitivity',
-  especificidade: 'specificity',
-  precisão: 'precision',
-  acurácia: 'accuracy',
-  valor: 'value',
-  preditivo: 'predictive',
-  positivo: 'positive',
-  negativo: 'negative',
-  odds: 'odds',
-  razão: 'ratio',
-  relativo: 'relative',
-  atribuível: 'attributable',
-  número: 'number',
-  necessário: 'needed',
-  tratar: 'treat',
-  benefício: 'benefit',
-  dano: 'harm',
-  custo: 'cost',
-  efetividade: 'effectiveness',
-  eficiência: 'efficiency',
-  qualidade: 'quality',
-  vida: 'life',
-  saúde: 'health',
-  doença: 'disease',
-  enfermidade: 'illness',
-  condição: 'condition',
-  síndrome: 'syndrome',
-  transtorno: 'disorder',
-  lesão: 'injury',
-  trauma: 'trauma',
-  infecção: 'infection',
-  inflamação: 'inflammation',
-  imunidade: 'immunity',
-  imunológico: 'immunological',
-  anticorpo: 'antibody',
-  antígeno: 'antigen',
-  vacinação: 'vaccination',
-  imunização: 'immunization',
-  sorologia: 'serology',
-  sorológico: 'serological',
-  rápido: 'rapid',
-  PCR: 'PCR',
-  swab: 'swab',
-  amostragem: 'sampling',
-  coleta: 'collection',
-  processamento: 'processing',
-  análise: 'analysis',
-  analítico: 'analytical',
-  estatístico: 'statistical',
-  significância: 'significance',
-  pvalor: 'p-value',
-  intervalo: 'interval',
-  confiança: 'confidence',
-  regressão: 'regression',
-  correlação: 'correlation',
-  coeficiente: 'coefficient',
-  modelo: 'model',
-  ajuste: 'fit',
-  resíduo: 'residual',
-  normal: 'normal',
-  distribuição: 'distribution',
-  amostral: 'sampling',
-  erro: 'error',
-  viés: 'bias',
-  confusão: 'confounding',
-  aleatorização: 'randomization',
-  mascaramento: 'masking',
-  cegamento: 'blinding',
-  placebo: 'placebo',
-  intervenção: 'intervention',
-  exposição: 'exposure',
-  desfecho: 'outcome',
-  evento: 'event',
-  grave: 'serious',
-  leve: 'mild',
-  moderado: 'moderate',
-  severo: 'severe',
-  crônico: 'chronic',
-  agudo: 'acute',
-  subagudo: 'subacute',
-  primário: 'primary',
-  secundário: 'secondary',
-  terciário: 'tertiary',
-  primária: 'primary',
-  secundária: 'secondary',
-  terciária: 'tertiary',
-  detecção: 'detection',
-  precoce: 'early',
-  estadiamento: 'staging',
-  classificação: 'classification',
-  grau: 'grade',
-  estágio: 'stage',
-  tipo: 'type',
-  subtipo: 'subtype',
-  forma: 'form',
-  variante: 'variant',
-  cepa: 'strain',
-  genótipo: 'genotype',
-  fenótipo: 'phenotype',
-  alelo: 'allele',
-  gene: 'gene',
-  genoma: 'genome',
-  sequenciamento: 'sequencing',
-  expressão: 'expression',
-  transcrição: 'transcription',
-  tradução: 'translation',
-  proteína: 'protein',
-  enzima: 'enzyme',
-  receptor: 'receptor',
-  ligante: 'ligand',
-  via: 'pathway',
-  sinalização: 'signaling',
-  cascata: 'cascade',
-  molécula: 'molecule',
-  composto: 'compound',
-  substância: 'substance',
-  elemento: 'element',
-  íon: 'ion',
-  célula: 'cell',
-  tecido: 'tissue',
-  órgão: 'organ',
-  sistema: 'system',
-  organismo: 'organism',
-  espécies: 'species',
-  gênero: 'genus',
-  família: 'family',
-  ordem: 'order',
-  classe: 'class',
-  filo: 'phylum',
-  reino: 'kingdom',
-  domínio: 'domain',
-  biologia: 'biology',
-  bioquímica: 'biochemistry',
-  fisiologia: 'physiology',
-  anatomia: 'anatomy',
-  histologia: 'histology',
-  patologia: 'pathology',
-  microbiologia: 'microbiology',
-  imunologia: 'immunology',
-  farmacologia: 'pharmacology',
-  toxicologia: 'toxicology',
-  epidemiologia: 'epidemiology',
-  estatística: 'statistics',
-  bioestatística: 'biostatistics',
-  bioinformática: 'bioinformatics',
-  genômica: 'genomics',
-  transcriptômica: 'transcriptomics',
-  proteômica: 'proteomics',
-  metabolômica: 'metabolomics',
-  microbioma: 'microbiome',
-  metagenômica: 'metagenomics',
-  epigenética: 'epigenetics',
-  epigenômica: 'epigenomics',
-  epitranscriptômica: 'epitranscriptomics',
-  tronco: 'stem',
-  progenitor: 'progenitor',
-  diferenciada: 'differentiated',
-  indiferenciada: 'undifferentiated',
-  pluripotente: 'pluripotent',
-  multipotente: 'multipotent',
-  unipotente: 'unipotent',
-  totipotente: 'totipotent',
-  mesenquimal: 'mesenchymal',
-  hematopoiética: 'hematopoietic',
-  neural: 'neural',
-  epitelial: 'epithelial',
-  endotelial: 'endothelial',
-  fibroblast: 'fibroblast',
-  queratinócito: 'keratinocyte',
-  melanócito: 'melanocyte',
-  linfócito: 'lymphocyte',
-  monócito: 'monocyte',
-  neutrófilo: 'neutrophil',
-  eosinófilo: 'eosinophil',
-  basófilo: 'basophil',
-  plaqueta: 'platelet',
-  eritrócito: 'erythrocyte',
-  leucócito: 'leukocyte',
-  plasmócito: 'plasma cell',
-  embrionária: 'embryonic',
-  adulta: 'adult',
-  induced: 'induced',
-  iPS: 'iPS',
-  diferenciação: 'differentiation',
-  transdiferenciação: 'transdifferentiation',
-  dediferenciação: 'dedifferentiation',
-  edição: 'editing',
-  gênica: 'gene',
-  CRISPR: 'CRISPR',
-  Cas9: 'Cas9',
-  RNA: 'RNA',
-  DNA: 'DNA',
-  mensageiro: 'messenger',
-  transfer: 'transfer',
-  ribossomal: 'ribosomal',
-  microRNA: 'microRNA',
-  siRNA: 'siRNA',
-  shRNA: 'shRNA',
-  lncRNA: 'lncRNA',
-  circRNA: 'circRNA',
-  exossomo: 'exosome',
-  vesícula: 'vesicle',
-  extracelular: 'extracellular',
-  matriz: 'matrix',
-  colágeno: 'collagen',
-  elastina: 'elastina',
-  fibronectina: 'fibronectin',
-  laminina: 'laminin',
-  integrina: 'integrin',
-  caderina: 'cadherin',
-  selectina: 'selectina',
-  imunoglobulina: 'immunoglobulin',
-  epítopo: 'epitope',
-  paratopo: 'paratope',
-  constante: 'constant',
-  região: 'region',
-  domínio: 'domain',
-  cadeia: 'chain',
-  leve: 'light',
-  pesada: 'heavy',
-  fab: 'Fab',
-  fc: 'Fc',
-  IgG: 'IgG',
-  IgM: 'IgM',
-  IgA: 'IgA',
-  IgE: 'IgE',
-  IgD: 'IgD',
-  complemento: 'complement',
-  citocina: 'cytokine',
-  quimocina: 'chemokine',
-  interleucina: 'interleukin',
-  interferão: 'interferon',
-  necrose: 'tumor necrosis',
-  transformação: 'transforming',
-  crescimento: 'growth',
-  beta: 'beta',
-  alfa: 'alpha',
-  gama: 'gamma',
-  delta: 'delta',
-  epsilon: 'epsilon',
-  zeta: 'zeta',
-  eta: 'eta',
-  teta: 'theta',
-  iota: 'iota',
-  kappa: 'kappa',
-  lambda: 'lambda',
-  mu: 'mu',
-  nu: 'nu',
-  xi: 'xi',
-  omicron: 'omicron',
-  pi: 'pi',
-  ro: 'rho',
-  sigma: 'sigma',
-  tau: 'tau',
-  upsilon: 'upsilon',
-  phi: 'phi',
-  chi: 'chi',
-  psi: 'psi',
-  omega: 'omega',
-};
-
-function traduzirParaIngles(termo) {
-  const palavras = String(termo || '')
-    .toLowerCase()
-    .split(/\s+/);
-  return palavras.map((p) => TRADUCAO_PT_EN[p] || p).join(' ');
-}
-
 const ROTULO_LOGIN = {
   livre: { texto: 'Livre', textoEn: 'Open', classe: 'badge-livre' },
   parcial: { texto: 'Parcial', textoEn: 'Partial', classe: 'badge-parcial' },
@@ -348,7 +20,7 @@ function montarUrl(modeloUrl, consulta) {
 
 export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) {
   const avisar = useAviso();
-  const { tr, ehEn } = useI18n();
+  const { tr, fmtNum, fmtData } = useI18n();
   const [catalogo, setCatalogo] = useState([]);
   const [contas, setContas] = useState({});
   const [historico, setHistorico] = useState([]);
@@ -390,7 +62,13 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
   const dispararContagens = async (termo) => {
     const q = String(termo ?? consulta).trim();
     if (!q) {
-      avisar('Digite os termos ou estratégia de busca primeiro.', 'info');
+      avisar(
+        tr(
+          'Digite os termos ou estratégia de busca primeiro.',
+          'Enter the search terms or strategy first.'
+        ),
+        'info'
+      );
       return;
     }
     const comContador = catalogo.filter((b) => b.contagem && !b.oculto);
@@ -417,7 +95,13 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
   ) => {
     const q = String(termo || '').trim();
     if (!q) {
-      avisar('Digite os termos de busca no campo superior.', 'info');
+      avisar(
+        tr(
+          'Digite os termos de busca no campo superior.',
+          'Enter the search terms in the field above.'
+        ),
+        'info'
+      );
       return;
     }
     setFonteResultados(fonte);
@@ -434,7 +118,10 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
         const cfgZotero = await window.api.zotero?.verificar?.();
         if (!cfgZotero?.disponivel) {
           avisar(
-            'Zotero Translation Server não está configurado ou está offline. Configure a URL nas Configurações.',
+            tr(
+              'Zotero Translation Server não está configurado ou está offline. Configure a URL nas Configurações.',
+              'Zotero Translation Server is not configured or is offline. Set its URL in Settings.'
+            ),
             'erro'
           );
           return;
@@ -488,7 +175,14 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
       // Se tiver conta salva, oferece atalho de senha copiada
       if (contas[b.id]?.temSenha) {
         await window.api.cofre.copiarSenha(b.id);
-        avisar(`Abrindo ${b.nome} — senha copiada para a área de transferência (30s).`, 'ok');
+        avisar(
+          tr(
+            'Abrindo {0} — senha copiada para a área de transferência (30s).',
+            'Opening {0} — password copied to the clipboard (30s).',
+            [b.nome]
+          ),
+          'ok'
+        );
       }
       await window.api.busc.abrir(url, usarProxy);
     } catch (e) {
@@ -501,7 +195,14 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
     for (const b of favs) {
       await window.api.busc.abrir(montarUrl(b.url, consulta), false);
     }
-    avisar(`${favs.length} buscadores favoritos abertos no navegador.`, 'ok');
+    avisar(
+      tr(
+        '{0} buscadores favoritos abertos no navegador.',
+        '{0} favorite databases opened in the browser.',
+        [favs.length]
+      ),
+      'ok'
+    );
   };
 
   const alternarFavorito = async (id) => {
@@ -512,7 +213,13 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
   const registrarNoHistorico = async () => {
     const q = consulta.trim();
     if (!q) {
-      avisar('Digite uma busca antes de registrar no histórico.', 'info');
+      avisar(
+        tr(
+          'Digite uma busca antes de registrar no histórico.',
+          'Enter a search before saving to the history.'
+        ),
+        'info'
+      );
       return;
     }
     const resultadosPorBase = {};
@@ -528,7 +235,13 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
       notas: notasBusca,
     });
     setHistorico([salvo, ...historico.filter((h) => h.id !== salvo.id)]);
-    avisar('Estratégia de busca salva no histórico (pasta buscas/ no OneDrive).', 'ok');
+    avisar(
+      tr(
+        'Estratégia de busca salva no histórico (pasta buscas/ no OneDrive).',
+        'Search strategy saved to the history (buscas/ folder in OneDrive).'
+      ),
+      'ok'
+    );
   };
 
   const jaNaBiblioteca = (item) => {
@@ -575,15 +288,28 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
         try {
           const resPdf = await window.api.meta.buscarPdfAberto(criada.id);
           if (resPdf.baixado) {
-            avisar(`Artigo e PDF baixados no OneDrive: ${item.titulo.slice(0, 45)}…`, 'ok');
+            avisar(
+              tr(
+                'Artigo e PDF baixados no OneDrive: {0}…',
+                'Article and PDF downloaded to OneDrive: {0}…',
+                [item.titulo.slice(0, 45)]
+              ),
+              'ok'
+            );
             return;
           }
         } catch {
-          avisar('Artigo importado (PDF fechado/indisponível em acesso aberto).', 'info');
+          avisar(
+            tr(
+              'Artigo importado (PDF fechado/indisponível em acesso aberto).',
+              'Article imported (PDF closed/not available in open access).'
+            ),
+            'info'
+          );
           return;
         }
       }
-      avisar(`Importado: ${item.titulo.slice(0, 55)}…`, 'ok');
+      avisar(tr('Importado: {0}…', 'Imported: {0}…', [item.titulo.slice(0, 55)]), 'ok');
     } catch (e) {
       avisar(e.message, 'erro');
     }
@@ -684,7 +410,7 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
         <div
           style={{
             margin: '12px 0 16px 0',
-            background: 'var(--card-fundo, #f8fafc)',
+            background: 'var(--bg)',
             border: '1px solid var(--borda, #e2e8f0)',
             borderRadius: 8,
             padding: '12px 16px',
@@ -705,7 +431,7 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                 display: 'flex',
                 alignItems: 'center',
                 gap: 6,
-                color: 'var(--azul, #0284c7)',
+                color: '#0284c7',
               }}
             >
               ⏳{' '}
@@ -722,7 +448,7 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
             style={{
               width: '100%',
               height: 8,
-              background: 'var(--fundo-barra, #e2e8f0)',
+              background: 'var(--borda)',
               borderRadius: 4,
               overflow: 'hidden',
             }}
@@ -776,7 +502,7 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                     ? tr('Todas', 'All')
                     : c === 'favoritos'
                       ? tr('★ Favoritos', '★ Favorites')
-                      : c}
+                      : tr(c)}
                 </button>
               ))}
             </div>
@@ -832,9 +558,7 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                 <tbody>
                   {buscadoresVisiveis.map((b) => {
                     const infoLogin = ROTULO_LOGIN[b.login] || ROTULO_LOGIN.livre;
-                    const rotuloInfoLogin = ehEn
-                      ? infoLogin.textoEn || infoLogin.texto
-                      : infoLogin.texto;
+                    const rotuloInfoLogin = tr(infoLogin.texto, infoLogin.textoEn);
                     const conta = contas[b.id];
                     const cont = contagens[b.id];
                     const temConsulta = Boolean(consulta.trim());
@@ -850,7 +574,7 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                         'semanticscholar',
                       ].includes(b.contagem) && !semResultados;
                     return (
-                      <tr key={b.id} title={`${b.categoria} — ${b.descricao}`}>
+                      <tr key={b.id} title={`${tr(b.categoria)} — ${tr(b.descricao)}`}>
                         <td>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                             <button
@@ -862,7 +586,7 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                               <Icone nome="star" cheio={b.favorito} tam={13} />
                             </button>
                             <strong>{b.nome}</strong>
-                            <span className="cat-label-inline">{b.categoria}</span>
+                            <span className="cat-label-inline">{tr(b.categoria)}</span>
                           </div>
                         </td>
                         <td>
@@ -883,14 +607,14 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                                 : cont.status === 'loading'
                                   ? '…'
                                   : cont.status === 'ok'
-                                    ? cont.valor.toLocaleString(ehEn ? 'en-US' : 'pt-BR')
+                                    ? fmtNum(cont.valor)
                                     : tr('erro', 'n/a')}
                             </strong>
                           ) : (
                             <input
                               type="number"
                               min="0"
-                              placeholder="Qtd."
+                              placeholder={tr('Qtd.', 'Qty.')}
                               className="input-contagem-compacto"
                               title={tr(
                                 'Anote quantos resultados encontrou no site para o PRISMA',
@@ -911,13 +635,13 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                               title={
                                 temConsulta
                                   ? tr(
-                                      `Abrir o site de ${b.nome} já com sua busca preenchida`,
-                                      `Search on ${b.nome} website`
+                                      'Abrir o site de {0} já com sua busca preenchida',
+                                      'Search on {0} website',
+                                      [b.nome]
                                     )
-                                  : tr(
-                                      `Acessar o site oficial de ${b.nome}`,
-                                      `Open ${b.nome} website`
-                                    )
+                                  : tr('Acessar o site oficial de {0}', 'Open {0} website', [
+                                      b.nome,
+                                    ])
                               }
                             >
                               <Icone nome="external" tam={12} />{' '}
@@ -961,9 +685,7 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
             <div className="grade-buscadores">
               {buscadoresVisiveis.map((b) => {
                 const infoLogin = ROTULO_LOGIN[b.login] || ROTULO_LOGIN.livre;
-                const rotuloInfoLogin = ehEn
-                  ? infoLogin.textoEn || infoLogin.texto
-                  : infoLogin.texto;
+                const rotuloInfoLogin = tr(infoLogin.texto, infoLogin.textoEn);
                 const conta = contas[b.id];
                 const cont = contagens[b.id];
                 const temConsulta = Boolean(consulta.trim());
@@ -975,7 +697,7 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                   <div
                     key={b.id}
                     className="card-buscador"
-                    title={`${b.categoria} — ${b.descricao}`}
+                    title={`${tr(b.categoria)} — ${tr(b.descricao)}`}
                   >
                     <div className="card-buscador-topo">
                       <h4 title={b.nome}>{b.nome}</h4>
@@ -1023,14 +745,14 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                             : cont.status === 'loading'
                               ? '…'
                               : cont.status === 'ok'
-                                ? cont.valor.toLocaleString(ehEn ? 'en-US' : 'pt-BR')
+                                ? fmtNum(cont.valor)
                                 : tr('indisp.', 'n/a')}
                         </span>
                       ) : (
                         <input
                           type="number"
                           min="0"
-                          placeholder="Qtd."
+                          placeholder={tr('Qtd.', 'Qty.')}
                           className="input-contagem-compacto"
                           title={tr(
                             'Anote aqui o nº de resultados visto no site para o histórico PRISMA',
@@ -1051,10 +773,11 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                         title={
                           temConsulta
                             ? tr(
-                                `Acessar o site de ${b.nome} já pesquisando seus termos`,
-                                `Search "${consulta.trim()}&quot; on ${b.nome} website`
+                                'Acessar o site de {0} já pesquisando seus termos',
+                                'Search "{1}" on {0} website',
+                                [b.nome, consulta.trim()]
                               )
-                            : tr(`Acessar o site externo de ${b.nome}`, `Open ${b.nome} website`)
+                            : tr('Acessar o site externo de {0}', 'Open {0} website', [b.nome])
                         }
                       >
                         <Icone nome="external" tam={12} />{' '}
@@ -1134,19 +857,21 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
             {totalResultadosFonte != null && (
               <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--texto-suave)' }}>
                 {tr('Total estimado:', 'Estimated total:')}{' '}
-                <strong>
-                  {Number(totalResultadosFonte).toLocaleString(ehEn ? 'en-US' : 'pt-BR')}
-                </strong>
+                <strong>{fmtNum(totalResultadosFonte)}</strong>
               </span>
             )}
           </div>
 
           {carregandoRes ? (
-            <p className="dica-texto">Consultando {fonteResultados}…</p>
+            <p className="dica-texto">
+              {tr('Consultando', 'Querying')} {fonteResultados}…
+            </p>
           ) : listaResultados.length === 0 ? (
             <p className="dica-texto">
-              Digite sua busca acima e clique em uma das fontes para listar os artigos e importar
-              com 1 clique.
+              {tr(
+                'Digite sua busca acima e clique em uma das fontes para listar os artigos e importar com 1 clique.',
+                'Enter your search above and click one of the sources to list the articles and import them with one click.'
+              )}
             </p>
           ) : (
             <>
@@ -1169,7 +894,8 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                             it.statusEnsaio,
                             it.pmid && `PMID: ${it.pmid}`,
                             it.doi && `DOI: ${it.doi}`,
-                            it.citacoes != null && `${it.citacoes} citações`,
+                            it.citacoes != null &&
+                              tr('{0} citações', '{0} citations', [it.citacoes]),
                             it.acessoAberto && tr('Acesso aberto', 'Open Access'),
                           ]
                             .filter(Boolean)
@@ -1184,7 +910,7 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                       <div className="item-artigo-acoes">
                         {existe ? (
                           <span className="badge-ja-existe">
-                            <Icone nome="check" tam={13} /> Na biblioteca
+                            <Icone nome="check" tam={13} /> {tr('Na biblioteca', 'In library')}
                           </span>
                         ) : (
                           <>
@@ -1192,15 +918,18 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                               className="btn pequeno secundario"
                               onClick={() => importarItemResultado(it, 'a_ler', false)}
                             >
-                              + A ler
+                              {tr('+ A ler', '+ To read')}
                             </button>
                             {it.tipo !== 'trial' && (
                               <button
                                 className="btn pequeno primario"
                                 onClick={() => importarItemResultado(it, 'a_ler', true)}
-                                title="Importa a referência e já tenta baixar o PDF gratuito (Open Access) direto para o OneDrive"
+                                title={tr(
+                                  'Importa a referência e já tenta baixar o PDF gratuito (Open Access) direto para o OneDrive',
+                                  'Imports the reference and tries to download the free (open access) PDF straight to OneDrive'
+                                )}
                               >
-                                ⬇ Importar + PDF
+                                {tr('⬇ Importar + PDF', '⬇ Import + PDF')}
                               </button>
                             )}
                           </>
@@ -1209,7 +938,7 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                           <button
                             className="btn-icone"
                             onClick={() => window.api.sistema.abrirLink(it.url)}
-                            title="Abrir no navegador"
+                            title={tr('Abrir no navegador', 'Open in browser')}
                           >
                             <Icone nome="external" tam={14} />
                           </button>
@@ -1243,13 +972,18 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
         <div className="painel-historico">
           <div className="historico-topo">
             <p className="dica-texto">
-              Cada busca salva registra a data, a string utilizada e o número de resultados em cada
-              base — ideal para documentar revisões de literatura e preencher o fluxograma PRISMA.
+              {tr(
+                'Cada busca salva registra a data, a string utilizada e o número de resultados em cada base — ideal para documentar revisões de literatura e preencher o fluxograma PRISMA.',
+                'Each saved search records the date, the string used and the number of results in each database — ideal for documenting literature reviews and filling in the PRISMA flow diagram.'
+              )}
             </p>
           </div>
           {historico.length === 0 ? (
             <p className="dica-texto">
-              Nenhuma busca salva ainda. Faça uma contagem na primeira aba e clique em &quot;Salvar no Histórico&quot;.
+              {tr(
+                'Nenhuma busca salva ainda. Faça uma contagem na primeira aba e clique em "Salvar no Histórico".',
+                'No saved searches yet. Run a count in the first tab and click "Save to History".'
+              )}
             </p>
           ) : (
             <div className="lista-historico">
@@ -1264,8 +998,8 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                       <div>
                         <code>{h.consulta}</code>
                         <span className="data-historico">
-                          {new Date(h.data).toLocaleString('pt-BR')} · Total bruto:{' '}
-                          <strong>{total.toLocaleString('pt-BR')}</strong>
+                          {fmtData(h.data)} {tr('· Total bruto:', '· Gross total:')}{' '}
+                          <strong>{fmtNum(total)}</strong>
                         </span>
                       </div>
                       <div className="acoes-card-icone">
@@ -1277,7 +1011,7 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                             dispararContagens(h.consulta);
                           }}
                         >
-                          Repetir busca
+                          {tr('Repetir busca', 'Repeat search')}
                         </button>
                         <button
                           className="btn pequeno fantasma"
@@ -1286,12 +1020,22 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                               .map(([base, n]) => `${base}\t${n}`)
                               .join('\n');
                             window.api.sistema.copiarTexto(
-                              `Estratégia: ${h.consulta}\nData: ${new Date(h.data).toLocaleDateString('pt-BR')}\nBase\tResultados\n${linhas}\nTotal\t${total}`
+                              tr(
+                                'Estratégia: {0}\nData: {1}\nBase\tResultados\n{2}\nTotal\t{3}',
+                                'Strategy: {0}\nDate: {1}\nDatabase\tResults\n{2}\nTotal\t{3}',
+                                [h.consulta, fmtData(h.data, { dateStyle: 'short' }), linhas, total]
+                              )
                             );
-                            avisar('Tabela copiada! Cole no Word ou Excel.', 'ok');
+                            avisar(
+                              tr(
+                                'Tabela copiada! Cole no Word ou Excel.',
+                                'Table copied! Paste it into Word or Excel.'
+                              ),
+                              'ok'
+                            );
                           }}
                         >
-                          <Icone nome="copy" tam={13} /> Copiar tabela
+                          <Icone nome="copy" tam={13} /> {tr('Copiar tabela', 'Copy table')}
                         </button>
                         <button
                           className="btn-icone perigo"
@@ -1299,7 +1043,7 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                             await window.api.busc.excluirBusca(h.id);
                             setHistorico(historico.filter((x) => x.id !== h.id));
                           }}
-                          title="Excluir registro"
+                          title={tr('Excluir registro', 'Delete record')}
                         >
                           <Icone nome="trash" tam={14} />
                         </button>
@@ -1309,7 +1053,7 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                     <div className="pares-resultados">
                       {Object.entries(h.resultados || {}).map(([base, n]) => (
                         <span key={base} className="pill-contagem">
-                          {base}: <strong>{Number(n).toLocaleString('pt-BR')}</strong>
+                          {base}: <strong>{fmtNum(n)}</strong>
                         </span>
                       ))}
                     </div>
@@ -1325,44 +1069,71 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
       {aba === 'contas' && (
         <div className="painel-contas">
           <div className="bloco-proxy">
-            <h4>Acesso Institucional / Periódicos CAPES (CAFe) / Proxy EZProxy</h4>
+            <h4>
+              {tr(
+                'Acesso Institucional / Periódicos CAPES (CAFe) / Proxy EZProxy',
+                'Institutional Access / CAPES Journals (CAFe) / EZProxy'
+              )}
+            </h4>
             <p className="dica-texto">
-              Para acessar bases restritas (Scopus, Web of Science, Embase, CINAHL), você pode
-              entrar pelo{' '}
+              {tr(
+                'Para acessar bases restritas (Scopus, Web of Science, Embase, CINAHL), você pode entrar pelo',
+                'To access subscription databases (Scopus, Web of Science, Embase, CINAHL), you can sign in through the'
+              )}{' '}
               <button
                 className="link-inline"
                 onClick={() => window.api.sistema.abrirLink('https://www.periodicos.capes.gov.br/')}
               >
-                Portal de Periódicos CAPES (Acesso CAFe)
+                {tr(
+                  'Portal de Periódicos CAPES (Acesso CAFe)',
+                  'CAPES Journals Portal (CAFe access)'
+                )}
               </button>{' '}
-              ou configurar abaixo o prefixo de proxy da biblioteca da sua instituição:
+              {tr(
+                'ou configurar abaixo o prefixo de proxy da biblioteca da sua instituição:',
+                'or set your institution’s library proxy prefix below:'
+              )}
             </p>
             <div className="linha-form">
               <input
                 value={proxy || ''}
                 onChange={(e) => onMudarProxy(e.target.value)}
-                placeholder="Ex.: https://ezproxy.suauniversidade.edu.br/login?url="
+                placeholder={tr(
+                  'Ex.: https://ezproxy.suauniversidade.edu.br/login?url=',
+                  'E.g., https://ezproxy.youruniversity.edu/login?url='
+                )}
               />
             </div>
           </div>
 
           <div className="bloco-cofre">
-            <h4>Cofre de Logins dos Buscadores (Criptografado pelo Windows neste notebook)</h4>
+            <h4>
+              {tr(
+                'Cofre de Logins dos Buscadores (Criptografado pelo Windows neste notebook)',
+                'Database login vault (encrypted by Windows on this computer)'
+              )}
+            </h4>
             <p className="dica-texto">
-              Suas senhas são protegidas pela criptografia nativa do Windows (DPAPI) e{' '}
-              <strong>nunca</strong> são enviadas para a pasta da nuvem. Ao clicar em "Abrir busca"
-              num buscador que tenha senha salva, a senha é copiada automaticamente por 30 segundos.
+              {tr(
+                'Suas senhas são protegidas pela criptografia nativa do Windows (DPAPI) e',
+                'Your passwords are protected by native Windows encryption (DPAPI) and'
+              )}{' '}
+              <strong>{tr('nunca', 'never')}</strong>{' '}
+              {tr(
+                'são enviadas para a pasta da nuvem. Ao clicar em “Abrir busca” num buscador que tenha senha salva, a senha é copiada automaticamente por 30 segundos.',
+                'are sent to the cloud folder. When you click “Open search” on a database with a saved password, the password is copied automatically for 30 seconds.'
+              )}
             </p>
 
             <table className="tabela-contas">
               <thead>
                 <tr>
-                  <th>Buscador</th>
-                  <th>Tipo de acesso</th>
-                  <th>Usuário / E-mail salvo</th>
-                  <th>Senha</th>
-                  <th>Observações</th>
-                  <th>Ações</th>
+                  <th>{tr('Buscador', 'Database')}</th>
+                  <th>{tr('Tipo de acesso', 'Access type')}</th>
+                  <th>{tr('Usuário / E-mail salvo', 'Saved username / e-mail')}</th>
+                  <th>{tr('Senha', 'Password')}</th>
+                  <th>{tr('Observações', 'Notes')}</th>
+                  <th>{tr('Ações', 'Actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1388,10 +1159,10 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                               className="btn pequeno fantasma"
                               onClick={() => {
                                 window.api.sistema.copiarTexto(c.usuario);
-                                avisar('Usuário copiado!', 'ok');
+                                avisar(tr('Usuário copiado!', 'Username copied!'), 'ok');
                               }}
                             >
-                              Copiar usuário
+                              {tr('Copiar usuário', 'Copy username')}
                             </button>
                           )}
                           {c?.temSenha && (
@@ -1400,14 +1171,19 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
                               onClick={() =>
                                 window.api.cofre
                                   .copiarSenha(b.id)
-                                  .then(() => avisar('Senha copiada por 30s!', 'ok'))
+                                  .then(() =>
+                                    avisar(
+                                      tr('Senha copiada por 30s!', 'Password copied for 30s!'),
+                                      'ok'
+                                    )
+                                  )
                               }
                             >
-                              Copiar senha
+                              {tr('Copiar senha', 'Copy password')}
                             </button>
                           )}
                           <button className="btn pequeno primario" onClick={() => setModalConta(b)}>
-                            {c ? 'Editar' : 'Cadastrar login'}
+                            {c ? tr('Editar', 'Edit') : tr('Cadastrar login', 'Add login')}
                           </button>
                         </td>
                       </tr>
@@ -1444,13 +1220,16 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
             else lista.push(dadosBuscador);
             setCatalogo(await window.api.busc.salvarCatalogo({ buscadores: lista }));
             setModalNovoBuscador(null);
-            avisar('Buscador salvo no catálogo!', 'ok');
+            avisar(tr('Buscador salvo no catálogo!', 'Database saved to the catalog!'), 'ok');
           }}
           onExcluir={async (id) => {
             const lista = catalogo.map((x) => (x.id === id ? { ...x, oculto: true } : x));
             setCatalogo(await window.api.busc.salvarCatalogo({ buscadores: lista }));
             setModalNovoBuscador(null);
-            avisar('Buscador ocultado do catálogo.', 'info');
+            avisar(
+              tr('Buscador ocultado do catálogo.', 'Database hidden from the catalog.'),
+              'info'
+            );
           }}
         />
       )}
@@ -1459,6 +1238,7 @@ export default function SearchHub({ refs, proxy, onMudarProxy, onImportarCsl }) 
 }
 
 function ModalEditarConta({ buscador, contaAtual, onFechar, onSalvo }) {
+  const { tr } = useI18n();
   const avisar = useAviso();
   const [usuario, setUsuario] = useState(contaAtual?.usuario || '');
   const [senha, setSenha] = useState('');
@@ -1471,7 +1251,14 @@ function ModalEditarConta({ buscador, contaAtual, onFechar, onSalvo }) {
       const payload = { usuario: usuario.trim(), notas: notas.trim() };
       if (senha !== '') payload.senha = senha;
       const lista = await window.api.cofre.salvar(buscador.id, payload);
-      avisar(`Credenciais de ${buscador.nome} salvas no cofre do Windows.`, 'ok');
+      avisar(
+        tr(
+          'Credenciais de {0} salvas no cofre do Windows.',
+          '{0} credentials saved in the Windows vault.',
+          [buscador.nome]
+        ),
+        'ok'
+      );
       onSalvo(lista);
     } catch (err) {
       avisar(err.message, 'erro');
@@ -1480,20 +1267,31 @@ function ModalEditarConta({ buscador, contaAtual, onFechar, onSalvo }) {
 
   const limpar = async () => {
     const lista = await window.api.cofre.remover(buscador.id);
-    avisar('Credenciais removidas.', 'info');
+    avisar(tr('Credenciais removidas.', 'Credentials removed.'), 'info');
     onSalvo(lista);
   };
 
   return (
-    <Modal titulo={`Conta — ${buscador.nome}`} onFechar={onFechar} largura={460}>
+    <Modal
+      titulo={tr('Conta — {0}', 'Account — {0}', [buscador.nome])}
+      onFechar={onFechar}
+      largura={460}
+    >
       <form onSubmit={salvar} className="form-vertical">
         <label className="campo">
-          <span className="campo-rotulo">Usuário / E-mail / CPF (CAFe)</span>
+          <span className="campo-rotulo">
+            {tr('Usuário / E-mail / CPF (CAFe)', 'Username / E-mail / CPF (CAFe)')}
+          </span>
           <input value={usuario} onChange={(e) => setUsuario(e.target.value)} autoFocus />
         </label>
         <label className="campo">
           <span className="campo-rotulo">
-            {contaAtual?.temSenha ? 'Nova senha (deixe em branco para manter a atual)' : 'Senha'}
+            {contaAtual?.temSenha
+              ? tr(
+                  'Nova senha (deixe em branco para manter a atual)',
+                  'New password (leave blank to keep the current one)'
+                )
+              : tr('Senha', 'Password')}
           </span>
           <input
             type="password"
@@ -1512,27 +1310,34 @@ function ModalEditarConta({ buscador, contaAtual, onFechar, onSalvo }) {
               }
             >
               <Icone nome="eye" tam={13} />{' '}
-              {revelada ? 'Ocultar senha atual' : 'Mostrar senha atual'}
+              {revelada
+                ? tr('Ocultar senha atual', 'Hide current password')
+                : tr('Mostrar senha atual', 'Show current password')}
             </button>
             {revelada && <code>{revelada}</code>}
           </div>
         )}
         <label className="campo">
-          <span className="campo-rotulo">Observações (ex.: instituição CAFe, validade)</span>
+          <span className="campo-rotulo">
+            {tr(
+              'Observações (ex.: instituição CAFe, validade)',
+              'Notes (e.g., CAFe institution, expiry)'
+            )}
+          </span>
           <input value={notas} onChange={(e) => setNotas(e.target.value)} />
         </label>
         <div className="modal-acoes">
           {contaAtual && (
             <button type="button" className="btn perigo" onClick={limpar}>
-              Remover conta
+              {tr('Remover conta', 'Remove account')}
             </button>
           )}
           <div className="acoes-direita">
             <button type="button" className="btn secundario" onClick={onFechar}>
-              Cancelar
+              {tr('Cancelar', 'Cancel')}
             </button>
             <button type="submit" className="btn primario">
-              Salvar no Cofre
+              {tr('Salvar no Cofre', 'Save to Vault')}
             </button>
           </div>
         </div>
@@ -1542,6 +1347,7 @@ function ModalEditarConta({ buscador, contaAtual, onFechar, onSalvo }) {
 }
 
 function ModalEditarBuscador({ inicial, onFechar, onSalvar, onExcluir }) {
+  const { tr } = useI18n();
   const ehNovo = !!inicial.novo;
   const [nome, setNome] = useState(inicial.nome || '');
   const [categoria, setCategoria] = useState(inicial.categoria || 'Saúde – bases principais');
@@ -1577,72 +1383,88 @@ function ModalEditarBuscador({ inicial, onFechar, onSalvar, onExcluir }) {
 
   return (
     <Modal
-      titulo={ehNovo ? 'Adicionar buscador / redirecionador' : `Editar ${inicial.nome}`}
+      titulo={
+        ehNovo
+          ? tr('Adicionar buscador / redirecionador', 'Add database / redirect')
+          : tr('Editar {0}', 'Edit {0}', [inicial.nome])
+      }
       onFechar={onFechar}
       largura={520}
     >
       <form onSubmit={submeter} className="form-vertical">
         <label className="campo">
-          <span className="campo-rotulo">Nome da base ou buscador</span>
+          <span className="campo-rotulo">
+            {tr('Nome da base ou buscador', 'Name of the database or search engine')}
+          </span>
           <input
             required
             autoFocus
             value={nome}
             onChange={(e) => setNome(e.target.value)}
-            placeholder="Ex.: Biblioteca Digital da USP"
+            placeholder={tr('Ex.: Biblioteca Digital da USP', 'E.g., University Digital Library')}
           />
         </label>
         <div className="grade-2">
           <label className="campo">
-            <span className="campo-rotulo">Categoria</span>
+            <span className="campo-rotulo">{tr('Categoria', 'Category')}</span>
             <input
               value={categoria}
               onChange={(e) => setCategoria(e.target.value)}
-              placeholder="Saúde – bases principais"
+              placeholder={tr('Saúde – bases principais', 'Health – main databases')}
             />
           </label>
           <label className="campo">
-            <span className="campo-rotulo">Tipo de acesso</span>
+            <span className="campo-rotulo">{tr('Tipo de acesso', 'Access type')}</span>
             <select value={login} onChange={(e) => setLogin(e.target.value)}>
-              <option value="livre">Acesso livre</option>
-              <option value="parcial">Parcialmente aberto</option>
-              <option value="cadastro">Requer cadastro gratuito</option>
-              <option value="cafe">CAPES / CAFe / Instituição</option>
-              <option value="assinatura">Assinatura paga</option>
+              <option value="livre">{tr('Acesso livre', 'Free access')}</option>
+              <option value="parcial">{tr('Parcialmente aberto', 'Partly open')}</option>
+              <option value="cadastro">
+                {tr('Requer cadastro gratuito', 'Requires free registration')}
+              </option>
+              <option value="cafe">
+                {tr('CAPES / CAFe / Instituição', 'CAPES / CAFe / Institution')}
+              </option>
+              <option value="assinatura">{tr('Assinatura paga', 'Paid subscription')}</option>
             </select>
           </label>
         </div>
         <label className="campo">
           <span className="campo-rotulo">
-            URL de busca (use {'{q}'} onde entra o termo pesquisado)
+            {tr('URL de busca (use', 'Search URL (use')} {'{q}'}{' '}
+            {tr('onde entra o termo pesquisado)', 'where the search term goes)')}
           </span>
           <input
             required
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            placeholder="Ex.: https://pubmed.ncbi.nlm.nih.gov/?term={q}"
+            placeholder={tr(
+              'Ex.: https://pubmed.ncbi.nlm.nih.gov/?term={q}',
+              'E.g., https://pubmed.ncbi.nlm.nih.gov/?term={q}'
+            )}
           />
           <span className="campo-dica">
-            Se a base não aceitar busca direta pela URL, coloque apenas o endereço inicial que ela
-            abrirá normalmente.
+            {tr(
+              'Se a base não aceitar busca direta pela URL, coloque apenas o endereço inicial que ela abrirá normalmente.',
+              'If the database does not accept direct URL searches, enter just the home address and it will open normally.'
+            )}
           </span>
         </label>
         <label className="campo">
-          <span className="campo-rotulo">Descrição curta</span>
+          <span className="campo-rotulo">{tr('Descrição curta', 'Short description')}</span>
           <input value={descricao} onChange={(e) => setDescricao(e.target.value)} />
         </label>
         <div className="modal-acoes">
           {!ehNovo && (
             <button type="button" className="btn perigo" onClick={() => onExcluir(inicial.id)}>
-              Ocultar buscador
+              {tr('Ocultar buscador', 'Hide database')}
             </button>
           )}
           <div className="acoes-direita">
             <button type="button" className="btn secundario" onClick={onFechar}>
-              Cancelar
+              {tr('Cancelar', 'Cancel')}
             </button>
             <button type="submit" className="btn primario">
-              Salvar
+              {tr('Salvar', 'Save')}
             </button>
           </div>
         </div>

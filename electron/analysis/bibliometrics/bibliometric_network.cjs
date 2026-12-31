@@ -15,8 +15,6 @@
  */
 
 const fs = require('fs');
-const path = require('path');
-const crypto = require('crypto');
 
 /**
  * Normaliza um nome/termo para chave canonica (minusculo, sem acentos, alfanumerico).
@@ -29,15 +27,6 @@ function normalizarChave(str) {
     .replace(/[^a-z0-9]/g, ' ')
     .trim()
     .replace(/\s+/g, ' ');
-}
-
-/**
- * Extrai sobrenome de um autor (ultimo token do nome normalizado).
- */
-function sobrenomeAutor(autor) {
-  const norm = normalizarChave(autor || '');
-  const partes = norm.split(/\s+/).filter(Boolean);
-  return partes.length ? partes[partes.length - 1] : '';
 }
 
 /**
@@ -437,7 +426,6 @@ function exportarJson(resultado = {}, caminhoSaida = null) {
 
 module.exports = {
   normalizarChave,
-  sobrenomeAutor,
   extrairTermos,
   construirGrafoCoautoria,
   construirGrafoCocitacao,

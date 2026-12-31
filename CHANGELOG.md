@@ -16,6 +16,33 @@ Todas as mudanças relevantes do projeto Bibliography são documentadas neste ar
 - **Segurança:** o atualizador confere o SHA-256 e pede confirmação; a interface só lê PDFs e só abre pastas da biblioteca.
 - **Coleções:** remover pede confirmação.
 - **Tela Sistema:** versão lida do `package.json` e histórico resumido.
+- **Botões que não respondiam:** importar RIS/BibTeX pelo menu, abrir e mostrar o PDF no leitor e resolver conflito entre revisores voltam a funcionar; a entrada “Importar do Mendeley (SQLite)”, que nunca existiu, foi retirada (use o .bib/.ris exportado).
+- **Busca:** o texto dos PDFs é preparado uma vez só; digitar deixa de travar em bibliotecas grandes.
+- **Teclado:** projetos, tabela, etapas PRISMA e listas de escolha respondem a Tab, Enter e espaço.
+- **Idiomas:** espanhol, francês e chinês com a interface traduzida (tradução automática, sujeita a revisão); o chinês passa a ser mantido ao reabrir.
+- **Testes:** `npm test` roda tudo; testes sem o conjunto de dados aparecem como pulados.
+- **Correções no Word pela auditoria:** “Tirar apenas a citação” retira só a citação pedida; o alerta só é dado como resolvido quando o arquivo foi mesmo alterado; a citação direta sai com um único par de parênteses.
+- **Ler citações de .docx:** obras que já estão na biblioteca não são criadas de novo.
+- **PRISMA:** a cópia com o nome do autor invertido não é mais sugerida como registro principal; gráficos de risco de viés exportados completos em SVG e PNG.
+- **Projetos:** a lista só oferece pastas que já são bibliotecas do app.
+- **Artigos parecidos:** se uma base recusa a consulta, o app tenta a seguinte.
+- **Falhas visíveis:** consulta recusada aparece como falha, não como lista vazia; ação que falha mostra um aviso; importar RIS/BibTeX informa quantas referências são novas e quantas já existiam.
+- **Caderno e estatísticas:** grifos de toda a biblioteca, sem trechos repetidos; autores contados uma vez só; tamanho e data dos PDFs em Downloads.
+- **Estilos de citação:** a lista sugerida só traz estilos que existem para baixar.
+- **Word, citações:** “Atualizar” troca a citação em vez de repeti-la e conserta as repetidas por versões anteriores; numeração e letras (2020a, 2020b) batem com a lista; Ctrl+Z desfaz a atualização inteira.
+- **Word, faixa de opções:** inserir citação, atualizar e auditar funcionam (os pedidos eram recusados); grifos e comentários vão para o parágrafo certo.
+- **Word, painel lateral:** a lista é trocada em vez de repetida; falhas aparecem na tela.
+- **Auditoria, citação sem referência:** deixa de sumir quando outra obra, de outro ano, tem um autor com o mesmo sobrenome.
+- **Exportar .docx:** gera um documento do Word de verdade, com a lista formatada.
+- **PDFs soltos:** os que estão na pasta da biblioteca são cadastrados, sem duplicar obra com o mesmo DOI.
+- **OneDrive:** mudanças feitas em outro computador aparecem na tela.
+- **Fechar o programa:** não trava mais.
+- **Segurança da ponte do Word:** recusa pedidos de outros sites; downloads limitados a 200 MB.
+- **Atualizador:** a barra mostra o andamento real do download.
+- **Instalador menor:** sem os componentes de Linux e macOS.
+- **Motor auxiliar em Python (opcional):** dependências completas e palavras dos PDFs separadas corretamente.
+- **Aparência:** textos legíveis nos temas claro e escuro, campos no tema escuro, título da tabela legível com os detalhes abertos, janelas sem botões cortados.
+- **Limpeza:** seis módulos, a dependência `mammoth` e cerca de mil linhas de estilo sem uso removidos.
 
 ## [1.2.1] - 2026-12-12 (`feat/fase6-acabamento-i18n`)
 

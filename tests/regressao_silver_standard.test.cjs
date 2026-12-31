@@ -46,6 +46,12 @@ function normalizarAutor(nome) {
 }
 
 async function main() {
+  if (!fs.existsSync(SILVER_PATH)) {
+    console.log(
+      'PULADO: falta tests/gold_standard/silver_standard.json (scripts/scan_local_pdfs.py)'
+    );
+    return;
+  }
   const silver = carregarSilver();
 
   // 1. Estrutura básica do silver standard

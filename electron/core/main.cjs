@@ -58,20 +58,26 @@ const {
   executarPreflightEditorial,
 } = require('../analysis/document/editorial_preflight.cjs');
 const { gerarPacoteSubmissaoZip } = require('./submission_packager.cjs');
-const { execFile } = require('child_process');
 const { escreverArquivoAtomico, escreverJsonAtomico } = require('./atomicWrite.cjs');
 const updater = require('./updater.cjs');
 const { recurso } = require('./caminhos.cjs');
-const { SUBPASTAS, exigirPdf } = require('./acesso_arquivos.cjs');
+const { SUBPASTAS, exigirPdf, urlWeb } = require('./acesso_arquivos.cjs');
+const { cadastrarPdfsSoltos } = require('./pdfs_soltos.cjs');
+const { gerarDocxBibliografia } = require('../word/docx_bibliografia.cjs');
 const {
   iniciarServidorWord,
+  encerrarServidorWord,
   PORTA,
   telemetriaWord,
   resolverSeletorPendente,
   gerarCodigoCampoBibliografia,
   parsearCodigoCampoBibliografia,
 } = require('../word/wordServer.cjs');
-const { extrairReferenciasDeDocx } = require('../word/word_ref_extractor.cjs');
+const wordCom = require('../word/word_com.cjs');
+const {
+  extrairReferenciasDeDocx,
+  importarReferenciasExtraidas,
+} = require('../word/word_ref_extractor.cjs');
 const {
   diagnosticarExtensaoWord,
   instalarDotmEmStartup,
@@ -95,24 +101,15 @@ let cfg = config.carregar();
 let biblioteca = null;
 
 async function abrirBiblioteca(caminho, nomeCustomizado) {
-  // Para o watcher anterior se existir
-  if (watcherCleanup) {
-    watcherCleanup();
-    watcherCleanup = null;
-  }
-
   const b = new Biblioteca(caminho);
   await b.iniciar();
+  watcherCleanup?.();
   biblioteca = b;
 
   // Inicia o watcher automaticamente ao abrir a biblioteca
-  if (iniciarWatcher) {
-    watcherCleanup = iniciarWatcher(biblioteca, (info) => {
-      if (janela && !janela.isDestroyed()) {
-        janela.webContents.send('biblioteca:atualizada', info);
-      }
-    });
-  }
+  watcherCleanup = iniciarWatcher(b, (info) => {
+    if (janela && !janela.isDestroyed()) janela.webContents.send('biblioteca:atualizada', info);
+  });
 
   cfg = config.carregar();
   cfg.libraryPath = caminho;
@@ -241,7 +238,9 @@ function criarJanela() {
 
   // Nunca navegar para um PDF solto na janela; links externos abrem no navegador.
   janela.webContents.on('will-navigate', (e, url) => {
-    if (!url.startsWith('app://') && !url.startsWith('http://localhost:5173')) {
+    const interna =
+      url.startsWith('app://bibliografia/') || (DEV && url.startsWith('http://localhost:5173/'));
+    if (!interna) {
       e.preventDefault();
       if (/^https?:/.test(url)) shell.openExternal(url);
     }
@@ -299,7 +298,15 @@ function registrarIpc() {
     versao: app.getVersion(),
   }));
   h('config:definir', async (patch) => {
-    cfg = { ...cfg, ...patch, libraryPath: cfg.libraryPath };
+    if (patch?.proxy && !urlWeb(patch.proxy)) {
+      throw new Error('O proxy deve ser um endereço http(s).');
+    }
+    cfg = {
+      ...cfg,
+      ...patch,
+      libraryPath: cfg.libraryPath,
+      localApiToken: cfg.localApiToken,
+    };
     config.salvar(cfg);
     return cfg;
   });
@@ -418,7 +425,8 @@ function registrarIpc() {
     return encontrados;
   });
 
-  h('bib:estado', async () => (biblioteca ? biblioteca.carregarTudo() : null));
+  // A memória já está em dia; só relê o disco quando algo mudou por fora (OneDrive)
+  h('bib:estado', async () => (biblioteca ? biblioteca.estadoAtual() : null));
   h('bib:criar', async (dados) => exigirBiblioteca().criar(dados));
   h('bib:atualizar', async (id, patch) => exigirBiblioteca().atualizar(id, patch));
   h('bib:excluir', async (ids) => {
@@ -487,145 +495,10 @@ function registrarIpc() {
   );
   h('bib:regenerarCitekeys', async (opts) => exigirBiblioteca().regenerarCitekeys(opts || {}));
 
-  // Watcher de pasta - detecta mudanças na pasta referencias/
-  let watcherCleanup = null;
-  h('bib:iniciarWatcher', async () => {
-    if (!biblioteca) throw new Error('Nenhuma biblioteca aberta.');
-    if (watcherCleanup) return { ok: true, jaIniciado: true };
-    watcherCleanup = iniciarWatcher(biblioteca, (info) => {
-      // Envia evento unilateral para o renderer
-      if (janela && !janela.isDestroyed()) {
-        janela.webContents.send('biblioteca:atualizada', info);
-      }
-    });
-    return { ok: true, jaIniciado: false };
-  });
-
-  // Detecta PDFs soltos na pasta pdfs/ que ainda não têm referência em referencias/
+  // Cadastra PDFs soltos na pasta pdfs/ que ainda não pertencem a nenhuma referência
   h('bib:detectarNovosPDFs', async () => {
-    if (!biblioteca) throw new Error('Nenhuma biblioteca aberta.');
-    const fsp = require('fs').promises;
-    const fs = require('fs');
-    const path = require('path');
-    const pdfParse = require('pdf-parse');
-    const pastaPDFs = biblioteca.p('pdfs');
-    const pastaRefs = biblioteca.p('referencias');
-
-    // IDs já existentes na biblioteca (memória) e arquivos .json em disco
-    const idsExistentes = new Set(biblioteca.refs.keys());
-    const arquivosJSON = await fsp.readdir(pastaRefs).catch(() => []);
-    const idsJSON = new Set(
-      arquivosJSON.filter((f) => f.toLowerCase().endsWith('.json')).map((f) => f.slice(0, -5))
-    );
-
-    // Lista PDFs na pasta pdfs/
-    const pdfs = (await fsp.readdir(pastaPDFs).catch(() => [])).filter((f) =>
-      f.toLowerCase().endsWith('.pdf')
-    );
-
-    let detectados = 0;
-    let criados = 0;
-
-    for (const pdfNome of pdfs) {
-      detectados++;
-      const idBase = path.basename(pdfNome, '.pdf');
-
-      // Se já existe referência com esse ID ou JSON correspondente, pula
-      if (idsExistentes.has(idBase) || idsJSON.has(idBase)) continue;
-
-      let idFinal = idBase;
-      if (
-        biblioteca.refs.has(idFinal) ||
-        fs.existsSync(biblioteca.p('referencias', `${idFinal}.json`))
-      ) {
-        idFinal = biblioteca.idUnico(idBase);
-      }
-
-      let tituloExtraido = null;
-      let autorExtraido = null;
-      let anoExtraido = null;
-
-      try {
-        const caminhoPDF = path.join(pastaPDFs, pdfNome);
-        const buffer = await fsp.readFile(caminhoPDF);
-        const pdfInfo = await pdfParse(buffer);
-        // Tenta extrair título dos metadados do PDF ou do texto
-        if (pdfInfo.metadata && pdfInfo.metadata.Title && pdfInfo.metadata.Title.trim()) {
-          tituloExtraido = pdfInfo.metadata.Title.trim();
-        } else if (pdfInfo.text) {
-          // Pega a primeira linha não vazia como título candidato
-          const primeiraLinha = pdfInfo.text.split('\n').find((l) => l.trim().length > 10);
-          if (primeiraLinha) {
-            tituloExtraido = primeiraLinha.trim().slice(0, 200);
-          }
-        }
-        if (pdfInfo.metadata && pdfInfo.metadata.Author && pdfInfo.metadata.Author.trim()) {
-          autorExtraido = pdfInfo.metadata.Author.trim();
-        }
-        // Ano: busca 4 dígitos no texto ou metadados
-        const anoMatch = (pdfInfo.text || pdfInfo.metadata || '').match(/\b(19|20)\d{2}\b/);
-        if (anoMatch) anoExtraido = parseInt(anoMatch[0], 10);
-      } catch {
-        /* ignora erro de extração — fica com título do nome do arquivo */
-      }
-
-      const tituloFinal = tituloExtraido || idBase;
-      const agora = new Date().toISOString();
-
-      const autores = autorExtraido ? [autorExtraido] : [];
-
-      try {
-        const ref = {
-          status: 'a_ler',
-          tags: [],
-          colecoes: [],
-          notas: '',
-          pdf: pdfNome,
-          favorito: false,
-          metadadosIncompletos: !tituloExtraido,
-          adicionadoEm: agora,
-          id: idFinal,
-          ano: anoExtraido || null,
-          csl: {
-            type: 'article-journal',
-            title: tituloFinal,
-            id: idFinal,
-            author: autores.map((a) => ({ given: a, family: '' })),
-            issued: anoExtraido ? { 'date-parts': [[anoExtraido]] } : undefined,
-          },
-        };
-        await biblioteca.salvar(ref);
-        biblioteca.refs.set(idFinal, ref);
-        criados++;
-      } catch {
-        /* ignora PDFs que não conseguem ser criados */
-      }
-    }
-
-    // Recalcula citekeys para as novas referências
-    try {
-      const { atribuirCitekeysBiblioteca } = require('./citekey.cjs');
-      const mapaCitekeys = atribuirCitekeysBiblioteca([...biblioteca.refs.values()], {
-        padrao: biblioteca.padraoCitekey,
-        preservarExistentes: true,
-      });
-      for (const [refId, ck] of mapaCitekeys.entries()) {
-        const refObj = biblioteca.refs.get(refId);
-        if (refObj && !refObj.citekey) refObj.citekey = ck;
-      }
-    } catch {
-      /* ignora */
-    }
-
-    return { detectados, criados, totalPDFs: pdfs.length };
-  });
-  h('bib:pararWatcher', async () => {
-    if (watcherCleanup) {
-      watcherCleanup();
-      watcherCleanup = null;
-      return { ok: true, parado: true };
-    }
-    return { ok: true, parado: false };
+    const b = exigirBiblioteca();
+    return cadastrarPdfsSoltos(b, () => biblioteca === b);
   });
 
   // Fase 2 & 4: RIS/BibTeX, Unpaywall PDF aberto, Retratação e Rede de Citações
@@ -637,33 +510,50 @@ function registrarIpc() {
         { name: 'Bibliografia (RIS, NBIB, BibTeX)', extensions: ['ris', 'nbib', 'bib', 'txt'] },
       ],
     });
-    if (r.canceled || !r.filePaths.length) return { importadas: 0 };
+    if (r.canceled || !r.filePaths.length) return { importadas: 0, repetidas: 0, cancelado: true };
     const b = exigirBiblioteca();
     let importadas = 0;
+    let repetidas = 0;
     for (const arq of r.filePaths) {
       const texto = await fs.promises.readFile(arq, 'utf8');
       const itens = importadores.importarTextoBibliografia(texto, arq);
       for (const it of itens) {
-        if (it.csl?.DOI && b.porDoi(it.csl.DOI)) continue;
+        if (it.csl?.DOI && b.porDoi(it.csl.DOI)) {
+          repetidas++;
+          continue;
+        }
         await b.criar({ csl: it.csl, tags: it.tags || [], status: statusInicial });
         importadas++;
       }
     }
-    return { importadas };
+    return { importadas, repetidas };
   });
 
-  h('imp:exportarArquivo', async ({ ids, formato }) => {
+  h('imp:exportarArquivo', async ({ ids, formato, estilo, idioma }) => {
     const b = exigirBiblioteca();
     const lista = (ids?.length ? ids.map((id) => b.refs.get(id)) : [...b.refs.values()]).filter(
       Boolean
     );
-    const ext = formato === 'bib' ? 'bib' : 'ris';
+    if (!lista.length) throw new Error('Nenhuma referência para exportar.');
+    const nomes = { bib: 'BibTeX', ris: 'RIS', docx: 'Documento Word' };
+    if (!nomes[formato]) throw new Error(`Formato não suportado: ${formato}`);
+    const ext = formato;
     const r = await dialog.showSaveDialog(janela, {
       title: `Exportar ${lista.length} referências (.${ext})`,
       defaultPath: `bibliografia-exportada.${ext}`,
-      filters: [{ name: formato === 'bib' ? 'BibTeX' : 'RIS', extensions: [ext] }],
+      filters: [{ name: nomes[formato], extensions: [ext] }],
     });
     if (r.canceled || !r.filePath) return null;
+    if (formato === 'docx') {
+      const f = citacoes.formatar({
+        itens: lista.map((ref) => ref.csl).filter(Boolean),
+        estiloId: estilo || cfg.estilo,
+        idioma: idioma || cfg.idioma,
+        raizBiblioteca: b.raiz,
+      });
+      await escreverArquivoAtomico(r.filePath, await gerarDocxBibliografia(f.entradas));
+      return r.filePath;
+    }
     const conteudo =
       formato === 'bib' ? importadores.exportarBibtex(lista) : importadores.exportarRis(lista);
     await escreverArquivoAtomico(r.filePath, conteudo, 'utf8');
@@ -752,62 +642,110 @@ function registrarIpc() {
   // Fase 3: Integração Nativa com o Microsoft Word (Office.js + VBA .dotm + Ref-Extractor + COM Direto + Atalho Zotero)
   const DIR_RECURSOS_VBA = recurso('word-vba-integration');
 
-  const injetarCitacaoNoCursorWordCom = async (
-    citacaoTexto,
-    codigoCampo,
-    comCampoNativo = true
-  ) => {
-    let injetadoDireto = false;
-    let documentoAtivoNome = '';
-    if (process.platform === 'win32') {
-      const txtB64 = Buffer.from(citacaoTexto, 'utf8').toString('base64');
-      const codeB64 = Buffer.from(codigoCampo, 'utf8').toString('base64');
-      const psScript = `
-        $OutputEncoding = [System.Text.Encoding]::UTF8
-        try {
-          $word = [Runtime.InteropServices.Marshal]::GetActiveObject("Word.Application")
-          if ($word.Documents.Count -gt 0 -and $word.Selection) {
-            $txt = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($env:BIB_TXT_B64))
-            $codigo = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($env:BIB_CODE_B64))
-            $sel = $word.Selection
-            $rng = $sel.Range
-            if ($env:BIB_USE_FIELD -eq '1') {
-              $fld = $word.ActiveDocument.Fields.Add($rng, 81, $codigo, $true)
-              $fld.Result.Text = $txt
-            } else {
-              $rng.Text = $txt
-            }
-            $word.Activate()
-            Write-Output ("OK:" + $word.ActiveDocument.Name)
-          }
-        } catch {
-          Write-Output "NO_WORD"
-        }
-      `;
-      const out = await new Promise((resolve) => {
-        execFile(
-          'powershell',
-          ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', psScript],
-          {
-            timeout: 5000,
-            env: {
-              ...process.env,
-              BIB_TXT_B64: txtB64,
-              BIB_CODE_B64: codeB64,
-              BIB_USE_FIELD: comCampoNativo ? '1' : '0',
-            },
-          },
-          (_e, stdout) => {
-            resolve(String(stdout || '').trim());
-          }
-        );
-      });
-      if (out.startsWith('OK:')) {
-        injetadoDireto = true;
-        documentoAtivoNome = out.slice(3).trim();
+  const MARCADOR_LISTA = 'BIBLIOGRAFIA_REFERENCIAS_FINAL';
+
+  const opcoesCitacao = (b, { estilo, idioma } = {}) => ({
+    estiloId: estilo || cfg.estilo,
+    idioma: idioma || cfg.idioma,
+    raizBiblioteca: b.raiz,
+  });
+
+  const marcarCitadas = async (b, ids) => {
+    for (const id of ids) {
+      if (b.refs.get(id) && b.refs.get(id).status !== 'citada') {
+        await b.atualizar(id, { status: 'citada' });
       }
     }
-    return { injetadoDireto, documentoAtivoNome };
+  };
+
+  const avisarBibliotecaMudou = () => {
+    if (janela && !janela.isDestroyed()) janela.webContents.send('bib:atualizado');
+  };
+
+  /** Refaz as citações do documento no mesmo conjunto; devolve só as que mudaram de texto. */
+  const refazerCitacoes = (b, campos, opcoes) => {
+    const validos = campos
+      .map((c) => ({ ...c, ...parsearCodigoCampoBibliografia(c.codigo) }))
+      .map((c) => ({ ...c, ids: c.ids.filter((id) => b.refs.has(id)) }))
+      .filter((c) => c.ids.length);
+    const noTexto = [...new Set(validos.flatMap((c) => c.ids))];
+    const outras = [...b.refs.values()]
+      .filter((r) => r.status === 'citada' && !noTexto.includes(r.id))
+      .map((r) => r.id);
+    const f = citacoes.formatar({
+      itens: [...noTexto, ...outras].map((id) => b.refs.get(id).csl),
+      grupos: validos.map((c) => c.ids),
+      ...opcoesCitacao(b, opcoes),
+    });
+    const atualizacoes = validos
+      .map((c, i) => ({
+        idx: c.idx,
+        codigo: c.codigo,
+        antes: c.texto,
+        texto: citacoes.comPagina(f.porGrupo[i].citacaoTexto, c.pagina),
+      }))
+      .filter((a) => a.texto && a.texto !== a.antes);
+    return {
+      atualizacoes,
+      noTexto,
+      totalCampos: validos.length,
+      totalObras: noTexto.length + outras.length,
+      lista: f.bibliografiaTexto,
+    };
+  };
+
+  /** Formata, copia, marca como citada e escreve no cursor do Word aberto. */
+  const citarNoWord = async ({ ids = [], pagina = '', comCampoNativo = true, ...opcoes }) => {
+    const b = exigirBiblioteca();
+    const validos = ids.filter((id) => b.refs.get(id)?.csl);
+    if (!validos.length) return null;
+    const f = citacoes.formatar({
+      itens: validos.map((id) => b.refs.get(id).csl),
+      ...opcoesCitacao(b, opcoes),
+    });
+    let citacaoTexto = citacoes.comPagina(f.citacaoTexto, pagina);
+    const codigo = gerarCodigoCampoBibliografia(validos, pagina.trim().replace(/^p\.?\s*/i, ''));
+    await marcarCitadas(b, validos);
+    const r = await wordCom.inserirCitacao({
+      texto: citacaoTexto,
+      codigo,
+      comoCampo: comCampoNativo,
+    });
+    if (!r.erro && comCampoNativo) {
+      // A obra nova pode mudar o número ou a letra (2020a) das citações já escritas
+      const { atualizacoes } = refazerCitacoes(b, r.campos, opcoes);
+      if (atualizacoes.length) await wordCom.atualizar({ caminho: r.caminho, atualizacoes });
+      citacaoTexto =
+        atualizacoes.find((a) => a.codigo === `ADDIN ${codigo}`)?.texto || citacaoTexto;
+    }
+    clipboard.writeText(citacaoTexto);
+    avisarBibliotecaMudou();
+    return {
+      ok: true,
+      injetadoDireto: !r.erro,
+      documentoAtivoNome: r.documento || '',
+      citacaoTexto,
+      comCampoNativo,
+    };
+  };
+
+  /** Refaz citações e lista de referências do documento aberto; `criarLista` insere a lista. */
+  const atualizarDocumentoWord = async ({ criarLista = false, ...opcoes } = {}) => {
+    const b = exigirBiblioteca();
+    const lido = await wordCom.lerCampos();
+    if (lido.erro) return lido;
+    const novo = refazerCitacoes(b, lido.campos, opcoes);
+    const feito = await wordCom.atualizar({
+      caminho: lido.caminho,
+      atualizacoes: novo.atualizacoes,
+      marcador: MARCADOR_LISTA,
+      titulo: criarLista ? 'REFERÊNCIAS' : '',
+      lista: novo.lista,
+    });
+    if (feito.erro) return feito;
+    await marcarCitadas(b, novo.noTexto);
+    avisarBibliotecaMudou();
+    return { ...novo, documento: feito.documento };
   };
 
   h('word:info', async () => {
@@ -908,420 +846,80 @@ function registrarIpc() {
   });
 
   h('word:importarExtraidas', async ({ itens = [], marcarComoCitada = true }) => {
-    const b = exigirBiblioteca();
-    let adicionadas = 0;
-    let jaExistentes = 0;
-    let atualizadasCitada = 0;
-
-    for (const it of itens) {
-      const csl = it?.csl;
-      if (!csl || (!csl.title && !csl.DOI)) continue;
-      let existente = csl.DOI ? b.porDoi(csl.DOI) : null;
-      if (!existente && csl.title) {
-        const chTit = String(csl.title)
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .toLowerCase()
-          .replace(/[^a-z0-9]/g, '')
-          .slice(0, 36);
-        if (chTit.length >= 10) {
-          existente =
-            [...b.refs.values()].find(
-              (r) =>
-                String(r.csl?.title || '')
-                  .normalize('NFD')
-                  .replace(/[\u0300-\u036f]/g, '')
-                  .toLowerCase()
-                  .replace(/[^a-z0-9]/g, '')
-                  .slice(0, 36) === chTit
-            ) || null;
-        }
-      }
-      if (existente) {
-        jaExistentes++;
-        if (marcarComoCitada && existente.status !== 'citada') {
-          await b.atualizar(existente.id, { status: 'citada' });
-          atualizadasCitada++;
-        }
-        continue;
-      }
-      await b.criar({
-        csl,
-        tags: ['ExtraidaDoWord'],
-        status: marcarComoCitada ? 'citada' : 'a_ler',
-      });
-      adicionadas++;
-    }
-
+    const total = await importarReferenciasExtraidas(exigirBiblioteca(), itens, marcarComoCitada);
     if (janela && !janela.isDestroyed()) {
       janela.webContents.send('bib:atualizado');
     }
-    return { adicionadas, jaExistentes, atualizadasCitada };
+    return total;
   });
 
-  h(
-    'word:inserirCitacaoWordAtivo',
-    async ({ ids = [], estilo, idioma, pagina = '', comCampoNativo = true, docId, tituloDoc }) => {
-      const b = exigirBiblioteca();
-      const itens = ids.map((id) => b.refs.get(id)?.csl).filter(Boolean);
-      if (!itens.length) throw new Error('Selecione ao menos uma referência válida.');
-      const f = citacoes.formatar({
-        itens,
-        estiloId: estilo || cfg.estilo,
-        idioma: idioma || cfg.idioma,
-        raizBiblioteca: b.raiz,
+  h('word:inserirCitacaoWordAtivo', async ({ docId, tituloDoc, ...pedido }) => {
+    const r = await citarNoWord(pedido);
+    if (!r) throw new Error('Selecione ao menos uma referência válida.');
+    if (docId) {
+      await exigirBiblioteca().sincronizarDocumentoWord({
+        docId,
+        titulo: tituloDoc || docId,
+        estilo: pedido.estilo || cfg.estilo,
+        citadasIds: pedido.ids,
       });
-      const pgLimpa = String(pagina || '')
-        .trim()
-        .replace(/^p\.?\s*/i, '');
-      let citacaoTexto = f.citacaoTexto;
-      if (pgLimpa) {
-        citacaoTexto = citacaoTexto.replace(/\)\s*$/, `, p. ${pgLimpa})`);
-      }
-      clipboard.writeText(citacaoTexto);
+    }
+    return r;
+  });
 
-      for (const id of ids) {
-        if (b.refs.has(id)) await b.atualizar(id, { status: 'citada' });
-      }
-      if (docId) {
-        await b.sincronizarDocumentoWord({
-          docId,
-          titulo: tituloDoc || docId,
-          estilo: estilo || cfg.estilo,
-          citadasIds: ids,
-        });
-      }
-
-      const codigoCampo = gerarCodigoCampoBibliografia(ids, pgLimpa);
-      const { injetadoDireto, documentoAtivoNome } = await injetarCitacaoNoCursorWordCom(
-        citacaoTexto,
-        codigoCampo,
-        comCampoNativo
+  h('word:responderSeletorCitacao', async ({ origem = 'app', cancelado = false, ...pedido }) => {
+    const { ids = [], pagina = '', estilo } = pedido;
+    if (origem === 'word_ribbon') {
+      resolverSeletorPendente(
+        cancelado ? { cancelado: true } : { cancelado: false, ids, pagina, estilo }
       );
-
-      if (janela && !janela.isDestroyed()) {
-        janela.webContents.send('bib:atualizado');
-      }
-      return {
-        ok: true,
-        injetadoDireto,
-        documentoAtivoNome,
-        citacaoTexto,
-        comCampoNativo,
-      };
+      return { ok: true, enviadoParaRibbon: true };
     }
-  );
+    return (!cancelado && (await citarNoWord(pedido))) || { ok: true, cancelado: true };
+  });
 
-  h(
-    'word:responderSeletorCitacao',
-    async ({
-      origem = 'app',
-      cancelado = false,
-      ids = [],
-      pagina = '',
-      estilo,
-      idioma,
-      comCampoNativo = true,
-    }) => {
-      if (origem === 'word_ribbon') {
-        resolverSeletorPendente(
-          cancelado ? { cancelado: true } : { cancelado: false, ids, pagina, estilo }
-        );
-        return { ok: true, enviadoParaRibbon: true };
-      }
-      if (cancelado || !ids.length) {
-        return { ok: true, cancelado: true };
-      }
-      const b = exigirBiblioteca();
-      const itens = ids.map((id) => b.refs.get(id)?.csl).filter(Boolean);
-      if (!itens.length) return { ok: true, cancelado: true };
-      const f = citacoes.formatar({
-        itens,
-        estiloId: estilo || cfg.estilo,
-        idioma: idioma || cfg.idioma,
-        raizBiblioteca: b.raiz,
-      });
-      const pgLimpa = String(pagina || '')
-        .trim()
-        .replace(/^p\.?\s*/i, '');
-      let citacaoTexto = f.citacaoTexto;
-      if (pgLimpa) {
-        citacaoTexto = citacaoTexto.replace(/\)\s*$/, `, p. ${pgLimpa})`);
-      }
-      clipboard.writeText(citacaoTexto);
-      for (const id of ids) {
-        if (b.refs.has(id)) await b.atualizar(id, { status: 'citada' });
-      }
-      const codigoCampo = gerarCodigoCampoBibliografia(ids, pgLimpa);
-      const { injetadoDireto, documentoAtivoNome } = await injetarCitacaoNoCursorWordCom(
-        citacaoTexto,
-        codigoCampo,
-        comCampoNativo
-      );
-      if (janela && !janela.isDestroyed()) {
-        janela.webContents.send('bib:atualizado');
-      }
-      return { ok: true, injetadoDireto, documentoAtivoNome, citacaoTexto };
-    }
-  );
-
-  h('word:atualizarCamposWordAtivo', async ({ estilo, idioma } = {}) => {
-    const b = exigirBiblioteca();
-    const estiloAlvo = estilo || cfg.estilo;
-    const idiomaAlvo = idioma || cfg.idioma;
-    if (process.platform !== 'win32') {
-      throw new Error('Atualização COM direta disponível no Windows.');
-    }
-
-    // 1. Lê todos os códigos BIBLIOGRAFIA_ITEM presentes no documento ativo no Word
-    const psLer = `
-      $OutputEncoding = [System.Text.Encoding]::UTF8
-      try {
-        $word = [Runtime.InteropServices.Marshal]::GetActiveObject("Word.Application")
-        if ($word.Documents.Count -eq 0) { Write-Output "ERR:NO_DOC"; exit 0 }
-        $doc = $word.ActiveDocument
-        $arr = @()
-        for ($i = 1; $i -le $doc.Fields.Count; $i++) {
-          $c = $doc.Fields.Item($i).Code.Text
-          if ($c -match "BIBLIOGRAFIA_ITEM") {
-            $arr += [PSCustomObject]@{ idx = $i; codigo = $c.Trim() }
-          }
-        }
-        Write-Output ("DOC:" + $doc.Name)
-        if ($arr.Count -gt 0) {
-          Write-Output ("JSON:" + ($arr | ConvertTo-Json -Compress))
-        } else {
-          Write-Output "JSON:[]"
-        }
-      } catch {
-        Write-Output "ERR:NO_WORD"
-      }
-    `;
-    const outLer = await new Promise((resolve) => {
-      execFile(
-        'powershell',
-        ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', psLer],
-        { timeout: 6000 },
-        (_e, stdout) => {
-          resolve(String(stdout || ''));
-        }
-      );
-    });
-
-    if (outLer.includes('ERR:NO_WORD')) {
-      throw new Error('Abra o Microsoft Word com seu documento antes de atualizar os campos.');
-    }
-    if (outLer.includes('ERR:NO_DOC')) {
-      throw new Error('Nenhum documento aberto no Microsoft Word.');
-    }
-
-    const mDoc = outLer.match(/DOC:([^\r\n]+)/);
-    const nomeDocWord = mDoc ? mDoc[1].trim() : 'Word';
-    const mJson = outLer.match(/JSON:(\[.*\]|\{.*\})/s);
-    let campos = [];
-    if (mJson) {
-      const parsed = JSON.parse(mJson[1]);
-      campos = Array.isArray(parsed) ? parsed : [parsed];
-    }
-
-    // 2. Recalcula textos formatados pela norma ativa para cada campo encontrado
-    const atualizacoes = [];
-    const idsEncontrados = new Set();
-    for (const cp of campos) {
-      const parsed = parsearCodigoCampoBibliografia(cp.codigo || '');
-      const idsValidos = parsed.ids.filter((id) => b.refs.has(id));
-      if (!idsValidos.length) continue;
-      idsValidos.forEach((id) => idsEncontrados.add(id));
-      const f = citacoes.formatar({
-        itens: idsValidos.map((id) => b.refs.get(id).csl),
-        estiloId: estiloAlvo,
-        idioma: idiomaAlvo,
-        raizBiblioteca: b.raiz,
-      });
-      let citTxt = f.citacaoTexto;
-      if (parsed.pagina) {
-        citTxt = citTxt.replace(
-          /\)\s*$/,
-          `, p. ${String(parsed.pagina).replace(/^p\.?\s*/i, '')})`
-        );
-      }
-      atualizacoes.push({ idx: cp.idx, texto: citTxt });
-    }
-
-    for (const id of idsEncontrados) {
-      await b.atualizar(id, { status: 'citada' });
-    }
-
-    // 3. Gera bibliografia final atualizada das obras citadas
-    const filtradasBib = [...b.refs.values()].filter((r) => r.status === 'citada');
-    let textoBib = '';
-    if (filtradasBib.length) {
-      const fBib = citacoes.formatar({
-        itens: filtradasBib.map((r) => r.csl).filter(Boolean),
-        estiloId: estiloAlvo,
-        idioma: idiomaAlvo,
-        raizBiblioteca: b.raiz,
-      });
-      textoBib = (fBib.entradas || [])
-        .map((h) =>
-          String(h || '')
-            .replace(/<[^>]+>/g, '')
-            .replace(/&amp;/g, '&')
-            .replace(/&lt;/g, '<')
-            .replace(/&gt;/g, '>')
-            .replace(/&quot;/g, '"')
-            .replace(/&#39;/g, "'")
-            .replace(/&nbsp;/g, ' ')
-            .trim()
-        )
-        .filter(Boolean)
-        .join('\r\n\r\n');
-    }
-
-    // 4. Aplica atualização de cada campo + marcador BIBLIOGRAFIA_REFERENCIAS_FINAL no Word ativo
-    const updB64 = Buffer.from(JSON.stringify(atualizacoes), 'utf8').toString('base64');
-    const bibB64 = Buffer.from(textoBib, 'utf8').toString('base64');
-    const psAplicar = `
-      $OutputEncoding = [System.Text.Encoding]::UTF8
-      $word = [Runtime.InteropServices.Marshal]::GetActiveObject("Word.Application")
-      $doc = $word.ActiveDocument
-      $updsJson = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($env:BIB_UPDS_B64))
-      $upds = $updsJson | ConvertFrom-Json
-      foreach ($u in $upds) {
-        if ($u.idx -ge 1 -and $u.idx -le $doc.Fields.Count) {
-          $doc.Fields.Item([int]$u.idx).Result.Text = [string]$u.texto
-        }
-      }
-      $bib = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($env:BIB_TEXT_B64))
-      if ($bib.Length -gt 0 -and $doc.Bookmarks.Exists("BIBLIOGRAFIA_REFERENCIAS_FINAL")) {
-        $rng = $doc.Bookmarks("BIBLIOGRAFIA_REFERENCIAS_FINAL").Range
-        $rng.Text = $bib
-        $doc.Bookmarks.Add("BIBLIOGRAFIA_REFERENCIAS_FINAL", $rng) | Out-Null
-      }
-      Write-Output ("ATUALIZADO:" + $upds.Count)
-    `;
-    await new Promise((resolve, reject) => {
-      execFile(
-        'powershell',
-        ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', psAplicar],
-        { timeout: 10000, env: { ...process.env, BIB_UPDS_B64: updB64, BIB_TEXT_B64: bibB64 } },
-        (err) => {
-          if (err) return reject(err);
-          resolve();
-        }
-      );
-    });
-
-    if (janela && !janela.isDestroyed()) {
-      janela.webContents.send('bib:atualizado');
-    }
+  h('word:atualizarCamposWordAtivo', async (opcoes = {}) => {
+    const r = await atualizarDocumentoWord(opcoes);
+    if (r.erro) throw new Error(wordCom.mensagemWord(r.erro));
     return {
       ok: true,
-      documentoAtivoNome: nomeDocWord,
-      totalCamposAtualizados: atualizacoes.length,
-      totalReferencias: filtradasBib.length,
+      documentoAtivoNome: r.documento,
+      totalCamposAtualizados: r.totalCampos,
+      totalReferencias: r.totalObras,
     };
   });
 
   h('word:inserirBibliografiaWordAtivo', async ({ escopo = 'citadas', estilo, idioma }) => {
     const b = exigirBiblioteca();
-    const filtradas = [...b.refs.values()].filter((r) =>
-      escopo === 'citadas' ? r.status === 'citada' : r.status === 'consultada'
+    const citadas = escopo === 'citadas';
+    const obras = [...b.refs.values()].filter(
+      (r) => r.csl && r.status === (citadas ? 'citada' : 'consultada')
     );
-    if (!filtradas.length) {
+    if (!obras.length) {
       throw new Error(
-        escopo === 'citadas'
+        citadas
           ? 'Nenhuma obra está marcada como Citada ainda.'
           : 'Nenhuma obra está marcada apenas como Consultada.'
       );
     }
-    const f = citacoes.formatar({
-      itens: filtradas.map((r) => r.csl).filter(Boolean),
-      estiloId: estilo || cfg.estilo,
-      idioma: idioma || cfg.idioma,
-      raizBiblioteca: b.raiz,
-    });
-    const textoPlano = (f.entradas || [])
-      .map((h) =>
-        String(h || '')
-          .replace(/<[^>]+>/g, '')
-          .replace(/&amp;/g, '&')
-          .replace(/&lt;/g, '<')
-          .replace(/&gt;/g, '>')
-          .replace(/&quot;/g, '"')
-          .replace(/&#39;/g, "'")
-          .replace(/&nbsp;/g, ' ')
-          .trim()
-      )
-      .filter(Boolean)
-      .join('\r\n\r\n');
-    clipboard.writeText(textoPlano);
-
-    let injetadoDireto = false;
-    let documentoAtivoNome = '';
-    if (process.platform === 'win32' && textoPlano) {
-      const tituloSec = escopo === 'citadas' ? 'REFERÊNCIAS' : 'BIBLIOGRAFIA CONSULTADA';
-      const marcador =
-        escopo === 'citadas' ? 'BIBLIOGRAFIA_REFERENCIAS_FINAL' : 'BIBLIOGRAFIA_CONSULTADA_FINAL';
-      const bibB64 = Buffer.from(textoPlano, 'utf8').toString('base64');
-      const titB64 = Buffer.from(tituloSec, 'utf8').toString('base64');
-      const psScript = `
-        $OutputEncoding = [System.Text.Encoding]::UTF8
-        try {
-          $word = [Runtime.InteropServices.Marshal]::GetActiveObject("Word.Application")
-          if ($word.Documents.Count -gt 0) {
-            $doc = $word.ActiveDocument
-            $bib = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($env:BIB_TEXT_B64))
-            $tit = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($env:BIB_TIT_B64))
-            $marcador = $env:BIB_BOOKMARK
-            if ($doc.Bookmarks.Exists($marcador)) {
-              $rng = $doc.Bookmarks($marcador).Range
-              $rng.Text = $bib
-              $doc.Bookmarks.Add($marcador, $rng) | Out-Null
-            } else {
-              $rng = $doc.Content
-              $rng.Collapse(0)
-              $rng.InsertParagraphAfter()
-              $rng.InsertAfter($tit + "\r\n")
-              $rng.Collapse(0)
-              $rng.Text = $bib
-              $doc.Bookmarks.Add($marcador, $rng) | Out-Null
-            }
-            Write-Output ("OK:" + $doc.Name)
-          }
-        } catch {
-          Write-Output "NO_WORD"
-        }
-      `;
-      const out = await new Promise((resolve) => {
-        execFile(
-          'powershell',
-          ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', psScript],
-          {
-            timeout: 6000,
-            env: {
-              ...process.env,
-              BIB_TEXT_B64: bibB64,
-              BIB_TIT_B64: titB64,
-              BIB_BOOKMARK: marcador,
-            },
-          },
-          (_e, stdout) => {
-            resolve(String(stdout || '').trim());
-          }
-        );
-      });
-      if (out.startsWith('OK:')) {
-        injetadoDireto = true;
-        documentoAtivoNome = out.slice(3).trim();
-      }
-    }
-
+    let lista = citacoes.formatar({
+      itens: obras.map((r) => r.csl),
+      ...opcoesCitacao(b, { estilo, idioma }),
+    }).bibliografiaTexto;
+    const r = citadas
+      ? await atualizarDocumentoWord({ estilo, idioma, criarLista: true })
+      : await wordCom.inserirLista({
+          marcador: 'BIBLIOGRAFIA_CONSULTADA_FINAL',
+          titulo: 'BIBLIOGRAFIA CONSULTADA',
+          lista,
+        });
+    if (citadas && !r.erro) lista = r.lista; // na ordem em que as obras aparecem no documento
+    clipboard.writeText(lista.replace(/\n/g, '\r\n\r\n'));
     return {
       ok: true,
-      total: filtradas.length,
-      injetadoDireto,
-      documentoAtivoNome,
+      total: r.totalObras || obras.length,
+      injetadoDireto: !r.erro,
+      documentoAtivoNome: r.documento || '',
     };
   });
 
@@ -1540,60 +1138,18 @@ function registrarIpc() {
       };
     }
 
-    // Tenta automação Word.Application via PowerShell no Windows para abrir e selecionar o trecho exato na tela
-    if (process.platform === 'win32') {
-      const queryB64 = Buffer.from(
-        trechoCurto.slice(0, 50).replace(/[\r\n]+/g, ' '),
-        'utf8'
-      ).toString('base64');
-      const psScript = `
-        $OutputEncoding = [System.Text.Encoding]::UTF8
-        try {
-          $word = [Runtime.InteropServices.Marshal]::GetActiveObject("Word.Application")
-        } catch {
-          $word = New-Object -ComObject Word.Application
-        }
-        $word.Visible = $true
-        $alvoFull = [System.IO.Path]::GetFullPath($env:BIB_DOC_PATH)
-        $doc = $null
-        foreach ($d in $word.Documents) {
-          if ($d.FullName -ieq $alvoFull) { $doc = $d; break }
-        }
-        if (-not $doc) {
-          $doc = $word.Documents.Open($alvoFull)
-        }
-        $doc.Activate()
-        $word.Activate()
-        $q = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($env:BIB_QUERY_B64))
-        if ($q.Length -gt 5) {
-          $rng = $doc.Content
-          $rng.Find.ClearFormatting()
-          $ok = $rng.Find.Execute($q, $false, $false, $false, $false, $false, $true, 1)
-          if ($ok) { $rng.Select(); $word.ActiveWindow.ScrollIntoView($rng, $true) }
-        }
-      `;
-      try {
-        await new Promise((resolve) => {
-          execFile(
-            'powershell',
-            ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', psScript],
-            {
-              timeout: 6000,
-              env: { ...process.env, BIB_DOC_PATH: arquivo, BIB_QUERY_B64: queryB64 },
-            },
-            () => resolve()
-          );
-        });
-        return {
-          ok: true,
-          trechoCopiado: trechoCurto,
-          mensagem: trechoCurto
-            ? `Documento aberto no Word com o trecho "${trechoCurto.slice(0, 40)}…" localizado (e copiado no Ctrl+V).`
-            : 'Documento aberto no Microsoft Word!',
-        };
-      } catch {
-        // Fallback shell.openPath abaixo
+    const r = await wordCom.localizar({
+      arquivo,
+      trecho: trechoCurto.slice(0, 50).replace(/[\r\n]+/g, ' '),
+    });
+    if (!r.erro) {
+      let mensagem = 'Documento aberto no Microsoft Word!';
+      if (trechoCurto) {
+        mensagem = r.achou
+          ? `Documento aberto no Word com o trecho "${trechoCurto.slice(0, 40)}…" localizado (e copiado no Ctrl+V).`
+          : 'Documento aberto no Word, mas o trecho não foi achado nele. Está copiado: use Ctrl+L e Ctrl+V para procurar.';
       }
+      return { ok: true, trechoCopiado: trechoCurto, mensagem };
     }
 
     const erro = await shell.openPath(arquivo);
@@ -1652,6 +1208,14 @@ function registrarIpc() {
         contextIsolation: true,
         sandbox: true,
       },
+    });
+    janelaLaudo.webContents.setWindowOpenHandler(({ url }) => {
+      if (urlWeb(url)) shell.openExternal(url);
+      return { action: 'deny' };
+    });
+    janelaLaudo.webContents.on('will-navigate', (e, url) => {
+      e.preventDefault();
+      if (urlWeb(url)) shell.openExternal(url);
     });
     janelaLaudo.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
     return { ok: true };
@@ -1867,6 +1431,7 @@ function registrarIpc() {
   h('busc:abrir', async ({ url, usarProxy }) => {
     if (!/^https?:/.test(url)) throw new Error('Link inválido.');
     const final = usarProxy && cfg.proxy ? cfg.proxy + url : url;
+    if (!urlWeb(final)) throw new Error('O proxy configurado não é um endereço http(s).');
     await shell.openExternal(final);
     return true;
   });
@@ -1983,9 +1548,12 @@ function registrarIpc() {
     return await updater.verificarAtualizacao();
   });
 
-  h('updater:baixarInstalar', async () => {
-    return await updater.baixarInstalarAtualizacao();
-  });
+  h('updater:baixarInstalar', async () =>
+    updater.baixarInstalarAtualizacao((status, progresso) => {
+      if (janela && !janela.isDestroyed())
+        janela.webContents.send('updater:progresso', { status, progresso });
+    })
+  );
 }
 
 function destacarJanela() {
@@ -2037,7 +1605,7 @@ if (!instanciaUnica) {
       protocol.handle('app', async (req) => {
         const { pathname } = new URL(req.url);
         const alvo = path.normalize(path.join(DIST, decodeURIComponent(pathname)));
-        if (!alvo.startsWith(DIST)) return new Response('Proibido', { status: 403 });
+        if (!alvo.startsWith(DIST + path.sep)) return new Response('Proibido', { status: 403 });
         try {
           const content = await fs.promises.readFile(alvo);
           const ext = path.extname(alvo).toLowerCase();
@@ -2105,7 +1673,10 @@ if (!instanciaUnica) {
       logBoot('Erro fatal no whenReady: ' + ((e && e.stack) || e));
     });
 
+  let encerrando = false;
   app.on('before-quit', (event) => {
+    if (encerrando) return;
+    encerrando = true;
     event.preventDefault();
     (async () => {
       // Para o watcher de pasta ao sair

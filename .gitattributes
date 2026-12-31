@@ -1,0 +1,2 @@
+# O editor de macros do Word importa o módulo em Windows-1252, com CRLF
+*.bas text eol=crlf working-tree-encoding=windows-1252

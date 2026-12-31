@@ -41,7 +41,7 @@ A navegação principal fica fixa na barra lateral esquerda (*Activity Rail*):
 ### Opção D — Importar PDFs ou arquivos RIS / BibTeX do computador
 - **Arquivos soltos:** clique em **+ Novo Item -> Adicionar Arquivos PDF** (ou arraste os arquivos para a janela).
 - **Pasta inteira:** use **Importar Pasta de PDFs** para ler os arquivos locais, identificar DOIs e organizar o acervo automaticamente.
-- **RIS / BibTeX / Mendeley:** importe coleções existentes em formato `.ris`, `.bib` ou banco SQLite.
+- **RIS / BibTeX / Mendeley:** importe coleções existentes em formato `.ris`, `.nbib` ou `.bib`. No Mendeley, exporte a coleção para `.bib` ou `.ris` antes.
 
 ---
 
@@ -60,7 +60,7 @@ Na coluna de marcação rápida, você pode alternar entre não lido e lido, fav
 
 1. Dê **duplo-clique** sobre um artigo com PDF anexado para abri-lo em uma aba dedicada na parte superior da tela. Você pode manter vários artigos abertos simultaneamente.
 2. Selecione qualquer trecho no PDF e aplique uma das cores de marca-texto da barra superior.
-3. Para vincular o trecho ao seu texto no Word, selecione a frase e clique em **Marcar como Trecho Citado**. O sistema grava a citação com o número exato da página e altera o status da obra para **Citada**.
+3. Para guardar uma citação, selecione a frase: ela aparece no formulário à direita. Com **✔ Trecho citado** marcado, clique em **+ Salvar trecho da pág.**. O sistema grava a citação com o número exato da página e altera o status da obra para **Citada**.
 4. Na aba **Citar** do inspetor direito da Biblioteca, copie a chamada formatada com página (ex.: `(SILVA, 2023, p. 14)`).
 
 ---

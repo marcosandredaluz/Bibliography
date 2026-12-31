@@ -3,7 +3,9 @@
 const assert = require('assert');
 const { detectarAcrostico } = require('./../electron/audit/detectors/acrostic_detector.cjs');
 const { classificarFonte } = require('./../electron/audit/detectors/gray_source_classifier.cjs');
-const { reconciliarIntraDocumento } = require('../electron/analysis/document/intra_doc_reconciler.cjs');
+const {
+  reconciliarIntraDocumento,
+} = require('../electron/analysis/document/intra_doc_reconciler.cjs');
 const auditor = require('../electron/audit/auditores/auditor.cjs');
 
 async function run() {

@@ -1,94 +1,7 @@
 import React, { useState } from 'react';
 import { useI18n } from '../../i18n.jsx';
+import { useAviso } from '../ui.jsx';
 
-/**
- * Faixa de tutorial contextual recolhível para o topo das telas principais.
- * Mantém a preferência de exibição salva em localStorage.
- */
-export function TutorialEtapa({
-  idEtapa,
-  titulo,
-  resumo,
-  passos = [],
-  abertoPorPadrao = true,
-  acoesExtras = null,
-}) {
-  const { tr } = useI18n();
-  const chaveStorage = `bib_tutorial_etapa_${idEtapa}`;
-  const [aberto, setAberto] = useState(() => {
-    try {
-      const salvo = localStorage.getItem(chaveStorage);
-      if (salvo !== null) return salvo === '1';
-    } catch {
-      /* ignorado propositalmente */
-    }
-    return abertoPorPadrao;
-  });
-
-  const alternar = () => {
-    const novo = !aberto;
-    setAberto(novo);
-    try {
-      localStorage.setItem(chaveStorage, novo ? '1' : '0');
-    } catch {
-      /* ignorado propositalmente */
-    }
-  };
-
-  return (
-    <div className={`tutorial-etapa-box ${aberto ? 'aberto' : 'fechado'}`}>
-      <div className="tutorial-etapa-cabecalho" onClick={alternar}>
-        <div className="tutorial-etapa-titulo">
-          <span className="badge-tutorial-etapa">
-            {tr('ROTEIRO DA ETAPA', 'STEP-BY-STEP GUIDE')}
-          </span>
-          <strong>{titulo}</strong>
-          {!aberto && <span className="tutorial-etapa-resumo">— {resumo}</span>}
-        </div>
-        <button type="button" className="btn-toggle-tutorial">
-          {aberto
-            ? tr('▲ Ocultar passo a passo', '▲ Hide walkthrough')
-            : tr('▼ Ver passo a passo', '▼ Show walkthrough')}
-        </button>
-      </div>
-
-      {aberto && (
-        <div className="tutorial-etapa-corpo">
-          {resumo && <p className="tutorial-etapa-intro">{resumo}</p>}
-          <div className="tutorial-etapa-grid">
-            {passos.map((p, idx) => (
-              <div key={idx} className="tutorial-etapa-card">
-                <div className="tutorial-etapa-num">{idx + 1}</div>
-                <div className="tutorial-etapa-texto">
-                  <strong>{p.titulo}</strong>
-                  <p>{p.texto}</p>
-                  {p.acao && (
-                    <button
-                      type="button"
-                      className="btn pequeno primario"
-                      style={{ marginTop: 6 }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        p.acao();
-                      }}
-                    >
-                      {p.rotuloAcao || tr('Executar agora', 'Run now')}
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-          {acoesExtras && <div className="tutorial-etapa-rodape">{acoesExtras}</div>}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/**
- * 6 Capítulos do Manual de Uso e Referência (v1.2.1)
- */
 const CAPITULOS_MANUAL = [
   {
     id: 'cap1',
@@ -332,18 +245,10 @@ const CAPITULOS_MANUAL_EN = [
   },
 ];
 
-export default function HelpGuideView({
-  irParaAba,
-  aoAcionarVarinha,
-  aoAdicionarPdfs,
-  aoImportarPasta,
-  aoBuscarPdfsGratuitos,
-  aoAbrirModalEstilos,
-  aoAbrirModalCadastro,
-}) {
-  const { tr } = useI18n();
-  const ehEn = tr('pt', 'en') === 'en';
-  const capitulosAtivos = ehEn ? CAPITULOS_MANUAL_EN : CAPITULOS_MANUAL;
+export default function HelpGuideView({ irParaAba }) {
+  const avisar = useAviso();
+  const { tr, idioma } = useI18n();
+  const capitulosAtivos = /^pt/.test(idioma) ? CAPITULOS_MANUAL : CAPITULOS_MANUAL_EN;
   const [modoGuia, setModoGuia] = useState('tutorial'); // 'tutorial' | 'manual'
   const [etapaAtiva, setEtapaAtiva] = useState('etapa-nuvem');
   const [buscaManual, setBuscaManual] = useState('');
@@ -397,11 +302,12 @@ export default function HelpGuideView({
     } else {
       navigator.clipboard?.writeText(texto);
     }
-    alert(
+    avisar(
       tr(
         'Manual de uso (v1.2.1) copiado para a área de transferência.',
         'User manual (v1.2.1) copied to clipboard.'
-      )
+      ),
+      'ok'
     );
   };
 
@@ -937,8 +843,8 @@ export default function HelpGuideView({
                     </div>
                     <p style={{ margin: '6px 0 0 28px', fontSize: 13, lineHeight: 1.5 }}>
                       {tr(
-                        'Selecione a frase desejada no PDF e clique em "Marcar como Trecho Citado". O sistema salva a citação vinculada à página exata e altera o status da obra para "Citada".',
-                        'Select a passage in the PDF and click "Mark as Cited Excerpt". The system saves it with the exact page number as Ground Truth and marks the work as Cited.'
+                        'Selecione a frase no PDF: ela aparece no formulário à direita. Com "✔ Trecho citado" marcado, clique em "+ Salvar trecho da pág.". O sistema salva a citação com a página exata e altera o status da obra para "Citada".',
+                        'Select the passage in the PDF: it appears in the form on the right. With "✔ Cited excerpt" checked, click "+ Save excerpt from p.". The system saves the quote with its exact page and changes the work\'s status to "Cited".'
                       )}
                     </p>
                   </div>

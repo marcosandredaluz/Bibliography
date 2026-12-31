@@ -1,6 +1,6 @@
 # Integração com Word, Navegador e Pandoc/Quarto
 
-A integração com ferramentas externas de escrita ocorre pelo servidor HTTP local restrito a loopback (`127.0.0.1:23119`) em `electron/wordServer.cjs`.
+A integração com ferramentas externas de escrita ocorre pelo servidor HTTP local restrito a loopback (`127.0.0.1:23119`) em `electron/word/wordServer.cjs`; os botões da aba **Manuscrito** falam direto com o Word aberto (`electron/word/word_com.cjs`).
 
 ## Componentes
 

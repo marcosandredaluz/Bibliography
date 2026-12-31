@@ -25,6 +25,8 @@ async function buscarJson(url) {
   }
 }
 
+const { lerCorpoLimitado } = require('../core/acesso_arquivos.cjs');
+
 // ---------- 1. Importador RIS / NBIB (PubMed, Scopus, Embase, BVS, SciELO, Zotero, Mendeley) ----------
 const MAPA_TIPO_RIS = {
   JOUR: 'article-journal',
@@ -381,7 +383,7 @@ async function baixarPdfParaArquivo(urlPdf, destinoTemp) {
       signal: ctrl.signal,
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const buf = Buffer.from(await res.arrayBuffer());
+    const buf = await lerCorpoLimitado(res);
     // Verifica assinatura %PDF-
     if (buf.length < 1000 || buf.subarray(0, 5).toString('ascii') !== '%PDF-') {
       throw new Error(

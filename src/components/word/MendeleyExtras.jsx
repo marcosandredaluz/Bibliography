@@ -5,7 +5,7 @@ import { useI18n } from '../../i18n.jsx';
 
 export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) {
   const avisar = useAviso();
-  const { tr } = useI18n();
+  const { tr, fmtNum, fmtData } = useI18n();
   const [aba, setAba] = useState('rabbit'); // 'rabbit' | 'caderno' | 'downloads' | 'estatisticas'
 
   // 1. ResearchRabbit (Artigo Semente -> Trabalhos Anteriores, Posteriores, Similares e Grafo Visual)
@@ -47,25 +47,32 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
   }, [refs, sementeId]);
 
   useEffect(() => {
+    let vivo = true;
     (async () => {
-      const acum = [];
-      for (const r of refs.slice(0, 60)) {
-        try {
-          const gs = await window.api.bib.lerGrifos(r.id);
-          for (const g of gs || []) {
-            acum.push({
-              ...g,
-              refId: r.id,
-              autorAno: `${(autoresResumo(r.csl) || 'AUTOR').toUpperCase()}, ${ano(r.csl) || 's.d.'}`,
-              tituloRef: semHtml(r.csl?.title),
-            });
-          }
-        } catch {
-          /* ignorado propositalmente */
+      const listas = await Promise.all(
+        refs.map((r) => window.api.bib.lerGrifos(r.id).catch(() => []))
+      );
+      // Cada auditoria grava o trecho de novo quando a frase do manuscrito muda: aqui ele
+      // aparece uma vez, e o grifo feito à mão tem preferência sobre o automático
+      const unicos = new Map();
+      refs.forEach((r, i) => {
+        for (const g of listas[i] || []) {
+          const chave = `${r.id}|${g.pagina}|${(g.trecho || '').trim()}`;
+          const anterior = unicos.get(chave);
+          if (anterior && !(anterior.origemAutoAuditor && !g.origemAutoAuditor)) continue;
+          unicos.set(chave, {
+            ...g,
+            refId: r.id,
+            autorAno: `${(autoresResumo(r.csl) || 'AUTOR').toUpperCase()}, ${ano(r.csl) || 's.d.'}`,
+            tituloRef: semHtml(r.csl?.title),
+          });
         }
-      }
-      setTodosGrifos(acum);
+      });
+      if (vivo) setTodosGrifos([...unicos.values()]);
     })();
+    return () => {
+      vivo = false;
+    };
   }, [refs]);
 
   const pagAtiva = paginas.find((p) => p.id === pagAtivaId) || paginas[0];
@@ -88,7 +95,7 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
   const criarPaginaCaderno = () => {
     const nova = {
       id: 'p-' + Date.now().toString(36),
-      titulo: `Página ${paginas.length + 1} — Novo Tópico`,
+      titulo: tr('Página {0} — Novo Tópico', 'Page {0} — New Topic', [paginas.length + 1]),
       conteudo: '',
       atualizadoEm: new Date().toISOString(),
     };
@@ -101,15 +108,42 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
     if (!pagAtiva) return;
     const novo = [pagAtiva.conteudo || '', textoInserir].filter(Boolean).join('\n\n');
     atualizarConteudoPag(novo);
-    avisar('Trecho inserido na página ativa do Caderno!', 'ok');
+    avisar(
+      tr(
+        'Trecho inserido na página ativa do Caderno!',
+        'Excerpt inserted into the active Notebook page!'
+      ),
+      'ok'
+    );
   };
+
+  // Consulta recusada não é o mesmo que "nenhum resultado": a tela mostra a diferença
+  const listaNaoEnviada = (rede) =>
+    rede.totalCitacoes > 0 && !rede.citantes?.length
+      ? tr(
+          'o OpenAlex conta {0} citações, mas não enviou a lista',
+          'OpenAlex counts {0} citations but did not send the list',
+          [rede.totalCitacoes]
+        )
+      : null;
+  const avisoListaVazia = (erro, textoVazio) => (
+    <p className="dica-texto" style={erro ? { color: 'var(--txt-vermelho)' } : undefined}>
+      {erro ? tr('Consulta não concluída: {0}', 'Query not completed: {0}', [erro]) : textoVazio}
+    </p>
+  );
 
   // Mapear rede da semente inicial ou da biblioteca
   const explorarResearchRabbit = async (idAlvo = sementeId, empilharHistorico = false) => {
     const refSemente =
       refs.find((r) => r.id === idAlvo) || refs.find((r) => r.csl?.DOI || r.csl?.PMID) || refs[0];
     if (!refSemente) {
-      avisar('Escolha um artigo na biblioteca ou digite um DOI/título para começar.', 'info');
+      avisar(
+        tr(
+          'Escolha um artigo na biblioteca ou digite um DOI/título para começar.',
+          'Choose an article from the library or type a DOI/title to begin.'
+        ),
+        'info'
+      );
       return;
     }
 
@@ -125,6 +159,7 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
       let anteriores = [];
       let posteriores = [];
       let similares = [];
+      const erros = {};
       let sementeResumo = semHtml(refSemente.csl?.abstract || '');
 
       if (refSemente.csl?.DOI || refSemente.csl?.PMID) {
@@ -132,12 +167,18 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
           const rede = await window.api.meta.redeCitacoes(refSemente.id);
           anteriores = rede.referenciadas || [];
           posteriores = rede.citantes || [];
+          erros.posteriores = listaNaoEnviada(rede);
           if (!sementeResumo && rede.obraSemente?.resumo) {
             sementeResumo = rede.obraSemente.resumo;
           }
-        } catch {
-          /* ignorado propositalmente */
+        } catch (e) {
+          erros.anteriores = erros.posteriores = e.message;
         }
+      } else {
+        erros.anteriores = erros.posteriores = tr(
+          'esta obra não tem DOI nem PMID',
+          'this work has no DOI or PMID'
+        );
       }
 
       if (refSemente.csl?.title) {
@@ -146,8 +187,8 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
             'openalex',
             semHtml(refSemente.csl.title).slice(0, 90)
           );
-        } catch {
-          /* ignorado propositalmente */
+        } catch (e) {
+          erros.similares = e.message;
         }
       }
 
@@ -162,6 +203,7 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
         anteriores,
         posteriores,
         similares: similares || [],
+        erros,
       });
     } catch (e) {
       avisar(e.message, 'erro');
@@ -192,12 +234,13 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
         openAlexId: item.idOpenAlex,
       });
 
+      const erros = { posteriores: listaNaoEnviada(rede) };
       let similares = [];
       if (item.titulo) {
         try {
           similares = await window.api.busc.resultados('openalex', item.titulo.slice(0, 90));
-        } catch {
-          /* ignorado propositalmente */
+        } catch (e) {
+          erros.similares = e.message;
         }
       }
 
@@ -213,11 +256,24 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
         anteriores: rede.referenciadas || [],
         posteriores: rede.citantes || [],
         similares: similares || [],
+        erros,
       });
 
-      avisar(`Rede atualizada para: "${item.titulo.slice(0, 50)}…"`, 'ok');
+      avisar(
+        tr('Rede atualizada para: "{0}…"', 'Network updated for: "{0}…"', [
+          item.titulo.slice(0, 50),
+        ]),
+        'ok'
+      );
     } catch (e) {
-      avisar(`Erro ao consultar rede deste artigo: ${e.message}`, 'erro');
+      avisar(
+        tr(
+          'Erro ao consultar rede deste artigo: {0}',
+          'Error querying this article’s network: {0}',
+          [e.message]
+        ),
+        'erro'
+      );
     } finally {
       setCarregandoRabbit(false);
     }
@@ -256,7 +312,7 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
       if (!csl) {
         csl = {
           type: 'article-journal',
-          title: item.titulo || '(Sem título)',
+          title: item.titulo || tr('(Sem título)', '(Untitled)'),
           author: item.autores
             ? item.autores.split(/,| e | and /).map((n) => ({ family: n.trim() }))
             : undefined,
@@ -269,7 +325,6 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
       }
 
       // Adiciona tags de proveniência para organização na biblioteca
-      const autorSementeCurto = redeRabbit?.sementeAutorAno?.split(' ')[0] || 'Semente';
       csl.note = `Importado via ResearchRabbit (${tipoRelacao} de ${redeRabbit?.sementeAutorAno || 'Artigo Semente'})`;
 
       const criada = await onImportarCsl(csl, 'a_ler');
@@ -285,11 +340,21 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
 
         if (baixouPdf) {
           setImportandoItens((ant) => ({ ...ant, [chave]: 'concluido_com_pdf' }));
-          avisar(`Artigo e PDF baixados no seu estudo: "${item.titulo.slice(0, 45)}…"`, 'ok');
+          avisar(
+            tr(
+              'Artigo e PDF baixados no seu estudo: "{0}…"',
+              'Article and PDF downloaded to your study: "{0}…"',
+              [item.titulo.slice(0, 45)]
+            ),
+            'ok'
+          );
         } else {
           setImportandoItens((ant) => ({ ...ant, [chave]: 'concluido_sem_pdf' }));
           avisar(
-            `Artigo adicionado ao estudo (PDF em acesso aberto indisponível no momento).`,
+            tr(
+              'Artigo adicionado ao estudo (PDF em acesso aberto indisponível no momento).',
+              'Article added to the study (open-access PDF not available right now).'
+            ),
             'info'
           );
         }
@@ -304,7 +369,10 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
     const primAutor = (item.autores || 'AUTOR').split(',')[0].toUpperCase();
     const texto = `${primAutor}. ${item.titulo}. ${item.fonte ? item.fonte + ', ' : ''}${item.ano || 's.d.'}.${item.doi ? ' DOI: https://doi.org/' + item.doi : ''}`;
     window.api.sistema.copiarTexto(texto);
-    avisar('Citação copiada para a área de transferência!', 'ok');
+    avisar(
+      tr('Citação copiada para a área de transferência!', 'Citation copied to the clipboard!'),
+      'ok'
+    );
   };
 
   const buscarSementePorDoiOuTitulo = async (e) => {
@@ -404,8 +472,12 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
       const per = r.csl?.['container-title'];
       if (per) porPeriodico[per] = (porPeriodico[per] || 0) + 1;
       for (const aut of r.csl?.author || []) {
-        const nome = aut.family ? `${aut.family}, ${aut.given || ''}`.trim() : aut.literal;
-        if (nome) porAutor[nome] = (porAutor[nome] || 0) + 1;
+        const nome = [aut.family, aut.given].filter(Boolean).join(', ') || aut.literal;
+        if (!nome) continue;
+        // "BRASIL" e "Brasil" são o mesmo autor
+        const chave = nome.toLowerCase();
+        porAutor[chave] = porAutor[chave] || [nome, 0];
+        porAutor[chave][1]++;
       }
     }
 
@@ -419,7 +491,7 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
       periodicos: Object.entries(porPeriodico)
         .sort((a, b) => b[1] - a[1])
         .slice(0, 10),
-      autores: Object.entries(porAutor)
+      autores: Object.values(porAutor)
         .sort((a, b) => b[1] - a[1])
         .slice(0, 10),
     };
@@ -459,7 +531,10 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
           <strong
             style={{ fontSize: 13, color: 'var(--texto)', cursor: 'pointer', lineHeight: 1.35 }}
             onClick={() => setNoSelecionado({ ...it, grupo: tipoRelacao })}
-            title="Clique para ver o resumo completo e detalhes deste artigo"
+            title={tr(
+              'Clique para ver o resumo completo e detalhes deste artigo',
+              'Click to see this article’s full abstract and details'
+            )}
           >
             {it.titulo}
           </strong>
@@ -475,7 +550,7 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                 whiteSpace: 'nowrap',
               }}
             >
-              🔓 Open Access
+              {tr('🔓 Open Access', '🔓 Open Access')}
             </span>
           )}
         </div>
@@ -520,7 +595,10 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                 borderRadius: 6,
               }}
             >
-              ✓ No seu Estudo {statusImport === 'concluido_com_pdf' ? '(📄 PDF Baixado)' : ''}
+              {tr('✓ No seu Estudo', '✓ In your Study')}{' '}
+              {statusImport === 'concluido_com_pdf'
+                ? tr('(📄 PDF Baixado)', '(📄 PDF downloaded)')
+                : ''}
             </span>
           ) : (
             <button
@@ -529,7 +607,10 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
               style={{ fontSize: 11 }}
               onClick={() => adicionarAoEstudoComPdf(it, tipoRelacao)}
               disabled={statusImport === 'salvando' || statusImport === 'baixando_pdf'}
-              title="Importa para a sua biblioteca e já tenta baixar o PDF oficial gratuito!"
+              title={tr(
+                'Importa para a sua biblioteca e já tenta baixar o PDF oficial gratuito!',
+                'Imports into your library and tries to download the free official PDF!'
+              )}
             >
               {statusImport === 'salvando'
                 ? tr('Salvando…', 'Saving…')
@@ -581,7 +662,10 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
               className="btn pequeno fantasma"
               style={{ fontSize: 11, padding: '2px 6px' }}
               onClick={() => window.api.sistema.abrirLink(`https://doi.org/${it.doi}`)}
-              title="Abrir página oficial do DOI no navegador"
+              title={tr(
+                'Abrir página oficial do DOI no navegador',
+                'Open the official DOI page in the browser'
+              )}
             >
               ↗ DOI
             </button>
@@ -666,7 +750,7 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                   )}
                   {refs.map((r) => (
                     <option key={r.id} value={r.id}>
-                      {autoresResumo(r.csl) || 'Autor'} ({ano(r.csl) || 's.d.'}) —{' '}
+                      {autoresResumo(r.csl) || tr('Autor', 'Author')} ({ano(r.csl) || 's.d.'}) —{' '}
                       {semHtml(r.csl?.title).slice(0, 75)}
                     </option>
                   ))}
@@ -723,10 +807,10 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                 }}
               >
                 <button className="btn pequeno secundario" onClick={voltarHistorico}>
-                  ⬅ Voltar para Semente Anterior
+                  {tr('⬅ Voltar para Semente Anterior', '⬅ Back to Previous Seed')}
                 </button>
                 <span style={{ fontSize: 11.5, color: 'var(--texto-suave)' }}>
-                  Trilha de Navegação:
+                  {tr('Trilha de Navegação:', 'Navigation trail:')}
                 </span>
                 {historicoNavegacao.map((hist, idx) => (
                   <span
@@ -734,7 +818,7 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                     style={{
                       fontSize: 11,
                       background: 'rgba(37, 99, 235, 0.1)',
-                      color: '#2563eb',
+                      color: 'var(--txt-azul)',
                       padding: '2px 8px',
                       borderRadius: 99,
                       fontWeight: 600,
@@ -753,7 +837,7 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                     fontWeight: 700,
                   }}
                 >
-                  🌱 {redeRabbit?.sementeAutorAno} (Atual)
+                  🌱 {redeRabbit?.sementeAutorAno} {tr('(Atual)', '(Current)')}
                 </span>
               </div>
             )}
@@ -834,7 +918,7 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                       style={{
                         display: 'flex',
                         gap: 6,
-                        background: 'var(--fundo)',
+                        background: 'var(--bg)',
                         padding: 3,
                         borderRadius: 6,
                         border: '1px solid var(--borda)',
@@ -911,12 +995,16 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                   >
                     <div>
                       <h4 style={{ margin: 0 }}>
-                        ⏱️ Linha do Tempo do Conhecimento: O &quot;Antes e Depois&quot; da
-                        Publicação
+                        {tr(
+                          '⏱️ Linha do Tempo do Conhecimento: O "Antes e Depois" da Publicação',
+                          '⏱️ Knowledge Timeline: Before and After the Publication'
+                        )}
                       </h4>
                       <p className="dica-texto" style={{ margin: '2px 0 0' }}>
-                        Visualização cronológica por ano: à esquerda os fundamentos publicados
-                        antes; à direita os desdobramentos publicados depois.
+                        {tr(
+                          'Visualização cronológica por ano: à esquerda os fundamentos publicados antes; à direita os desdobramentos publicados depois.',
+                          'Chronological view by year: on the left, the foundations published before; on the right, the developments published after.'
+                        )}
                       </p>
                     </div>
                   </div>
@@ -940,54 +1028,63 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                           borderLeft: '4px solid #2563eb',
                         }}
                       >
-                        <strong style={{ color: '#1d4ed8', fontSize: 12.5 }}>
-                          ⏪ O ANTES: Fundamentos Teóricos ({anterioresFiltrados.length})
+                        <strong style={{ color: 'var(--txt-azul)', fontSize: 12.5 }}>
+                          {tr(
+                            '⏪ O ANTES: Fundamentos Teóricos (',
+                            '⏪ BEFORE: Theoretical Foundations ('
+                          )}
+                          {anterioresFiltrados.length})
                         </strong>
                         <div style={{ fontSize: 11, color: 'var(--texto-suave)' }}>
-                          Obras citadas pela semente (publicadas antes)
+                          {tr(
+                            'Obras citadas pela semente (publicadas antes)',
+                            'Works cited by the seed (published before)'
+                          )}
                         </div>
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                        {timelineData.antesPorAno.length === 0 ? (
-                          <p className="dica-texto">
-                            Nenhuma referência anterior aberta encontrada.
-                          </p>
-                        ) : (
-                          timelineData.antesPorAno.map((bloco) => (
-                            <div
-                              key={bloco.ano}
-                              style={{
-                                padding: '8px',
-                                background: 'var(--fundo)',
-                                borderRadius: 6,
-                                border: '1px solid var(--borda)',
-                              }}
-                            >
-                              <span
-                                style={{
-                                  fontSize: 11,
-                                  fontWeight: 800,
-                                  background: '#2563eb',
-                                  color: '#fff',
-                                  padding: '1px 6px',
-                                  borderRadius: 4,
-                                }}
-                              >
-                                📅 Ano {bloco.ano}
-                              </span>
+                        {timelineData.antesPorAno.length === 0
+                          ? avisoListaVazia(
+                              redeRabbit.erros?.anteriores,
+                              tr(
+                                'Nenhuma referência anterior aberta localizada.',
+                                'No open earlier references found.'
+                              )
+                            )
+                          : timelineData.antesPorAno.map((bloco) => (
                               <div
+                                key={bloco.ano}
                                 style={{
-                                  marginTop: 6,
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  gap: 6,
+                                  padding: '8px',
+                                  background: 'var(--bg)',
+                                  borderRadius: 6,
+                                  border: '1px solid var(--borda)',
                                 }}
                               >
-                                {bloco.itens.map((it) => renderCardArtigo(it, 'Antecessor'))}
+                                <span
+                                  style={{
+                                    fontSize: 11,
+                                    fontWeight: 800,
+                                    background: '#2563eb',
+                                    color: '#fff',
+                                    padding: '1px 6px',
+                                    borderRadius: 4,
+                                  }}
+                                >
+                                  {tr('📅 Ano', '📅 Year')} {bloco.ano}
+                                </span>
+                                <div
+                                  style={{
+                                    marginTop: 6,
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: 6,
+                                  }}
+                                >
+                                  {bloco.itens.map((it) => renderCardArtigo(it, 'Antecessor'))}
+                                </div>
                               </div>
-                            </div>
-                          ))
-                        )}
+                            ))}
                       </div>
                     </div>
 
@@ -1026,7 +1123,7 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                           color: '#059669',
                         }}
                       >
-                        Ano {redeRabbit.sementeAno}
+                        {tr('Ano', 'Year')} {redeRabbit.sementeAno}
                       </strong>
                       <div
                         style={{
@@ -1050,55 +1147,63 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                           borderLeft: '4px solid #7c3aed',
                         }}
                       >
-                        <strong style={{ color: '#6d28d9', fontSize: 12.5 }}>
-                          ⏩ O DEPOIS: Desdobramentos &amp; Derivados ({posterioresFiltrados.length}
-                          )
+                        <strong style={{ color: 'var(--txt-violeta)', fontSize: 12.5 }}>
+                          {tr(
+                            '⏩ O DEPOIS: Desdobramentos & Derivados (',
+                            '⏩ AFTER: Developments & Derivatives ('
+                          )}
+                          {posterioresFiltrados.length})
                         </strong>
                         <div style={{ fontSize: 11, color: 'var(--texto-suave)' }}>
-                          Obras que citaram a semente (publicadas depois)
+                          {tr(
+                            'Obras que citaram a semente (publicadas depois)',
+                            'Works that cited the seed (published after)'
+                          )}
                         </div>
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                        {timelineData.depoisPorAno.length === 0 ? (
-                          <p className="dica-texto">
-                            Nenhum artigo posterior citante encontrado ainda.
-                          </p>
-                        ) : (
-                          timelineData.depoisPorAno.map((bloco) => (
-                            <div
-                              key={bloco.ano}
-                              style={{
-                                padding: '8px',
-                                background: 'var(--fundo)',
-                                borderRadius: 6,
-                                border: '1px solid var(--borda)',
-                              }}
-                            >
-                              <span
-                                style={{
-                                  fontSize: 11,
-                                  fontWeight: 800,
-                                  background: '#7c3aed',
-                                  color: '#fff',
-                                  padding: '1px 6px',
-                                  borderRadius: 4,
-                                }}
-                              >
-                                📅 Ano {bloco.ano}
-                              </span>
+                        {timelineData.depoisPorAno.length === 0
+                          ? avisoListaVazia(
+                              redeRabbit.erros?.posteriores,
+                              tr(
+                                'Nenhum artigo citante posterior encontrado ainda.',
+                                'No citing papers found yet.'
+                              )
+                            )
+                          : timelineData.depoisPorAno.map((bloco) => (
                               <div
+                                key={bloco.ano}
                                 style={{
-                                  marginTop: 6,
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  gap: 6,
+                                  padding: '8px',
+                                  background: 'var(--bg)',
+                                  borderRadius: 6,
+                                  border: '1px solid var(--borda)',
                                 }}
                               >
-                                {bloco.itens.map((it) => renderCardArtigo(it, 'Derivado'))}
+                                <span
+                                  style={{
+                                    fontSize: 11,
+                                    fontWeight: 800,
+                                    background: '#7c3aed',
+                                    color: '#fff',
+                                    padding: '1px 6px',
+                                    borderRadius: 4,
+                                  }}
+                                >
+                                  {tr('📅 Ano', '📅 Year')} {bloco.ano}
+                                </span>
+                                <div
+                                  style={{
+                                    marginTop: 6,
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: 6,
+                                  }}
+                                >
+                                  {bloco.itens.map((it) => renderCardArtigo(it, 'Derivado'))}
+                                </div>
                               </div>
-                            </div>
-                          ))
-                        )}
+                            ))}
                       </div>
                     </div>
                   </div>
@@ -1117,12 +1222,19 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                     }}
                   >
                     <h4>
-                      🕸 Mapa Visual de Conexões (Clique nos círculos para inspecionar ou navegar na
-                      rede)
+                      {tr(
+                        '🕸 Mapa Visual de Conexões (Clique nos círculos para inspecionar ou navegar na rede)',
+                        '🕸 Visual Connection Map (click the circles to inspect or navigate the network)'
+                      )}
                     </h4>
                     <span style={{ fontSize: 12, color: 'var(--texto-suave)' }}>
-                      🔵 Esquerda: Referências Anteriores ({anterioresFiltrados.length}) · 🟢
-                      Centro: Semente · 🟣 Direita: Posteriores ({posterioresFiltrados.length})
+                      {tr('🔵 Esquerda: Referências Anteriores (', '🔵 Left: Earlier references (')}
+                      {anterioresFiltrados.length}
+                      {tr(
+                        ') · 🟢 Centro: Semente · 🟣 Direita: Posteriores (',
+                        ') · 🟢 Center: Seed · 🟣 Right: Later works ('
+                      )}
+                      {posterioresFiltrados.length})
                     </span>
                   </div>
 
@@ -1220,7 +1332,7 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                         fill="#fff"
                         fontWeight="800"
                       >
-                        🌱 SEMENTE
+                        {tr('🌱 SEMENTE', '🌱 SEED')}
                       </text>
                       <text x={410} y={180} textAnchor="middle" fontSize="9" fill="#d1fae5">
                         {redeRabbit.sementeAutorAno.slice(0, 20)}
@@ -1281,10 +1393,10 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                           alignItems: 'center',
                         }}
                       >
-                        <h4 style={{ color: '#2563eb', margin: 0 }}>
+                        <h4 style={{ color: 'var(--txt-azul)', margin: 0 }}>
                           ⏪ {tr('O Antes', 'Earlier Work')} ({anterioresFiltrados.length})
                         </h4>
-                        <span style={{ fontSize: 11, color: '#2563eb', fontWeight: 700 }}>
+                        <span style={{ fontSize: 11, color: 'var(--txt-azul)', fontWeight: 700 }}>
                           {tr('Referências Citadas', 'Cited References')}
                         </span>
                       </div>
@@ -1298,16 +1410,15 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                         className="lista-historico"
                         style={{ maxHeight: 460, overflowY: 'auto' }}
                       >
-                        {anterioresFiltrados.length === 0 ? (
-                          <p className="dica-texto">
-                            {tr(
-                              'Nenhuma referência anterior aberta localizada.',
-                              'No open earlier references found.'
-                            )}
-                          </p>
-                        ) : (
-                          anterioresFiltrados.map((it) => renderCardArtigo(it, 'Antecessor'))
-                        )}
+                        {anterioresFiltrados.length === 0
+                          ? avisoListaVazia(
+                              redeRabbit.erros?.anteriores,
+                              tr(
+                                'Nenhuma referência anterior aberta localizada.',
+                                'No open earlier references found.'
+                              )
+                            )
+                          : anterioresFiltrados.map((it) => renderCardArtigo(it, 'Antecessor'))}
                       </div>
                     </div>
 
@@ -1320,10 +1431,12 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                           alignItems: 'center',
                         }}
                       >
-                        <h4 style={{ color: '#7c3aed', margin: 0 }}>
+                        <h4 style={{ color: 'var(--txt-violeta)', margin: 0 }}>
                           ⏩ {tr('O Depois', 'Later Work')} ({posterioresFiltrados.length})
                         </h4>
-                        <span style={{ fontSize: 11, color: '#7c3aed', fontWeight: 700 }}>
+                        <span
+                          style={{ fontSize: 11, color: 'var(--txt-violeta)', fontWeight: 700 }}
+                        >
                           {tr('Citações Futuras', 'Citing Papers')}
                         </span>
                       </div>
@@ -1337,16 +1450,15 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                         className="lista-historico"
                         style={{ maxHeight: 460, overflowY: 'auto' }}
                       >
-                        {posterioresFiltrados.length === 0 ? (
-                          <p className="dica-texto">
-                            {tr(
-                              'Nenhum artigo citante posterior encontrado ainda.',
-                              'No citing papers found yet.'
-                            )}
-                          </p>
-                        ) : (
-                          posterioresFiltrados.map((it) => renderCardArtigo(it, 'Derivado'))
-                        )}
+                        {posterioresFiltrados.length === 0
+                          ? avisoListaVazia(
+                              redeRabbit.erros?.posteriores,
+                              tr(
+                                'Nenhum artigo citante posterior encontrado ainda.',
+                                'No citing papers found yet.'
+                              )
+                            )
+                          : posterioresFiltrados.map((it) => renderCardArtigo(it, 'Derivado'))}
                       </div>
                     </div>
 
@@ -1376,13 +1488,12 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                         className="lista-historico"
                         style={{ maxHeight: 460, overflowY: 'auto' }}
                       >
-                        {similaresFiltrados.length === 0 ? (
-                          <p className="dica-texto">
-                            {tr('Nenhum artigo similar listado.', 'No similar papers listed.')}
-                          </p>
-                        ) : (
-                          similaresFiltrados.map((it) => renderCardArtigo(it, 'Similar'))
-                        )}
+                        {similaresFiltrados.length === 0
+                          ? avisoListaVazia(
+                              redeRabbit.erros?.similares,
+                              tr('Nenhum artigo similar listado.', 'No similar papers listed.')
+                            )
+                          : similaresFiltrados.map((it) => renderCardArtigo(it, 'Similar'))}
                       </div>
                     </div>
                   </div>
@@ -1431,7 +1542,7 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                           className="btn pequeno fantasma"
                           onClick={() => setNoSelecionado(null)}
                         >
-                          Fechar ×
+                          {tr('Fechar ×', 'Close ×')}
                         </button>
                       </div>
 
@@ -1441,7 +1552,8 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                           noSelecionado.autores,
                           noSelecionado.ano,
                           noSelecionado.fonte,
-                          noSelecionado.citacoes != null && `★ ${noSelecionado.citacoes} citações`,
+                          noSelecionado.citacoes != null &&
+                            tr('★ {0} citações', '★ {0} citations', [noSelecionado.citacoes]),
                         ]
                           .filter(Boolean)
                           .join(' · ')}
@@ -1458,12 +1570,14 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                           style={{
                             marginTop: 8,
                             padding: '8px',
-                            background: 'var(--fundo)',
+                            background: 'var(--bg)',
                             borderRadius: 6,
                             border: '1px solid var(--borda)',
                           }}
                         >
-                          <strong style={{ fontSize: 11.5 }}>Resumo / Abstract:</strong>
+                          <strong style={{ fontSize: 11.5 }}>
+                            {tr('Resumo / Abstract:', 'Abstract:')}
+                          </strong>
                           <p
                             style={{
                               fontSize: 11.8,
@@ -1487,15 +1601,24 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                             adicionarAoEstudoComPdf(noSelecionado, noSelecionado.grupo)
                           }
                         >
-                          📥 Adicionar ao Meu Estudo (+ Baixar PDF)
+                          {tr(
+                            '📥 Adicionar ao Meu Estudo (+ Baixar PDF)',
+                            '📥 Add to My Study (+ Download PDF)'
+                          )}
                         </button>
                         <button
                           type="button"
                           className="btn secundario"
                           onClick={() => navegarParaNovaSemente(noSelecionado)}
-                          title="Navega recursivamente na árvore genealógica de citações deste artigo!"
+                          title={tr(
+                            'Navega recursivamente na árvore genealógica de citações deste artigo!',
+                            'Recursively navigates this article’s citation tree!'
+                          )}
                         >
-                          🎯 Explorar a Rede Deste Artigo (Snowballing)
+                          {tr(
+                            '🎯 Explorar a Rede Deste Artigo (Snowballing)',
+                            '🎯 Explore This Article’s Network (Snowballing)'
+                          )}
                         </button>
                         <div style={{ display: 'flex', gap: 6 }}>
                           <button
@@ -1504,7 +1627,7 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                             style={{ flex: 1 }}
                             onClick={() => copiarCitacaoAbnt(noSelecionado)}
                           >
-                            📋 Copiar Citação
+                            {tr('📋 Copiar Citação', '📋 Copy Citation')}
                           </button>
                           {noSelecionado.doi && (
                             <button
@@ -1515,7 +1638,7 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                                 window.api.sistema.abrirLink(`https://doi.org/${noSelecionado.doi}`)
                               }
                             >
-                              🌐 Abrir DOI ↗
+                              {tr('🌐 Abrir DOI ↗', '🌐 Open DOI ↗')}
                             </button>
                           )}
                         </div>
@@ -1545,7 +1668,7 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                   </button>
                 ))}
                 <button className="btn pequeno secundario" onClick={criarPaginaCaderno}>
-                  + Nova página
+                  {tr('+ Nova página', '+ New page')}
                 </button>
               </div>
               {pagAtiva && (
@@ -1553,10 +1676,13 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                   className="btn pequeno primario"
                   onClick={() => {
                     window.api.sistema.copiarTexto(pagAtiva.conteudo || '');
-                    avisar('Texto da página copiado para o Word!', 'ok');
+                    avisar(
+                      tr('Texto da página copiado para o Word!', 'Page text copied for Word!'),
+                      'ok'
+                    );
                   }}
                 >
-                  <Icone nome="copy" tam={13} /> Copiar para Word
+                  <Icone nome="copy" tam={13} /> {tr('Copiar para Word', 'Copy for Word')}
                 </button>
               )}
             </div>
@@ -1586,7 +1712,10 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                   rows={16}
                   value={pagAtiva.conteudo || ''}
                   onChange={(e) => atualizarConteudoPag(e.target.value)}
-                  placeholder="Escreva aqui suas sínteses, fichamentos ou rascunhos de parágrafos. Clique nas citações e grifos ao lado para inseri-los aqui instantaneamente…"
+                  placeholder={tr(
+                    'Escreva aqui suas sínteses, fichamentos ou rascunhos de parágrafos. Clique nas citações e grifos ao lado para inseri-los aqui instantaneamente…',
+                    'Write your syntheses, reading notes or paragraph drafts here. Click the citations and highlights beside to insert them here instantly…'
+                  )}
                   style={{
                     width: '100%',
                     padding: 12,
@@ -1602,28 +1731,38 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
               </div>
             ) : (
               <p className="dica-texto">
-                Clique em &quot;+ Nova página&quot; para começar a escrever.
+                {tr(
+                  'Clique em "+ Nova página" para começar a escrever.',
+                  'Click "+ New page" to start writing.'
+                )}
               </p>
             )}
           </div>
 
           {/* Coluna da Direita do Caderno: Grifos e Trechos Citados de Toda a Biblioteca */}
           <div className="bloco-painel">
-            <h4>🖍 Grifos &amp; Citações da Biblioteca ({todosGrifos.length})</h4>
+            <h4>
+              {tr('🖍 Grifos & Citações da Biblioteca (', '🖍 Library Highlights & Citations (')}
+              {todosGrifos.length})
+            </h4>
             <p className="dica-texto">
-              Clique em qualquer grifo para colá-lo na página ativa do Caderno com a citação
-              formatada:
+              {tr(
+                'Clique em qualquer grifo para colá-lo na página ativa do Caderno com a citação formatada:',
+                'Click any highlight to paste it into the active Notebook page with the formatted citation:'
+              )}
             </p>
             <div className="lista-historico" style={{ maxHeight: 440, overflowY: 'auto' }}>
               {todosGrifos.length === 0 ? (
                 <p className="dica-texto">
-                  Nenhum grifo feito ainda. Abra um PDF na biblioteca, grife com marca-texto e eles
-                  aparecerão aqui!
+                  {tr(
+                    'Nenhum grifo feito ainda. Abra um PDF na biblioteca, grife com marca-texto e eles aparecerão aqui!',
+                    'No highlights yet. Open a PDF in the library, highlight it and they will appear here!'
+                  )}
                 </p>
               ) : (
                 todosGrifos.map((g, i) => (
                   <div
-                    key={g.id || i}
+                    key={`${g.refId}-${i}`}
                     className="card-historico"
                     style={{
                       borderLeft: `3px solid ${g.cor === 'amarelo' ? '#eab308' : g.cor === 'verde' ? '#16a34a' : g.cor === 'rosa' ? '#ec4899' : '#2563eb'}`,
@@ -1637,17 +1776,20 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                       }}
                     >
                       <strong style={{ fontSize: 11.5 }}>
-                        {g.autorAno} (pág. {g.pagina})
+                        {g.autorAno} {tr('(pág.', '(p.')} {g.pagina})
                       </strong>
                       <button
                         type="button"
                         className="btn pequeno secundario"
                         onClick={() =>
-                          inserirNoCaderno(`"${g.trecho}&quot; (${g.autorAno}, p. ${g.pagina})`)
+                          inserirNoCaderno(`"${g.trecho}" (${g.autorAno}, p. ${g.pagina})`)
                         }
-                        title="Insere este trecho citado na página do caderno"
+                        title={tr(
+                          'Insere este trecho citado na página do caderno',
+                          'Inserts this quoted excerpt into the notebook page'
+                        )}
                       >
-                        + Colar no Caderno
+                        {tr('+ Colar no Caderno', '+ Paste into Notebook')}
                       </button>
                     </div>
                     <p
@@ -1660,9 +1802,9 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                     >
                       &quot;{g.trecho}&quot;
                     </p>
-                    {g.nota && (
+                    {g.nota && !g.nota.includes(g.trecho) && (
                       <div style={{ fontSize: 11, color: 'var(--texto-suave)', marginTop: 2 }}>
-                        <strong>Nota:</strong> {g.nota}
+                        <strong>{tr('Nota:', 'Note:')}</strong> {g.nota}
                       </div>
                     )}
                   </div>
@@ -1685,9 +1827,15 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
             }}
           >
             <div>
-              <h4 style={{ margin: 0 }}>📥 PDFs Recentes na sua Pasta Downloads</h4>
+              <h4 style={{ margin: 0 }}>
+                {tr(
+                  '📥 PDFs Recentes na sua Pasta Downloads',
+                  '📥 Recent PDFs in your Downloads Folder'
+                )}
+              </h4>
               <p className="dica-texto" style={{ margin: '2px 0 0' }}>
-                Pasta monitorada: <code>{downloads.pasta || 'C:\\Users\\...\\Downloads'}</code>
+                {tr('Pasta monitorada:', 'Monitored folder:')}{' '}
+                <code>{downloads.pasta || 'C:\\Users\\...\\Downloads'}</code>
               </p>
             </div>
             <button
@@ -1695,25 +1843,30 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
               className="btn secundario"
               onClick={() => window.api.mendeley.listarPdfsDownloads().then(setDownloads)}
             >
-              🔄 Atualizar Pasta
+              {tr('🔄 Atualizar Pasta', '🔄 Refresh Folder')}
             </button>
           </div>
 
           <div className="lista-historico">
             {downloads.arquivos.length === 0 ? (
-              <p className="dica-texto">Nenhum PDF encontrado na pasta Downloads recentemente.</p>
+              <p className="dica-texto">
+                {tr(
+                  'Nenhum PDF encontrado na pasta Downloads recentemente.',
+                  'No recent PDFs found in the Downloads folder.'
+                )}
+              </p>
             ) : (
               downloads.arquivos.map((arq, i) => (
                 <div
                   key={i}
                   className="card-historico"
-                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                  style={{ flexDirection: 'row', alignItems: 'center' }}
                 >
                   <div>
                     <strong>📄 {arq.nome}</strong>
                     <div className="sub-meta">
-                      {(arq.tamanho / 1024 / 1024).toFixed(2)} MB · Modificado em{' '}
-                      {new Date(arq.mtime).toLocaleString('pt-BR')}
+                      {fmtNum((arq.tamanhoKb / 1024).toFixed(2))}{' '}
+                      {tr('MB · Modificado em', 'MB · Modified on')} {fmtData(arq.modificadoEm)}
                     </div>
                   </div>
                   <button
@@ -1721,10 +1874,17 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                     className="btn pequeno primario"
                     onClick={async () => {
                       await onImportarPdfs([arq.caminho], 'a_ler');
-                      avisar(`PDF "${arq.nome}&quot; importado para a Biblioteca!`, 'ok');
+                      avisar(
+                        tr(
+                          'PDF "{0}" importado para a Biblioteca!',
+                          'PDF "{0}" imported into the Library!',
+                          [arq.nome]
+                        ),
+                        'ok'
+                      );
                     }}
                   >
-                    + Importar para Biblioteca
+                    {tr('+ Importar para Biblioteca', '+ Import into Library')}
                   </button>
                 </div>
               ))
@@ -1737,16 +1897,28 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
       {aba === 'estatisticas' && (
         <div className="grade-2-painel">
           <div className="bloco-painel">
-            <h4>📊 Diagnóstico Temporal (Regra dos 5 Anos na Saúde)</h4>
+            <h4>
+              {tr(
+                '📊 Diagnóstico Temporal (Regra dos 5 Anos na Saúde)',
+                '📊 Time Diagnostics (5-Year Rule in Health)'
+              )}
+            </h4>
             <p className="dica-texto">
-              Em bancas de mestrado, doutorado e periódicos médicos de alto impacto, recomenda-se
-              que pelo menos <strong>60% a 70%</strong> das referências sejam dos últimos 5 anos.
+              {tr(
+                'Em bancas de mestrado, doutorado e periódicos médicos de alto impacto, recomenda-se que pelo menos',
+                'For master’s and doctoral committees and high-impact medical journals, it is recommended that at least'
+              )}{' '}
+              <strong>60% a 70%</strong>{' '}
+              {tr(
+                'das referências sejam dos últimos 5 anos.',
+                'of the references be from the last 5 years.'
+              )}
             </p>
             <div
               style={{
                 margin: '14px 0',
                 padding: 12,
-                background: 'var(--fundo)',
+                background: 'var(--bg)',
                 borderRadius: 8,
                 border: '1px solid var(--borda)',
               }}
@@ -1754,7 +1926,9 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
               <div
                 style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
               >
-                <span style={{ fontSize: 13, fontWeight: 700 }}>Atualidade do seu Acervo:</span>
+                <span style={{ fontSize: 13, fontWeight: 700 }}>
+                  {tr('Atualidade do seu Acervo:', 'How current your collection is:')}
+                </span>
                 <span
                   style={{
                     fontSize: 20,
@@ -1786,24 +1960,36 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
                 />
               </div>
               <span style={{ fontSize: 12, color: 'var(--texto-suave)' }}>
-                {stats.ultimos5} de {stats.comAno} obras com ano identificado foram publicadas nos
-                últimos 5 anos.
+                {stats.ultimos5} {tr('de', 'of')} {stats.comAno}{' '}
+                {tr(
+                  'obras com ano identificado foram publicadas nos últimos 5 anos.',
+                  'works with an identified year were published in the last 5 years.'
+                )}
               </span>
             </div>
 
-            <h5 style={{ margin: '14px 0 6px' }}>Distribuição por Ano de Publicação:</h5>
+            <h5 style={{ margin: '14px 0 6px' }}>
+              {tr('Distribuição por Ano de Publicação:', 'Distribution by Publication Year:')}
+            </h5>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {stats.anos.map(([anoKey, qtd]) => (
                 <span key={anoKey} className="pill-contagem">
-                  <strong>{anoKey}:</strong> {qtd} obras
+                  <strong>{anoKey}:</strong> {qtd} {tr('obras', 'works')}
                 </span>
               ))}
             </div>
           </div>
 
           <div className="bloco-painel">
-            <h4>🏛 Principais Periódicos e Autores mais Citados</h4>
-            <h5 style={{ margin: '8px 0 4px' }}>Top Revistas / Fontes:</h5>
+            <h4>
+              {tr(
+                '🏛 Principais Periódicos e Autores mais Citados',
+                '🏛 Main Journals and Most Cited Authors'
+              )}
+            </h4>
+            <h5 style={{ margin: '8px 0 4px' }}>
+              {tr('Top Revistas / Fontes:', 'Top Journals / Sources:')}
+            </h5>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               {stats.periodicos.map(([per, n]) => (
                 <div
@@ -1825,7 +2011,9 @@ export default function MendeleyExtras({ refs, onImportarCsl, onImportarPdfs }) 
               ))}
             </div>
 
-            <h5 style={{ margin: '14px 0 4px' }}>Top Autores no seu Acervo:</h5>
+            <h5 style={{ margin: '14px 0 4px' }}>
+              {tr('Top Autores no seu Acervo:', 'Top Authors in your Collection:')}
+            </h5>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {stats.autores.map(([aut, n]) => (
                 <span key={aut} className="pill-contagem">

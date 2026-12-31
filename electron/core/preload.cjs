@@ -52,8 +52,6 @@ contextBridge.exposeInMainWorld('api', {
     robSugerir: (opts) => chamar('bib:robSugerir', opts),
     robConfirmar: (opts) => chamar('bib:robConfirmar', opts),
     robHistorico: () => chamar('bib:robHistorico'),
-    iniciarWatcher: () => chamar('bib:iniciarWatcher'),
-    pararWatcher: () => chamar('bib:pararWatcher'),
     detectarNovosPDFs: () => chamar('bib:detectarNovosPDFs'),
     aoAtualizar: (cb) => {
       const fn = () => cb();
@@ -182,5 +180,10 @@ contextBridge.exposeInMainWorld('api', {
   updater: {
     verificar: () => chamar('updater:verificar'),
     baixarInstalar: () => chamar('updater:baixarInstalar'),
+    aoProgresso: (cb) => {
+      const fn = (_e, info) => cb(info);
+      ipcRenderer.on('updater:progresso', fn);
+      return () => ipcRenderer.removeListener('updater:progresso', fn);
+    },
   },
 });

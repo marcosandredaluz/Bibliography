@@ -291,7 +291,7 @@ function anexarParametrosNcbi(url, opcoes = {}) {
   }
 }
 
-async function buscarJson(url, opcoes = {}) {
+async function buscarJson(url, opcoes = {}, jaRepetiu = false) {
   const mailto = obterMailtoPolite(opcoes);
   const urlFinal = anexarParametrosNcbi(url, opcoes);
   const headers = {
@@ -316,6 +316,12 @@ async function buscarJson(url, opcoes = {}) {
   try {
     const res = await fetch(urlFinal, { headers, signal: ctrl.signal });
     if (res.status === 429) {
+      const espera = Number(res.headers.get('retry-after')) || 2;
+      if (!jaRepetiu && espera <= 5) {
+        clearTimeout(t);
+        await new Promise((r) => setTimeout(r, espera * 1000));
+        return await buscarJson(url, opcoes, true);
+      }
       throw new Error('Limite temporário de requisições da API atingido (HTTP 429).');
     }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

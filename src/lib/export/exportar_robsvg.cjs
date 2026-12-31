@@ -18,16 +18,15 @@
  *   - Degradação elegante: sem exceções quando canvas não existe.
  */
 
+const ESCALA_PNG = 3; // nitidez para impressão
+
 function serializarSvg(elemento) {
   if (!elemento) return '';
-  // eslint-disable-next-line no-underscore-dangle
-  if (typeof elemento.outerHTML === 'string') {
-    return elemento.outerHTML;
-  }
-  if (typeof XMLSerializer !== 'undefined' && elemento instanceof Element) {
-    return new XMLSerializer().serializeToString(elemento);
-  }
-  return String(elemento);
+  const texto = typeof elemento.outerHTML === 'string' ? elemento.outerHTML : String(elemento);
+  // Dentro da página o SVG dispensa o xmlns; num arquivo ou imagem ele é obrigatório
+  return /^<svg[^>]*\sxmlns=/.test(texto)
+    ? texto
+    : texto.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
 }
 
 function gerarDownloadUrl(conteudo, mimeType) {
@@ -47,22 +46,29 @@ async function exportarPng(svgString, width, height) {
   // No navegador: renderiza SVG em <canvas> e exporta PNG.
   if (typeof document !== 'undefined' && typeof HTMLCanvasElement !== 'undefined') {
     try {
+      const largura = Number(width) || 300;
+      const altura = Number(height) || 200;
       const canvas = document.createElement('canvas');
-      canvas.width = Number(width) || 300;
-      canvas.height = Number(height) || 200;
+      canvas.width = largura * ESCALA_PNG;
+      canvas.height = altura * ESCALA_PNG;
       const ctx = canvas.getContext('2d');
       if (!ctx) {
         return { ok: false, erro: 'contexto 2D do canvas indisponível' };
       }
 
       const img = new Image();
-      const dataUrl = `data:image/svg+xml;base64,${Buffer.from(svgString).toString('base64')}`;
+      const comMedidas = svgString.replace(
+        /^<svg([^>]*?)\swidth="[^"]*"/,
+        `<svg$1 width="${largura}" height="${altura}"`
+      );
       await new Promise((resolve, reject) => {
         img.onload = resolve;
         img.onerror = reject;
-        img.src = dataUrl;
+        img.src = gerarDownloadUrl(comMedidas, 'image/svg+xml');
       });
 
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       const pngDataUrl = canvas.toDataURL('image/png');
       return { ok: true, dataUrl: pngDataUrl };

@@ -1,7 +1,7 @@
 // Módulo de atualização via GitHub Releases
 // Permite verificar, baixar e instalar novas versões do app diretamente do GitHub
 
-const { app, dialog, shell } = require('electron');
+const { app, dialog } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
@@ -12,8 +12,7 @@ const REPO_OWNER = 'marcosandredaluz';
 const REPO_NAME = 'Bibliography';
 const GITHUB_API_URL = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`;
 
-// Versão atual do app (deve corresponder ao package.json)
-const VERSAO_ATUAL = '1.2.1';
+const VERSAO_ATUAL = require('../../package.json').version;
 
 // Cabeçalhos padrão para requisições GitHub
 const GITHUB_HEADERS = {
@@ -78,10 +77,11 @@ function downloadFile(url, destPath, onProgress, saltos = 5) {
       }
       const totalBytes = parseInt(res.headers['content-length'] || '0', 10);
       let receivedBytes = 0;
+      let ultimo = 0;
       res.on('data', (chunk) => {
         receivedBytes += chunk.length;
-        if (totalBytes > 0)
-          onProgress?.('baixando', Math.round((receivedBytes / totalBytes) * 100));
+        const pct = totalBytes > 0 ? Math.floor((receivedBytes / totalBytes) * 100) : 0;
+        if (pct !== ultimo) onProgress?.('baixando', (ultimo = pct));
       });
       pipeline(res, fs.createWriteStream(destPath), (err) =>
         err ? falhar(err) : resolve({ path: destPath, size: receivedBytes })
@@ -243,8 +243,7 @@ async function baixarInstalarAtualizacao(onProgress) {
 
   // Pasta temporária para download
   const tempDir = app.getPath('temp');
-  const installerName = info.nomeAsset || `Bibliografia-Setup-${info.versaoNova}.exe`;
-  const installerPath = path.join(tempDir, installerName);
+  const installerPath = path.join(tempDir, path.basename(info.nomeAsset));
 
   try {
     // Baixa o instalador
@@ -302,6 +301,4 @@ module.exports = {
   VERSAO_ATUAL,
   compararVersoes,
   conferirSha256,
-  // Aliases compatíveis com main.cjs
-  verificarBaixarEInstalar: baixarInstalarAtualizacao,
 };

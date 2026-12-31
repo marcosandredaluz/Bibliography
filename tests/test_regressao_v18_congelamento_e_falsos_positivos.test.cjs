@@ -2,10 +2,16 @@
 
 const assert = require('assert');
 const { auditarPareamentoSimbolico } = require('./../electron/audit/engines/symbolic_guardian.cjs');
-const { auditarFigurasETabelasDoManuscrito } = require('../electron/analysis/academic/figuras_tabelas_auditor.cjs');
+const {
+  auditarFigurasETabelasDoManuscrito,
+} = require('../electron/analysis/academic/figuras_tabelas_auditor.cjs');
 const { gerarHtmlLaudoPericial } = require('../electron/utils/laudo_pericial_generator.cjs');
-const { reconciliarIntraDocumento } = require('../electron/analysis/document/intra_doc_reconciler.cjs');
-const { auditarEstilometriaDoManuscrito } = require('../electron/analysis/academic/estilometria_academica.cjs');
+const {
+  reconciliarIntraDocumento,
+} = require('../electron/analysis/document/intra_doc_reconciler.cjs');
+const {
+  auditarEstilometriaDoManuscrito,
+} = require('../electron/analysis/academic/estilometria_academica.cjs');
 const semanticOnnx = require('../electron/search/semantic_onnx.cjs');
 
 async function run() {

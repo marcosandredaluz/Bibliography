@@ -173,13 +173,19 @@ async function executar() {
 
       // 5. Hardening CORS & DNS Rebinding: aceita origem local e bloqueia origem externa com 403
       const rLocalCors = await fetch(`http://127.0.0.1:${portReal}/api/word/ping`, {
-        headers: { Origin: 'http://127.0.0.1:5173' },
+        headers: { Origin: `http://127.0.0.1:${portReal}` },
       });
       assert.strictEqual(rLocalCors.status, 200);
       assert.strictEqual(
         rLocalCors.headers.get('access-control-allow-origin'),
-        'http://127.0.0.1:5173'
+        `http://127.0.0.1:${portReal}`
       );
+
+      // Outra página em localhost não é o painel
+      const rOutraPorta = await fetch(`http://127.0.0.1:${portReal}/api/word/ping`, {
+        headers: { Origin: 'http://127.0.0.1:5173' },
+      });
+      assert.strictEqual(rOutraPorta.status, 403);
 
       const rEvilCors = await fetch(`http://127.0.0.1:${portReal}/api/word/ping`, {
         headers: { Origin: 'https://malicioso.exemplo.com' },

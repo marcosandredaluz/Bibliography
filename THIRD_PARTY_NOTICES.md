@@ -14,7 +14,7 @@ As declared in [`package.json`](package.json):
 | **Electron** & **electron-builder** | Cross-platform desktop shell & Windows NSIS packaging | Open Source (MIT) |
 | **React** & **Vite** | Frontend SPA rendering and production bundling | Open Source (MIT) |
 | **PDF.js** (`pdfjs-dist`) & **pdf-parse** | Client & Node local PDF text/layout extraction | Open Source (Apache-2.0 / MIT) |
-| **mammoth** | `.docx` document conversion & structural inspection | Open Source (BSD-2-Clause) |
+| **JSZip** (`jszip`) | `.docx` and submission package reading & writing | Open Source (MIT) |
 | **Citation.js** (`@citation-js/core`), **citeproc-js** (`citeproc`), **CSL Styles** (`citation-style-language/styles`) | Deterministic CSL-JSON parsing and formatting across 2,800+ citation styles | Open Source (MIT / CPAL / CC-BY-SA) |
 | **Transformers.js** (`@huggingface/transformers`) | Local ONNX multilingual semantic inference (`Xenova/paraphrase-multilingual-MiniLM-L12-v2`) | Open Source (Apache-2.0) |
 | **Google Diff Match Patch** (`diff-match-patch`) | Exact span comparison and literal overlap matching | Open Source (Apache-2.0) |

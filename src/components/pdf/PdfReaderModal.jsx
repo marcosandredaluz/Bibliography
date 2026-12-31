@@ -31,7 +31,7 @@ export default function PdfReaderModal({
   emAba = false,
 }) {
   const avisar = useAviso();
-  const { ehEn, tr } = useI18n();
+  const { tr } = useI18n();
   const canvasRef = useRef(null);
   const containerPaginaRef = useRef(null);
   const textLayerRef = useRef(null);
@@ -104,6 +104,7 @@ export default function PdfReaderModal({
   useEffect(() => {
     if (!docPdf || !canvasRef.current) return;
     let cancelado = false;
+    let desenho = null;
     (async () => {
       try {
         const pag = await docPdf.getPage(paginaAtual);
@@ -113,7 +114,9 @@ export default function PdfReaderModal({
         const ctx = canvas.getContext('2d');
         canvas.width = vp.width;
         canvas.height = vp.height;
-        await pag.render({ canvasContext: ctx, viewport: vp }).promise;
+        desenho = pag.render({ canvasContext: ctx, viewport: vp });
+        await desenho.promise;
+        if (cancelado) return;
 
         // Renderizar camada de texto sobre o canvas para permitir seleção nativa no PDF
         if (textLayerRef.current) {
@@ -137,11 +140,13 @@ export default function PdfReaderModal({
           }
         }
       } catch (err) {
-        console.error('Erro ao renderizar página do PDF:', err);
+        if (!cancelado) console.error('Erro ao renderizar página do PDF:', err);
       }
     })();
     return () => {
       cancelado = true;
+      // Libera o canvas para a próxima página ou zoom
+      desenho?.cancel();
     };
   }, [docPdf, paginaAtual, escala]);
 
@@ -166,9 +171,6 @@ export default function PdfReaderModal({
         left: 0,
         top: 0,
       };
-      const scrollWrap = containerPaginaRef.current?.parentElement;
-      const wrapScrollTop = scrollWrap ? scrollWrap.scrollTop : 0;
-      const wrapScrollLeft = scrollWrap ? scrollWrap.scrollLeft : 0;
 
       const posX = Math.max(10, rect.left - containerRect.left + rect.width / 2 - 110);
       const posY = Math.max(10, rect.top - containerRect.top - 46);
@@ -204,7 +206,13 @@ export default function PdfReaderModal({
   const adicionarGrifo = async (e) => {
     if (e) e.preventDefault();
     if (!novoTrecho.trim()) {
-      avisar('Selecione primeiro o trecho do artigo direto no PDF!', 'erro');
+      avisar(
+        tr(
+          'Selecione primeiro o trecho do artigo direto no PDF!',
+          'First select the article excerpt directly in the PDF!'
+        ),
+        'erro'
+      );
       return;
     }
     const item = {
@@ -230,8 +238,11 @@ export default function PdfReaderModal({
     }
     avisar(
       marcarCitado
-        ? 'Trecho salvo no Resumo de Comentários e marcado como Citado!'
-        : 'Grifo e comentário salvos com sucesso!',
+        ? tr(
+            'Trecho salvo no Resumo de Comentários e marcado como Citado!',
+            'Excerpt saved to the Comments Summary and marked as Cited!'
+          )
+        : tr('Grifo e comentário salvos com sucesso!', 'Highlight and comment saved!'),
       'ok'
     );
   };
@@ -239,7 +250,7 @@ export default function PdfReaderModal({
   const removerGrifo = async (id) => {
     const novaLista = grifos.filter((x) => x.id !== id);
     await salvarListaGrifos(novaLista);
-    avisar('Grifo removido!', 'ok');
+    avisar(tr('Grifo removido!', 'Highlight removed!'), 'ok');
   };
 
   const alternarCitadoGrifo = async (g) => {
@@ -252,16 +263,28 @@ export default function PdfReaderModal({
   const copiarCitacaoDireta = (g) => {
     const aut = (autoresResumo(refItem.csl) || 'AUTOR').toUpperCase();
     const a = ano(refItem.csl) || 's.d.';
-    const texto = `"${g.trecho}&quot; (${aut}, ${a}, p. ${g.pagina})`;
+    const texto = `"${g.trecho}" (${aut}, ${a}, p. ${g.pagina})`;
     window.api.sistema.copiarTexto(texto);
     onAtualizarRef(refItem.id, { status: 'citada' });
-    avisar('Citação direta copiada e referência marcada como Citada!', 'ok');
+    avisar(
+      tr(
+        'Citação direta copiada e referência marcada como Citada!',
+        'Direct quote copied and reference marked as Cited!'
+      ),
+      'ok'
+    );
   };
 
   // Gerar e copiar resumo consolidado completo de comentários e grifos para o Word
   const copiarResumoCompletoWord = () => {
     if (grifos.length === 0) {
-      avisar('Nenhum grifo ou comentário registrado neste PDF ainda.', 'erro');
+      avisar(
+        tr(
+          'Nenhum grifo ou comentário registrado neste PDF ainda.',
+          'No highlights or comments in this PDF yet.'
+        ),
+        'erro'
+      );
       return;
     }
     const tit = semHtml(refItem.csl?.title) || 'Artigo';
@@ -283,7 +306,7 @@ export default function PdfReaderModal({
     grifosOrdenados.forEach((g, idx) => {
       const infoCor = CORES_GRIFO.find((c) => c.id === g.cor) || CORES_GRIFO[0];
       texto += `[${idx + 1}] PÁGINA ${g.pagina} — ${infoCor.badge} ${infoCor.nome.toUpperCase()}\n`;
-      texto += `Trecho original: "${g.trecho}&quot;\n`;
+      texto += `Trecho original: "${g.trecho}"\n`;
       if (g.nota) {
         texto += `💬 Comentário / Paráfrase: ${g.nota}\n`;
       }
@@ -297,20 +320,26 @@ export default function PdfReaderModal({
     });
 
     window.api.sistema.copiarTexto(texto);
-    avisar('Resumo consolidado copiado! Basta colar (Ctrl+V) no Word ou Bloco de Notas.', 'ok');
+    avisar(
+      tr(
+        'Resumo consolidado copiado! Basta colar (Ctrl+V) no Word ou Bloco de Notas.',
+        'Consolidated summary copied! Just paste it (Ctrl+V) into Word or Notepad.'
+      ),
+      'ok'
+    );
   };
 
   // Salvar resumo de comentários diretamente nas notas de fichamento da obra
   const salvarResumoNoFichamento = () => {
     if (grifos.length === 0) {
-      avisar('Nenhum grifo para transferir.', 'erro');
+      avisar(tr('Nenhum grifo para transferir.', 'No highlights to transfer.'), 'erro');
       return;
     }
     const grifosOrdenados = [...grifos].sort((x, y) => x.pagina - y.pagina);
     const blocos = grifosOrdenados
       .map((g) => {
         const infoCor = CORES_GRIFO.find((c) => c.id === g.cor) || CORES_GRIFO[0];
-        return `[p. ${g.pagina} · ${infoCor.nome}] "${g.trecho}&quot;${g.nota ? `\n💬 ${g.nota}` : ''}${g.ondeCitei ? `\n📍 ${g.ondeCitei}` : ''}`;
+        return `[p. ${g.pagina} · ${infoCor.nome}] "${g.trecho}"${g.nota ? `\n💬 ${g.nota}` : ''}${g.ondeCitei ? `\n📍 ${g.ondeCitei}` : ''}`;
       })
       .join('\n\n');
 
@@ -322,7 +351,13 @@ export default function PdfReaderModal({
       notas: novasNotas,
       status: refItem.status === 'a_ler' ? 'consultada' : refItem.status,
     });
-    avisar('Resumo de comentários salvo nas Notas de Fichamento da obra!', 'ok');
+    avisar(
+      tr(
+        'Resumo de comentários salvo nas Notas de Fichamento da obra!',
+        'Comments summary saved to this work’s reading notes!'
+      ),
+      'ok'
+    );
   };
 
   // Grifos filtrados para o índice
@@ -385,17 +420,17 @@ export default function PdfReaderModal({
               className="btn secundario pequeno"
               onClick={() => setEscala((e) => Math.max(0.75, e - 0.15))}
             >
-              Zoom −
+              {tr('Zoom −', 'Zoom −')}
             </button>
             <button
               className="btn secundario pequeno"
               onClick={() => setEscala((e) => Math.min(2.5, e + 0.15))}
             >
-              Zoom ＋
+              {tr('Zoom ＋', 'Zoom ＋')}
             </button>
             <button
               className="btn secundario pequeno"
-              onClick={() => window.api.bib.abrirPdfExterno(refItem.id)}
+              onClick={() => window.api.bib.abrirPdf(refItem.id)}
               title={tr(
                 'Abrir no Adobe Acrobat, Edge ou navegador padrão',
                 'Open in Adobe Acrobat, Edge, or default browser'
@@ -405,7 +440,7 @@ export default function PdfReaderModal({
             </button>
             <button
               className="btn secundario pequeno"
-              onClick={() => window.api.bib.mostrarArquivo(refItem.id)}
+              onClick={() => window.api.bib.mostrarPdf(refItem.id)}
               title={tr('Abrir pasta onde o PDF está salvo', 'Open folder where PDF is saved')}
             >
               📁 {tr('Mostrar na pasta', 'Show in folder')}
@@ -440,7 +475,7 @@ export default function PdfReaderModal({
                   onClick={(e) => e.stopPropagation()}
                 >
                   <span style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', marginRight: 4 }}>
-                    Grifar com:
+                    {tr('Grifar com:', 'Highlight with:')}
                   </span>
                   {CORES_GRIFO.map((c) => (
                     <button
@@ -448,7 +483,10 @@ export default function PdfReaderModal({
                       type="button"
                       className="btn-cor-rapida"
                       style={{ background: c.cor }}
-                      title={`${c.badge} ${c.nome} (clique para aplicar)`}
+                      title={tr('{0} {1} (clique para aplicar)', '{0} {1} (click to apply)', [
+                        c.badge,
+                        tr(c.nome, c.nomeEn),
+                      ])}
                       onClick={() => selecionarCorEComentar(c.id)}
                     />
                   ))}
@@ -458,9 +496,12 @@ export default function PdfReaderModal({
                     onClick={() => {
                       adicionarGrifo();
                     }}
-                    title="Salvar imediatamente no Resumo de Comentários"
+                    title={tr(
+                      'Salvar imediatamente no Resumo de Comentários',
+                      'Save to the Comments Summary right away'
+                    )}
                   >
-                    ✔ Salvar
+                    {tr('✔ Salvar', '✔ Save')}
                   </button>
                 </div>
               )}
@@ -470,7 +511,11 @@ export default function PdfReaderModal({
             {textoPagina && (
               <details className="texto-extraido-box" style={{ marginTop: 16 }}>
                 <summary style={{ cursor: 'pointer', fontSize: 12, color: '#94a3b8' }}>
-                  Ver texto extraído desta página em texto simples ({textoPagina.length} caracteres)
+                  {tr(
+                    'Ver texto extraído desta página em texto simples (',
+                    'View the text extracted from this page as plain text ('
+                  )}
+                  {textoPagina.length} {tr('caracteres)', 'characters)')}
                 </summary>
                 <pre
                   onMouseUp={() => {
@@ -486,7 +531,9 @@ export default function PdfReaderModal({
 
           {/* Lado Direito: Formulário de Grifo/Comentário + Resumo com Índice */}
           <aside className="leitor-lateral-grifos">
-            <h4>Grifos e Anotações (pág. {paginaAtual})</h4>
+            <h4>
+              {tr('Grifos e Anotações (pág.', 'Highlights and Notes (p.')} {paginaAtual})
+            </h4>
 
             <form onSubmit={adicionarGrifo} className="form-grifo">
               <div className="seletor-cores-grifo">
@@ -497,9 +544,9 @@ export default function PdfReaderModal({
                     className={`pill-cor ${corAtiva === c.id ? 'ativa' : ''}`}
                     style={{ background: c.cor }}
                     onClick={() => setCorAtiva(c.id)}
-                    title={c.nome}
+                    title={tr(c.nome, c.nomeEn)}
                   >
-                    {c.badge} {c.nome}
+                    {c.badge} {tr(c.nome, c.nomeEn)}
                   </button>
                 ))}
               </div>
@@ -508,7 +555,10 @@ export default function PdfReaderModal({
                 rows={3}
                 value={novoTrecho}
                 onChange={(e) => setNovoTrecho(e.target.value)}
-                placeholder="Selecione o texto direto no PDF (ou cole aqui o trecho citado)…"
+                placeholder={tr(
+                  'Selecione o texto direto no PDF (ou cole aqui o trecho citado)…',
+                  'Select the text directly in the PDF (or paste the quoted excerpt here)…'
+                )}
               />
 
               <textarea
@@ -516,7 +566,10 @@ export default function PdfReaderModal({
                 rows={2}
                 value={novaNota}
                 onChange={(e) => setNovaNota(e.target.value)}
-                placeholder="Como você reescreveu / paráfrase ou comentário pessoal…"
+                placeholder={tr(
+                  'Como você reescreveu / paráfrase ou comentário pessoal…',
+                  'How you rephrased it / paraphrase or personal comment…'
+                )}
               />
 
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -524,7 +577,10 @@ export default function PdfReaderModal({
                   style={{ flex: 1 }}
                   value={ondeCitei}
                   onChange={(e) => setOndeCitei(e.target.value)}
-                  placeholder="Onde usou no Word? (ex.: Introdução §3)"
+                  placeholder={tr(
+                    'Onde usou no Word? (ex.: Introdução §3)',
+                    'Where was it used in Word? (e.g., Introduction §3)'
+                  )}
                 />
                 <label className="checkbox-rotulo" style={{ fontSize: 11, whiteSpace: 'nowrap' }}>
                   <input
@@ -532,12 +588,12 @@ export default function PdfReaderModal({
                     checked={marcarCitado}
                     onChange={(e) => setMarcarCitado(e.target.checked)}
                   />
-                  ✔ Trecho citado
+                  {tr('✔ Trecho citado', '✔ Cited excerpt')}
                 </label>
               </div>
 
               <button type="submit" className="btn primario pequeno">
-                + Salvar trecho da pág. {paginaAtual}
+                {tr('+ Salvar trecho da pág.', '+ Save excerpt from p.')} {paginaAtual}
               </button>
             </form>
 
@@ -547,7 +603,8 @@ export default function PdfReaderModal({
                 style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
               >
                 <h4 style={{ margin: 0, fontSize: 13 }}>
-                  📑 Resumo &amp; Índice ({grifos.length})
+                  {tr('📑 Resumo & Índice (', '📑 Summary & Index (')}
+                  {grifos.length})
                 </h4>
               </div>
 
@@ -558,18 +615,25 @@ export default function PdfReaderModal({
                   className="btn secundario pequeno"
                   onClick={copiarResumoCompletoWord}
                   disabled={grifos.length === 0}
-                  title="Copiar todos os comentários e grifos organizados por página para colar no Word"
+                  title={tr(
+                    'Copiar todos os comentários e grifos organizados por página para colar no Word',
+                    'Copy all comments and highlights, organized by page, to paste into Word'
+                  )}
                 >
-                  <Icone nome="copy" tam={13} /> Copiar Resumo de Comentários (Word)
+                  <Icone nome="copy" tam={13} />{' '}
+                  {tr('Copiar Resumo de Comentários (Word)', 'Copy Comments Summary (Word)')}
                 </button>
                 <button
                   type="button"
                   className="btn secundario pequeno"
                   onClick={salvarResumoNoFichamento}
                   disabled={grifos.length === 0}
-                  title="Transferir todo o resumo de leitura para as Notas de Fichamento da obra"
+                  title={tr(
+                    'Transferir todo o resumo de leitura para as Notas de Fichamento da obra',
+                    'Transfer the whole reading summary to this work’s reading notes'
+                  )}
                 >
-                  📝 Inserir no Fichamento da Obra
+                  {tr('📝 Inserir no Fichamento da Obra', '📝 Insert into Reading Notes')}
                 </button>
               </div>
 
@@ -581,7 +645,8 @@ export default function PdfReaderModal({
                     className={`btn-chip-filtro ${filtroIndice === 'todos' ? 'ativo' : ''}`}
                     onClick={() => setFiltroIndice('todos')}
                   >
-                    Todos ({grifos.length})
+                    {tr('Todos (', 'All (')}
+                    {grifos.length})
                   </button>
                   {CORES_GRIFO.map((c) => {
                     const count = grifos.filter((g) => g.cor === c.id).length;
@@ -606,8 +671,14 @@ export default function PdfReaderModal({
                 {grifosFiltrados.length === 0 ? (
                   <p className="dica-texto" style={{ textAlign: 'center', padding: '12px 0' }}>
                     {grifos.length === 0
-                      ? 'Nenhum grifo salvo neste PDF ainda. Selecione qualquer frase no PDF ao lado para grifar!'
-                      : 'Nenhum grifo encontrado com esta cor.'}
+                      ? tr(
+                          'Nenhum grifo salvo neste PDF ainda. Selecione qualquer frase no PDF ao lado para grifar!',
+                          'No highlights saved in this PDF yet. Select any sentence in the PDF beside to highlight it!'
+                        )
+                      : tr(
+                          'Nenhum grifo encontrado com esta cor.',
+                          'No highlights found in this color.'
+                        )}
                   </p>
                 ) : (
                   grifosFiltrados.map((g) => {
@@ -626,12 +697,14 @@ export default function PdfReaderModal({
                               setPaginaAtual(g.pagina);
                               setBarraFlutuante({ visivel: false, x: 0, y: 0, trecho: '' });
                             }}
-                            title={`Ir para a página ${g.pagina} no PDF`}
+                            title={tr('Ir para a página {0} no PDF', 'Go to page {0} of the PDF', [
+                              g.pagina,
+                            ])}
                           >
-                            Pág. {g.pagina} ↗
+                            {tr('Pág.', 'P.')} {g.pagina} ↗
                           </button>
                           <span style={{ fontSize: 11, fontWeight: 600, color: '#64748b' }}>
-                            {infoCor.badge} {infoCor.nome}
+                            {infoCor.badge} {tr(infoCor.nome, infoCor.nomeEn)}
                           </span>
                         </div>
 
@@ -639,13 +712,13 @@ export default function PdfReaderModal({
 
                         {g.nota && (
                           <div className="comentario-destaque">
-                            <strong>💬 Comentário:</strong> {g.nota}
+                            <strong>{tr('💬 Comentário:', '💬 Comment:')}</strong> {g.nota}
                           </div>
                         )}
 
                         {g.ondeCitei && (
                           <p style={{ fontSize: 11, color: '#0284c7', margin: '2px 0' }}>
-                            📍 No Word: <strong>{g.ondeCitei}</strong>
+                            {tr('📍 No Word:', '📍 In Word:')} <strong>{g.ondeCitei}</strong>
                           </p>
                         )}
 
@@ -654,23 +727,31 @@ export default function PdfReaderModal({
                             type="button"
                             className="btn secundario pequeno"
                             onClick={() => copiarCitacaoDireta(g)}
-                            title="Copiar citação com página já formatada para o Word"
+                            title={tr(
+                              'Copiar citação com página já formatada para o Word',
+                              'Copy a page-numbered citation ready for Word'
+                            )}
                           >
-                            <Icone nome="copy" tam={11} /> Citar c/ pág.
+                            <Icone nome="copy" tam={11} /> {tr('Citar c/ pág.', 'Cite w/ page')}
                           </button>
                           <button
                             type="button"
                             className="btn secundario pequeno"
                             onClick={() => alternarCitadoGrifo(g)}
-                            title="Alternar se o trecho foi utilizado no texto"
+                            title={tr(
+                              'Alternar se o trecho foi utilizado no texto',
+                              'Toggle whether the excerpt was used in the text'
+                            )}
                           >
-                            {g.citadoNoTexto ? '✔ Citado' : 'Marcar citado'}
+                            {g.citadoNoTexto
+                              ? tr('✔ Citado', '✔ Cited')
+                              : tr('Marcar citado', 'Mark as cited')}
                           </button>
                           <button
                             type="button"
                             className="btn-icone"
                             onClick={() => removerGrifo(g.id)}
-                            title="Excluir este grifo"
+                            title={tr('Excluir este grifo', 'Delete this highlight')}
                             style={{ color: '#ef4444', marginLeft: 'auto' }}
                           >
                             <Icone nome="trash" tam={12} />

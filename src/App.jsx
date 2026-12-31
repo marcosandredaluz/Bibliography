@@ -1,19 +1,26 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   STATUS,
-  TIPOS,
   statusPorId,
   rotuloStatus,
-  tipoPorId,
   autoresResumo,
   ano,
   semHtml,
   normalizar,
   textoDeBusca,
+  textoPdfDeBusca,
 } from './lib/parsers/csl.js';
 import { analisarPdf } from './lib/parsers/pdf.js';
 import { I18nProvider, useI18n, IDIOMAS_INTERFACE } from './i18n.jsx';
-import { Icone, ProvedorAvisos, Modal, Vazio, useAviso } from './components/ui.jsx';
+import {
+  Icone,
+  ProvedorAvisos,
+  Modal,
+  Vazio,
+  SeletorIdioma,
+  useAviso,
+  porTeclado,
+} from './components/ui.jsx';
 import ReferenceDetail from './components/modals/ReferenceDetail.jsx';
 import QuickAddModal from './components/modals/QuickAddModal.jsx';
 import SearchHub from './components/search/SearchHub.jsx';
@@ -22,7 +29,7 @@ import { WordHubView, PrismaAndScreeningView } from './components/word/WordAndPr
 import WordQuickCitatorModal from './components/modals/WordQuickCitatorModal.jsx';
 import ReverseAuditView from './components/audit/ReverseAuditView.jsx';
 import MendeleyExtras from './components/word/MendeleyExtras.jsx';
-import HelpGuideView, { TutorialEtapa } from './components/sistema/HelpGuideView.jsx';
+import HelpGuideView from './components/sistema/HelpGuideView.jsx';
 import { SystemVersionModal } from './components/sistema/SystemVersionModal.jsx';
 
 const ICONE_TIPO = {
@@ -38,8 +45,9 @@ const ICONE_TIPO = {
   dataset: '📊',
 };
 
+const VALIDOS = IDIOMAS_INTERFACE.map((i) => i.id);
+
 export default function App() {
-  const VALIDOS = ['pt-BR', 'pt-PT', 'en', 'es', 'fr'];
   const [idiomaUi, setIdiomaUi] = useState(() => {
     try {
       const salvo = localStorage.getItem('bib_idioma_ui');
@@ -50,18 +58,7 @@ export default function App() {
   });
 
   const atualizarIdiomaUi = async (novo) => {
-    const val =
-      novo === 'en'
-        ? 'en'
-        : novo === 'pt-BR'
-          ? 'pt-BR'
-          : novo === 'pt-PT'
-            ? 'pt-PT'
-            : novo === 'es'
-              ? 'es'
-              : novo === 'fr'
-                ? 'fr'
-                : 'pt-BR';
+    const val = VALIDOS.includes(novo) ? novo : 'pt-BR';
     setIdiomaUi(val);
     try {
       localStorage.setItem('bib_idioma_ui', val);
@@ -89,7 +86,7 @@ export default function App() {
 
 function ConteudoApp({ aoSincronizarIdiomaCfg }) {
   const avisar = useAviso();
-  const { idioma, ehEn, t, tr, alternarIdioma, mudarIdioma } = useI18n();
+  const { idioma, t, tr, mudarIdioma } = useI18n();
   const [cfg, setCfg] = useState(null);
   const [bib, setBib] = useState(null);
   const [estilos, setEstilos] = useState([]);
@@ -141,7 +138,6 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
   const [pastaBaseNovoProjeto, setPastaBaseNovoProjeto] = useState('');
   const [menuAcoesRapidas, setMenuAcoesRapidas] = useState(false);
   const [atualizandoArtigos, setAtualizandoArtigos] = useState(false);
-  const barraAbasRef = useRef(null);
 
   // Controle de execução da Auditoria Reversa em segundo plano (evita interrupção acidental)
   const [auditoriaEmExecucao, setAuditoriaEmExecucao] = useState(false);
@@ -149,31 +145,13 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
   const confirmarSePodeTrocarProjeto = () => {
     if (auditoriaEmExecucao) {
       return window.confirm(
-        '⚠️ ATENÇÃO: Auditoria em andamento!\n\nUma verificação de manuscrito está em execução neste projeto.\nSe você trocar ou criar outro projeto agora, a auditoria atual será interrompida.\n\nDeseja realmente trocar de projeto?'
+        tr(
+          '⚠️ ATENÇÃO: Auditoria em andamento!\n\nUma verificação de manuscrito está em execução neste projeto.\nSe você trocar ou criar outro projeto agora, a auditoria atual será interrompida.\n\nDeseja realmente trocar de projeto?',
+          '⚠️ WARNING: audit in progress!\n\nA manuscript check is running in this project.\nIf you switch to or create another project now, the current audit will be interrupted.\n\nDo you really want to switch projects?'
+        )
       );
     }
     return true;
-  };
-
-  // Cockpit de Início Rápido na Tela Inicial (persistência de estado recolhido/expandido)
-  const [mostrarCockpit, setMostrarCockpit] = useState(() => {
-    try {
-      const s = localStorage.getItem('bib_mostrar_cockpit');
-      return s !== '0';
-    } catch {
-      return true;
-    }
-  });
-  const alternarCockpit = () => {
-    setMostrarCockpit((v) => {
-      const novo = !v;
-      try {
-        localStorage.setItem('bib_mostrar_cockpit', novo ? '1' : '0');
-      } catch {
-        /* ignorado propositalmente */
-      }
-      return novo;
-    });
   };
 
   // Definição e isolamento do estado da Auditoria Reversa por projeto
@@ -235,18 +213,26 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     autor: '14%',
     ano: 48,
     periodico: '13%',
-    nivel: 84,
+    nivel: 160,
     status: 102,
-    pdf: 74,
+    pdf: 88,
   };
   const [largurasColunas, setLargurasColunas] = useState(() => {
     try {
       const salvo = JSON.parse(localStorage.getItem('bib_larguras_colunas_v3') || 'null');
+      // Larguras-padrão antigas, que cortavam a nota e o botão da pasta
+      if (salvo?.nivel === 84) delete salvo.nivel;
+      if (salvo?.pdf === 74) delete salvo.pdf;
       return salvo ? { ...PADRAO_COLUNAS, ...salvo } : PADRAO_COLUNAS;
     } catch {
       return PADRAO_COLUNAS;
     }
   });
+  // Abaixo desta largura a tabela rola na horizontal, em vez de esmagar o título
+  const larguraMinimaTabela = Object.entries(largurasColunas).reduce(
+    (soma, [col, larg]) => soma + (typeof larg === 'number' ? larg : col === 'titulo' ? 220 : 120),
+    3 * 28 + 84
+  );
   const [largurasPaineis, setLargurasPaineis] = useState(() => {
     try {
       const salvo = JSON.parse(localStorage.getItem('bib_larguras_paineis_v2') || 'null');
@@ -345,12 +331,24 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     } catch {
       /* ignorado propositalmente */
     }
-    avisar('Tabela comprimida novamente para caber inteira na tela!', 'info');
+    avisar(
+      tr(
+        'Tabela comprimida novamente para caber inteira na tela!',
+        'Table compressed again to fit the screen!'
+      ),
+      'info'
+    );
   };
 
   const atualizarTodosArtigos = async () => {
     setAtualizandoArtigos(true);
-    avisar('Conferindo a pasta e buscando os artigos que faltam…', 'info');
+    avisar(
+      tr(
+        'Conferindo a pasta e buscando os artigos que faltam…',
+        'Checking the folder and fetching missing articles…'
+      ),
+      'info'
+    );
     try {
       const r = await window.api.artigos.atualizarTodos();
       if (r.bloqueado) {
@@ -359,11 +357,23 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
       }
       await recarregarBiblioteca();
       avisar(
-        `Reutilizados: ${r.reutilizados_localmente} · Baixados: ${r.baixados} · ` +
-          `Inválidos movidos para a lixeira: ${r.invalidos_removidos} · ` +
-          `Pendentes de rede: ${r.pendentes_rede} · Sem acesso aberto: ${r.sem_acesso_aberto}` +
-          (r.erros ? ` · Erros: ${r.erros}` : '') +
-          (r.sem_identificador ? ` · Sem DOI (anexar à mão): ${r.sem_identificador}` : ''),
+        tr(
+          'Reutilizados: {0} · Baixados: {1} · Inválidos movidos para a lixeira: {2} · Pendentes de rede: {3} · Sem acesso aberto: {4}',
+          'Reused: {0} · Downloaded: {1} · Invalid files moved to the trash: {2} · Waiting for network: {3} · No open access: {4}',
+          [
+            r.reutilizados_localmente,
+            r.baixados,
+            r.invalidos_removidos,
+            r.pendentes_rede,
+            r.sem_acesso_aberto,
+          ]
+        ) +
+          (r.erros ? tr(' · Erros: {0}', ' · Errors: {0}', [r.erros]) : '') +
+          (r.sem_identificador
+            ? tr(' · Sem DOI (anexar à mão): {0}', ' · No DOI (attach by hand): {0}', [
+                r.sem_identificador,
+              ])
+            : ''),
         'ok',
         12000
       );
@@ -378,6 +388,15 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     const estado = await window.api.bib.estado();
     if (estado) setBib(estado);
   };
+
+  // Referências alteradas fora do app (OneDrive, outro computador)
+  useEffect(
+    () =>
+      window.api?.bib?.aoAtualizadaExterna?.(() => {
+        recarregarBiblioteca().catch(() => {});
+      }),
+    []
+  );
 
   const atualizarProjetosRecentes = async () => {
     try {
@@ -406,9 +425,17 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
       setEstadoAuditoriaState(aud);
       setAbaSuperior('biblioteca');
       await atualizarProjetosRecentes();
-      avisar(`Projeto "${nome || caminho.split(/[\\/]/).pop()}&quot; carregado!`, 'ok');
+      avisar(
+        tr('Projeto "{0}" carregado!', 'Project "{0}" loaded!', [
+          nome || caminho.split(/[\\/]/).pop(),
+        ]),
+        'ok'
+      );
     } catch (e) {
-      avisar(`Erro ao alternar projeto: ${e.message}`, 'erro');
+      avisar(
+        tr('Erro ao alternar projeto: {0}', 'Error switching project: {0}', [e.message]),
+        'erro'
+      );
     }
   };
 
@@ -440,11 +467,15 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
       setAbaSuperior('biblioteca');
       await atualizarProjetosRecentes();
       avisar(
-        `Novo projeto "${nomeNovoProjeto}&quot; criado com sucesso! Telas limpas e prontas.`,
+        tr(
+          'Novo projeto "{0}" criado com sucesso! Telas limpas e prontas.',
+          'New project "{0}" created! Screens are clean and ready.',
+          [nomeNovoProjeto]
+        ),
         'ok'
       );
     } catch (e) {
-      avisar(`Erro ao criar projeto: ${e.message}`, 'erro');
+      avisar(tr('Erro ao criar projeto: {0}', 'Error creating project: {0}', [e.message]), 'erro');
     }
   };
 
@@ -456,19 +487,35 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
         await alternarParaProjeto(p);
       }
     } catch (e) {
-      avisar(`Erro ao escolher pasta: ${e.message}`, 'erro');
+      avisar(tr('Erro ao escolher pasta: {0}', 'Error choosing folder: {0}', [e.message]), 'erro');
     }
   };
 
-  const importarRisOuBib = async () => {
+  // Devolve true quando entrou alguma referência nova
+  const importarRisOuBib = async (status = 'a_ler') => {
     try {
-      const res = await window.api.imp.escolherEImportar('a_ler');
-      if (res?.importadas > 0) {
-        avisar(`${res.importadas} referências importadas com sucesso!`, 'ok');
-        await recarregarBiblioteca();
+      const res = await window.api.imp.escolherEImportar(status);
+      if (res.cancelado) return false;
+      if (!res.importadas && !res.repetidas) {
+        avisar(tr('Nenhuma referência encontrada no arquivo.', 'No references found in the file.'));
+        return false;
       }
+      avisar(
+        tr(
+          'Referências novas: {0}. Já estavam na biblioteca: {1}.',
+          'New references: {0}. Already in the library: {1}.',
+          [res.importadas, res.repetidas]
+        ),
+        res.importadas ? 'ok' : 'info'
+      );
+      if (res.importadas) await recarregarBiblioteca();
+      return res.importadas > 0;
     } catch (err) {
-      avisar('Erro ao importar arquivo: ' + err.message, 'erro');
+      avisar(
+        tr('Erro ao importar arquivo: {0}', 'Error importing file: {0}', [err.message]),
+        'erro'
+      );
+      return false;
     }
   };
 
@@ -488,7 +535,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
       if (c?.idiomaInterface) {
         aoSincronizarIdiomaCfg?.(c.idiomaInterface);
         try {
-          localStorage.setItem('bib_idioma_ui', c.idiomaInterface === 'en' ? 'en' : 'pt-BR');
+          localStorage.setItem('bib_idioma_ui', c.idiomaInterface);
         } catch {
           /* ignorado propositalmente */
         }
@@ -499,11 +546,6 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
           setBib(estado);
           if (estado?.raiz) {
             setEstadoAuditoriaState(carregarAuditoriaDoProjeto(estado.raiz));
-          }
-          try {
-            await window.api.bib.iniciarWatcher?.();
-          } catch {
-            /* watcher já ativo ou indisponível — ignorado */
           }
           try {
             const resultadoPDFs = await window.api.bib.detectarNovosPDFs?.();
@@ -521,7 +563,11 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
             const faltam = s ? s.ausentes.length + s.corrompidos.length : 0;
             if (faltam > 0) {
               avisar(
-                `Artigos na pasta: ${s.comArquivo} de ${s.total} com PDF, ${faltam} sem arquivo válido.`,
+                tr(
+                  'Artigos na pasta: {0} de {1} com PDF, {2} sem arquivo válido.',
+                  'Articles in the folder: {0} of {1} with PDF, {2} without a valid file.',
+                  [s.comArquivo, s.total, faltam]
+                ),
                 'info'
               );
             }
@@ -598,7 +644,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
       setBib(estado);
       setCfg(await window.api.config.obter());
       setEstilos(await window.api.cit.estilos());
-      avisar(`Biblioteca ativa em: ${caminho}`, 'ok');
+      avisar(tr('Biblioteca ativa em: {0}', 'Active library: {0}', [caminho]), 'ok');
     } catch (e) {
       avisar(e.message, 'erro');
     }
@@ -624,7 +670,10 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
   // --- Abrir PDF em aba superior (igual ao Zotero 7 e Mendeley), opcionalmente pulando para uma página exata ---
   const abrirPdfEmAba = (refObj, pag = 1) => {
     if (!refObj?.pdf) {
-      avisar('Esta referência ainda não tem PDF anexado.', 'info');
+      avisar(
+        tr('Esta referência ainda não tem PDF anexado.', 'This reference has no PDF attached yet.'),
+        'info'
+      );
       return;
     }
     if (!abasPdf.includes(refObj.id)) {
@@ -674,8 +723,8 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
       setAbasPdf((ant) => ant.filter((id) => !ids.includes(id)));
       avisar(
         ids.length === 1
-          ? 'Item movido para a Lixeira.'
-          : `${ids.length} itens movidos para a Lixeira.`,
+          ? tr('Item movido para a Lixeira.', 'Item moved to Trash.')
+          : tr('{0} itens movidos para a Lixeira.', '{0} items moved to Trash.', [ids.length]),
         'info'
       );
     } catch (e) {
@@ -683,12 +732,19 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     }
   };
 
-  const importarCsl = async (csl, status = 'consultada') => {
+  // mensagem: aviso de sucesso, mostrado só quando a obra é nova na biblioteca
+  const importarCsl = async (csl, status = 'consultada', mensagem = null) => {
     if (csl.DOI) {
       const existente = await window.api.bib.porDoi(csl.DOI);
       if (existente) {
         setSelecionadas([existente.id]);
-        avisar('Este item já estava na sua biblioteca (selecionado).', 'info');
+        avisar(
+          tr(
+            'Este item já estava na sua biblioteca (selecionado).',
+            'This item was already in your library (now selected).'
+          ),
+          'info'
+        );
         return existente;
       }
     }
@@ -700,6 +756,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     });
     setBib((ant) => ({ ...ant, refs: [nova, ...ant.refs] }));
     setSelecionadas([nova.id]);
+    if (mensagem) avisar(mensagem, 'ok');
     return nova;
   };
 
@@ -725,10 +782,15 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
         if (res[0]?.doi) csl = await window.api.meta.doi(res[0].doi);
       }
       if (!csl) throw new Error('Não encontrado por identificador. Use o botão de busca completa.');
-      const criada = await importarCsl(csl, 'a_ler');
+      await importarCsl(
+        csl,
+        'a_ler',
+        tr('Adicionado pela Varinha Mágica: {0}…', 'Added with the Magic Wand: {0}…', [
+          semHtml(csl.title).slice(0, 55),
+        ])
+      );
       setTextoVarinha('');
       setVarinhaAberta(false);
-      avisar(`Adicionado pela Varinha Mágica: ${semHtml(criada.csl?.title).slice(0, 55)}…`, 'ok');
     } catch (err) {
       avisar(err.message, 'erro');
     } finally {
@@ -736,16 +798,14 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     }
   };
 
-  const criarNovoItemPorTipo = async (tipoId) => {
-    const nova = await importarCsl({ type: tipoId, title: 'Sem título' }, 'a_ler');
-    setAbaSuperior('biblioteca');
-    setSelecionadas([nova.id]);
-  };
-
   const importarPdfs = async (caminhos, status = 'a_ler') => {
     for (const caminho of caminhos) {
       try {
-        avisar(`Lendo PDF: ${caminho.split(/[\\/]/).pop()}…`, 'info', 2500);
+        avisar(
+          tr('Lendo PDF: {0}…', 'Reading PDF: {0}…', [caminho.split(/[\\/]/).pop()]),
+          'info',
+          2500
+        );
         const bytes = await window.api.bib.lerArquivo(caminho);
         const info = await analisarPdf(bytes);
         let csl = null;
@@ -779,11 +839,13 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
           refs: ant.refs.map((r) => (r.id === comPdf.id ? comPdf : r)),
         }));
         avisar(
-          info.doi ? `PDF catalogado via DOI (${info.doi})!` : `PDF importado: ${comPdf.csl.title}`,
+          info.doi
+            ? tr('PDF catalogado via DOI ({0})!', 'PDF catalogued by DOI ({0})!', [info.doi])
+            : tr('PDF importado: {0}', 'PDF imported: {0}', [comPdf.csl.title]),
           'ok'
         );
       } catch (e) {
-        avisar(`Erro ao importar PDF: ${e.message}`, 'erro');
+        avisar(tr('Erro ao importar PDF: {0}', 'Error importing PDF: {0}', [e.message]), 'erro');
       }
     }
   };
@@ -791,20 +853,36 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
   const importarPastaDePdfsDireto = async () => {
     const caminhos = await window.api.dialogo.escolherPastaComPdfs();
     if (caminhos?.length) await importarPdfs(caminhos, 'a_ler');
-    else if (caminhos) avisar('Nenhum arquivo .pdf encontrado nessa pasta.', 'info');
+    else if (caminhos)
+      avisar(
+        tr('Nenhum arquivo .pdf encontrado nessa pasta.', 'No .pdf file found in this folder.'),
+        'info'
+      );
   };
 
   const baixarPdfDeUmaRef = async (r) => {
     try {
       avisar(
-        `Buscando PDF gratuito (Unpaywall/OpenAlex) para: ${semHtml(r.csl?.title).slice(0, 45)}…`,
+        tr(
+          'Buscando PDF gratuito (Unpaywall/OpenAlex) para: {0}…',
+          'Looking for a free PDF (Unpaywall/OpenAlex) for: {0}…',
+          [semHtml(r.csl?.title).slice(0, 45)]
+        ),
         'info',
         2500
       );
       const res = await window.api.meta.buscarPdfAberto(r.id);
       await recarregarBiblioteca();
-      if (res.baixado) avisar('PDF gratuito baixado e anexado ao item!', 'ok');
-      else avisar('Link localizado e aberto no navegador.', 'info');
+      if (res.baixado)
+        avisar(
+          tr('PDF gratuito baixado e anexado ao item!', 'Free PDF downloaded and attached!'),
+          'ok'
+        );
+      else
+        avisar(
+          tr('Link localizado e aberto no navegador.', 'Link found and opened in the browser.'),
+          'info'
+        );
     } catch (e) {
       avisar(e.message, 'erro');
       if (/Open Access/.test(e.message)) buscarPdfGoogleManual(r);
@@ -814,7 +892,13 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
   const baixarPdfsEmLote = async () => {
     const semPdf = refsFiltradas.filter((r) => !r.pdf && (r.csl?.DOI || r.csl?.PMID));
     if (!semPdf.length) {
-      avisar('Nenhum item sem PDF (com DOI/PMID) na lista atual.', 'info');
+      avisar(
+        tr(
+          'Nenhum item sem PDF (com DOI/PMID) na lista atual.',
+          'No item without PDF (with DOI/PMID) in the current list.'
+        ),
+        'info'
+      );
       return;
     }
     setBaixandoLote(true);
@@ -829,7 +913,13 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     }
     await recarregarBiblioteca();
     setBaixandoLote(false);
-    avisar(`Concluído: ${baixados} de ${semPdf.length} PDFs baixados!`, 'ok');
+    avisar(
+      tr('Concluído: {0} de {1} PDFs baixados!', 'Done: {0} of {1} PDFs downloaded!', [
+        baixados,
+        semPdf.length,
+      ]),
+      'ok'
+    );
   };
 
   const anexarPdfManual = async (refId) => {
@@ -846,7 +936,13 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
         ...ant,
         refs: ant.refs.map((r) => (r.id === refId ? atualizada : r)),
       }));
-      avisar('PDF anexado manualmente! Notas, PICO e texto para busca foram extraídos.', 'ok');
+      avisar(
+        tr(
+          'PDF anexado manualmente! Notas, PICO e texto para busca foram extraídos.',
+          'PDF attached manually! Notes, PICO and searchable text were extracted.'
+        ),
+        'ok'
+      );
     } catch (e) {
       avisar(e.message, 'erro');
     }
@@ -861,7 +957,10 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
       `https://scholar.google.com.br/scholar?q=${encodeURIComponent(q)}`
     );
     avisar(
-      'Google Acadêmico aberto! Baixe o PDF no navegador e depois clique em "📎" para anexar.',
+      tr(
+        'Google Acadêmico aberto! Baixe o PDF no navegador e depois clique em "📎" para anexar.',
+        'Google Scholar opened! Download the PDF in the browser, then click "📎" to attach it.'
+      ),
       'info'
     );
   };
@@ -871,7 +970,10 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     setGerandoInsightsLote(true);
     try {
       avisar(
-        'Consultando Fator de Impacto das revistas, citações e gerando Notas & PICO de todas as referências…',
+        tr(
+          'Consultando Fator de Impacto das revistas, citações e gerando Notas & PICO de todas as referências…',
+          'Looking up journal impact factors and citations and generating Notes & PICO for every reference…'
+        ),
         'info',
         4000
       );
@@ -879,7 +981,11 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
       const res = await window.api.meta.gerarInsightsLote({ ids, consultarOnline: true });
       await recarregarBiblioteca();
       avisar(
-        `Pronto! Notas, PICO, Nível do Artigo e Nota da Revista gerados para ${res.atualizados} de ${res.total} referências!`,
+        tr(
+          'Pronto! Notas, PICO, Nível do Artigo e Nota da Revista gerados para {0} de {1} referências!',
+          'Done! Notes, PICO, Article Level and Journal Score generated for {0} of {1} references!',
+          [res.atualizados, res.total]
+        ),
         'ok'
       );
     } catch (e) {
@@ -914,8 +1020,9 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     const col = (bib.colecoes || []).find((c) => c.id === colId);
     const total = refs.filter((r) => r.colecoes?.includes(colId)).length;
     const pergunta = tr(
-      `Remover a coleção "${col?.nome}" (${total} itens)? As referências continuam na biblioteca.`,
-      `Remove collection "${col?.nome}" (${total} items)? References stay in the library.`
+      'Remover a coleção "{0}" ({1} itens)? As referências continuam na biblioteca.',
+      'Remove collection "{0}" ({1} items)? References stay in the library.',
+      [col?.nome, total]
     );
     if (!window.confirm(pergunta)) return;
     const novas = (bib.colecoes || []).filter((c) => c.id !== colId);
@@ -975,8 +1082,10 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   }, [refs]);
 
+  // A digitação não espera o filtro terminar
+  const buscaAdiada = useDeferredValue(busca);
   const refsFiltradas = useMemo(() => {
-    const q = normalizar(busca.trim());
+    const q = normalizar(buscaAdiada.trim());
     const lista = refs.filter((r) => {
       if (visao === 'favoritos' && !r.favorito) return false;
       if (visao === 'sem_pdf' && r.pdf) return false;
@@ -1004,7 +1113,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
           );
           if (!bas.includes(q)) return false;
         } else if (escopoBusca === 'pdf') {
-          if (!normalizar(r.textoExtraido || '').includes(q)) return false;
+          if (!textoPdfDeBusca(r).includes(q)) return false;
         } else if (!textoDeBusca(r).includes(q)) {
           return false;
         }
@@ -1030,7 +1139,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
       if (colunaOrdem === 'status') return mult * String(a.status).localeCompare(String(b.status));
       return mult * String(a.adicionadoEm || '').localeCompare(String(b.adicionadoEm || ''));
     });
-  }, [refs, visao, busca, escopoBusca, colunaOrdem, direcaoOrdem]);
+  }, [refs, visao, buscaAdiada, escopoBusca, colunaOrdem, direcaoOrdem]);
 
   const alternarOrdenacaoColuna = (col) => {
     if (colunaOrdem === col) {
@@ -1050,7 +1159,10 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
     const ids =
       idsEspecificos || (selecionadas.length ? selecionadas : refAtiva ? [refAtiva.id] : []);
     if (!ids.length) {
-      avisar('Selecione pelo menos um item na tabela.', 'info');
+      avisar(
+        tr('Selecione pelo menos um item na tabela.', 'Select at least one item in the table.'),
+        'info'
+      );
       return;
     }
     try {
@@ -1065,8 +1177,16 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
       }
       avisar(
         tipo === 'citacao'
-          ? `Citação copiada (${n} ${n === 1 ? 'item marcado como Citada' : 'itens marcados como Citada'})! Cole no Word.`
-          : `Bibliografia com ${n} ${n === 1 ? 'referência copiada' : 'referências copiadas'} para o Word!`,
+          ? tr(
+              'Citação copiada ({0} {1})! Cole no Word.',
+              'Citation copied ({0} {1})! Paste it in Word.',
+              [n, n === 1 ? 'item marcado como Citada' : 'itens marcados como Citada']
+            )
+          : tr(
+              'Bibliografia com {0} {1} para o Word!',
+              'Bibliography with {0} {1} ready for Word!',
+              [n, n === 1 ? 'referência copiada' : 'referências copiadas']
+            ),
         'ok'
       );
     } catch (e) {
@@ -1166,20 +1286,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
       <div className="tela-boas-vindas">
         <div className="card-boas-vindas">
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, marginBottom: 8 }}>
-            <button
-              type="button"
-              className={`btn pequeno ${!ehEn ? 'primario' : 'secundario'}`}
-              onClick={() => mudarIdioma('pt-BR')}
-            >
-              🇧🇷 Português (Padrão)
-            </button>
-            <button
-              type="button"
-              className={`btn pequeno ${ehEn ? 'primario' : 'secundario'}`}
-              onClick={() => mudarIdioma('en')}
-            >
-              🇺🇸 English
-            </button>
+            <SeletorIdioma />
           </div>
           <div className="logo-boas-vindas">
             <Icone nome="book" tam={36} />
@@ -1393,13 +1500,12 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
             ))}
           </select>
           <button
-            className="rail-item-rodape"
+            className="rail-item-rodape sistema"
             onClick={() => setModalVersaoAberto(true)}
             title={tr(
               'Diagnóstico do Sistema e Histórico de Versões',
               'System Diagnostics & Version History'
             )}
-            style={{ fontWeight: 800, fontSize: '11px', letterSpacing: '0.2px' }}
           >
             {tr('🩺 Sistema', '🩺 System')}
           </button>
@@ -1453,7 +1559,10 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                   <div className="cabecalho-dropdown-titulo">
                     <span>{tr('Projetos & Bibliotecas', 'Projects & Libraries')}</span>
                     <span className="badge-total-proj">
-                      {Math.min(10, projetosRecentes.length)} {tr('recentes', 'recent')}
+                      {Math.min(10, projetosRecentes.length)}{' '}
+                      {projetosRecentes.length === 1
+                        ? tr('recente', 'recent')
+                        : tr('recentes', 'recent')}
                     </span>
                   </div>
                   <div className="subtitulo-dropdown-proj">
@@ -1468,7 +1577,9 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                       <div
                         key={p.caminho}
                         className={`item-proj-recente ${ehAtivo ? 'ativo' : ''}`}
+                        role="button"
                         onClick={() => alternarParaProjeto(p.caminho, p.nome)}
+                        {...porTeclado(() => alternarParaProjeto(p.caminho, p.nome))}
                       >
                         <span className="item-proj-indice">#{idx + 1}</span>
                         <div className="item-proj-info">
@@ -1514,25 +1625,32 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
           </div>
 
           {/* Abas de PDFs abertos exclusivamente no topo */}
-          <div className="container-abas-pdf-topo">
+          <div className="abas-pdfs-topo">
             {abasPdf.map((idPdf) => {
               const r = refs.find((x) => x.id === idPdf);
               if (!r) return null;
               const rotulo = `${autoresResumo(r.csl) || 'PDF'} (${ano(r.csl) || 'n.d.'}): ${semHtml(r.csl?.title).slice(0, 30)}`;
+              const ativa = abaSuperior === `pdf:${idPdf}`;
               return (
-                <button
-                  key={idPdf}
-                  className={`aba-zotero aba-pdf ${abaSuperior === `pdf:${idPdf}` ? 'ativa' : ''}`}
-                  onClick={() => setAbaSuperior(`pdf:${idPdf}`)}
-                  title={semHtml(r.csl?.title)}
-                >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <span key={idPdf} className={`aba-pdf-limpa ${ativa ? 'ativa' : ''}`}>
+                  <button
+                    type="button"
+                    aria-current={ativa ? 'page' : undefined}
+                    onClick={() => setAbaSuperior(`pdf:${idPdf}`)}
+                    title={semHtml(r.csl?.title)}
+                  >
                     <Icone nome="file" tam={12} /> {rotulo}
-                  </span>
-                  <span className="fechar-aba-zotero" onClick={(e) => fecharAbaPdf(idPdf, e)}>
+                  </button>
+                  <button
+                    type="button"
+                    className="fechar-aba-zotero"
+                    onClick={(e) => fecharAbaPdf(idPdf, e)}
+                    title={tr('Fechar', 'Close')}
+                    aria-label={tr('Fechar', 'Close')}
+                  >
                     ×
-                  </span>
-                </button>
+                  </button>
+                </span>
               );
             })}
           </div>
@@ -1540,7 +1658,9 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
           <div className="abas-direita-zotero">
             <span
               className="pill-nuvem-topo"
+              role="button"
               onClick={() => window.api.bib.abrirPasta()}
+              {...porTeclado(() => window.api.bib.abrirPasta())}
               title={`${tr('Abrir pasta sincronizada', 'Open synced folder')}: ${bib.raiz}`}
             >
               {tr('Pasta sincronizada', 'Folder synced')}
@@ -1593,21 +1713,13 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                     <button
                       onClick={() => {
                         setMenuNovoItem(false);
-                        window.api.bib?.importarArquivoRisBib?.();
+                        importarRisOuBib();
                       }}
                     >
                       {tr(
-                        'Importar RIS / BibTeX (.ris, .bib)…',
-                        'Import RIS / BibTeX (.ris, .bib)…'
+                        'Importar RIS / BibTeX (Mendeley, Zotero, EndNote)…',
+                        'Import RIS / BibTeX (Mendeley, Zotero, EndNote)…'
                       )}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setMenuNovoItem(false);
-                        window.api.bib?.importarMendeley?.();
-                      }}
-                    >
-                      {tr('Importar do Mendeley (SQLite)…', 'Import from Mendeley (SQLite)…')}
                     </button>
                     <div className="divisor-menu" />
                     <button
@@ -1772,13 +1884,26 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                     await recarregarBiblioteca();
                     if (resultado.criados > 0) {
                       avisar(
-                        `${resultado.criados} novo(s) PDF(s) detectado(s) na pasta e adicionado(s) à biblioteca.`,
+                        tr(
+                          '{0} novo(s) PDF(s) detectado(s) na pasta e adicionado(s) à biblioteca.',
+                          '{0} new PDF(s) found in the folder and added to the library.',
+                          [resultado.criados]
+                        ),
                         'ok'
                       );
                     } else if (resultado.detectados > 0) {
-                      avisar('Todos os PDFs da pasta já estão na biblioteca.', 'ok');
+                      avisar(
+                        tr(
+                          'Todos os PDFs da pasta já estão na biblioteca.',
+                          'Every PDF in the folder is already in the library.'
+                        ),
+                        'ok'
+                      );
                     } else {
-                      avisar('Nenhum PDF encontrado na pasta.', 'ok');
+                      avisar(
+                        tr('Nenhum PDF encontrado na pasta.', 'No PDF found in the folder.'),
+                        'ok'
+                      );
                     }
                   } catch (e) {
                     avisar(e.message, 'erro');
@@ -1969,7 +2094,6 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
             estilos={estilos}
             idioma={cfg.idioma}
             onMudarEstilo={mudarEstilo}
-            onAtualizarRef={atualizarRef}
             onRecarregar={recarregarBiblioteca}
           />
         ) : abaSuperior === 'auditoria' ? null : abaSuperior === 'prisma' ? (
@@ -1981,18 +2105,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
         ) : abaSuperior === 'mendeley' ? (
           <MendeleyExtras refs={refs} onImportarCsl={importarCsl} onImportarPdfs={importarPdfs} />
         ) : abaSuperior === 'ajuda' ? (
-          <HelpGuideView
-            irParaAba={(novaAba) => setAbaSuperior(novaAba)}
-            aoAcionarVarinha={() => setVarinhaAberta(true)}
-            aoAdicionarPdfs={async () => {
-              const p = await window.api.dialogo.escolherPdfs();
-              if (p?.length) await importarPdfs(p, 'a_ler');
-            }}
-            aoImportarPasta={importarPastaDePdfsDireto}
-            aoBuscarPdfsGratuitos={baixarPdfsEmLote}
-            aoAbrirModalEstilos={() => setModalEstilos(true)}
-            aoAbrirModalCadastro={() => setModalAdicionar(true)}
-          />
+          <HelpGuideView irParaAba={(novaAba) => setAbaSuperior(novaAba)} />
         ) : (
           /* OS 3 PAINÉIS CLÁSSICOS DO ZOTERO 7 + MENDELEY DESKTOP (COM DIVISORES REDIMENSIONÁVEIS) */
           <div
@@ -2216,10 +2329,14 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                   <input
                     value={buscaTagAutor}
                     onChange={(e) => setBuscaTagAutor(e.target.value)}
-                    placeholder={tr(
-                      `Filtrar ${abaSeletorInferior}…`,
-                      `Filter ${abaSeletorInferior === 'autores' ? 'authors' : abaSeletorInferior === 'periodicos' ? 'journals' : 'tags'}…`
-                    )}
+                    placeholder={tr('Filtrar {0}…', 'Filter {1}…', [
+                      abaSeletorInferior,
+                      abaSeletorInferior === 'autores'
+                        ? 'authors'
+                        : abaSeletorInferior === 'periodicos'
+                          ? 'journals'
+                          : 'tags',
+                    ])}
                   />
                   {visao !== 'todas' && (
                     <button className="btn pequeno fantasma" onClick={() => setVisao('todas')}>
@@ -2279,7 +2396,12 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                           <strong>
                             {tr('Buscar nas Bases Científicas', 'Search Scientific Databases')}
                           </strong>
-                          <span>PubMed, Europe PMC, SciELO, OpenAlex, Cochrane…</span>
+                          <span>
+                            {tr(
+                              'PubMed, Europe PMC, SciELO, OpenAlex, Cochrane…',
+                              'PubMed, Europe PMC, SciELO, OpenAlex, Cochrane…'
+                            )}
+                          </span>
                         </div>
                         <span className="seta-vazio-card">→</span>
                       </button>
@@ -2317,7 +2439,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                         </div>
                         <span className="seta-vazio-card">→</span>
                       </button>
-                      <button className="btn-vazio-card" onClick={importarRisOuBib}>
+                      <button className="btn-vazio-card" onClick={() => importarRisOuBib()}>
                         <span className="icone-vazio-card">📄</span>
                         <div className="info-vazio-card">
                           <strong>{tr('Importar RIS / BibTeX', 'Import RIS / BibTeX')}</strong>
@@ -2354,7 +2476,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                 )
               ) : (
                 <div className="wrap-tabela-zotero">
-                  <table className="tabela-itens-zotero">
+                  <table className="tabela-itens-zotero" style={{ minWidth: larguraMinimaTabela }}>
                     <thead>
                       <tr>
                         <th
@@ -2385,6 +2507,14 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                             largurasColunas.titulo ? { width: largurasColunas.titulo } : undefined
                           }
                           onClick={() => alternarOrdenacaoColuna('titulo')}
+                          {...porTeclado(() => alternarOrdenacaoColuna('titulo'))}
+                          aria-sort={
+                            colunaOrdem !== 'titulo'
+                              ? 'none'
+                              : direcaoOrdem === 'asc'
+                                ? 'ascending'
+                                : 'descending'
+                          }
                         >
                           <span>
                             {tr('Título')}{' '}
@@ -2404,6 +2534,14 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                           className="ordenavel th-redimensionavel"
                           style={{ width: largurasColunas.autor }}
                           onClick={() => alternarOrdenacaoColuna('autor')}
+                          {...porTeclado(() => alternarOrdenacaoColuna('autor'))}
+                          aria-sort={
+                            colunaOrdem !== 'autor'
+                              ? 'none'
+                              : direcaoOrdem === 'asc'
+                                ? 'ascending'
+                                : 'descending'
+                          }
                         >
                           <span>
                             {tr('Autor / Criador')}{' '}
@@ -2423,6 +2561,14 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                           className="ordenavel th-redimensionavel"
                           style={{ width: largurasColunas.ano }}
                           onClick={() => alternarOrdenacaoColuna('ano')}
+                          {...porTeclado(() => alternarOrdenacaoColuna('ano'))}
+                          aria-sort={
+                            colunaOrdem !== 'ano'
+                              ? 'none'
+                              : direcaoOrdem === 'asc'
+                                ? 'ascending'
+                                : 'descending'
+                          }
                         >
                           <span>
                             {tr('Ano')}{' '}
@@ -2442,6 +2588,14 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                           className="ordenavel th-redimensionavel"
                           style={{ width: largurasColunas.periodico }}
                           onClick={() => alternarOrdenacaoColuna('periodico')}
+                          {...porTeclado(() => alternarOrdenacaoColuna('periodico'))}
+                          aria-sort={
+                            colunaOrdem !== 'periodico'
+                              ? 'none'
+                              : direcaoOrdem === 'asc'
+                                ? 'ascending'
+                                : 'descending'
+                          }
                         >
                           <span>
                             {tr('Publicação')}{' '}
@@ -2484,6 +2638,14 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                           className="ordenavel th-redimensionavel"
                           style={{ width: largurasColunas.status }}
                           onClick={() => alternarOrdenacaoColuna('status')}
+                          {...porTeclado(() => alternarOrdenacaoColuna('status'))}
+                          aria-sort={
+                            colunaOrdem !== 'status'
+                              ? 'none'
+                              : direcaoOrdem === 'asc'
+                                ? 'ascending'
+                                : 'descending'
+                          }
                         >
                           <span>
                             {tr('Uso / Status')}{' '}
@@ -2559,6 +2721,11 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                               onDoubleClick={() => {
                                 if (r.pdf) abrirPdfEmAba(r);
                               }}
+                              aria-selected={sel}
+                              {...porTeclado((e) => {
+                                if (e.key === 'Enter' && sel && r.pdf) abrirPdfEmAba(r);
+                                else setSelecionadas([r.id]);
+                              })}
                               onContextMenu={(e) => {
                                 e.preventDefault();
                                 setSelecionadas([r.id]);
@@ -2590,8 +2757,14 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                                 }}
                                 title={
                                   r.lido
-                                    ? 'Lido (clique p/ marcar não lido)'
-                                    : 'Não lido (clique p/ marcar lido)'
+                                    ? tr(
+                                        'Lido (clique p/ marcar não lido)',
+                                        'Read (click to mark as unread)'
+                                      )
+                                    : tr(
+                                        'Não lido (clique p/ marcar lido)',
+                                        'Unread (click to mark as read)'
+                                      )
                                 }
                               >
                                 <span
@@ -2606,8 +2779,10 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                                   e.stopPropagation();
                                   atualizarRef(r.id, { favorito: !r.favorito });
                                 }}
+                                {...porTeclado(() => atualizarRef(r.id, { favorito: !r.favorito }))}
+                                aria-label={tr('Favorito', 'Favorite')}
                                 style={{
-                                  color: r.favorito ? '#f59e0b' : '#cbd5e1',
+                                  color: r.favorito ? '#f59e0b' : 'var(--texto-suave)',
                                   cursor: 'pointer',
                                 }}
                               >
@@ -2641,7 +2816,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                               >
                                 <span
                                   className={`badge-nivel badge-nivel-${nivCod.toLowerCase() === 'diretriz' ? 'diretriz' : nivCod.toLowerCase()}`}
-                                  style={{ marginRight: 6 }}
+                                  style={{ marginRight: 3 }}
                                 >
                                   {nivCod === 'DIRETRIZ'
                                     ? tr('DIR', 'GL')
@@ -2669,7 +2844,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                                 >
                                   {STATUS.map((s) => (
                                     <option key={s.id} value={s.id}>
-                                      {rotuloStatus(s.id, idioma)}
+                                      {rotuloStatus(s.id, tr)}
                                     </option>
                                   ))}
                                 </select>
@@ -2776,7 +2951,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                                     background:
                                       painelDireitoAberto && refAtiva?.id === r.id
                                         ? 'var(--primaria)'
-                                        : 'var(--fundo)',
+                                        : 'var(--bg)',
                                     color:
                                       painelDireitoAberto && refAtiva?.id === r.id
                                         ? '#ffffff'
@@ -2884,16 +3059,16 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                   {tr('Exibindo', 'Showing')} <strong>{refsFiltradas.length}</strong>{' '}
                   {tr('de', 'of')} {refs.length} {tr('itens', 'items')}
                   <span className="separador-visual" aria-hidden="true" />
-                  <strong style={{ color: '#2f80ed' }}>
+                  <strong style={{ color: 'var(--txt-azul)' }}>
                     {contagens.consultada} {tr('Consultadas', 'Consulted')}
                   </strong>
                   <span className="separador-visual" aria-hidden="true" />
-                  <strong style={{ color: '#27ae60' }}>
+                  <strong style={{ color: 'var(--txt-verde)' }}>
                     {contagens.citada} {tr('Citadas no Word', 'Cited in Word')}
                   </strong>
                 </span>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                  <span className="dica-rodape-tabela">
                     {tr(
                       'Arraste as bordas das colunas ou painéis para redimensionar.',
                       'Drag column or pane borders to resize.'
@@ -3032,12 +3207,17 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
             )}
             <button
               onClick={async () => {
-                await window.api.meta.gerarInsights({
-                  id: menuContexto.ref.id,
-                  consultarOnline: true,
-                  forcarReescrita: true,
-                });
-                await recarregarBiblioteca();
+                try {
+                  await window.api.meta.gerarInsights({
+                    id: menuContexto.ref.id,
+                    consultarOnline: true,
+                    forcarReescrita: true,
+                  });
+                  await recarregarBiblioteca();
+                } catch (e) {
+                  avisar(e.message, 'erro');
+                  return;
+                }
                 avisar(
                   tr(
                     'Notas, PICO, Nível do Artigo e Nota da Revista atualizados!',
@@ -3093,7 +3273,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
           onFechar={() => setModalAdicionar(false)}
           onImportarCsl={importarCsl}
           onImportarPdfs={importarPdfs}
-          onRecarregar={recarregarBiblioteca}
+          onImportarRis={importarRisOuBib}
         />
       )}
       {modalVersaoAberto && (
@@ -3137,14 +3317,31 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
             const res = await window.api.word.responderSeletorCitacao(payload);
             setSeletorWordModal(null);
             if (res?.enviadoParaRibbon) {
-              avisar('✓ Citação enviada diretamente para o cursor do Word!', 'ok');
+              avisar(
+                tr(
+                  '✓ Citação enviada diretamente para o cursor do Word!',
+                  '✓ Citation sent straight to the Word cursor!'
+                ),
+                'ok'
+              );
             } else if (res?.injetadoDireto) {
               avisar(
-                `✓ ${res.citacaoTexto} inserida como Campo no Word (${res.documentoAtivoNome})!`,
+                tr(
+                  '✓ {0} inserida como Campo no Word ({1})!',
+                  '✓ {0} inserted as a Word field ({1})!',
+                  [res.citacaoTexto, res.documentoAtivoNome]
+                ),
                 'ok'
               );
             } else if (res?.citacaoTexto) {
-              avisar(`Copiado: ${res.citacaoTexto}. Cole no Word (Ctrl+V).`, 'ok');
+              avisar(
+                tr(
+                  'Copiado: {0}. Cole no Word (Ctrl+V).',
+                  'Copied: {0}. Paste it in Word (Ctrl+V).',
+                  [res.citacaoTexto]
+                ),
+                'ok'
+              );
             }
           }}
           onCancelar={async () => {
@@ -3159,177 +3356,175 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
         />
       )}
       {modalNovoProjeto && (
-        <div className="overlay-modal" onClick={() => setModalNovoProjeto(false)}>
-          <div
-            className="caixa-modal"
-            onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: '440px' }}
+        <Modal
+          titulo={tr('Criar Novo Projeto / Biblioteca', 'Create New Project / Library')}
+          onFechar={() => setModalNovoProjeto(false)}
+          largura={440}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              criarNovoProjeto();
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
           >
-            <header className="cabecalho-modal">
-              <h3>{tr('Criar Novo Projeto / Biblioteca', 'Create New Project / Library')}</h3>
-              <button className="btn-fechar" onClick={() => setModalNovoProjeto(false)}>
-                ×
-              </button>
-            </header>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                criarNovoProjeto();
-              }}
-              style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}
-            >
-              <p style={{ margin: 0, fontSize: '13px', color: 'var(--texto-suave)' }}>
-                {tr(
-                  'Uma nova pasta será criada para este projeto com a estrutura completa e isolada de referências, PDFs, grifos e notas.',
-                  'A dedicated folder will be created for this project with an isolated structure for references, PDFs, highlights, and notes.'
+            <p style={{ margin: 0, fontSize: '13px', color: 'var(--texto-suave)' }}>
+              {tr(
+                'Uma nova pasta será criada para este projeto com a estrutura completa e isolada de referências, PDFs, grifos e notas.',
+                'A dedicated folder will be created for this project with an isolated structure for references, PDFs, highlights, and notes.'
+              )}
+            </p>
+            <div className="campo">
+              <label style={{ fontSize: '12px', fontWeight: 600 }}>
+                {tr('Nome do Projeto / Artigo / Tese:', 'Project / Paper / Thesis Name:')}
+              </label>
+              <input
+                autoFocus
+                type="text"
+                placeholder={tr(
+                  'Ex: Tese Doutorado, Artigo Revista X, Revisão 2024',
+                  'e.g., Systematic Review 2026, Journal Manuscript'
                 )}
-              </p>
-              <div className="campo">
-                <label style={{ fontSize: '12px', fontWeight: 600 }}>
-                  {tr('Nome do Projeto / Artigo / Tese:', 'Project / Paper / Thesis Name:')}
-                </label>
+                value={nomeNovoProjeto}
+                onChange={(e) => setNomeNovoProjeto(e.target.value)}
+                style={{ width: '100%', marginTop: '4px' }}
+                required
+              />
+            </div>
+            <div className="campo">
+              <label style={{ fontSize: '12px', fontWeight: 600 }}>
+                {tr('Onde salvar:', 'Save location:')}
+              </label>
+              <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
                 <input
-                  autoFocus
                   type="text"
+                  readOnly
                   placeholder={tr(
-                    'Ex: Tese Doutorado, Artigo Revista X, Revisão 2024',
-                    'e.g., Systematic Review 2026, Journal Manuscript'
+                    'Pasta padrão (ex.: Documentos/Bibliografia)',
+                    'Default folder (e.g., Documents/Bibliography)'
                   )}
-                  value={nomeNovoProjeto}
-                  onChange={(e) => setNomeNovoProjeto(e.target.value)}
-                  style={{ width: '100%', marginTop: '4px' }}
-                  required
+                  value={pastaBaseNovoProjeto || tr('Pasta padrão', 'Default folder')}
+                  style={{ flex: 1, color: 'var(--texto-suave)', fontSize: '13px' }}
+                  title={pastaBaseNovoProjeto || tr('Pasta padrão', 'Default folder')}
                 />
-              </div>
-              <div className="campo">
-                <label style={{ fontSize: '12px', fontWeight: 600 }}>
-                  {tr('Onde salvar:', 'Save location:')}
-                </label>
-                <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
-                  <input
-                    type="text"
-                    readOnly
-                    placeholder={tr(
-                      'Pasta padrão (ex.: Documentos/Bibliografia)',
-                      'Default folder (e.g., Documents/Bibliography)'
-                    )}
-                    value={pastaBaseNovoProjeto || tr('Pasta padrão', 'Default folder')}
-                    style={{ flex: 1, color: 'var(--texto-suave)', fontSize: '13px' }}
-                    title={pastaBaseNovoProjeto || tr('Pasta padrão', 'Default folder')}
-                  />
-                  <button
-                    type="button"
-                    className="btn secundario"
-                    onClick={async () => {
-                      try {
-                        const p = await window.api.dialogo.escolherPasta();
-                        if (p) setPastaBaseNovoProjeto(p);
-                      } catch (e) {
-                        avisar(`Erro ao escolher pasta: ${e.message}`, 'erro');
-                      }
-                    }}
-                  >
-                    {tr('Escolher pasta…', 'Choose folder…')}
-                  </button>
-                </div>
-              </div>
-              <footer
-                style={{
-                  display: 'flex',
-                  justifyContent: 'flex-end',
-                  gap: '8px',
-                  marginTop: '10px',
-                }}
-              >
                 <button
                   type="button"
                   className="btn secundario"
-                  onClick={() => setModalNovoProjeto(false)}
+                  onClick={async () => {
+                    try {
+                      const p = await window.api.dialogo.escolherPasta();
+                      if (p) setPastaBaseNovoProjeto(p);
+                    } catch (e) {
+                      avisar(
+                        tr('Erro ao escolher pasta: {0}', 'Error choosing folder: {0}', [
+                          e.message,
+                        ]),
+                        'erro'
+                      );
+                    }
+                  }}
                 >
-                  {tr('Cancelar')}
+                  {tr('Escolher pasta…', 'Choose folder…')}
                 </button>
-                <button type="submit" className="btn primario" disabled={!nomeNovoProjeto.trim()}>
-                  {tr('Criar e Abrir Projeto', 'Create & Open Project')}
-                </button>
-              </footer>
-            </form>
-          </div>
-        </div>
+              </div>
+            </div>
+            <footer
+              style={{
+                display: 'flex',
+                justifyContent: 'flex-end',
+                gap: '8px',
+                marginTop: '10px',
+              }}
+            >
+              <button
+                type="button"
+                className="btn secundario"
+                onClick={() => setModalNovoProjeto(false)}
+              >
+                {tr('Cancelar')}
+              </button>
+              <button type="submit" className="btn primario" disabled={!nomeNovoProjeto.trim()}>
+                {tr('Criar e Abrir Projeto', 'Create & Open Project')}
+              </button>
+            </footer>
+          </form>
+        </Modal>
       )}
     </div>
   );
 }
 
+// Todos existem no repositório oficial (citation-style-language/styles) ou vêm com o app
 const SUGESTOES_ESTILOS = [
   {
     id: 'associacao-brasileira-de-normas-tecnicas',
     nome: 'ABNT — Padrão Oficial (NBR 6023 / 10520)',
   },
-  { id: 'associacao-brasileira-de-normas-tecnicas-numeric', nome: 'ABNT — Numérico [1], [2]' },
+  { id: 'associacao-brasileira-de-normas-tecnicas-numerico', nome: 'ABNT — Numérico [1], [2]' },
   { id: 'associacao-brasileira-de-normas-tecnicas-note', nome: 'ABNT — Notas de Rodapé' },
-  { id: 'universidade-de-sao-paulo-escola-de-comunicacoes-e-artes-abnt', nome: 'ABNT — USP (ECA)' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-usp-fmvz', nome: 'ABNT — USP (FMVZ)' },
+  { id: 'instituto-brasileiro-de-informacao-em-ciencia-e-tecnologia-abnt', nome: 'ABNT — IBICT' },
+  { id: 'associacao-brasileira-de-normas-tecnicas-ipea', nome: 'ABNT — IPEA' },
+  { id: 'pontificia-universidade-catolica-do-parana-abnt', nome: 'ABNT — PUC-PR' },
+  { id: 'universidade-do-estado-do-rio-de-janeiro-abnt', nome: 'ABNT — UERJ' },
   {
-    id: 'universidade-de-sao-paulo-faculdade-de-saude-publica',
-    nome: 'ABNT — USP (Faculdade de Saúde Pública)',
+    id: 'universidade-federal-de-goias-faculdade-de-ciencias-e-tecnologia-abnt',
+    nome: 'ABNT — UFG (Ciências e Tecnologia)',
   },
   {
-    id: 'universidade-de-sao-paulo-instituto-de-fisica-abnt',
-    nome: 'ABNT — USP (Instituto de Física)',
+    id: 'universidade-federal-de-goias-escola-de-veterinaria-e-zootecnia',
+    nome: 'UFG (Veterinária e Zootecnia)',
   },
-  { id: 'escola-nacional-de-saude-publica-sergio-arouca-abnt', nome: 'ABNT — FIOCRUZ / ENSP' },
+  { id: 'universidade-federal-de-juiz-de-fora', nome: 'UFJF (Juiz de Fora)' },
   { id: 'associacao-brasileira-de-normas-tecnicas-ufmg-face-full', nome: 'ABNT — UFMG (FACE)' },
+  { id: 'universidade-federal-do-espirito-santo-abnt', nome: 'ABNT — UFES (Nomes completos)' },
+  { id: 'universidade-federal-do-espirito-santo-abnt-initials', nome: 'ABNT — UFES (Iniciais)' },
+  { id: 'universidade-federal-de-pernambuco-abnt', nome: 'ABNT — UFPE' },
+  { id: 'associacao-brasileira-de-normas-tecnicas-ufpr', nome: 'ABNT — UFPR' },
   { id: 'associacao-brasileira-de-normas-tecnicas-ufrgs', nome: 'ABNT — UFRGS' },
   {
     id: 'associacao-brasileira-de-normas-tecnicas-ufrgs-initials',
     nome: 'ABNT — UFRGS (Iniciais)',
   },
-  { id: 'associacao-brasileira-de-normas-tecnicas-ufpr', nome: 'ABNT — UFPR' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-ufsc', nome: 'ABNT — UFSC' },
   {
-    id: 'universidade-federal-de-santa-catarina-abnt',
-    nome: 'ABNT — UFSC (Biblioteca Universitária)',
+    id: 'universidade-federal-do-rio-de-janeiro-instituto-alberto-luiz-coimbra-de-pos-graduacao-e-pesquisa-de-engenharia-abnt',
+    nome: 'ABNT — UFRJ (COPPE)',
   },
-  { id: 'associacao-brasileira-de-normas-tecnicas-ufba', nome: 'ABNT — UFBA' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-ufc', nome: 'ABNT — UFC (Ceará)' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-ufes', nome: 'ABNT — UFES (Espírito Santo)' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-ufg', nome: 'ABNT — UFG (Goiás)' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-ufjf', nome: 'ABNT — UFJF (Juiz de Fora)' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-ufla', nome: 'ABNT — UFLA (Lavras)' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-ufop', nome: 'ABNT — UFOP (Ouro Preto)' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-ufpa', nome: 'ABNT — UFPA (Pará)' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-ufpel', nome: 'ABNT — UFPel (Pelotas)' },
   {
-    id: 'associacao-brasileira-de-normas-tecnicas-ufrn',
-    nome: 'ABNT — UFRN (Rio Grande do Norte)',
+    id: 'universidade-federal-rural-do-rio-de-janeiro-instituto-tres-rios-administracao',
+    nome: 'UFRRJ (Três Rios, Administração)',
   },
-  { id: 'associacao-brasileira-de-normas-tecnicas-ufscar', nome: 'ABNT — UFSCar (São Carlos)' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-ufu', nome: 'ABNT — UFU (Uberlândia)' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-ufv', nome: 'ABNT — UFV (Viçosa)' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-unicamp', nome: 'ABNT — UNICAMP' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-unesp', nome: 'ABNT — UNESP' },
+  { id: 'associacao-brasileira-de-normas-tecnicas-ufs', nome: 'ABNT — UFS (Sergipe)' },
+  { id: 'associacao-brasileira-de-normas-tecnicas-ufsm', nome: 'ABNT — UFSM (Santa Maria)' },
+  { id: 'universidade-estadual-de-alagoas-abnt', nome: 'ABNT — UNEAL (Alagoas)' },
+  { id: 'universidade-estadual-paulista-campus-de-dracena-abnt', nome: 'ABNT — UNESP (Dracena)' },
   {
-    id: 'associacao-brasileira-de-normas-tecnicas-unifesp',
-    nome: 'ABNT — UNIFESP (Escola Paulista de Medicina)',
+    id: 'universidade-estadual-paulista-faculdade-de-engenharia-de-guaratingueta-abnt',
+    nome: 'ABNT — UNESP (Guaratinguetá)',
   },
-  { id: 'associacao-brasileira-de-normas-tecnicas-unb', nome: 'ABNT — UnB (Brasília)' },
-  { id: 'universidade-estadual-de-londrina-abnt', nome: 'ABNT — UEL (Londrina)' },
-  { id: 'universidade-estadual-de-maringa-abnt', nome: 'ABNT — UEM (Maringá)' },
-  { id: 'universidade-federal-de-pernambuco-abnt', nome: 'ABNT — UFPE' },
+  {
+    id: 'universidade-estadual-do-oeste-do-parana-programa-institucional-de-bolsas-de-iniciacao-cientifica',
+    nome: 'UNIOESTE (Iniciação Científica)',
+  },
+  {
+    id: 'associacao-brasileira-de-normas-tecnicas-unirio-eipp',
+    nome: 'ABNT — UNIRIO (Educação Infantil)',
+  },
+  { id: 'universidade-de-sao-paulo-escola-de-comunicacoes-e-artes-abnt', nome: 'ABNT — USP (ECA)' },
+  { id: 'associacao-brasileira-de-normas-tecnicas-usp-fmvz', nome: 'ABNT — USP (FMVZ)' },
+  {
+    id: 'universidade-de-sao-paulo-instituto-de-matematica-e-estatistica',
+    nome: 'ABNT — USP (IME)',
+  },
+  {
+    id: 'universidade-de-sao-paulo-instituto-de-fisica-de-sao-carlos-abnt-numerico',
+    nome: 'ABNT — USP (Física de São Carlos, numérico)',
+  },
   { id: 'universidade-tecnologica-federal-do-parana-abnt', nome: 'ABNT — UTFPR' },
-  { id: 'pontificia-universidade-catolica-do-parana-abnt', nome: 'ABNT — PUC-PR' },
-  { id: 'pontificia-universidade-catolica-de-minas-gerais-abnt', nome: 'ABNT — PUC-Minas' },
-  { id: 'pontificia-universidade-catolica-do-rio-grande-do-sul-abnt', nome: 'ABNT — PUCRS' },
-  { id: 'pontificia-universidade-catolica-de-sao-paulo-abnt', nome: 'ABNT — PUC-SP' },
-  { id: 'instituto-brasileiro-de-informacao-em-ciencia-e-tecnologia-abnt', nome: 'ABNT — IBICT' },
-  { id: 'associacao-brasileira-de-normas-tecnicas-ipea', nome: 'ABNT — IPEA' },
   { id: 'vancouver', nome: 'Vancouver — Padrão ICMJE (Entre Parênteses)' },
-  { id: 'vancouver-superscript', nome: 'Vancouver — Sobrescrito ¹ ² ³' },
-  { id: 'vancouver-brackets', nome: 'Vancouver — Entre Colchetes [1], [2]' },
-  { id: 'vancouver-brackets-only-year', nome: 'Vancouver — Colchetes (Apenas Ano)' },
-  { id: 'vancouver-author-date', nome: 'Vancouver — Autor-Data (Harvard/ICMJE)' },
   { id: 'nlm-citation-sequence', nome: 'Vancouver / NLM — National Library of Medicine (PubMed)' },
-  { id: 'nlm-citation-sequence-superscript', nome: 'Vancouver / NLM — PubMed Sobrescrito' },
+  { id: 'nlm-citation-sequence-superscript', nome: 'Vancouver / NLM — Sobrescrito ¹ ² ³' },
+  { id: 'nlm-citation-sequence-brackets', nome: 'Vancouver / NLM — Entre Colchetes [1], [2]' },
+  { id: 'nlm-name-year', nome: 'Vancouver / NLM — Autor-Data' },
   { id: 'sage-vancouver', nome: 'Vancouver — SAGE' },
   { id: 'elsevier-vancouver', nome: 'Vancouver — Elsevier' },
   { id: 'springer-vancouver', nome: 'Vancouver — Springer' },
@@ -3338,25 +3533,21 @@ const SUGESTOES_ESTILOS = [
     id: 'taylor-and-francis-national-library-of-medicine',
     nome: 'Vancouver / NLM — Taylor & Francis',
   },
-  { id: 'cadernos-de-saude-publica', nome: 'Saúde Coletiva — Cadernos de Saúde Pública (FIOCRUZ)' },
-  { id: 'revista-de-saude-publica', nome: 'Saúde Coletiva — Revista de Saúde Pública (USP)' },
-  { id: 'ciencia-e-saude-coletiva', nome: 'Saúde Coletiva — Ciência & Saúde Coletiva (ABRASCO)' },
-  {
-    id: 'epidemiologia-e-servicos-de-saude',
-    nome: 'Saúde Coletiva — Epidemiologia e Serviços de Saúde (SUS)',
-  },
   {
     id: 'arquivos-brasileiros-de-cardiologia',
     nome: 'Medicina — Arquivos Brasileiros de Cardiologia',
   },
-  { id: 'jornal-brasileiro-de-pneumologia', nome: 'Medicina — Jornal Brasileiro de Pneumologia' },
   {
-    id: 'revista-brasileira-de-enfermagem',
-    nome: 'Enfermagem — Revista Brasileira de Enfermagem (REBEn)',
+    id: 'revista-da-sociedade-brasileira-de-medicina-tropical',
+    nome: 'Medicina — Revista da Sociedade Brasileira de Medicina Tropical',
+  },
+  {
+    id: 'anais-da-academia-brasileira-de-ciencias',
+    nome: 'Anais da Academia Brasileira de Ciências',
   },
   { id: 'american-medical-association', nome: 'AMA 11th ed. (Medicina / JAMA)' },
   { id: 'the-lancet', nome: 'The Lancet (Vancouver Sobrescrito)' },
-  { id: 'new-england-journal-of-medicine', nome: 'New England Journal of Medicine (NEJM)' },
+  { id: 'the-new-england-journal-of-medicine', nome: 'New England Journal of Medicine (NEJM)' },
   { id: 'bmj', nome: 'BMJ (British Medical Journal)' },
   { id: 'plos-one', nome: 'PLOS ONE (Vancouver Colchetes)' },
   { id: 'nature', nome: 'Nature' },
@@ -3395,8 +3586,9 @@ function ModalGerenciarEstilos({ estilos, onFechar, onInstalado }) {
       await onInstalado(novo.id);
       avisar(
         tr(
-          `Modelo "${novo.nome}&quot; instalado na pasta estilos/ e ativado!`,
-          `Style "${novo.nome}&quot; installed and activated!`
+          'Modelo "{0}" instalado na pasta estilos/ e ativado!',
+          'Style "{0}" installed and activated!',
+          [novo.nome]
         ),
         'ok'
       );
@@ -3413,10 +3605,9 @@ function ModalGerenciarEstilos({ estilos, onFechar, onInstalado }) {
       if (novo) {
         await onInstalado(novo.id);
         avisar(
-          tr(
-            `Arquivo "${novo.nome}&quot; importado e ativado!`,
-            `Style "${novo.nome}&quot; imported and activated!`
-          ),
+          tr('Arquivo "{0}" importado e ativado!', 'Style "{0}" imported and activated!', [
+            novo.nome,
+          ]),
           'ok'
         );
       }
@@ -3618,12 +3809,19 @@ function ModalBibliografiaWord({
 
   const copiar = async () => {
     if (!idsFiltrados.length) {
-      avisar('Nenhuma referência selecionada para copiar.', 'info');
+      avisar(
+        tr('Nenhuma referência selecionada para copiar.', 'No reference selected to copy.'),
+        'info'
+      );
       return;
     }
     await window.api.cit.copiar({ ids: idsFiltrados, estilo, idioma, tipo: 'bibliografia' });
     avisar(
-      `${idsFiltrados.length} referências formatadas copiadas! Cole no Word com Ctrl+V.`,
+      tr(
+        '{0} referências formatadas copiadas! Cole no Word com Ctrl+V.',
+        '{0} formatted references copied! Paste them in Word with Ctrl+V.',
+        [idsFiltrados.length]
+      ),
       'ok'
     );
   };
@@ -3637,7 +3835,8 @@ function ModalBibliografiaWord({
         estilo,
         idioma,
       });
-      if (arq) avisar(`Arquivo Word gerado com sucesso: ${arq}`, 'ok');
+      if (arq)
+        avisar(tr('Arquivo Word gerado com sucesso: {0}', 'Word file created: {0}', [arq]), 'ok');
     } catch (err) {
       // Fallback: copia em HTML rico formatado para colar direto no Word
       copiar();
@@ -3857,7 +4056,7 @@ function ModalBibliografiaWord({
                     formato: 'ris',
                   });
                   if (arq)
-                    avisar(tr(`Arquivo RIS exportado: ${arq}`, `RIS file exported: ${arq}`), 'ok');
+                    avisar(tr('Arquivo RIS exportado: {0}', 'RIS file exported: {0}', [arq]), 'ok');
                 }}
                 disabled={!idsFiltrados.length}
                 title={tr(
@@ -3877,7 +4076,7 @@ function ModalBibliografiaWord({
                   });
                   if (arq)
                     avisar(
-                      tr(`Arquivo BibTeX exportado: ${arq}`, `BibTeX file exported: ${arq}`),
+                      tr('Arquivo BibTeX exportado: {0}', 'BibTeX file exported: {0}', [arq]),
                       'ok'
                     );
                 }}
@@ -3961,7 +4160,7 @@ function ModalBibliografiaWord({
                 maxHeight: '52vh',
                 overflowY: 'auto',
                 padding: '18px 24px',
-                background: 'var(--fundo)',
+                background: 'var(--bg)',
                 border: '1px solid var(--borda)',
                 borderRadius: '6px',
                 lineHeight: 1.8,

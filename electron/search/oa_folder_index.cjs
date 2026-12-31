@@ -99,18 +99,6 @@ function indexarPastaArtigos(
   };
 }
 
-function verificarArquivoExistente(indice, { doi, nomeArquivo } = {}) {
-  if (!indice) return { existe: false, motivo: 'indice_ausente', registro: null };
-  const doiNorm = normalizarDoi(doi);
-  if (doiNorm && indice.porDoi.has(doiNorm)) {
-    return { existe: true, motivo: 'doi_na_pasta', registro: indice.porDoi.get(doiNorm) };
-  }
-  if (nomeArquivo && indice.porArquivo.has(nomeArquivo)) {
-    return { existe: true, motivo: 'nome_na_pasta', registro: indice.porArquivo.get(nomeArquivo) };
-  }
-  return { existe: false, motivo: 'nao_encontrado', registro: null };
-}
-
 async function executarComTravaPasta(fn) {
   if (_atualizacaoEmAndamento) {
     return { bloqueado: true, motivo: 'Atualização da pasta já está em andamento.' };
@@ -126,6 +114,5 @@ async function executarComTravaPasta(fn) {
 module.exports = {
   normalizarDoi,
   indexarPastaArtigos,
-  verificarArquivoExistente,
   executarComTravaPasta,
 };

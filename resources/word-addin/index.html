@@ -29,9 +29,9 @@
   </div>
 
   <div class="caixa" style="display:flex; gap:6px; flex-wrap:wrap;">
-    <button class="primario" onclick="atualizarCamposEBibliografia(false)">Atualizar Campos & Referências Citadas</button>
-    <button class="secundario" onclick="atualizarCamposEBibliografia(true)" title="Adiciona também a lista separada de obras Consultadas (lidas mas não citadas)">+ Bibliografia Consultada</button>
-    <button class="secundario" id="btnCitarMulti" style="display:none; background:#eff6ff; border-color:#2563eb; color:#1d4ed8;" onclick="citarSelecionadas()">Citar Selecionadas</button>
+    <button class="primario" onclick="tentar(() => atualizarCamposEBibliografia(false))">Atualizar Campos & Referências Citadas</button>
+    <button class="secundario" onclick="tentar(() => atualizarCamposEBibliografia(true))" title="Adiciona também a lista separada de obras Consultadas (lidas mas não citadas)">+ Bibliografia Consultada</button>
+    <button class="secundario" id="btnCitarMulti" style="display:none; background:#eff6ff; border-color:#2563eb; color:#1d4ed8;" onclick="tentar(citarSelecionadas)">Citar Selecionadas</button>
   </div>
   <div id="msg" class="msg"></div>
 
@@ -41,14 +41,37 @@
     let refs = [];
     let selecionadas = new Set();
     let officePronto = false;
+    const MARCA_LISTA = 'BIB_LISTA';
+
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+    /** Chama o aplicativo; sem resposta ou com erro, lança uma mensagem que o autor entende. */
+    async function api(caminho, corpo) {
+      let r;
+      try {
+        r = await fetch(caminho, corpo && {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(corpo)
+        });
+      } catch {
+        throw new Error('O aplicativo Bibliografia não respondeu. Abra-o e tente de novo.');
+      }
+      const dados = await r.json().catch(() => ({}));
+      if (!r.ok || dados.erro) throw new Error(dados.erro || `O aplicativo respondeu com erro ${r.status}.`);
+      return dados;
+    }
+
+    /** Executa a ação de um botão e mostra o erro, se houver. */
+    const tentar = (acao) => acao().catch((e) => mostrar(e.message, true));
     if (window.Office) {
       Office.onReady(() => { officePronto = true; });
     }
 
     async function carregar() {
-      const st = await fetch('/api/status').then(r => r.json());
+      const st = await api('/api/status');
       const sel = document.getElementById('estilo');
-      sel.innerHTML = st.estilos.map(e => `<option value="${e.id}" ${e.id === st.estiloAtivo ? 'selected' : ''}>${e.nome}</option>`).join('');
+      sel.innerHTML = st.estilos.map(e => `<option value="${esc(e.id)}" ${e.id === st.estiloAtivo ? 'selected' : ''}>${esc(e.nome)}</option>`).join('');
       refs = st.refs || [];
       renderizar();
     }
@@ -68,24 +91,29 @@
       if (!filtradas.length) { el.innerHTML = '<em>Nenhuma referência encontrada.</em>'; return; }
       el.innerHTML = filtradas.map(r => `
         <div class="item">
-          <input type="checkbox" style="width:auto;margin:0;" ${selecionadas.has(r.id) ? 'checked' : ''} onchange="toggleSel('${r.id}')" />
+          <input type="checkbox" style="width:auto;margin:0;" ${selecionadas.has(r.id) ? 'checked' : ''} data-id="${esc(r.id)}" />
           <div style="flex:1">
-            <strong>${r.titulo}</strong>
-            <div class="meta">${r.autorAno} · <span class="status">${r.status}</span></div>
+            <strong>${esc(r.titulo)}</strong>
+            <div class="meta">${esc(r.autorAno)} · <span class="status">${esc(r.status)}</span></div>
           </div>
-          <button class="primario" onclick="citarIds(['${r.id}'])">Citar</button>
+          <button class="primario" data-citar="${esc(r.id)}">Citar</button>
         </div>
       `).join('');
     }
 
     document.getElementById('busca').addEventListener('input', renderizar);
+    document.getElementById('lista').addEventListener('change', (e) => {
+      if (e.target.dataset.id) toggleSel(e.target.dataset.id);
+    });
+    document.getElementById('lista').addEventListener('click', (e) => {
+      const id = e.target.dataset.citar;
+      if (id) tentar(() => citarIds([id]));
+    });
 
     async function citarSelecionadas() {
       const ids = Array.from(selecionadas);
       if (!ids.length) return;
       await citarIds(ids);
-      selecionadas.clear();
-      toggleSel('_none_');
       selecionadas.clear();
       document.getElementById('btnCitarMulti').style.display = 'none';
     }
@@ -93,11 +121,7 @@
     async function citarIds(ids) {
       const estilo = document.getElementById('estilo').value;
       const pagina = document.getElementById('pagina').value.trim();
-      const res = await fetch('/api/citar', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ids, estilo, pagina })
-      }).then(r => r.json());
+      const res = await api('/api/citar', { ids, estilo, pagina });
 
       if (officePronto && window.Word) {
         await Word.run(async (ctx) => {
@@ -113,7 +137,7 @@
         await navigator.clipboard.writeText(res.citacaoTexto);
         mostrar('Citação copiada e referência(s) marcada(s) como Citada!');
       }
-      carregar();
+      await carregar();
     }
 
     async function atualizarCamposEBibliografia(incluirConsultadas) {
@@ -135,11 +159,7 @@
             }
           }
           if (grupos.length) {
-            const atualizados = await fetch('/api/campos-atualizar', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ grupos, estilo })
-            }).then(r => r.json());
+            const atualizados = await api('/api/campos-atualizar', { grupos, estilo });
             for (const c of controles.items) {
               if (c.tag && c.tag.startsWith('BIB_REF:')) {
                 const novo = atualizados.citacoesAtualizadas?.[c.tag.slice(8)];
@@ -150,32 +170,38 @@
           }
         });
       }
-      const res = await fetch('/api/sincronizar-word', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ docId: 'documento-word-ativo', estilo, citadasIds: idsNoDoc, incluirConsultadas })
-      }).then(r => r.json());
+      const res = await api('/api/sincronizar-word', { docId: 'documento-word-ativo', estilo, citadasIds: idsNoDoc, incluirConsultadas });
 
       if (officePronto && window.Word) {
         await Word.run(async (ctx) => {
-          const corpo = ctx.document.body;
-          corpo.insertHtml(res.htmlCompleto, Word.InsertLocation.end);
+          // A lista fica num controle próprio, para ser trocada em vez de repetida
+          let lista = ctx.document.contentControls.getByTag(MARCA_LISTA).getFirstOrNullObject();
+          lista.load('isNullObject');
+          await ctx.sync();
+          if (lista.isNullObject) {
+            lista = ctx.document.body.insertParagraph('', Word.InsertLocation.end).insertContentControl();
+            lista.tag = MARCA_LISTA;
+            lista.title = 'Referências';
+          }
+          lista.insertHtml(res.htmlCompleto, Word.InsertLocation.replace);
           await ctx.sync();
         });
         mostrar(`Campos & Bibliografia atualizados (${res.totalCitadas} citadas)!`);
       } else {
         mostrar(`Sincronizado (${res.totalCitadas} citadas)!`);
       }
-      carregar();
+      await carregar();
     }
 
-    function mostrar(t) {
+    function mostrar(t, erro = false) {
       const el = document.getElementById('msg');
       el.textContent = t;
-      setTimeout(() => { el.textContent = ''; }, 4000);
+      el.style.color = erro ? '#b91c1c' : '';
+      clearTimeout(mostrar.fim);
+      mostrar.fim = setTimeout(() => { el.textContent = ''; }, erro ? 10000 : 4000);
     }
 
-    carregar();
+    carregar().catch((e) => { document.getElementById('lista').textContent = e.message; });
   </script>
 </body>
 </html>

@@ -8,6 +8,9 @@ const fs = require('fs');
 const zlib = require('zlib');
 const { extrairMetadadosCslEmbutidosNoXml } = require('../../importers/csl_mendeley_parser.cjs');
 
+// Teto por parte do .docx: um arquivo malicioso não pode esgotar a memória
+const LIMITE = { maxOutputLength: 200 * 1024 * 1024 };
+
 let ultimoMapaCslEmbutidoDocx = null;
 
 // ---------- 1. Leitor nativo e resiliente de .DOCX (ZIP -> word/document.xml) ----------
@@ -62,9 +65,9 @@ function extrairArquivoDoZip(buf, nomeAlvo) {
             if (metodo === 0) return fatia;
             if (metodo === 8) {
               try {
-                return zlib.inflateRawSync(fatia);
+                return zlib.inflateRawSync(fatia, LIMITE);
               } catch (eRaw) {
-                return zlib.inflateSync(fatia);
+                return zlib.inflateSync(fatia, LIMITE);
               }
             }
           }
@@ -105,7 +108,7 @@ function extrairArquivoDoZip(buf, nomeAlvo) {
         if (tamComp === 0 || flags & 0x08) {
           // Bit 3 (data descriptor / streaming ZIP): descomprime até encontrar o fim do stream DEFLATE
           try {
-            return zlib.inflateRawSync(buf.subarray(inicioDados));
+            return zlib.inflateRawSync(buf.subarray(inicioDados), LIMITE);
           } catch {
             /* ignora falha ao descomprimir entrada ZIP streaming */
           }
@@ -114,9 +117,9 @@ function extrairArquivoDoZip(buf, nomeAlvo) {
           if (metodo === 0) return fatia;
           if (metodo === 8) {
             try {
-              return zlib.inflateRawSync(fatia);
+              return zlib.inflateRawSync(fatia, LIMITE);
             } catch {
-              return zlib.inflateSync(fatia);
+              return zlib.inflateSync(fatia, LIMITE);
             }
           }
         }
@@ -145,9 +148,12 @@ function extrairArquivoDoZip(buf, nomeAlvo) {
             if (inicioDados < buf.length) {
               try {
                 if (tamComp > 0) {
-                  return zlib.inflateRawSync(buf.subarray(inicioDados, inicioDados + tamComp));
+                  return zlib.inflateRawSync(
+                    buf.subarray(inicioDados, inicioDados + tamComp),
+                    LIMITE
+                  );
                 } else {
-                  return zlib.inflateRawSync(buf.subarray(inicioDados));
+                  return zlib.inflateRawSync(buf.subarray(inicioDados), LIMITE);
                 }
               } catch {
                 /* ignora falha ao descomprimir entrada ZIP */

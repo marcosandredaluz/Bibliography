@@ -90,7 +90,7 @@ async function runTests() {
     if (!vFr || vFr.trim() === '') valoresVaziosFr.push(chave);
 
     // app.title é um nome próprio, pode permanecer igual
-    if (chave !== 'app.title') {
+    if (chave !== `app${SEP}title`) {
       if (vEs === vPt) naoTraduzidosEs.push(chave);
       if (vFr === vPt) naoTraduzidosFr.push(chave);
     }
@@ -124,11 +124,11 @@ async function runTests() {
   // 5. UA em metadata.cjs e searchers.cjs atualizado para v1.2.1
   // ------------------------------------------------------------------
   const metadataCjs = fs.readFileSync(
-    path.join(__dirname, '..', 'electron', 'metadata.cjs'),
+    path.join(__dirname, '..', 'electron', 'core', 'metadata.cjs'),
     'utf8'
   );
   const searchersCjs = fs.readFileSync(
-    path.join(__dirname, '..', 'electron', 'searchers.cjs'),
+    path.join(__dirname, '..', 'electron', 'search', 'searchers.cjs'),
     'utf8'
   );
   assert(
@@ -172,10 +172,13 @@ async function runTests() {
   console.log('TODOS OS TESTES DE I18N E MANUAL PASSARAM!');
 }
 
+// Separador que não aparece nas frases usadas como chave
+const SEP = '\u0000';
+
 function coletarChaves(obj, prefixo = '') {
   const chaves = [];
   for (const [k, v] of Object.entries(obj)) {
-    const chaveCompleta = prefixo ? `${prefixo}.${k}` : k;
+    const chaveCompleta = prefixo ? `${prefixo}${SEP}${k}` : k;
     if (v && typeof v === 'object' && !Array.isArray(v)) {
       chaves.push(...coletarChaves(v, chaveCompleta));
     } else {
@@ -186,7 +189,7 @@ function coletarChaves(obj, prefixo = '') {
 }
 
 function valorPorChave(obj, chaveCompleta) {
-  const partes = chaveCompleta.split('.');
+  const partes = chaveCompleta.split(SEP);
   let atual = obj;
   for (const p of partes) {
     if (!atual || typeof atual !== 'object' || !(p in atual)) return undefined;

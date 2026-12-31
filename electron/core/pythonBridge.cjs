@@ -239,5 +239,4 @@ module.exports = {
   iniciarBackendPythonSilencioso,
   encerrarBackendPython,
   extrairLayoutPdfComBackend,
-  estaAtivo: () => backendDisponivel,
 };

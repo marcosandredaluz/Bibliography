@@ -2,7 +2,9 @@
 
 const assert = require('assert');
 const { auditarManuscrito } = require('../electron/audit/auditores/auditor.cjs');
-const { reconciliarIntraDocumento } = require('../electron/analysis/document/intra_doc_reconciler.cjs');
+const {
+  reconciliarIntraDocumento,
+} = require('../electron/analysis/document/intra_doc_reconciler.cjs');
 const {
   NIVEIS_EVIDENCIA,
   classificarNivelEvidencia,

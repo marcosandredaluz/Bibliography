@@ -17,6 +17,7 @@
     "build": "vite build",
     "start": "vite build && electron .",
     "dist": "vite build && electron-builder --win nsis",
+    "test": "node scripts/rodar_testes.cjs",
     "test:calibracao": "node test-calibracao-massiva.mjs && node test-redteam-bateria-03.mjs && node test-licao-01.mjs",
     "test:benchmark": "node tests/run_golden_benchmark.cjs",
     "csl:check": "node scripts/sync_csl.cjs --check",
@@ -31,7 +32,7 @@
     "@huggingface/transformers": "^4.3.2",
     "citeproc": "^2.4.63",
     "diff-match-patch": "^1.0.5",
-    "mammoth": "^1.13.0",
+    "jszip": "^3.10.2",
     "pdf-parse": "^2.4.5"
   },
   "devDependencies": {
@@ -65,7 +66,10 @@
       "package.json",
       "backend/app/**",
       "backend/requirements.txt",
-      "!**/__pycache__/**"
+      "!**/__pycache__/**",
+      "!**/*.log",
+      "!node_modules/onnxruntime-node/bin/napi-v6/{darwin,linux}/**",
+      "!node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**"
     ],
     "asarUnpack": [
       "node_modules/onnxruntime-node/**",

@@ -75,6 +75,8 @@ class Biblioteca {
     this.padraoCitekey = opcoes.padraoCitekey || 'auth_year_title';
     this.refs = new Map();
     this.conflitos = [];
+    this.gravadosAgora = new Map(); // arquivo -> hora da gravação feita pelo próprio app
+    this.mudouPorFora = false;
   }
 
   p(...partes) {
@@ -91,6 +93,7 @@ class Biblioteca {
   }
 
   async carregarTudo() {
+    this.mudouPorFora = false;
     this.refs.clear();
     this.conflitos = [];
     const arquivos = (await fsp.readdir(this.p('referencias'))).filter((f) =>
@@ -137,6 +140,18 @@ class Biblioteca {
     return this.estado();
   }
 
+  /** Estado para a interface: relê o disco só se houve mudança externa. */
+  async estadoAtual() {
+    if (!this.mudouPorFora) return this.estado();
+    this.mudouPorFora = false;
+    return this.carregarTudo();
+  }
+
+  /** O próprio app acabou de gravar ou mover este arquivo? */
+  foiGravacaoPropria(nome) {
+    return Date.now() - (this.gravadosAgora.get(nome) || 0) < 5000;
+  }
+
   async estado() {
     return {
       raiz: this.raiz,
@@ -164,6 +179,7 @@ class Biblioteca {
   async salvar(ref) {
     if (ref.pdf && !nomePdfSeguro(ref.pdf)) throw new Error('Nome de PDF inválido.');
     ref.modificadoEm = new Date().toISOString();
+    this.gravadosAgora.set(`${ref.id}.json`, Date.now());
     await escreverJson(this.p('referencias', `${ref.id}.json`), ref);
     this.refs.set(ref.id, ref);
     sincronizarLibraryBib(this.raiz, [...this.refs.values()]).catch(() => {});
@@ -309,6 +325,7 @@ class Biblioteca {
     if (!ref) return;
     const lixeira = this.p('lixeira');
     const json = this.p('referencias', `${id}.json`);
+    this.gravadosAgora.set(`${id}.json`, Date.now());
     if (fs.existsSync(json)) await this.mover(json, lixeira);
     if (ref.pdf && fs.existsSync(this.p('pdfs', ref.pdf)))
       await this.mover(this.p('pdfs', ref.pdf), lixeira);
@@ -581,118 +598,39 @@ class Biblioteca {
 }
 
 /**
- * Inicia um watcher na pasta 'referencias' para detectar mudanças em arquivos .json.
- * Usa fs.watch nativo com debounce para lidar com OneDrive (arquivos travados temporariamente).
- * Retorna uma função de limpeza para parar o watcher.
+ * Observa referencias/ e avisa quando um .json muda por fora do app (sincronização do OneDrive,
+ * outro computador). Gravações do próprio app são ignoradas. Devolve a função que encerra.
  */
 function iniciarWatcher(biblioteca, onMudanca) {
-  const path = require('path');
-  const fs = require('fs');
-  const pastaReferencias = biblioteca.p('referencias');
-
-  // Debounce para evitar recargas excessivas durante sync do OneDrive
-  let timerDebounce = null;
-  const DEBOUNCE_MS = 500;
-
-  // Função para tentar ler arquivo com retry/backoff (OneDrive pode travar)
-  async function lerComRetry(caminho, tentativas = 3, atrasoInicial = 100) {
-    for (let i = 0; i < tentativas; i++) {
-      try {
-        return await fs.promises.readFile(caminho, 'utf8');
-      } catch (e) {
-        if (i === tentativas - 1) throw e;
-        // Backoff exponencial: 100ms, 200ms, 400ms...
-        await new Promise((r) => setTimeout(r, atrasoInicial * Math.pow(2, i)));
-      }
-    }
-  }
-
-  // Verifica se é arquivo .json válido (ignora arquivos temporários, conflitos do OneDrive)
-  function ehArquivoJsonValido(nome) {
-    return (
-      nome.toLowerCase().endsWith('.json') &&
-      !nome.includes('~') &&
-      !nome.endsWith('.tmp') &&
-      !nome.match(/^\..*\.json$/) // ignora .arquivo.json (hidden)
-    );
-  }
-
+  const pendentes = new Set();
+  let timer = null;
   let watcher = null;
-  let jaIniciado = false;
 
-  function processarMudanca(tipo, nomeArquivo) {
-    if (!ehArquivoJsonValido(nomeArquivo)) return;
-
-    // Debounce: agrupa múltiplos eventos rápidos
-    if (timerDebounce) clearTimeout(timerDebounce);
-    timerDebounce = setTimeout(async () => {
-      try {
-        // Tenta ler o arquivo para confirmar que está acessível
-        const caminho = path.join(pastaReferencias, nomeArquivo);
-        if (fs.existsSync(caminho)) {
-          await lerComRetry(caminho);
-        }
-        // Notifica a mudança
-        if (onMudanca) onMudanca({ tipo, arquivo: nomeArquivo });
-      } catch (e) {
-        // Arquivo ainda travado ou ilegível - ignora silenciosamente
-        // O próximo evento de change tentará novamente
-      }
-    }, DEBOUNCE_MS);
-  }
-
-  function iniciar() {
-    if (jaIniciado) return () => {};
-    jaIniciado = true;
-
-    // Garante que a pasta existe
-    if (!fs.existsSync(pastaReferencias)) {
-      fs.mkdirSync(pastaReferencias, { recursive: true });
-    }
-
-    watcher = fs.watch(pastaReferencias, { recursive: false }, (tipo, nomeArquivo) => {
-      // tipo pode ser 'rename' (criado/removido/renomeado) ou 'change' (modificado)
-      if (nomeArquivo) {
-        processarMudanca(tipo, nomeArquivo);
-      }
-    });
-
-    watcher.on('error', (err) => {
-      console.error('[Biblioteca Watcher] Erro no watcher:', err.message);
-    });
-
-    console.log('[Biblioteca Watcher] Iniciado em:', pastaReferencias);
-
-    // Retorna função de cleanup
-    return () => {
-      if (watcher) {
-        watcher.close();
-        watcher = null;
-      }
-      if (timerDebounce) {
-        clearTimeout(timerDebounce);
-        timerDebounce = null;
-      }
-      jaIniciado = false;
-      console.log('[Biblioteca Watcher] Parado');
-    };
-  }
-
-  // Expõe método na instância da biblioteca
-  biblioteca.iniciarWatcher = iniciar;
-  biblioteca.pararWatcher = () => {
-    if (watcher) {
-      watcher.close();
-      watcher = null;
-    }
-    if (timerDebounce) {
-      clearTimeout(timerDebounce);
-      timerDebounce = null;
-    }
-    jaIniciado = false;
+  const avisar = () => {
+    const arquivos = [...pendentes];
+    pendentes.clear();
+    biblioteca.mudouPorFora = true;
+    onMudanca?.({ arquivos });
   };
 
-  return iniciar;
+  try {
+    watcher = fs.watch(biblioteca.p('referencias'), (_tipo, nome) => {
+      if (!nome || !/^[^.~][^~]*\.json$/i.test(nome)) return;
+      if (biblioteca.foiGravacaoPropria(nome)) return;
+      pendentes.add(nome);
+      // Espera a sincronização assentar antes de avisar
+      clearTimeout(timer);
+      timer = setTimeout(avisar, 800);
+    });
+    watcher.on('error', (e) => console.error('[Watcher]', e.message));
+  } catch (e) {
+    console.error('[Watcher]', e.message);
+  }
+
+  return () => {
+    clearTimeout(timer);
+    watcher?.close();
+  };
 }
 
 module.exports = { Biblioteca, iniciarWatcher };

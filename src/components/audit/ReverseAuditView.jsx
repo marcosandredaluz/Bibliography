@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import * as pdfjs from 'pdfjs-dist';
 import { Icone, useAviso } from '../ui.jsx';
 import { normalizar } from '../../lib/parsers/csl.js';
@@ -830,7 +830,7 @@ export default function ReverseAuditView({
   onIrParaBiblioteca,
 }) {
   const avisar = useAviso();
-  const { tr, ehEn } = useI18n();
+  const { tr, fmtData } = useI18n();
 
   const pastaPadraoPdfs = bib?.raiz ? `${bib.raiz}${bib.raiz.includes('/') ? '/' : '\\'}pdfs` : '';
   const [pastaDestino, setPastaDestino] = useState(pastaPadraoPdfs);
@@ -847,22 +847,28 @@ export default function ReverseAuditView({
       if (p) {
         setPastaDestino(p);
         localStorage.setItem('bib_pasta_download_pdfs', p);
-        avisar(`Pasta de destino definida: ${p}`, 'ok');
+        avisar(tr('Pasta de destino definida: {0}', 'Destination folder set: {0}', [p]), 'ok');
       }
     } catch (e) {
-      avisar(`Erro ao escolher pasta: ${e.message}`, 'erro');
+      avisar(tr('Erro ao escolher pasta: {0}', 'Error choosing folder: {0}', [e.message]), 'erro');
     }
   };
 
   const [baixandoLotePdfs, setBaixandoLotePdfs] = useState(false);
   const baixarTodosPdfsParaPasta = async () => {
     if (!pastaDestino) {
-      avisar('Escolha a pasta de destino primeiro.', 'info');
+      avisar(
+        tr('Escolha a pasta de destino primeiro.', 'Choose the destination folder first.'),
+        'info'
+      );
       return;
     }
     const refsParaBaixar = resultado?.refsMapeadas || [];
     if (!refsParaBaixar.length) {
-      avisar('Nenhuma referência mapeada para baixar.', 'info');
+      avisar(
+        tr('Nenhuma referência mapeada para baixar.', 'No mapped reference to download.'),
+        'info'
+      );
       return;
     }
     setBaixandoLotePdfs(true);
@@ -872,12 +878,16 @@ export default function ReverseAuditView({
         refs: refsParaBaixar,
       });
       avisar(
-        `Sucesso! ${r.baixados} baixados, ${r.copiados} já sincronizados para a pasta: ${r.pasta}!`,
+        tr(
+          'Sucesso! {0} baixados, {1} já sincronizados para a pasta: {2}!',
+          'Done! {0} downloaded, {1} already synced to the folder: {2}!',
+          [r.baixados, r.copiados, r.pasta]
+        ),
         'ok'
       );
       if (onRecarregar) onRecarregar();
     } catch (e) {
-      avisar(`Erro ao baixar PDFs: ${e.message}`, 'erro');
+      avisar(tr('Erro ao baixar PDFs: {0}', 'Error downloading PDFs: {0}', [e.message]), 'erro');
     } finally {
       setBaixandoLotePdfs(false);
     }
@@ -909,7 +919,6 @@ export default function ReverseAuditView({
     mostrarCaixaTexto,
   } = estado;
 
-  const setNomeArquivo = (v) => atualizarEstado((ant) => ({ ...ant, nomeArquivo: v }));
   const setTextoManuscrito = (v) => atualizarEstado((ant) => ({ ...ant, textoManuscrito: v }));
   const setBuscarEBaixar = (v) => atualizarEstado((ant) => ({ ...ant, buscarEBaixar: v }));
   // eslint-disable-next-line react/no-unescaped-entities
@@ -1067,7 +1076,13 @@ export default function ReverseAuditView({
     } catch {
       /* ignorado propositalmente */
     }
-    avisar('Todos os alertas resolvidos e ignorados foram restaurados!', 'info');
+    avisar(
+      tr(
+        'Todos os alertas resolvidos e ignorados foram restaurados!',
+        'All resolved and ignored alerts were restored!'
+      ),
+      'info'
+    );
   };
 
   // Modais de Resolução Interativa, Word Atalho e Split-View (Word <-> PDF)
@@ -1090,16 +1105,20 @@ export default function ReverseAuditView({
     return res;
   };
 
+  // Devolve false, sem mudar nada, quando o trecho não está no manuscrito
   const atualizarTextoLocal = (alvo, novo, substituirTudo = false) => {
-    atualizarEstado((ant) => {
-      let tx = ant.textoManuscrito || '';
-      if (substituirTudo) {
-        tx = novo;
-      } else if (alvo && tx.includes(alvo)) {
-        tx = tx.replace(alvo, novo).replace(/\n{3,}/g, '\n\n');
-      }
-      return { ...ant, textoManuscrito: tx };
-    });
+    if (substituirTudo) {
+      setTextoManuscrito(novo);
+      return true;
+    }
+    const palavras = String(alvo || '')
+      .trim()
+      .split(/\s+/)
+      .map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const achado = palavras[0] && textoManuscrito?.match(new RegExp(palavras.join('\\s+')))?.[0];
+    if (!achado) return false;
+    setTextoManuscrito(textoManuscrito.replace(achado, () => novo).replace(/\n{3,}/g, '\n\n'));
+    return true;
   };
 
   const abrirNoWordAtalho = async (textoBusca = '') => {
@@ -1108,9 +1127,13 @@ export default function ReverseAuditView({
         caminhoDocx: caminhoArquivo,
         textoBusca,
       });
-      avisar(res?.mensagem || 'Trecho copiado para Ctrl+V no Word!', res?.ok ? 'ok' : 'info');
+      avisar(
+        res?.mensagem ||
+          tr('Trecho copiado para Ctrl+V no Word!', 'Excerpt copied! Press Ctrl+V in Word.'),
+        res?.ok ? 'ok' : 'info'
+      );
     } catch (e) {
-      avisar('Erro ao abrir Word: ' + e.message, 'erro');
+      avisar(tr('Erro ao abrir Word: {0}', 'Error opening Word: {0}', [e.message]), 'erro');
     }
   };
 
@@ -1144,25 +1167,35 @@ export default function ReverseAuditView({
 
     const termoUsar = buscasParecidos[chave]?.termo || termoInicial;
     const fonteUsar = buscasParecidos[chave]?.fonte || 'openalex';
-    try {
-      const res = await window.api.busc.resultados(fonteUsar, termoUsar);
-      setBuscasParecidos((ant) => ({
-        ...ant,
-        [chave]: {
-          ...(ant[chave] || {}),
-          aberto: true,
-          termo: termoUsar,
-          fonte: fonteUsar,
-          carregando: false,
-          itens: res || [],
-        },
-      }));
-    } catch (e) {
-      setBuscasParecidos((ant) => ({
-        ...ant,
-        [chave]: { ...(ant[chave] || {}), carregando: false, erro: e.message },
-      }));
+    // Se a base recusar (limite de requisições, fora do ar), tenta as outras antes de desistir
+    const fontes = [
+      fonteUsar,
+      ...['openalex', 'europepmc', 'pubmed'].filter((f) => f !== fonteUsar),
+    ];
+    let erro = null;
+    for (const fonte of fontes) {
+      try {
+        const res = await window.api.busc.resultados(fonte, termoUsar);
+        setBuscasParecidos((ant) => ({
+          ...ant,
+          [chave]: {
+            ...(ant[chave] || {}),
+            aberto: true,
+            termo: termoUsar,
+            fonte,
+            carregando: false,
+            itens: res || [],
+          },
+        }));
+        return;
+      } catch (e) {
+        erro = erro || e;
+      }
     }
+    setBuscasParecidos((ant) => ({
+      ...ant,
+      [chave]: { ...(ant[chave] || {}), carregando: false, erro: erro.message },
+    }));
   };
 
   const executarBuscaParecidoManual = async (chave, novaFonte, novoTermo) => {
@@ -1171,7 +1204,10 @@ export default function ReverseAuditView({
     const termo = (novoTermo !== undefined ? novoTermo : estadoAtual.termo || '').trim();
     if (!termo) {
       avisar(
-        'Digite os termos científicos ou assunto para buscar um artigo real parecido.',
+        tr(
+          'Digite os termos científicos ou assunto para buscar um artigo real parecido.',
+          'Type the scientific terms or topic to find a similar real article.'
+        ),
         'info'
       );
       return;
@@ -1235,7 +1271,11 @@ export default function ReverseAuditView({
       }
       await onRecarregar?.();
       avisar(
-        `Artigo real verificado importado para a Biblioteca: "${itemReal.titulo.slice(0, 50)}…"!`,
+        tr(
+          'Artigo real verificado importado para a Biblioteca: "{0}…"!',
+          'Verified real article imported to the Library: "{0}…"!',
+          [itemReal.titulo.slice(0, 50)]
+        ),
         'ok'
       );
     } catch (e) {
@@ -1258,7 +1298,14 @@ export default function ReverseAuditView({
     window.api.sistema.copiarTexto(
       `Citação no texto: ${citacao}\nReferência verificada: ${refCompleta}`
     );
-    avisar(`Citação ${citacao} e referência real copiadas para colar no seu Word!`, 'ok');
+    avisar(
+      tr(
+        'Citação {0} e referência real copiadas para colar no seu Word!',
+        'Citation {0} and the real reference copied to paste in Word!',
+        [citacao]
+      ),
+      'ok'
+    );
   };
 
   const copiarPromptTrocaPorArtigoReal = (chave, itemReal) => {
@@ -1267,7 +1314,7 @@ export default function ReverseAuditView({
       `Preciso corrigir uma citação no meu manuscrito científico substituindo uma referência suspeita/incorreta por um artigo científico REAL e verificado.`,
       ``,
       info.numParagrafo ? `• Localização no Word: Parágrafo §${info.numParagrafo}` : '',
-      info.fraseContexto ? `• Frase atual no meu Word: "${info.fraseContexto}&quot;` : '',
+      info.fraseContexto ? `• Frase atual no meu Word: "${info.fraseContexto}"` : '',
       info.refSuspeita ? `• Referência antiga (suspeita/inexistente): ${info.refSuspeita}` : '',
       ``,
       `• NOVO ARTIGO REAL VERIFICADO PARA USAR COMO SUBSTITUTO:`,
@@ -1284,7 +1331,10 @@ export default function ReverseAuditView({
       .join('\n');
     window.api.sistema.copiarTexto(texto);
     avisar(
-      'Prompt de substituição por artigo real copiado! Cole na sua IA (ChatGPT/Claude/Gemini).',
+      tr(
+        'Prompt de substituição por artigo real copiado! Cole na sua IA (ChatGPT/Claude/Gemini).',
+        'Prompt for replacing with a real article copied! Paste it into your AI (ChatGPT/Claude/Gemini).'
+      ),
       'ok'
     );
   };
@@ -1312,8 +1362,11 @@ export default function ReverseAuditView({
             marginBottom: 8,
           }}
         >
-          <strong style={{ color: '#1d4ed8', fontSize: 12.5 }}>
-            🔎 Buscador de Artigo Científico Real Parecido (PubMed · OpenAlex · Europe PMC)
+          <strong style={{ color: 'var(--txt-azul)', fontSize: 12.5 }}>
+            {tr(
+              '🔎 Buscador de Artigo Científico Real Parecido (PubMed · OpenAlex · Europe PMC)',
+              '🔎 Similar Real Article Finder (PubMed · OpenAlex · Europe PMC)'
+            )}
           </strong>
           <button
             className="btn pequeno fantasma"
@@ -1321,7 +1374,7 @@ export default function ReverseAuditView({
               setBuscasParecidos((ant) => ({ ...ant, [chave]: { ...ant[chave], aberto: false } }))
             }
           >
-            Fechar ×
+            {tr('Fechar ×', 'Close ×')}
           </button>
         </div>
 
@@ -1341,7 +1394,10 @@ export default function ReverseAuditView({
                 executarBuscaParecidoManual(chave, st.fonte, st.termo);
               }
             }}
-            placeholder="Termos científicos da frase ou título para encontrar artigo real verdadeiro…"
+            placeholder={tr(
+              'Termos científicos da frase ou título para encontrar artigo real verdadeiro…',
+              'Scientific terms from the sentence or title to find a real article…'
+            )}
           />
           <button
             className="btn pequeno primario"
@@ -1349,7 +1405,9 @@ export default function ReverseAuditView({
             disabled={st.carregando}
           >
             <Icone nome="search" tam={13} />{' '}
-            {st.carregando ? 'Buscando…' : 'Pesquisar Artigos Reais'}
+            {st.carregando
+              ? tr('Buscando…', 'Searching…')
+              : tr('Pesquisar Artigos Reais', 'Search Real Articles')}
           </button>
         </div>
 
@@ -1362,7 +1420,9 @@ export default function ReverseAuditView({
             flexWrap: 'wrap',
           }}
         >
-          <span style={{ fontSize: 11.5, color: 'var(--texto-suave)' }}>Base científica:</span>
+          <span style={{ fontSize: 11.5, color: 'var(--texto-suave)' }}>
+            {tr('Base científica:', 'Scientific database:')}
+          </span>
           {[
             { id: 'openalex', nome: 'OpenAlex (Global + Citações)' },
             { id: 'pubmed', nome: 'PubMed / MEDLINE' },
@@ -1381,17 +1441,19 @@ export default function ReverseAuditView({
 
         {st.carregando ? (
           <p className="dica-texto" style={{ margin: '6px 0' }}>
-            ⏳ Consultando base científica {st.fonte.toUpperCase()} em busca de artigos reais
-            verificados…
+            {tr('⏳ Consultando base científica', '⏳ Querying database')} {st.fonte.toUpperCase()}{' '}
+            {tr('em busca de artigos reais verificados…', 'for verified real articles…')}
           </p>
         ) : st.erro ? (
           <p className="dica-texto" style={{ color: '#dc2626' }}>
-            Erro na busca: {st.erro}
+            {tr('Erro na busca:', 'Search error:')} {st.erro}
           </p>
         ) : !st.itens?.length ? (
           <p className="dica-texto">
-            Nenhum artigo encontrado com esses termos exatos. Simplifique as palavras-chave no campo
-            acima e clique em &quot;Pesquisar Artigos Reais&quot;.
+            {tr(
+              'Nenhum artigo encontrado com esses termos exatos. Simplifique as palavras-chave no campo acima e clique em "Pesquisar Artigos Reais".',
+              'No article found with these exact terms. Simplify the keywords above and click "Search Real Articles".'
+            )}
           </p>
         ) : (
           <div
@@ -1409,7 +1471,7 @@ export default function ReverseAuditView({
                 style={{
                   padding: '8px 10px',
                   borderRadius: 6,
-                  background: 'var(--fundo)',
+                  background: 'var(--bg)',
                   border: '1px solid var(--borda)',
                   borderLeft: '3px solid #16a34a',
                 }}
@@ -1433,30 +1495,42 @@ export default function ReverseAuditView({
                   <button
                     className="btn pequeno primario"
                     onClick={() => importarArtigoRealSubstituto(it)}
-                    title="Importa este artigo verdadeiro para sua biblioteca (como Citada) e já tenta baixar o PDF gratuito"
+                    title={tr(
+                      'Importa este artigo verdadeiro para sua biblioteca (como Citada) e já tenta baixar o PDF gratuito',
+                      'Imports this real article into your library (as Cited) and tries to download the free PDF'
+                    )}
                   >
-                    📥 Importar p/ Biblioteca + PDF
+                    {tr('📥 Importar p/ Biblioteca + PDF', '📥 Import to Library + PDF')}
                   </button>
                   <button
                     className="btn pequeno secundario"
                     onClick={() => copiarSubstituicaoParaWord(it)}
-                    title="Copia a citação (AUTOR, Ano) e a referência completa para você substituir no Word"
+                    title={tr(
+                      'Copia a citação (AUTOR, Ano) e a referência completa para você substituir no Word',
+                      'Copies the citation (AUTHOR, Year) and the full reference so you can replace it in Word'
+                    )}
                   >
-                    📋 Copiar Citação + Referência Real
+                    {tr('📋 Copiar Citação + Referência Real', '📋 Copy Citation + Real Reference')}
                   </button>
                   <button
                     className="btn pequeno secundario"
                     onClick={() => copiarPromptTrocaPorArtigoReal(chave, it)}
-                    title="Copia um comando pronto para a IA reescrever seu parágrafo usando este artigo verdadeiro"
+                    title={tr(
+                      'Copia um comando pronto para a IA reescrever seu parágrafo usando este artigo verdadeiro',
+                      'Copies a ready-made prompt for the AI to rewrite your paragraph using this real article'
+                    )}
                   >
-                    🤖 Copiar Prompt p/ IA Trocar por este Artigo
+                    {tr(
+                      '🤖 Copiar Prompt p/ IA Trocar por este Artigo',
+                      '🤖 Copy AI Prompt to Swap in this Article'
+                    )}
                   </button>
                   {it.doi && (
                     <button
                       className="btn pequeno fantasma"
                       onClick={() => window.api.sistema.abrirLink(`https://doi.org/${it.doi}`)}
                     >
-                      Abrir DOI ↗
+                      {tr('Abrir DOI ↗', 'Open DOI ↗')}
                     </button>
                   )}
                 </div>
@@ -1520,7 +1594,11 @@ export default function ReverseAuditView({
       const caminhos = await window.api.dialogo.escolherPdfs();
       if (!caminhos?.length) return false;
       setEtapa(
-        `Cadastrando fonte e lendo PDF de ${itemAudit.primeiroSobrenome || 'documento'} (${itemAudit.ano || 's.d.'})…`
+        tr(
+          'Cadastrando fonte e lendo PDF de {0} ({1})…',
+          'Registering source and reading PDF of {0} ({1})…',
+          [itemAudit.primeiroSobrenome || 'documento', itemAudit.ano || 's.d.']
+        )
       );
       const refId = await garantirRefNaBibliotecaParaCard(itemAudit);
       await window.api.bib.anexarPdf(refId, caminhos[0]);
@@ -1552,7 +1630,7 @@ export default function ReverseAuditView({
                 numParagrafo: oc.numParagrafo,
                 numLinha: oc.numLinha,
                 secaoWord: oc.secao,
-                nota: ver.trechoPdf ? `No PDF (p. ${ver.paginaPdf}): "${ver.trechoPdf}&quot;` : '',
+                nota: ver.trechoPdf ? `No PDF (p. ${ver.paginaPdf}): "${ver.trechoPdf}"` : '',
                 ondeCitei: `${nomeArquivo ? nomeArquivo + ' — ' : ''}${locWord}`,
                 citadoNoTexto: true,
                 criadoEm: new Date().toISOString(),
@@ -1587,7 +1665,10 @@ export default function ReverseAuditView({
       }
       setEtapa('');
       avisar(
-        'PDF/Apostila anexado na Biblioteca! O alerta foi resolvido e as páginas citadas foram vinculadas.',
+        tr(
+          'PDF/Apostila anexado na Biblioteca! O alerta foi resolvido e as páginas citadas foram vinculadas.',
+          'PDF/handout attached to the Library! The alert was resolved and the cited pages were linked.'
+        ),
         'ok'
       );
       return true;
@@ -1605,7 +1686,11 @@ export default function ReverseAuditView({
     }
     try {
       setEtapa(
-        `Confirmando fonte consultada de ${itemAudit.primeiroSobrenome || 'obra'} na Biblioteca…`
+        tr(
+          'Confirmando fonte consultada de {0} na Biblioteca…',
+          'Confirming the consulted source of {0} in the Library…',
+          [itemAudit.primeiroSobrenome || 'obra']
+        )
       );
       const refId = await garantirRefNaBibliotecaParaCard(itemAudit);
       await window.api.bib.atualizar(refId, { status: 'citada' });
@@ -1618,7 +1703,13 @@ export default function ReverseAuditView({
       });
       definirStatusItem(idItem, 'resolvido');
       setEtapa('');
-      avisar('Fonte confirmada e cadastrada na Biblioteca! Alerta marcado como resolvido.', 'ok');
+      avisar(
+        tr(
+          'Fonte confirmada e cadastrada na Biblioteca! Alerta marcado como resolvido.',
+          'Source confirmed and added to the Library! Alert marked as resolved.'
+        ),
+        'ok'
+      );
     } catch (e) {
       setEtapa('');
       avisar(e.message, 'erro');
@@ -1633,7 +1724,10 @@ export default function ReverseAuditView({
       `https://scholar.google.com.br/scholar?q=${encodeURIComponent(q)}`
     );
     avisar(
-      'Google Acadêmico aberto! Baixe o PDF no seu computador e depois clique em "📎 Anexar PDF Baixado do PC".',
+      tr(
+        'Google Acadêmico aberto! Baixe o PDF no seu computador e depois clique em "📎 Anexar PDF Baixado do PC".',
+        'Google Scholar opened! Download the PDF to your computer, then click "📎 Attach PDF Downloaded from PC".'
+      ),
       'info'
     );
   };
@@ -1646,7 +1740,12 @@ export default function ReverseAuditView({
       if (!arq) return;
       let novoTexto = '';
       if (arq.tipo === 'pdf') {
-        setEtapa('Extraindo layout geométrico, colunas e tabelas do PDF…');
+        setEtapa(
+          tr(
+            'Extraindo layout geométrico, colunas e tabelas do PDF…',
+            'Extracting geometric layout, columns and tables from the PDF…'
+          )
+        );
         let layoutPy = null;
         try {
           if (arq.caminho && window.api?.audit?.extrairLayoutPdf) {
@@ -1713,7 +1812,11 @@ export default function ReverseAuditView({
         mostrarCaixaTexto: true,
       }));
       avisar(
-        `Arquivo "${arq.nome}&quot; carregado! Clique em "Executar Auditoria Reversa Completa".`,
+        tr(
+          'Arquivo "{0}" carregado. Agora inicie a auditoria.',
+          'File "{0}" loaded. Now start the audit.',
+          [arq.nome]
+        ),
         'ok'
       );
     } catch (e) {
@@ -1733,13 +1836,22 @@ export default function ReverseAuditView({
     });
     setBuscasParecidos({});
     setMostrarPainelPromptIa(false);
-    avisar('Auditoria anterior limpa! Você pode carregar ou colar um novo manuscrito.', 'info');
+    avisar(
+      tr(
+        'Auditoria anterior limpa! Você pode carregar ou colar um novo manuscrito.',
+        'Previous audit cleared! You can load or paste a new manuscript.'
+      ),
+      'info'
+    );
   };
 
   const executarAuditoria = async (moduloSobrescrito) => {
     if (!textoManuscrito.trim()) {
       avisar(
-        'Escolha um arquivo (.docx, .pdf, .txt) ou cole o texto do seu trabalho primeiro.',
+        tr(
+          'Escolha um arquivo (.docx, .pdf, .txt) ou cole o texto do seu trabalho primeiro.',
+          'Choose a file (.docx, .pdf, .txt) or paste your text first.'
+        ),
         'info'
       );
       return;
@@ -1752,21 +1864,39 @@ export default function ReverseAuditView({
       fase: 'fase1',
       mensagem:
         moduloExec === 'chamadas'
-          ? 'Módulo 1/5 — Analisando citações no texto e referências finais…'
+          ? tr(
+              'Módulo 1/5 — Analisando citações no texto e referências finais…',
+              'Module 1/5 — Analyzing in-text citations and the reference list…'
+            )
           : moduloExec === 'plagio'
-            ? 'Módulo 4/5 — Preparando análise de plágio com Google Diff Match Patch…'
-            : 'Etapa 1/2 — Extraindo corpo do texto, citações e referências…',
-      detalhe: 'Processando manuscrito…',
+            ? tr(
+                'Módulo 4/5 — Preparando análise de plágio com Google Diff Match Patch…',
+                'Module 4/5 — Preparing plagiarism analysis with Google Diff Match Patch…'
+              )
+            : tr(
+                'Etapa 1/2 — Extraindo corpo do texto, citações e referências…',
+                'Step 1/2 — Extracting body text, citations and references…'
+              ),
+      detalhe: tr('Processando manuscrito…', 'Processing manuscript…'),
       atual: 0,
       total: 0,
     });
     try {
       setEtapa(
         moduloExec === 'chamadas'
-          ? 'Módulo 1 — Cruzando chamadas de citação com referências finais…'
+          ? tr(
+              'Módulo 1 — Cruzando chamadas de citação com referências finais…',
+              'Module 1 — Matching in-text citations with the reference list…'
+            )
           : moduloExec === 'plagio'
-            ? 'Módulo 4 — Analisando sobreposição literal de texto com Google Diff…'
-            : '1/2 — Extraindo citações, cruzando com as referências, checando IA/plágio e baixando PDFs…'
+            ? tr(
+                'Módulo 4 — Analisando sobreposição literal de texto com Google Diff…',
+                'Module 4 — Analyzing literal text overlap with Google Diff…'
+              )
+            : tr(
+                '1/2 — Extraindo citações, cruzando com as referências, checando IA/plágio e baixando PDFs…',
+                '1/2 — Extracting citations, matching references, checking AI/plagiarism and downloading PDFs…'
+              )
       );
       const resBase = await window.api.audit.executar({
         texto: textoManuscrito,
@@ -1780,7 +1910,7 @@ export default function ReverseAuditView({
       // Se executou um módulo específico rápido, finaliza na hora!
       if (resBase?.moduloExecutado && resBase.moduloExecutado !== 'todos') {
         if (!somenteLeitura) await onRecarregar?.();
-        const agoraStr = new Date().toLocaleString('pt-BR', {
+        const agoraStr = fmtData(new Date(), {
           day: '2-digit',
           month: '2-digit',
           hour: '2-digit',
@@ -1802,7 +1932,9 @@ export default function ReverseAuditView({
           estilo_ia: 'Nível 6 (Marcadores de Redação IA Open-Detector)',
         };
         avisar(
-          `✓ Auditoria do ${nomesModulos[resBase.moduloExecutado] || resBase.moduloExecutado} concluída com sucesso!`,
+          tr('✓ Auditoria do {0} concluída com sucesso!', '✓ Audit of {0} completed!', [
+            nomesModulos[resBase.moduloExecutado] || resBase.moduloExecutado,
+          ]),
           'ok'
         );
         return;
@@ -1816,17 +1948,30 @@ export default function ReverseAuditView({
       let contadorPdf = 0;
 
       setEtapa(
-        '2/2 — Lendo os PDFs página por página para localizar cada citação e checar inconformidades…'
+        tr(
+          '2/2 — Lendo os PDFs página por página para localizar cada citação e checar inconformidades…',
+          '2/2 — Reading the PDFs page by page to locate each citation and check for issues…'
+        )
       );
       setProgresso({
         ativo: true,
         porcentagem: 50,
         fase: 'fase2',
-        mensagem: `Etapa 2/2 — Localizando citações nas páginas dos PDFs (${totalPdfs > 0 ? `0 de ${totalPdfs}` : 'finalizando'})…`,
+        mensagem: tr(
+          'Etapa 2/2 — Localizando citações nas páginas dos PDFs ({0})…',
+          'Step 2/2 — Locating citations in the PDF pages ({0})…',
+          [totalPdfs > 0 ? `0 de ${totalPdfs}` : 'finalizando']
+        ),
         detalhe:
           totalPdfs > 0
-            ? 'Abrindo arquivos PDF e extraindo texto com OCR/PDF.js…'
-            : 'Nenhum PDF pendente para conferência de páginas.',
+            ? tr(
+                'Abrindo arquivos PDF e extraindo texto com OCR/PDF.js…',
+                'Opening PDF files and extracting text with OCR/PDF.js…'
+              )
+            : tr(
+                'Nenhum PDF pendente para conferência de páginas.',
+                'No PDFs pending page checks.'
+              ),
         atual: 0,
         total: totalPdfs,
       });
@@ -1843,10 +1988,21 @@ export default function ReverseAuditView({
             ativo: true,
             porcentagem: Math.min(98, pct2),
             fase: 'fase2',
-            mensagem: `Etapa 2/2 — Lendo PDF ${contadorPdf} de ${totalPdfs}: ${autorRotulo}${anoRotulo}`,
+            mensagem: tr(
+              'Etapa 2/2 — Lendo PDF {0} de {1}: {2}{3}',
+              'Step 2/2 — Reading PDF {0} of {1}: {2}{3}',
+              [contadorPdf, totalPdfs, autorRotulo, anoRotulo]
+            ),
             detalhe: tituloRotulo
-              ? `"${tituloRotulo}…" — Buscando trechos citados e grifando`
-              : 'Buscando trechos citados e grifando páginas…',
+              ? tr(
+                  '"{0}…" — Buscando trechos citados e grifando',
+                  '"{0}…" — Finding quoted excerpts and highlighting',
+                  [tituloRotulo]
+                )
+              : tr(
+                  'Buscando trechos citados e grifando páginas…',
+                  'Finding quoted excerpts and highlighting pages…'
+                ),
             atual: contadorPdf,
             total: totalPdfs,
           });
@@ -1898,9 +2054,7 @@ export default function ReverseAuditView({
                     numParagrafo: oc.numParagrafo,
                     numLinha: oc.numLinha,
                     secaoWord: oc.secao,
-                    nota: ver.trechoPdf
-                      ? `No PDF (p. ${ver.paginaPdf}): "${ver.trechoPdf}&quot;`
-                      : '',
+                    nota: ver.trechoPdf ? `No PDF (p. ${ver.paginaPdf}): "${ver.trechoPdf}"` : '',
                     ondeCitei: `${nomeArquivo ? nomeArquivo + ' — ' : ''}${locWord}`,
                     citadoNoTexto: true,
                     origemAutoAuditor: true,
@@ -1950,14 +2104,20 @@ export default function ReverseAuditView({
         ativo: true,
         porcentagem: 100,
         fase: 'concluido',
-        mensagem: '✓ Auditoria concluída com sucesso. Consolidando relatório…',
-        detalhe: 'Métricas, citações e referências prontas na tela.',
+        mensagem: tr(
+          '✓ Auditoria concluída com sucesso. Consolidando relatório…',
+          '✓ Audit completed. Consolidating the report…'
+        ),
+        detalhe: tr(
+          'Métricas, citações e referências prontas na tela.',
+          'Metrics, citations and references are ready on screen.'
+        ),
         atual: totalPdfs,
         total: totalPdfs,
       });
 
       if (!somenteLeitura) await onRecarregar?.();
-      const agoraStr = new Date().toLocaleString('pt-BR', {
+      const agoraStr = fmtData(new Date(), {
         day: '2-digit',
         month: '2-digit',
         hour: '2-digit',
@@ -1971,14 +2131,17 @@ export default function ReverseAuditView({
       }));
       setEtapa('');
       avisar(
-        'Auditoria reversa concluída e FIXADA na tela! Você pode abrir PDFs ou mudar de aba sem perder o resultado.',
+        tr(
+          'Auditoria reversa concluída e FIXADA na tela! Você pode abrir PDFs ou mudar de aba sem perder o resultado.',
+          'Reverse audit completed and PINNED on screen! You can open PDFs or switch tabs without losing the result.'
+        ),
         'ok'
       );
     } catch (e) {
       if (e?.aborted || /cancelada/i.test(e?.message || '')) {
         avisar(tr('Auditoria interrompida pelo usuário.', 'Audit cancelled by user.'), 'info');
       } else {
-        avisar('Falha na auditoria: ' + e.message, 'erro');
+        avisar(tr('Falha na auditoria: {0}', 'Audit failed: {0}', [e.message]), 'erro');
       }
     } finally {
       atualizarRodando(false);
@@ -2018,7 +2181,10 @@ export default function ReverseAuditView({
     if (!refItem?.id || !trecho.trim()) return false;
     if (somenteLeitura) {
       avisar(
-        'Desative "Auditoria Isolada (Somente Leitura)" para gravar trechos na Biblioteca.',
+        tr(
+          'Desative "Auditoria Isolada (Somente Leitura)" para gravar trechos na Biblioteca.',
+          'Turn off "Isolated Audit (Read-Only)" to save excerpts to the Library.'
+        ),
         'aviso'
       );
       return false;
@@ -2049,10 +2215,20 @@ export default function ReverseAuditView({
       }
       await window.api?.bib?.atualizar?.(refItem.id, { status: 'citada' });
       await onRecarregar?.();
-      avisar(`Trecho citado salvo na Biblioteca (Pág. ${pagNum})!`, 'ok');
+      avisar(
+        tr(
+          'Trecho citado salvo na Biblioteca (Pág. {0})!',
+          'Cited excerpt saved to the Library (p. {0})!',
+          [pagNum]
+        ),
+        'ok'
+      );
       return true;
     } catch (e) {
-      avisar(`Erro ao salvar trecho citado: ${e.message}`, 'erro');
+      avisar(
+        tr('Erro ao salvar trecho citado: {0}', 'Error saving cited excerpt: {0}', [e.message]),
+        'erro'
+      );
       return false;
     }
   };
@@ -2304,12 +2480,21 @@ export default function ReverseAuditView({
       if (res?.cancelado) return;
       if (res?.ok) {
         avisar(
-          `Cópia anotada gerada com ${res.totalComentarios} balões de comentário em: ${res.caminhoSaida}`,
+          tr(
+            'Cópia anotada gerada com {0} balões de comentário em: {1}',
+            'Annotated copy created with {0} comment balloons at: {1}',
+            [res.totalComentarios, res.caminhoSaida]
+          ),
           'ok'
         );
       }
     } catch (e) {
-      avisar('Erro ao exportar comentários para Word: ' + e.message, 'erro');
+      avisar(
+        tr('Erro ao exportar comentários para Word: {0}', 'Error exporting comments to Word: {0}', [
+          e.message,
+        ]),
+        'erro'
+      );
     }
   };
 
@@ -2324,7 +2509,12 @@ export default function ReverseAuditView({
         statusItens,
       });
     } catch (e) {
-      avisar('Erro ao gerar Laudo Pericial: ' + e.message, 'erro');
+      avisar(
+        tr('Erro ao gerar Laudo Pericial: {0}', 'Error generating the expert report: {0}', [
+          e.message,
+        ]),
+        'erro'
+      );
     }
   };
 
@@ -2397,7 +2587,7 @@ export default function ReverseAuditView({
         `### [INT-${idx + 1}] ${r.primeiroSobrenome || 'Referência'} (${r.ano || 's.d.'}) — ${fmtLoc(oc0?.numParagrafo, oc0?.numLinha, oc0?.secao || 'Referências')}`,
         `- **Referência:** ${r.textoOriginal}`,
         `- **Achado:** ${r.alertaAutenticidade}`,
-        ...(oc0?.fraseContexto ? [`- **Trecho no texto:** "${oc0.fraseContexto}&quot;`] : []),
+        ...(oc0?.fraseContexto ? [`- **Trecho no texto:** "${oc0.fraseContexto}"`] : []),
         `- **Ação:** Confirmar existência/DOI real ou substituir por fonte verificada.`,
         ``
       );
@@ -2423,7 +2613,7 @@ export default function ReverseAuditView({
       qtdFidelidade++;
       itensFidelidade.push(
         `### [SEM-${idx + 1}] Divergência de Conteúdo — ${a.autorCitado || 'Fonte'} (${fmtLoc(a.numParagrafo, a.numLinha, a.secao)})`,
-        `- **Frase:** "${a.fraseWord}&quot;`,
+        `- **Frase:** "${a.fraseWord}"`,
         `- **Achado:** ${a.mensagem}`,
         ...(a.outroArtigoSugerido
           ? [`- **Fonte compatível na biblioteca:** ${a.outroArtigoSugerido}`]
@@ -2444,7 +2634,7 @@ export default function ReverseAuditView({
         qtdFidelidade++;
         itensFidelidade.push(
           `### [LOG-${idx + 1}] ${String(ap.codigo || ap.tipo || 'MERITO').toUpperCase()} — ${ap.autorCitado || 'Fonte'} (${fmtLoc(ap.numParagrafo, ap.numLinha, ap.secao)})`,
-          ...(ap.fraseWord ? [`- **Frase:** "${ap.fraseWord}&quot;`] : []),
+          ...(ap.fraseWord ? [`- **Frase:** "${ap.fraseWord}"`] : []),
           `- **Achado:** ${ap.mensagem}`,
           `- **Ação:** Revisar polaridade, valor numérico ou vínculo da obra citada.`,
           ``
@@ -2454,8 +2644,8 @@ export default function ReverseAuditView({
       qtdFidelidade++;
       itensFidelidade.push(
         `### [PLAG-${idx + 1}] Similaridade Literal sem Aspas — ${p.autorFonte || 'Fonte'} (${fmtLoc(p.numParagrafo, p.numLinha)})`,
-        `- **Texto no manuscrito:** "${p.fraseNoWord}&quot;`,
-        `- **Trecho na fonte:** "${p.trechoOriginalArtigo}&quot;`,
+        `- **Texto no manuscrito:** "${p.fraseNoWord}"`,
+        `- **Trecho na fonte:** "${p.trechoOriginalArtigo}"`,
         `- **Ação:** Reescrever em paráfrase autoral ou aplicar aspas + página (citação direta).`,
         ``
       );
@@ -2464,7 +2654,7 @@ export default function ReverseAuditView({
       qtdFidelidade++;
       itensFidelidade.push(
         `### [TEMA-${idx + 1}] Desvio Temático — ${dt.autorCitado} (${fmtLoc(dt.numParagrafo, dt.numLinha, dt.secao)})`,
-        `- **Frase:** "${dt.fraseWord}&quot;`,
+        `- **Frase:** "${dt.fraseWord}"`,
         `- **Achado:** ${dt.mensagem} (cosseno TF-IDF: ${dt.similaridadeCosseno})`,
         `- **Ação:** Verificar aderência temática ou trocar pela fonte pertinente.`,
         ``
@@ -2474,10 +2664,8 @@ export default function ReverseAuditView({
       qtdFidelidade++;
       itensFidelidade.push(
         `### [PDF-${idx + 1}] Divergência de Página/Trecho — ${ap.ref.primeiroSobrenome} (${ap.ref.ano}) (${fmtLoc(ap.ocorrencia?.numParagrafo, ap.ocorrencia?.numLinha)})`,
-        `- **Frase:** "${ap.ocorrencia?.fraseContexto || ''}&quot;`,
-        ...(ap.trechoPdf
-          ? [`- **Trecho no PDF (p. ${ap.paginaPdf}):** "${ap.trechoPdf}&quot;`]
-          : []),
+        `- **Frase:** "${ap.ocorrencia?.fraseContexto || ''}"`,
+        ...(ap.trechoPdf ? [`- **Trecho no PDF (p. ${ap.paginaPdf}):** "${ap.trechoPdf}"`] : []),
         `- **Achado:** ${ap.mensagem}`,
         `- **Ação:** Ajustar número de página ou fidelidade do trecho citado.`,
         ``
@@ -2505,7 +2693,7 @@ export default function ReverseAuditView({
         itensConsistencia.push(
           `### [INTRA-${idx + 1}] ${ap.autorCitado || 'Consistência Interna'} (${fmtLoc(ap.numParagrafo, ap.numLinha, ap.secao)})`,
           `- **Achado:** ${ap.mensagem}`,
-          ...(ap.fraseWord ? [`- **Trecho:** "${ap.fraseWord}&quot;`] : []),
+          ...(ap.fraseWord ? [`- **Trecho:** "${ap.fraseWord}"`] : []),
           `- **Ação:** Reconciliar valores entre Resumo, Resultados e Tabelas ou definir a sigla na 1ª menção.`,
           ``
         );
@@ -2523,7 +2711,7 @@ export default function ReverseAuditView({
       qtdConsistencia++;
       itensConsistencia.push(
         `### [GENE-${idx + 1}] Nomenclatura Genômica (${fmtLoc(cg.numParagrafo, cg.numLinha, cg.secao)})`,
-        `- **Detectado:** "${cg.termoDetectado}&quot; → Símbolo HGNC: "${cg.geneAtualHgnc}&quot;`,
+        `- **Detectado:** "${cg.termoDetectado}" → Símbolo HGNC: "${cg.geneAtualHgnc}"`,
         `- **Achado:** ${cg.mensagem}`,
         ``
       );
@@ -2555,7 +2743,7 @@ export default function ReverseAuditView({
     citacoesSemReferenciaAtivas.forEach((c, idx) => {
       const oc0 = c.ocorrencias?.[0];
       itensRastreabilidade.push(
-        `- **[ÓRFÃ-${idx + 1}]** \`${c.autor} (${c.ano})\` — citada ${c.ocorrencias?.length || 1}x (${fmtLoc(oc0?.numParagrafo, oc0?.numLinha)}) sem entrada nas Referências finais.${oc0?.fraseContexto ? ` Trecho: "${oc0.fraseContexto}&quot;` : ''}`
+        `- **[ÓRFÃ-${idx + 1}]** \`${c.autor} (${c.ano})\` — citada ${c.ocorrencias?.length || 1}x (${fmtLoc(oc0?.numParagrafo, oc0?.numLinha)}) sem entrada nas Referências finais.${oc0?.fraseContexto ? ` Trecho: "${oc0.fraseContexto}"` : ''}`
       );
     });
     refsNaoCitadasNoTextoAtivas.forEach((r, idx) => {
@@ -2599,7 +2787,7 @@ export default function ReverseAuditView({
     });
     alertasFrasesTorturadasAtivos.forEach((ft, idx) => {
       itensNormas.push(
-        `- **[TORT-${idx + 1}]** (${fmtLoc(ft.numParagrafo, ft.numLinha)}) "${ft.termoDetectado}&quot; → "${ft.termoCanonica}&quot;. ${ft.mensagem}`
+        `- **[TORT-${idx + 1}]** (${fmtLoc(ft.numParagrafo, ft.numLinha)}) "${ft.termoDetectado}" → "${ft.termoCanonica}". ${ft.mensagem}`
       );
     });
     alertasEstilometricosAtivos.forEach((es, idx) => {
@@ -2663,9 +2851,9 @@ export default function ReverseAuditView({
         const oc = v.ocorrencia || v;
         const tagIntencao = oc.intencao?.rotulo ? ` [${oc.intencao.rotulo}]` : '';
         blocos.push(
-          `   - Word (§${oc.numParagrafo}, Linha ${oc.numLinha})${tagIntencao}: "${oc.fraseContexto}&quot; -> ${v.mensagem || ''}${
+          `   - Word (§${oc.numParagrafo}, Linha ${oc.numLinha})${tagIntencao}: "${oc.fraseContexto}" -> ${v.mensagem || ''}${
             v.trechoPdf || oc.trechoArtigoResumo
-              ? ` | Trecho no artigo: "${v.trechoPdf || oc.trechoArtigoResumo}&quot;`
+              ? ` | Trecho no artigo: "${v.trechoPdf || oc.trechoArtigoResumo}"`
               : ''
           }`
         );
@@ -2680,7 +2868,10 @@ export default function ReverseAuditView({
     if (!prompt) return;
     window.api.sistema.copiarTexto(prompt);
     avisar(
-      '🤖 Prompt Completo da Auditoria copiado! Agora é só dar Ctrl+V no ChatGPT, Claude ou Gemini para questionar o que está certo ou errado.',
+      tr(
+        '🤖 Prompt Completo da Auditoria copiado! Agora é só dar Ctrl+V no ChatGPT, Claude ou Gemini para questionar o que está certo ou errado.',
+        '🤖 Full audit prompt copied! Just press Ctrl+V in ChatGPT, Claude or Gemini to ask what is right or wrong.'
+      ),
       'ok'
     );
   };
@@ -2701,11 +2892,11 @@ export default function ReverseAuditView({
       locWord ? `• Localização no meu Word: ${locWord}` : '',
       refTexto ? `• Referência citada: ${refTexto}` : '',
       diagnostico ? `• Diagnóstico da Auditoria Forense: ${diagnostico}` : '',
-      fraseWord ? `• Frase escrita no meu Word: "${fraseWord}&quot;` : '',
+      fraseWord ? `• Frase escrita no meu Word: "${fraseWord}"` : '',
       paragrafoWord && paragrafoWord !== fraseWord
-        ? `• Parágrafo completo no Word: "${paragrafoWord}&quot;`
+        ? `• Parágrafo completo no Word: "${paragrafoWord}"`
         : '',
-      trechoArtigo ? `• Trecho encontrado no artigo original: "${trechoArtigo}&quot;` : '',
+      trechoArtigo ? `• Trecho encontrado no artigo original: "${trechoArtigo}"` : '',
       ``,
       `Por favor, avalie este ponto específico:`,
       `1) O que está certo ou errado nesta citação/referência?`,
@@ -2715,7 +2906,13 @@ export default function ReverseAuditView({
       .filter(Boolean)
       .join('\n');
     window.api.sistema.copiarTexto(prompt);
-    avisar('🤖 Prompt deste item copiado para você colar na IA e questionar!', 'ok');
+    avisar(
+      tr(
+        '🤖 Prompt deste item copiado para você colar na IA e questionar!',
+        '🤖 Prompt for this item copied. Paste it into the AI and ask!'
+      ),
+      'ok'
+    );
   };
 
   const obrasCriticas = (resultado?.refsMapeadas || []).filter(
@@ -2789,18 +2986,27 @@ export default function ReverseAuditView({
             <div className="sub-meta" style={{ marginTop: 4 }}>
               {r.citadaNoTexto ? (
                 <span className="badge-ja-existe">
-                  ✓ Citada {r.ocorrenciasNoTexto.length}x no texto
+                  {tr('✓ Citada', '✓ Cited')} {r.ocorrenciasNoTexto.length}
+                  {tr('x no texto', 'x in the text')}
                 </span>
               ) : (
                 <span style={{ color: '#d97706', fontWeight: 700 }}>
-                  ⚠ INCONFORMIDADE: Está na lista de Referências, mas NUNCA foi citada no texto
-                  (marcada como Consultada)
+                  {tr(
+                    '⚠ INCONFORMIDADE: Está na lista de Referências, mas NUNCA foi citada no texto (marcada como Consultada)',
+                    '⚠ NONCONFORMITY: listed in the References but NEVER cited in the text (marked as Consulted)'
+                  )}
                 </span>
               )}
               {r.doiOficial && ` · DOI: ${r.doiOficial}`}
               {refObj?.pdf || r.temPdf
-                ? ' · 📄 PDF baixado/anexado na Biblioteca'
-                : ' · ⚠ Sem PDF aberto automático (você pode buscar no Google e anexar manualmente ao lado!)'}
+                ? tr(
+                    ' · 📄 PDF baixado/anexado na Biblioteca',
+                    ' · 📄 PDF downloaded/attached in the Library'
+                  )
+                : tr(
+                    ' · ⚠ Sem PDF aberto automático (você pode buscar no Google e anexar manualmente ao lado!)',
+                    ' · ⚠ No open PDF found automatically (you can search Google and attach it manually here!)'
+                  )}
             </div>
             {r.alertaAutenticidade && (
               <div
@@ -2810,9 +3016,9 @@ export default function ReverseAuditView({
                   marginTop: 4,
                   color:
                     r.statusAutenticidade === 'autenticada'
-                      ? '#15803d'
+                      ? 'var(--txt-verde)'
                       : r.statusAutenticidade === 'institucional_tese'
-                        ? '#2563eb'
+                        ? 'var(--txt-azul)'
                         : '#dc2626',
                 }}
               >
@@ -2837,9 +3043,12 @@ export default function ReverseAuditView({
                   numParagrafo: primOc?.numParagrafo || '',
                 })
               }
-              title="Busca artigos científicos reais parecidos com este tema nas bases PubMed, OpenAlex e Europe PMC"
+              title={tr(
+                'Busca artigos científicos reais parecidos com este tema nas bases PubMed, OpenAlex e Europe PMC',
+                'Finds real scientific articles on this topic in PubMed, OpenAlex and Europe PMC'
+              )}
             >
-              🔎 Artigos Parecidos
+              {tr('🔎 Artigos Parecidos', '🔎 Similar Articles')}
             </button>
             <button
               className="btn pequeno fantasma"
@@ -2856,25 +3065,34 @@ export default function ReverseAuditView({
                   trechoArtigo: primOc?.trechoArtigoResumo,
                 })
               }
-              title="Copiar detalhes desta referência e parágrafo para questionar na IA"
+              title={tr(
+                'Copiar detalhes desta referência e parágrafo para questionar na IA',
+                'Copy the details of this reference and paragraph to ask the AI'
+              )}
             >
-              🤖 Copiar p/ IA
+              {tr('🤖 Copiar p/ IA', '🤖 Copy for AI')}
             </button>
             {refObj?.pdf ? (
               <>
                 <button
                   className="btn pequeno primario"
                   onClick={() => onAbrirPdfNaPagina(refObj)}
-                  title="Abrir o PDF no leitor interno para ver os grifos e páginas"
+                  title={tr(
+                    'Abrir o PDF no leitor interno para ver os grifos e páginas',
+                    'Open the PDF in the built-in reader to see highlights and pages'
+                  )}
                 >
-                  <Icone nome="book" tam={13} /> Abrir PDF
+                  <Icone nome="book" tam={13} /> {tr('Abrir PDF', 'Open PDF')}
                 </button>
                 <button
                   className="btn pequeno fantasma"
                   onClick={() => anexarPdfEVerificarCard(r, idx)}
-                  title="Substituir por outro PDF do seu computador"
+                  title={tr(
+                    'Substituir por outro PDF do seu computador',
+                    'Replace with another PDF from your computer'
+                  )}
                 >
-                  Trocar PDF
+                  {tr('Trocar PDF', 'Replace PDF')}
                 </button>
               </>
             ) : (
@@ -2882,16 +3100,22 @@ export default function ReverseAuditView({
                 <button
                   className="btn pequeno secundario"
                   onClick={() => buscarPdfNaWebManual(r)}
-                  title="Abre o Google Acadêmico já pesquisando esta referência para você baixar o PDF no computador"
+                  title={tr(
+                    'Abre o Google Acadêmico já pesquisando esta referência para você baixar o PDF no computador',
+                    'Opens Google Scholar with this reference already searched so you can download the PDF'
+                  )}
                 >
-                  🌐 1. Buscar PDF no Google
+                  {tr('🌐 1. Buscar PDF no Google', '🌐 1. Find PDF on Google')}
                 </button>
                 <button
                   className="btn pequeno primario"
                   onClick={() => anexarPdfEVerificarCard(r, idx)}
-                  title="Seleciona o PDF que você baixou no computador, anexa na Biblioteca e confere a página da citação na hora!"
+                  title={tr(
+                    'Seleciona o PDF que você baixou no computador, anexa na Biblioteca e confere a página da citação na hora!',
+                    'Select the PDF you downloaded; it is attached to the Library and the cited page is checked right away!'
+                  )}
                 >
-                  📎 2. Anexar PDF Baixado do PC
+                  {tr('📎 2. Anexar PDF Baixado do PC', '📎 2. Attach PDF Downloaded from PC')}
                 </button>
               </>
             )}
@@ -2899,9 +3123,12 @@ export default function ReverseAuditView({
               <button
                 className="btn pequeno secundario"
                 onClick={() => onIrParaBiblioteca(r.refBibId)}
-                title="Ver este artigo na tabela principal da biblioteca"
+                title={tr(
+                  'Ver este artigo na tabela principal da biblioteca',
+                  'See this article in the main library table'
+                )}
               >
-                📂 Ver na Biblioteca
+                {tr('📂 Ver na Biblioteca', '📂 View in Library')}
               </button>
             )}
           </div>
@@ -2966,8 +3193,9 @@ export default function ReverseAuditView({
                           fontWeight: 700,
                         }}
                       >
-                        📍 Word: Parágrafo §{oc.numParagrafo || i + 1} · Linha {oc.numLinha || '?'}
-                        {oc.secao ? ` · Seção: ${oc.secao}` : ''}
+                        {tr('📍 Word: Parágrafo §', '📍 Word: Paragraph §')}
+                        {oc.numParagrafo || i + 1} {tr('· Linha', '· Line')} {oc.numLinha || '?'}
+                        {oc.secao ? tr(' · Seção: {0}', ' · Section: {0}', [oc.secao]) : ''}
                       </span>
                       <span style={{ fontWeight: 600, color: cor, fontSize: 12 }}>
                         {v.mensagem}
@@ -2979,7 +3207,7 @@ export default function ReverseAuditView({
                         style={{ padding: '2px 8px', fontSize: 11.5 }}
                         onClick={() => onAbrirPdfNaPagina(refObj, v.paginaPdf)}
                       >
-                        📖 Abrir PDF na Pág. {v.paginaPdf}
+                        {tr('📖 Abrir PDF na Pág.', '📖 Open PDF on p.')} {v.paginaPdf}
                       </button>
                     )}
                   </div>
@@ -2993,7 +3221,7 @@ export default function ReverseAuditView({
                           padding: '1px 7px',
                           borderRadius: 10,
                           background: 'rgba(37, 99, 235, 0.12)',
-                          color: '#2563eb',
+                          color: 'var(--txt-azul)',
                           fontSize: 11,
                           fontWeight: 600,
                         }}
@@ -3001,7 +3229,12 @@ export default function ReverseAuditView({
                         {oc.intencao.rotulo}
                       </span>
                     )}
-                    <strong>📝 Frase onde você citou no Word:</strong>{' '}
+                    <strong>
+                      {tr(
+                        '📝 Frase onde você citou no Word:',
+                        '📝 Sentence where you cited it in Word:'
+                      )}
+                    </strong>{' '}
                     <em>&quot;{oc.fraseContexto}&quot;</em>
                   </div>
 
@@ -3019,9 +3252,13 @@ export default function ReverseAuditView({
                       <summary
                         style={{ cursor: 'pointer', fontWeight: 600, color: 'var(--texto)' }}
                       >
-                        🔬 Proposições Atômicas (RefChecker):{' '}
+                        {tr(
+                          '🔬 Proposições Atômicas (RefChecker):',
+                          '🔬 Atomic Claims (RefChecker):'
+                        )}{' '}
                         {oc.proposicoesAtomicas.filter((p) => p.sustentada).length}/
-                        {oc.proposicoesAtomicas.length} premissas sustentadas
+                        {oc.proposicoesAtomicas.length}{' '}
+                        {tr('premissas sustentadas', 'claims supported')}
                       </summary>
                       <div
                         style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: 4 }}
@@ -3049,7 +3286,9 @@ export default function ReverseAuditView({
                   {oc.paragrafoCompleto && oc.paragrafoCompleto !== oc.fraseContexto && (
                     <details style={{ fontSize: 11.5, marginTop: 3, color: 'var(--texto-suave)' }}>
                       <summary style={{ cursor: 'pointer', fontWeight: 600 }}>
-                        Ver parágrafo inteiro (§{oc.numParagrafo}) do seu Word
+                        {tr('Ver parágrafo inteiro (§', 'View full paragraph (§')}
+                        {oc.numParagrafo}
+                        {tr(') do seu Word', ') from your Word')}
                       </summary>
                       <div
                         style={{
@@ -3077,8 +3316,15 @@ export default function ReverseAuditView({
                       <strong>
                         📄{' '}
                         {v.trechoPdf
-                          ? `Trecho correspondente no PDF do Artigo (pág. ${v.paginaPdf}):`
-                          : 'Trecho correspondente no Artigo (Resumo/PICO):'}
+                          ? tr(
+                              'Trecho correspondente no PDF do Artigo (pág. {0}):',
+                              'Matching excerpt in the article PDF (p. {0}):',
+                              [v.paginaPdf]
+                            )
+                          : tr(
+                              'Trecho correspondente no Artigo (Resumo/PICO):',
+                              'Matching excerpt in the article (Abstract/PICO):'
+                            )}
                       </strong>{' '}
                       &quot;{v.trechoPdf || oc.trechoArtigoResumo}&quot;
                     </div>
@@ -3339,15 +3585,22 @@ export default function ReverseAuditView({
                   className="preflight-select"
                 >
                   <option value="saude_coletiva_br">
-                    Saúde Coletiva Brasil (CSP / RSP / C&amp;SC)
+                    {tr(
+                      'Saúde Coletiva Brasil (CSP / RSP / C&SC)',
+                      'Brazilian Public Health journals (CSP / RSP / C&SC)'
+                    )}
                   </option>
-                  <option value="icmje_vancouver">Padrão ICMJE / Vancouver</option>
-                  <option value="personalizado">Perfil Personalizado</option>
+                  <option value="icmje_vancouver">
+                    {tr('Padrão ICMJE / Vancouver', 'ICMJE / Vancouver Standard')}
+                  </option>
+                  <option value="personalizado">
+                    {tr('Perfil Personalizado', 'Custom Profile')}
+                  </option>
                 </select>
                 {perfilEditorialId === 'personalizado' && (
                   <div className="preflight-custom-inputs">
                     <label>
-                      Resumo:{' '}
+                      {tr('Resumo:', 'Abstract:')}{' '}
                       <input
                         type="number"
                         min={50}
@@ -3361,7 +3614,7 @@ export default function ReverseAuditView({
                       />
                     </label>
                     <label>
-                      Corpo:{' '}
+                      {tr('Corpo:', 'Body:')}{' '}
                       <input
                         type="number"
                         min={500}
@@ -3375,7 +3628,7 @@ export default function ReverseAuditView({
                       />
                     </label>
                     <label>
-                      Refs:{' '}
+                      {tr('Refs:', 'Refs:')}{' '}
                       <input
                         type="number"
                         min={5}
@@ -3389,7 +3642,7 @@ export default function ReverseAuditView({
                       />
                     </label>
                     <label>
-                      Tab/Fig:{' '}
+                      {tr('Tab/Fig:', 'Tab/Fig:')}{' '}
                       <input
                         type="number"
                         min={1}
@@ -3512,7 +3765,7 @@ export default function ReverseAuditView({
                 marginBottom: 16,
               }}
             >
-              <h3 style={{ color: '#15803d', margin: '0 0 6px 0' }}>
+              <h3 style={{ color: 'var(--txt-verde)', margin: '0 0 6px 0' }}>
                 ✓ {tr('Nenhuma inconformidade encontrada', 'No issues found')}
               </h3>
               <p style={{ margin: 0, color: 'var(--texto-suave)', fontSize: 13 }}>
@@ -3536,7 +3789,7 @@ export default function ReverseAuditView({
                   margin: '0 0 12px 0',
                   padding: '8px 12px',
                   borderRadius: 8,
-                  background: 'var(--fundo)',
+                  background: 'var(--bg)',
                   border: '1px solid var(--borda)',
                   flexWrap: 'wrap',
                 }}
@@ -3780,7 +4033,7 @@ export default function ReverseAuditView({
                     style={{
                       fontSize: 11.8,
                       padding: '3px 10px',
-                      color: grupoIntercorrenciaAtivo === 'orfa' ? '#fff' : '#b91c1c',
+                      color: grupoIntercorrenciaAtivo === 'orfa' ? '#fff' : 'var(--txt-vermelho)',
                       borderColor: '#b91c1c',
                       background: grupoIntercorrenciaAtivo === 'orfa' ? '#b91c1c' : 'transparent',
                     }}
@@ -3813,7 +4066,7 @@ export default function ReverseAuditView({
                     style={{
                       fontSize: 11.8,
                       padding: '3px 10px',
-                      color: grupoIntercorrenciaAtivo === 'metadados' ? '#fff' : '#2563eb',
+                      color: grupoIntercorrenciaAtivo === 'metadados' ? '#fff' : 'var(--txt-azul)',
                       borderColor: '#2563eb',
                       background:
                         grupoIntercorrenciaAtivo === 'metadados' ? '#2563eb' : 'transparent',
@@ -3830,7 +4083,7 @@ export default function ReverseAuditView({
                     style={{
                       fontSize: 11.8,
                       padding: '3px 10px',
-                      color: grupoIntercorrenciaAtivo === 'pdf' ? '#fff' : '#7c3aed',
+                      color: grupoIntercorrenciaAtivo === 'pdf' ? '#fff' : 'var(--txt-violeta)',
                       borderColor: '#7c3aed',
                       background: grupoIntercorrenciaAtivo === 'pdf' ? '#7c3aed' : 'transparent',
                     }}
@@ -3845,7 +4098,8 @@ export default function ReverseAuditView({
                     style={{
                       fontSize: 11.8,
                       padding: '3px 10px',
-                      color: grupoIntercorrenciaAtivo === 'metodologico' ? '#fff' : '#4b5563',
+                      color:
+                        grupoIntercorrenciaAtivo === 'metodologico' ? '#fff' : 'var(--texto-suave)',
                       borderColor: '#6b7280',
                       background:
                         grupoIntercorrenciaAtivo === 'metodologico' ? '#4b5563' : 'transparent',
@@ -4138,7 +4392,7 @@ export default function ReverseAuditView({
                                       'Search scientific databases for real articles to replace this suspicious source'
                                     )}
                                   >
-                                    🔎 Buscar Parecido
+                                    {tr('🔎 Buscar Parecido', '🔎 Find Similar')}
                                   </button>
                                   <button
                                     className="btn pequeno secundario"
@@ -4156,7 +4410,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -4191,7 +4445,10 @@ export default function ReverseAuditView({
                       }}
                     >
                       <span>
-                        🚨 Citações Inexistentes no Artigo ou Atribuídas ao Artigo Errado (
+                        {tr(
+                          '🚨 Citações Inexistentes no Artigo ou Atribuídas ao Artigo Errado (',
+                          '🚨 Citations Missing from the Article or Attributed to the Wrong Article ('
+                        )}
                         {alertasAtribuicaoFalsaAtivos.length})
                       </span>
                       <BadgeAlvoAlerta alvo="cruzamento" />
@@ -4235,8 +4492,11 @@ export default function ReverseAuditView({
                                   </div>
                                   <div style={{ fontSize: 12.2, marginTop: 4 }}>
                                     <strong>
-                                      📍 Frase no seu Word (Parágrafo §{a.numParagrafo} · Linha{' '}
-                                      {a.numLinha}):
+                                      {tr(
+                                        '📍 Frase no seu Word (Parágrafo §',
+                                        '📍 Sentence in your Word (Paragraph §'
+                                      )}
+                                      {a.numParagrafo} {tr('· Linha', '· Line')} {a.numLinha}):
                                     </strong>{' '}
                                     <em>&quot;{a.fraseWord}&quot;</em>
                                   </div>
@@ -4244,12 +4504,15 @@ export default function ReverseAuditView({
                                     <div
                                       style={{
                                         fontSize: 12,
-                                        color: '#15803d',
+                                        color: 'var(--txt-verde)',
                                         fontWeight: 700,
                                         marginTop: 4,
                                       }}
                                     >
-                                      💡 Fonte correta identificada na sua biblioteca:{' '}
+                                      {tr(
+                                        '💡 Fonte correta identificada na sua biblioteca:',
+                                        '💡 Correct source found in your library:'
+                                      )}{' '}
                                       {a.outroArtigoSugerido}
                                     </div>
                                   )}
@@ -4304,7 +4567,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    🔎 Buscar Parecido
+                                    {tr('🔎 Buscar Parecido', '🔎 Find Similar')}
                                   </button>
                                   <button
                                     className="btn pequeno secundario"
@@ -4318,7 +4581,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -4350,7 +4613,10 @@ export default function ReverseAuditView({
                       }}
                     >
                       <span>
-                        🔍 Detector de Plágio e Cópia Literal Sem Aspas (
+                        {tr(
+                          '🔍 Detector de Plágio e Cópia Literal Sem Aspas (',
+                          '🔍 Plagiarism and Unquoted Verbatim Copy Detector ('
+                        )}
                         {alertasPlagioAtivos.length})
                       </span>
                       <BadgeAlvoAlerta alvo="cruzamento" />
@@ -4392,8 +4658,12 @@ export default function ReverseAuditView({
                                   </div>
                                   <div style={{ fontSize: 12.2, marginTop: 5 }}>
                                     <strong>
-                                      📝 Como está escrito no seu Word (§{p.numParagrafo}, Linha{' '}
-                                      {p.numLinha}):
+                                      {tr(
+                                        '📝 Como está escrito no seu Word (§',
+                                        '📝 As written in your Word (§'
+                                      )}
+                                      {p.numParagrafo}
+                                      {tr(', Linha', ', Line')} {p.numLinha}):
                                     </strong>{' '}
                                     <em>&quot;{p.fraseNoWord}&quot;</em>
                                   </div>
@@ -4405,7 +4675,11 @@ export default function ReverseAuditView({
                                     }}
                                   >
                                     <strong>
-                                      📄 Texto original idêntico no artigo de {p.autorFonte}:
+                                      {tr(
+                                        '📄 Texto original idêntico no artigo de',
+                                        '📄 Identical original text in the article by'
+                                      )}{' '}
+                                      {p.autorFonte}:
                                     </strong>{' '}
                                     &quot;{p.trechoOriginalArtigo}&quot;
                                   </div>
@@ -4416,14 +4690,18 @@ export default function ReverseAuditView({
                                         marginTop: 6,
                                         background: 'rgba(239, 68, 68, 0.08)',
                                         border: '1px solid rgba(239, 68, 68, 0.3)',
-                                        color: '#b91c1c',
+                                        color: 'var(--txt-vermelho)',
                                         borderRadius: 6,
                                         padding: '6px 10px',
                                       }}
                                     >
                                       <strong>
-                                        ⚡ Sobreposição Literal (Google Diff Match Patch ·{' '}
-                                        {p.palavrasCoincidentes || '7+'} palavras idênticas):
+                                        {tr(
+                                          '⚡ Sobreposição Literal (Google Diff Match Patch ·',
+                                          '⚡ Literal Overlap (Google Diff Match Patch ·'
+                                        )}{' '}
+                                        {p.palavrasCoincidentes || '7+'}{' '}
+                                        {tr('palavras idênticas):', 'identical words):')}
                                       </strong>
                                       <div
                                         style={{
@@ -4478,7 +4756,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -4512,7 +4790,10 @@ export default function ReverseAuditView({
                       }}
                     >
                       <span>
-                        📊 Auditoria Matemática de Resultados Estatísticos · Statcheck (
+                        {tr(
+                          '📊 Auditoria Matemática de Resultados Estatísticos · Statcheck (',
+                          '📊 Mathematical Audit of Statistical Results · Statcheck ('
+                        )}
                         {alertasEstatisticosAtivos.length})
                       </span>
                       <BadgeAlvoAlerta alvo="manuscrito" />
@@ -4554,8 +4835,12 @@ export default function ReverseAuditView({
                                   </div>
                                   <div style={{ fontSize: 12.2, marginTop: 5 }}>
                                     <strong>
-                                      📝 Localização no seu Texto (§{st.numParagrafo}, Linha{' '}
-                                      {st.numLinha} · {st.secao}):
+                                      {tr(
+                                        '📝 Localização no seu Texto (§',
+                                        '📝 Location in your Text (§'
+                                      )}
+                                      {st.numParagrafo}
+                                      {tr(', Linha', ', Line')} {st.numLinha} · {st.secao}):
                                     </strong>{' '}
                                     <em>&quot;{st.fraseWord}&quot;</em>
                                   </div>
@@ -4570,13 +4855,15 @@ export default function ReverseAuditView({
                                     }}
                                   >
                                     <span>
-                                      <strong>Teste:</strong> <code>{st.textoBruto}</code>
+                                      <strong>{tr('Teste:', 'Test:')}</strong>{' '}
+                                      <code>{st.textoBruto}</code>
                                     </span>
                                     <span>
-                                      <strong>p relatado:</strong> <code>{st.pRelatado}</code>
+                                      <strong>{tr('p relatado:', 'reported p:')}</strong>{' '}
+                                      <code>{st.pRelatado}</code>
                                     </span>
                                     <span>
-                                      <strong>p recalculado:</strong>{' '}
+                                      <strong>{tr('p recalculado:', 'recalculated p:')}</strong>{' '}
                                       <code style={{ color: '#dc2626', fontWeight: 700 }}>
                                         {st.pRecalculado}
                                       </code>
@@ -4586,8 +4873,14 @@ export default function ReverseAuditView({
                                       style={{ fontSize: 11 }}
                                     >
                                       {st.tipo === 'inconsistencia_estatistica_grave'
-                                        ? '🚨 Erro Crítico / p-hacking'
-                                        : '⚠ Inconsistência de Arredondamento'}
+                                        ? tr(
+                                            '🚨 Erro Crítico / p-hacking',
+                                            '🚨 Critical Error / p-hacking'
+                                          )
+                                        : tr(
+                                            '⚠ Inconsistência de Arredondamento',
+                                            '⚠ Rounding Inconsistency'
+                                          )}
                                     </span>
                                   </div>
                                 </div>
@@ -4628,7 +4921,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -4659,7 +4952,10 @@ export default function ReverseAuditView({
                       }}
                     >
                       <span>
-                        🕸️ Auditoria de Redes de Citação e Concentração de Autoria · COPE (
+                        {tr(
+                          '🕸️ Auditoria de Redes de Citação e Concentração de Autoria · COPE (',
+                          '🕸️ Citation Network and Authorship Concentration Audit · COPE ('
+                        )}
                         {alertasRedeAtivos.length})
                       </span>
                       <BadgeAlvoAlerta alvo="citacao" />
@@ -4710,13 +5006,17 @@ export default function ReverseAuditView({
                                     }}
                                   >
                                     <span>
-                                      <strong>Alvo:</strong> <code>{ar.autor || ar.periodico}</code>
+                                      <strong>{tr('Alvo:', 'Target:')}</strong>{' '}
+                                      <code>{ar.autor || ar.periodico}</code>
                                     </span>
                                     <span>
-                                      <strong>Ocorrências:</strong> <code>{ar.totalObras}</code>
+                                      <strong>{tr('Ocorrências:', 'Occurrences:')}</strong>{' '}
+                                      <code>{ar.totalObras}</code>
                                     </span>
                                     <span>
-                                      <strong>Percentual do Corpus:</strong>{' '}
+                                      <strong>
+                                        {tr('Percentual do Corpus:', 'Share of the Corpus:')}
+                                      </strong>{' '}
                                       <code style={{ color: '#d97706', fontWeight: 700 }}>
                                         {ar.percentual}%
                                       </code>
@@ -4750,7 +5050,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -4784,7 +5084,10 @@ export default function ReverseAuditView({
                       }}
                     >
                       <span>
-                        🔬 Auditoria Metodológica e Ética do SEU Manuscrito · STROBE / CONSORT (
+                        {tr(
+                          '🔬 Auditoria Metodológica e Ética do SEU Manuscrito · STROBE / CONSORT (',
+                          '🔬 Methodological and Ethical Audit of YOUR Manuscript · STROBE / CONSORT ('
+                        )}
                         {alertasMetodologiaClinicaAtivos.length})
                       </span>
                       <BadgeAlvoAlerta alvo="manuscrito" />
@@ -4833,7 +5136,12 @@ export default function ReverseAuditView({
                                     }}
                                   >
                                     <span>
-                                      <strong>Critério Avaliado no Seu Texto:</strong>{' '}
+                                      <strong>
+                                        {tr(
+                                          'Critério Avaliado no Seu Texto:',
+                                          'Criterion Assessed in Your Text:'
+                                        )}
+                                      </strong>{' '}
                                       <code>{mc.tipo}</code>
                                     </span>
                                   </div>
@@ -4850,7 +5158,10 @@ export default function ReverseAuditView({
                                     idItem={idItem}
                                     statusAtual={stItem}
                                     onDefinirStatus={definirStatusItem}
-                                    rotuloResolver="⚡ Inserir Declaração"
+                                    rotuloResolver={tr(
+                                      '⚡ Inserir Declaração',
+                                      '⚡ Insert Declaration'
+                                    )}
                                     onAbrirResolver={() =>
                                       setItemEmResolucao({
                                         idItem,
@@ -4876,7 +5187,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -4910,7 +5221,10 @@ export default function ReverseAuditView({
                       }}
                     >
                       <span>
-                        🧟 Detecção de Sinônimos Robóticos no Seu Texto · Cabanac (
+                        {tr(
+                          '🧟 Detecção de Sinônimos Robóticos no Seu Texto · Cabanac (',
+                          '🧟 Robotic Synonym Detection in Your Text · Cabanac ('
+                        )}
                         {alertasFrasesTorturadasAtivos.length})
                       </span>
                       <BadgeAlvoAlerta alvo="manuscrito" />
@@ -4963,13 +5277,15 @@ export default function ReverseAuditView({
                                     }}
                                   >
                                     <span>
-                                      <strong>Termo Detectado:</strong>{' '}
-                                      <code style={{ color: '#b91c1c', fontWeight: 600 }}>
+                                      <strong>{tr('Termo Detectado:', 'Term Detected:')}</strong>{' '}
+                                      <code
+                                        style={{ color: 'var(--txt-vermelho)', fontWeight: 600 }}
+                                      >
                                         {ft.termoDetectado}
                                       </code>
                                     </span>
                                     <span>
-                                      ➡️ <strong>Termo Canônico:</strong>{' '}
+                                      ➡️ <strong>{tr('Termo Canônico:', 'Canonical Term:')}</strong>{' '}
                                       <code style={{ color: '#16a34a', fontWeight: 600 }}>
                                         {ft.termoCanonica}
                                       </code>
@@ -4979,7 +5295,7 @@ export default function ReverseAuditView({
                                     <div
                                       style={{
                                         fontSize: 12,
-                                        color: 'var(--cor-texto-sub)',
+                                        color: 'var(--texto-suave)',
                                         marginTop: 6,
                                         background: 'rgba(0,0,0,0.02)',
                                         padding: '4px 8px',
@@ -4987,7 +5303,8 @@ export default function ReverseAuditView({
                                       }}
                                     >
                                       <strong>
-                                        Passagem no Seu Word (§{ft.numParagrafo}, L.{ft.numLinha}):
+                                        {tr('Passagem no Seu Word (§', 'Passage in Your Word (§')}
+                                        {ft.numParagrafo}, L.{ft.numLinha}):
                                       </strong>{' '}
                                       &ldquo;{ft.fraseWord}&rdquo;
                                     </div>
@@ -5028,11 +5345,11 @@ export default function ReverseAuditView({
                                         locWord: `§${ft.numParagrafo}, Linha ${ft.numLinha} (${ft.secao || 'Corpo'})`,
                                         refTexto: `Termo canônico: ${ft.termoCanonica}`,
                                         diagnostico: ft.mensagem,
-                                        trechoArtigo: `Substituir "${ft.termoDetectado}&quot; por "${ft.termoCanonica}&quot;`,
+                                        trechoArtigo: `Substituir "${ft.termoDetectado}" por "${ft.termoCanonica}"`,
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -5066,7 +5383,10 @@ export default function ReverseAuditView({
                       }}
                     >
                       <span>
-                        📐 Ritmo e Estilometria da SUA Redação · TTR, Burstiness &amp; Guiraud (
+                        {tr(
+                          '📐 Ritmo e Estilometria da SUA Redação · TTR, Burstiness & Guiraud (',
+                          '📐 Rhythm and Stylometry of YOUR Writing · TTR, Burstiness & Guiraud ('
+                        )}
                         {alertasEstilometricosAtivos.length})
                       </span>
                       <BadgeAlvoAlerta alvo="manuscrito" />
@@ -5135,7 +5455,7 @@ export default function ReverseAuditView({
                                     <div
                                       style={{
                                         fontSize: 12,
-                                        color: 'var(--cor-texto-sub)',
+                                        color: 'var(--texto-suave)',
                                         marginTop: 6,
                                         background: 'rgba(0,0,0,0.02)',
                                         padding: '4px 8px',
@@ -5143,7 +5463,8 @@ export default function ReverseAuditView({
                                       }}
                                     >
                                       <strong>
-                                        Seu Parágrafo (§{es.numParagrafo}, L.{es.numLinha}):
+                                        {tr('Seu Parágrafo (§', 'Your Paragraph (§')}
+                                        {es.numParagrafo}, L.{es.numLinha}):
                                       </strong>{' '}
                                       &ldquo;{es.fraseWord}&rdquo;
                                     </div>
@@ -5188,7 +5509,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -5222,7 +5543,10 @@ export default function ReverseAuditView({
                       }}
                     >
                       <span>
-                        🚨 Fontes Suspeitas · Periódicos Predatórios e Clonados (
+                        {tr(
+                          '🚨 Fontes Suspeitas · Periódicos Predatórios e Clonados (',
+                          '🚨 Suspicious Sources · Predatory and Cloned Journals ('
+                        )}
                         {alertasPredatoriosAtivos.length})
                       </span>
                       <BadgeAlvoAlerta alvo="citacao" />
@@ -5273,8 +5597,10 @@ export default function ReverseAuditView({
                                     }}
                                   >
                                     <span>
-                                      <strong>Entidade:</strong>{' '}
-                                      <code style={{ color: '#b91c1c', fontWeight: 600 }}>
+                                      <strong>{tr('Entidade:', 'Entity:')}</strong>{' '}
+                                      <code
+                                        style={{ color: 'var(--txt-vermelho)', fontWeight: 600 }}
+                                      >
                                         {ap.nomeDetectado}
                                       </code>
                                     </span>
@@ -5286,14 +5612,15 @@ export default function ReverseAuditView({
                                     <div
                                       style={{
                                         fontSize: 12,
-                                        color: 'var(--cor-texto-sub)',
+                                        color: 'var(--texto-suave)',
                                         marginTop: 6,
                                         background: 'rgba(0,0,0,0.02)',
                                         padding: '4px 8px',
                                         borderRadius: 4,
                                       }}
                                     >
-                                      <strong>Referência:</strong> &ldquo;{ap.textoReferencia}
+                                      <strong>{tr('Referência:', 'Reference:')}</strong> &ldquo;
+                                      {ap.textoReferencia}
                                       &rdquo;
                                     </div>
                                   )}
@@ -5329,7 +5656,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -5362,7 +5689,10 @@ export default function ReverseAuditView({
                       }}
                     >
                       <span>
-                        📋 Inconformidade de Elementos Obrigatórios · ABNT NBR 6023:2018 (
+                        {tr(
+                          '📋 Inconformidade de Elementos Obrigatórios · ABNT NBR 6023:2018 (',
+                          '📋 Required Element Nonconformity · ABNT NBR 6023:2018 ('
+                        )}
                         {alertasAbnt6023Ativos.length})
                       </span>
                       <BadgeAlvoAlerta alvo="citacao" />
@@ -5406,23 +5736,27 @@ export default function ReverseAuditView({
                                     style={{
                                       fontSize: 12,
                                       marginTop: 4,
-                                      color: 'var(--cor-texto-sub)',
+                                      color: 'var(--texto-suave)',
                                     }}
                                   >
-                                    <strong>Sugestão Normativa:</strong> {ab.sugestao}
+                                    <strong>
+                                      {tr('Sugestão Normativa:', 'Suggested Fix per Standard:')}
+                                    </strong>{' '}
+                                    {ab.sugestao}
                                   </div>
                                   {ab.textoReferencia && (
                                     <div
                                       style={{
                                         fontSize: 12,
-                                        color: 'var(--cor-texto-sub)',
+                                        color: 'var(--texto-suave)',
                                         marginTop: 6,
                                         background: 'rgba(0,0,0,0.02)',
                                         padding: '4px 8px',
                                         borderRadius: 4,
                                       }}
                                     >
-                                      <strong>Entrada:</strong> &ldquo;{ab.textoReferencia}&rdquo;
+                                      <strong>{tr('Entrada:', 'Entry:')}</strong> &ldquo;
+                                      {ab.textoReferencia}&rdquo;
                                     </div>
                                   )}
                                 </div>
@@ -5463,7 +5797,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -5496,7 +5830,10 @@ export default function ReverseAuditView({
                       }}
                     >
                       <span>
-                        🧬 Corrupção de Nomenclatura Genômica · Ziemann / HGNC (
+                        {tr(
+                          '🧬 Corrupção de Nomenclatura Genômica · Ziemann / HGNC (',
+                          '🧬 Gene Name Corruption · Ziemann / HGNC ('
+                        )}
                         {alertasCorrupcaoGeneAtivos.length})
                       </span>
                       <BadgeAlvoAlerta alvo="manuscrito" />
@@ -5549,13 +5886,18 @@ export default function ReverseAuditView({
                                     }}
                                   >
                                     <span>
-                                      <strong>Termo Detectado:</strong>{' '}
-                                      <code style={{ color: '#b91c1c', fontWeight: 600 }}>
+                                      <strong>{tr('Termo Detectado:', 'Term Detected:')}</strong>{' '}
+                                      <code
+                                        style={{ color: 'var(--txt-vermelho)', fontWeight: 600 }}
+                                      >
                                         {cg.termoDetectado}
                                       </code>
                                     </span>
                                     <span>
-                                      ➡️ <strong>Gene Canônico HGNC:</strong>{' '}
+                                      ➡️{' '}
+                                      <strong>
+                                        {tr('Gene Canônico HGNC:', 'HGNC Canonical Gene:')}
+                                      </strong>{' '}
                                       <code style={{ color: '#16a34a', fontWeight: 600 }}>
                                         {cg.geneAtualHgnc}
                                       </code>{' '}
@@ -5566,7 +5908,7 @@ export default function ReverseAuditView({
                                     <div
                                       style={{
                                         fontSize: 12,
-                                        color: 'var(--cor-texto-sub)',
+                                        color: 'var(--texto-suave)',
                                         marginTop: 6,
                                         background: 'rgba(0,0,0,0.02)',
                                         padding: '4px 8px',
@@ -5574,7 +5916,8 @@ export default function ReverseAuditView({
                                       }}
                                     >
                                       <strong>
-                                        Trecho no Seu Word (§{cg.numParagrafo}, L.{cg.numLinha}):
+                                        {tr('Trecho no Seu Word (§', 'Excerpt in Your Word (§')}
+                                        {cg.numParagrafo}, L.{cg.numLinha}):
                                       </strong>{' '}
                                       &ldquo;{cg.fraseWord}&rdquo;
                                     </div>
@@ -5615,11 +5958,11 @@ export default function ReverseAuditView({
                                         locWord: `§${cg.numParagrafo}, Linha ${cg.numLinha} (${cg.secao || 'Corpo'})`,
                                         refTexto: `Gene canônico: ${cg.geneAtualHgnc}`,
                                         diagnostico: cg.mensagem,
-                                        trechoArtigo: `Substituir "${cg.termoDetectado}&quot; por "${cg.geneAtualHgnc}&quot;`,
+                                        trechoArtigo: `Substituir "${cg.termoDetectado}" por "${cg.geneAtualHgnc}"`,
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -5652,7 +5995,10 @@ export default function ReverseAuditView({
                       }}
                     >
                       <span>
-                        🏛️ Declaração de Fomento e Bolsas no SEU Manuscrito · CAPES (
+                        {tr(
+                          '🏛️ Declaração de Fomento e Bolsas no SEU Manuscrito · CAPES (',
+                          '🏛️ Funding and Grant Statement in YOUR Manuscript · CAPES ('
+                        )}
                         {alertasFomentoAtivos.length})
                       </span>
                       <BadgeAlvoAlerta alvo="manuscrito" />
@@ -5692,10 +6038,10 @@ export default function ReverseAuditView({
                                     style={{
                                       fontSize: 12,
                                       marginTop: 4,
-                                      color: 'var(--cor-texto-sub)',
+                                      color: 'var(--texto-suave)',
                                     }}
                                   >
-                                    <strong>Sugestão:</strong> {af.sugestao}
+                                    <strong>{tr('Sugestão:', 'Suggestion:')}</strong> {af.sugestao}
                                   </div>
                                 </div>
                                 <div
@@ -5710,7 +6056,10 @@ export default function ReverseAuditView({
                                     idItem={idItem}
                                     statusAtual={stItem}
                                     onDefinirStatus={definirStatusItem}
-                                    rotuloResolver="⚡ Inserir Declaração"
+                                    rotuloResolver={tr(
+                                      '⚡ Inserir Declaração',
+                                      '⚡ Insert Declaration'
+                                    )}
                                     onAbrirResolver={() =>
                                       setItemEmResolucao({
                                         idItem,
@@ -5736,7 +6085,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -5770,7 +6119,10 @@ export default function ReverseAuditView({
                       }}
                     >
                       <span>
-                        ⚠️ Desvio Temático entre SUA Afirmação e a Obra Citada (
+                        {tr(
+                          '⚠️ Desvio Temático entre SUA Afirmação e a Obra Citada (',
+                          '⚠️ Topic Drift between YOUR Claim and the Cited Work ('
+                        )}
                         {alertasDesvioTematicoAtivos.length})
                       </span>
                       <BadgeAlvoAlerta alvo="cruzamento" />
@@ -5822,10 +6174,13 @@ export default function ReverseAuditView({
                                     }}
                                   >
                                     <span>
-                                      <strong>Citação:</strong> <code>{dt.autorCitado}</code>
+                                      <strong>{tr('Citação:', 'Citation:')}</strong>{' '}
+                                      <code>{dt.autorCitado}</code>
                                     </span>
                                     <span>
-                                      <strong>Similaridade Vetorial:</strong>{' '}
+                                      <strong>
+                                        {tr('Similaridade Vetorial:', 'Vector Similarity:')}
+                                      </strong>{' '}
                                       <code>{dt.similaridadeCosseno}</code>
                                     </span>
                                   </div>
@@ -5833,7 +6188,7 @@ export default function ReverseAuditView({
                                     <div
                                       style={{
                                         fontSize: 12,
-                                        color: 'var(--cor-texto-sub)',
+                                        color: 'var(--texto-suave)',
                                         marginTop: 6,
                                         background: 'rgba(0,0,0,0.02)',
                                         padding: '4px 8px',
@@ -5841,7 +6196,8 @@ export default function ReverseAuditView({
                                       }}
                                     >
                                       <strong>
-                                        Sua Afirmação no Word (§{dt.numParagrafo}, L.{dt.numLinha}):
+                                        {tr('Sua Afirmação no Word (§', 'Your Claim in Word (§')}
+                                        {dt.numParagrafo}, L.{dt.numLinha}):
                                       </strong>{' '}
                                       &ldquo;{dt.fraseWord}&rdquo;
                                     </div>
@@ -5899,7 +6255,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -5933,7 +6289,10 @@ export default function ReverseAuditView({
                       }}
                     >
                       <span>
-                        🖼️ Auditoria de Figuras, Quadros e Tabelas · ABNT NBR 14724 &amp; IBGE (
+                        {tr(
+                          '🖼️ Auditoria de Figuras, Quadros e Tabelas · ABNT NBR 14724 & IBGE (',
+                          '🖼️ Figure, Chart and Table Audit · ABNT NBR 14724 & IBGE ('
+                        )}
                         {alertasFigurasTabelasAtivos.length})
                       </span>
                       <BadgeAlvoAlerta alvo="manuscrito" />
@@ -5971,7 +6330,11 @@ export default function ReverseAuditView({
                               >
                                 <div style={{ flex: 1 }}>
                                   <div
-                                    style={{ fontWeight: 700, color: '#b45309', fontSize: 12.8 }}
+                                    style={{
+                                      fontWeight: 700,
+                                      color: 'var(--txt-ambar)',
+                                      fontSize: 12.8,
+                                    }}
                                   >
                                     {ft.mensagem}
                                   </div>
@@ -5986,21 +6349,22 @@ export default function ReverseAuditView({
                                     }}
                                   >
                                     <span>
-                                      <strong>Elemento:</strong>{' '}
+                                      <strong>{tr('Elemento:', 'Element:')}</strong>{' '}
                                       <code>
                                         {(ft.elementoTipo || 'Elemento').toUpperCase()}{' '}
                                         {ft.numero || ''}
                                       </code>
                                     </span>
                                     <span>
-                                      <strong>Norma:</strong> ABNT NBR 14724 / IBGE
+                                      <strong>{tr('Norma:', 'Standard:')}</strong> ABNT NBR 14724 /
+                                      IBGE
                                     </span>
                                   </div>
                                   {ft.fraseWord && (
                                     <div
                                       style={{
                                         fontSize: 12,
-                                        color: 'var(--cor-texto-sub)',
+                                        color: 'var(--texto-suave)',
                                         marginTop: 6,
                                         background: 'rgba(0,0,0,0.02)',
                                         padding: '4px 8px',
@@ -6008,7 +6372,8 @@ export default function ReverseAuditView({
                                       }}
                                     >
                                       <strong>
-                                        No Seu Word (§{ft.numParagrafo || '?'}, L.
+                                        {tr('No Seu Word (§', 'In Your Word (§')}
+                                        {ft.numParagrafo || '?'}, L.
                                         {ft.numLinha || '?'}):
                                       </strong>{' '}
                                       &ldquo;{ft.fraseWord}&rdquo;
@@ -6055,7 +6420,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -6082,7 +6447,10 @@ export default function ReverseAuditView({
                       }}
                     >
                       <span>
-                        ❌ Citações no Seu Texto AUSENTES na Lista Final de Referências (
+                        {tr(
+                          '❌ Citações no Seu Texto AUSENTES na Lista Final de Referências (',
+                          '❌ Citations in Your Text MISSING from the Final Reference List ('
+                        )}
                         {citacoesSemReferenciaAtivas.length})
                       </span>
                       <BadgeAlvoAlerta alvo="cruzamento" />
@@ -6113,12 +6481,16 @@ export default function ReverseAuditView({
                               <div className="card-historico-topo">
                                 <div>
                                   <strong>
-                                    {c.autor} ({c.ano}) — aparece {c.ocorrencias.length}x no texto,
-                                    mas não está nas Referências finais!
+                                    {c.autor} ({c.ano}
+                                    {tr(') — aparece', ') — appears')} {c.ocorrencias.length}
+                                    {tr(
+                                      'x no texto, mas não está nas Referências finais!',
+                                      'times in the text but is not in the final References!'
+                                    )}
                                   </strong>
                                   {c.tituloNaBib && (
                                     <span className="badge-ja-existe" style={{ marginLeft: 8 }}>
-                                      Na biblioteca: {c.tituloNaBib}
+                                      {tr('Na biblioteca:', 'In the library:')} {c.tituloNaBib}
                                     </span>
                                   )}
                                 </div>
@@ -6134,7 +6506,10 @@ export default function ReverseAuditView({
                                     idItem={idItem}
                                     statusAtual={stItem}
                                     onDefinirStatus={definirStatusItem}
-                                    rotuloResolver="🛠️ Resolver (Tirar / Inserir Ref no Word)"
+                                    rotuloResolver={tr(
+                                      '🛠️ Resolver (Tirar / Inserir Ref no Word)',
+                                      '🛠️ Resolve (Remove / Insert Ref in Word)'
+                                    )}
                                     onAbrirWord={
                                       primOc
                                         ? () => abrirNoWordAtalho(primOc.fraseContexto)
@@ -6167,7 +6542,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    🔎 Buscar Fonte Online
+                                    {tr('🔎 Buscar Fonte Online', '🔎 Find Source Online')}
                                   </button>
                                   <button
                                     className="btn pequeno secundario"
@@ -6182,18 +6557,19 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
                               {c.ocorrencias.map((oc, i) => (
                                 <div key={i} className="sub-meta" style={{ marginTop: 4 }}>
                                   <span className="badge-ja-existe" style={{ marginRight: 6 }}>
-                                    📍 Parágrafo §{oc.numParagrafo || i + 1} · Linha{' '}
+                                    {tr('📍 Parágrafo §', '📍 Paragraph §')}
+                                    {oc.numParagrafo || i + 1} {tr('· Linha', '· Line')}{' '}
                                     {oc.numLinha || '?'}
                                     {oc.secao ? ` · ${oc.secao}` : ''}
                                   </span>
-                                  <strong>Frase no Word:</strong>{' '}
+                                  <strong>{tr('Frase no Word:', 'Sentence in Word:')}</strong>{' '}
                                   <em>&quot;{oc.fraseContexto}&quot;</em>
                                 </div>
                               ))}
@@ -6219,7 +6595,7 @@ export default function ReverseAuditView({
                   >
                     <h4
                       style={{
-                        color: '#b45309',
+                        color: 'var(--txt-ambar)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: 8,
@@ -6227,15 +6603,19 @@ export default function ReverseAuditView({
                       }}
                     >
                       <span>
-                        ⚠️ Obras na Lista Final de Referências que NUNCA foram Citadas no Texto (
+                        {tr(
+                          '⚠️ Obras na Lista Final de Referências que NUNCA foram Citadas no Texto (',
+                          '⚠️ Works in the Final Reference List NEVER Cited in the Text ('
+                        )}
                         {refsNaoCitadasNoTextoAtivas.length})
                       </span>
                       <BadgeAlvoAlerta alvo="cruzamento" />
                     </h4>
                     <p className="dica-texto" style={{ margin: '2px 0 8px 0' }}>
-                      Segundo as normas ABNT NBR 10520 e diretrizes acadêmicas de periódicos, todas
-                      as obras listadas nas Referências devem ter sido citadas no corpo do trabalho
-                      (ou explicitamente indicadas como bibliografia consultada).
+                      {tr(
+                        'Segundo as normas ABNT NBR 10520 e diretrizes acadêmicas de periódicos, todas as obras listadas nas Referências devem ter sido citadas no corpo do trabalho (ou explicitamente indicadas como bibliografia consultada).',
+                        'Under ABNT NBR 10520 and journal guidelines, every work listed in the References must be cited in the body of the text (or explicitly labelled as consulted bibliography).'
+                      )}
                     </p>
                     <div className="lista-historico">
                       {refsNaoCitadasNoTexto
@@ -6271,14 +6651,21 @@ export default function ReverseAuditView({
                                   <strong>{r.textoOriginal}</strong>
                                   <div
                                     style={{
-                                      color: '#b45309',
+                                      color: 'var(--txt-ambar)',
                                       fontWeight: 600,
                                       fontSize: 12,
                                       marginTop: 4,
                                     }}
                                   >
-                                    ⚠️ Nenhuma citação no formato ({r.primeiroSobrenome}, {r.ano})
-                                    foi localizada no texto. (Marcada como Consultada)
+                                    {tr(
+                                      '⚠️ Nenhuma citação no formato (',
+                                      '⚠️ No citation in the format ('
+                                    )}
+                                    {r.primeiroSobrenome}, {r.ano}
+                                    {tr(
+                                      ') foi localizada no texto. (Marcada como Consultada)',
+                                      ') was found in the text. (Marked as Consulted)'
+                                    )}
                                   </div>
                                   {r.doiOficial && (
                                     <div
@@ -6304,7 +6691,10 @@ export default function ReverseAuditView({
                                     idItem={idItem}
                                     statusAtual={stItem}
                                     onDefinirStatus={definirStatusItem}
-                                    rotuloResolver="🛠️ Remover / Gerenciar"
+                                    rotuloResolver={tr(
+                                      '🛠️ Remover / Gerenciar',
+                                      '🛠️ Remove / Manage'
+                                    )}
                                     onAbrirWord={() => abrirNoWordAtalho(r.textoOriginal)}
                                     onAbrirResolver={() =>
                                       setItemEmResolucao({
@@ -6328,7 +6718,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    🔎 Parecidos
+                                    {tr('🔎 Parecidos', '🔎 Similar')}
                                   </button>
                                   <button
                                     className="btn pequeno fantasma"
@@ -6340,7 +6730,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -6366,7 +6756,7 @@ export default function ReverseAuditView({
                   >
                     <h4
                       style={{
-                        color: '#1d4ed8',
+                        color: 'var(--txt-azul)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: 8,
@@ -6419,7 +6809,7 @@ export default function ReverseAuditView({
                                   <div
                                     style={{
                                       fontWeight: 700,
-                                      color: ehParcial ? '#b45309' : '#1e3a8a',
+                                      color: ehParcial ? 'var(--txt-ambar)' : 'var(--txt-azul)',
                                       fontSize: 12.6,
                                     }}
                                   >
@@ -6434,8 +6824,11 @@ export default function ReverseAuditView({
                                       }}
                                     >
                                       <strong>
-                                        📍 Trecho no Seu Word (Parágrafo §{ap.numParagrafo} · Linha{' '}
-                                        {ap.numLinha}):
+                                        {tr(
+                                          '📍 Trecho no Seu Word (Parágrafo §',
+                                          '📍 Excerpt in Your Word (Paragraph §'
+                                        )}
+                                        {ap.numParagrafo} {tr('· Linha', '· Line')} {ap.numLinha}):
                                       </strong>{' '}
                                       <em>&quot;{ap.fraseWord}&quot;</em>
                                     </div>
@@ -6480,7 +6873,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -6503,7 +6896,7 @@ export default function ReverseAuditView({
                   >
                     <h4
                       style={{
-                        color: '#7c3aed',
+                        color: 'var(--txt-violeta)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: 8,
@@ -6511,7 +6904,10 @@ export default function ReverseAuditView({
                       }}
                     >
                       <span>
-                        📄 Divergências de Conteúdo e Páginas no PDF do Artigo (
+                        {tr(
+                          '📄 Divergências de Conteúdo e Páginas no PDF do Artigo (',
+                          '📄 Content and Page Mismatches in the Article PDF ('
+                        )}
                         {alertasPdfAtivos.length})
                       </span>
                       <BadgeAlvoAlerta alvo="cruzamento" />
@@ -6562,7 +6958,11 @@ export default function ReverseAuditView({
                               >
                                 <div style={{ flex: 1 }}>
                                   <div
-                                    style={{ fontWeight: 700, color: '#6d28d9', fontSize: 12.6 }}
+                                    style={{
+                                      fontWeight: 700,
+                                      color: 'var(--txt-violeta)',
+                                      fontSize: 12.6,
+                                    }}
                                   >
                                     {ap.mensagem}
                                   </div>
@@ -6573,14 +6973,18 @@ export default function ReverseAuditView({
                                       marginTop: 2,
                                     }}
                                   >
-                                    <strong>Obra:</strong> {ap.ref.primeiroSobrenome} ({ap.ref.ano})
-                                    — {ap.ref.tituloOficial || ap.ref.tituloBuscado}
+                                    <strong>{tr('Obra:', 'Work:')}</strong>{' '}
+                                    {ap.ref.primeiroSobrenome} ({ap.ref.ano}) —{' '}
+                                    {ap.ref.tituloOficial || ap.ref.tituloBuscado}
                                   </div>
                                   {ap.ocorrencia?.fraseContexto && (
                                     <div style={{ fontSize: 12, marginTop: 4 }}>
                                       <strong>
-                                        📍 Frase no seu Word (Parágrafo §
-                                        {ap.ocorrencia.numParagrafo} · Linha{' '}
+                                        {tr(
+                                          '📍 Frase no seu Word (Parágrafo §',
+                                          '📍 Sentence in your Word (Paragraph §'
+                                        )}
+                                        {ap.ocorrencia.numParagrafo} {tr('· Linha', '· Line')}{' '}
                                         {ap.ocorrencia.numLinha}):
                                       </strong>{' '}
                                       <em>&quot;{ap.ocorrencia.fraseContexto}&quot;</em>
@@ -6595,7 +6999,11 @@ export default function ReverseAuditView({
                                       }}
                                     >
                                       <strong>
-                                        📄 Trecho encontrado no PDF (pág. {ap.paginaPdf}):
+                                        {tr(
+                                          '📄 Trecho encontrado no PDF (pág.',
+                                          '📄 Excerpt found in the PDF (p.'
+                                        )}{' '}
+                                        {ap.paginaPdf}):
                                       </strong>{' '}
                                       &quot;{ap.trechoPdf}&quot;
                                     </div>
@@ -6638,7 +7046,10 @@ export default function ReverseAuditView({
                                       className="btn pequeno primario"
                                       onClick={() => onAbrirPdfNaPagina(refObj, ap.paginaPdf || 1)}
                                     >
-                                      📖 Abrir PDF {ap.paginaPdf ? `na Pág. ${ap.paginaPdf}` : ''}
+                                      {tr('📖 Abrir PDF', '📖 Open PDF')}{' '}
+                                      {ap.paginaPdf
+                                        ? tr('na Pág. {0}', 'on p. {0}', [ap.paginaPdf])
+                                        : ''}
                                     </button>
                                   )}
                                   <button
@@ -6654,7 +7065,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -6680,7 +7091,7 @@ export default function ReverseAuditView({
                   >
                     <h4
                       style={{
-                        color: '#374151',
+                        color: 'var(--texto)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: 8,
@@ -6688,7 +7099,10 @@ export default function ReverseAuditView({
                       }}
                     >
                       <span>
-                        📌 Avisos Estruturais e Escala no Seu Manuscrito (
+                        {tr(
+                          '📌 Avisos Estruturais e Escala no Seu Manuscrito (',
+                          '📌 Structure and Scale Notices in Your Manuscript ('
+                        )}
                         {alertasMetodologicosAtivos.length})
                       </span>
                       <BadgeAlvoAlerta alvo="manuscrito" />
@@ -6724,7 +7138,11 @@ export default function ReverseAuditView({
                               >
                                 <div style={{ flex: 1 }}>
                                   <div
-                                    style={{ fontWeight: 700, color: '#1f2937', fontSize: 12.6 }}
+                                    style={{
+                                      fontWeight: 700,
+                                      color: 'var(--texto)',
+                                      fontSize: 12.6,
+                                    }}
                                   >
                                     {ap.mensagem}
                                   </div>
@@ -6737,8 +7155,11 @@ export default function ReverseAuditView({
                                       }}
                                     >
                                       <strong>
-                                        📍 Trecho no Seu Word (Parágrafo §{ap.numParagrafo} · Linha{' '}
-                                        {ap.numLinha}):
+                                        {tr(
+                                          '📍 Trecho no Seu Word (Parágrafo §',
+                                          '📍 Excerpt in Your Word (Paragraph §'
+                                        )}
+                                        {ap.numParagrafo} {tr('· Linha', '· Line')} {ap.numLinha}):
                                       </strong>{' '}
                                       <em>&quot;{ap.fraseWord}&quot;</em>
                                     </div>
@@ -6779,7 +7200,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -6812,7 +7233,10 @@ export default function ReverseAuditView({
                       }}
                     >
                       <span>
-                        🤖 Marcadores de Redação de IA no Seu Texto (Open-Detector) (
+                        {tr(
+                          '🤖 Marcadores de Redação de IA no Seu Texto (Open-Detector) (',
+                          '🤖 AI Writing Markers in Your Text (Open-Detector) ('
+                        )}
                         {alertasEstiloIaAtivos.length})
                       </span>
                       <BadgeAlvoAlerta alvo="manuscrito" />
@@ -6848,7 +7272,11 @@ export default function ReverseAuditView({
                               >
                                 <div style={{ flex: 1 }}>
                                   <div
-                                    style={{ fontWeight: 700, color: '#6d28d9', fontSize: 12.6 }}
+                                    style={{
+                                      fontWeight: 700,
+                                      color: 'var(--txt-violeta)',
+                                      fontSize: 12.6,
+                                    }}
                                   >
                                     {ap.mensagem}
                                   </div>
@@ -6861,8 +7289,11 @@ export default function ReverseAuditView({
                                       }}
                                     >
                                       <strong>
-                                        📍 Parágrafo no Seu Word (§{ap.numParagrafo} · Linha{' '}
-                                        {ap.numLinha}):
+                                        {tr(
+                                          '📍 Parágrafo no Seu Word (§',
+                                          '📍 Paragraph in Your Word (§'
+                                        )}
+                                        {ap.numParagrafo} {tr('· Linha', '· Line')} {ap.numLinha}):
                                       </strong>{' '}
                                       <em>&quot;{ap.fraseWord}&quot;</em>
                                     </div>
@@ -6928,7 +7359,7 @@ export default function ReverseAuditView({
                                       })
                                     }
                                   >
-                                    Copiar prompt
+                                    {tr('Copiar prompt', 'Copy prompt')}
                                   </button>
                                 </div>
                               </div>
@@ -6962,7 +7393,7 @@ export default function ReverseAuditView({
                 }}
               >
                 <div>
-                  <h4 style={{ color: '#15803d', margin: 0 }}>
+                  <h4 style={{ color: 'var(--txt-verde)', margin: 0 }}>
                     📥{' '}
                     {tr(
                       'Rol de Obras em Conformidade & Injeção Automática no Rol de Artigos da Área de Trabalho',
@@ -6972,13 +7403,15 @@ export default function ReverseAuditView({
                   </h4>
                   <p className="dica-texto" style={{ margin: '3px 0 0 0' }}>
                     {tr(
-                      `Todas as ${obrasConformes.length} obras validadas foram adicionadas ou atualizadas na sua biblioteca com metadados CSL estruturados.`,
-                      `All ${obrasConformes.length} validated works were added or updated in your library with structured CSL metadata.`
+                      'Todas as {0} obras validadas foram adicionadas ou atualizadas na sua biblioteca com metadados CSL estruturados.',
+                      'All {0} validated works were added or updated in your library with structured CSL metadata.',
+                      [obrasConformes.length]
                     )}
                     {totalConformesComPdf > 0 &&
                       tr(
-                        ` Foram vinculados ${totalConformesComPdf} PDFs de texto completo disponíveis no acervo/acesso aberto.`,
-                        ` ${totalConformesComPdf} full-text PDFs were linked from your vault or open access.`
+                        ' Foram vinculados {0} PDFs de texto completo disponíveis no acervo/acesso aberto.',
+                        ' {0} full-text PDFs were linked from your vault or open access.',
+                        [totalConformesComPdf]
                       )}
                   </p>
                 </div>
@@ -7036,7 +7469,7 @@ export default function ReverseAuditView({
                             <span
                               style={{
                                 background: 'rgba(22, 163, 74, 0.15)',
-                                color: '#15803d',
+                                color: 'var(--txt-verde)',
                                 padding: '2px 8px',
                                 borderRadius: 6,
                                 fontSize: 11,
@@ -7049,7 +7482,7 @@ export default function ReverseAuditView({
                               <span
                                 style={{
                                   background: 'rgba(37, 99, 235, 0.12)',
-                                  color: '#1d4ed8',
+                                  color: 'var(--txt-azul)',
                                   padding: '2px 8px',
                                   borderRadius: 6,
                                   fontSize: 11,
@@ -7057,16 +7490,15 @@ export default function ReverseAuditView({
                                 }}
                               >
                                 §{' '}
-                                {tr(
-                                  `Citada ${r.ocorrenciasNoTexto.length}x no texto`,
-                                  `Cited ${r.ocorrenciasNoTexto.length}x in text`
-                                )}
+                                {tr('Citada {0}x no texto', 'Cited {0}x in text', [
+                                  r.ocorrenciasNoTexto.length,
+                                ])}
                               </span>
                             ) : (
                               <span
                                 style={{
                                   background: 'rgba(217, 119, 6, 0.12)',
-                                  color: '#b45309',
+                                  color: 'var(--txt-ambar)',
                                   padding: '2px 8px',
                                   borderRadius: 6,
                                   fontSize: 11,
@@ -7114,8 +7546,9 @@ export default function ReverseAuditView({
                               <strong>
                                 📍{' '}
                                 {tr(
-                                  `Exemplo de citação (§${primOc.numParagrafo}, Linha ${primOc.numLinha}):`,
-                                  `Citation example (§${primOc.numParagrafo}, Line ${primOc.numLinha}):`
+                                  'Exemplo de citação (§{0}, Linha {1}):',
+                                  'Citation example (§{0}, Line {1}):',
+                                  [primOc.numParagrafo, primOc.numLinha]
                                 )}
                               </strong>{' '}
                               <em>&quot;{primOc.fraseContexto}&quot;</em>
@@ -7170,9 +7603,12 @@ export default function ReverseAuditView({
                             <button
                               className="btn pequeno secundario"
                               onClick={() => onIrParaBiblioteca(r.refBibId)}
-                              title="Ver este artigo na tabela principal da biblioteca"
+                              title={tr(
+                                'Ver este artigo na tabela principal da biblioteca',
+                                'See this article in the main library table'
+                              )}
                             >
-                              📂 Ver na Tabela Principal
+                              {tr('📂 Ver na Tabela Principal', '📂 View in Main Table')}
                             </button>
                           )}
                         </div>
@@ -7199,12 +7635,17 @@ export default function ReverseAuditView({
               >
                 <div>
                   <h4 style={{ margin: 0 }}>
-                    Conferência Obra por Obra (Referências × Citações no Texto × Página no PDF do
-                    Artigo)
+                    {tr(
+                      'Conferência Obra por Obra (Referências × Citações no Texto × Página no PDF do Artigo)',
+                      'Work-by-Work Check (References × In-Text Citations × Page in the Article PDF)'
+                    )}
                   </h4>
                   <p className="dica-texto" style={{ margin: '2px 0 0 0' }}>
-                    Total de {resultado.refsMapeadas.length} referências mapeadas com cruzamento de
-                    parágrafos, linhas e páginas.
+                    {tr('Total de', 'Total of')} {resultado.refsMapeadas.length}{' '}
+                    {tr(
+                      'referências mapeadas com cruzamento de parágrafos, linhas e páginas.',
+                      'references mapped with paragraph, line and page cross-checks.'
+                    )}
                   </p>
                 </div>
 
@@ -7215,26 +7656,26 @@ export default function ReverseAuditView({
                     gap: 6,
                     padding: '3px 8px',
                     borderRadius: 6,
-                    background: 'var(--fundo)',
+                    background: 'var(--bg)',
                     border: '1px solid var(--borda)',
                   }}
                 >
                   <span style={{ fontSize: 11.5, color: 'var(--texto-suave)', fontWeight: 600 }}>
-                    Agrupamento:
+                    {tr('Agrupamento:', 'Grouping:')}
                   </span>
                   <button
                     className={`chip ${modoAgrupamentoVisaoGeral === 'tipo' ? 'ativo' : ''}`}
                     onClick={() => setModoAgrupamentoVisaoGeral('tipo')}
                     style={{ fontSize: 11.5, padding: '2px 8px' }}
                   >
-                    🗂️ Por Tipo de Intercorrência
+                    {tr('🗂️ Por Tipo de Intercorrência', '🗂️ By Issue Type')}
                   </button>
                   <button
                     className={`chip ${modoAgrupamentoVisaoGeral === 'ordem' ? 'ativo' : ''}`}
                     onClick={() => setModoAgrupamentoVisaoGeral('ordem')}
                     style={{ fontSize: 11.5, padding: '2px 8px' }}
                   >
-                    📄 Por Ordem da Lista
+                    {tr('📄 Por Ordem da Lista', '📄 By List Order')}
                   </button>
                 </div>
               </div>
@@ -7264,14 +7705,20 @@ export default function ReverseAuditView({
                             fontWeight: 800,
                           }}
                         >
-                          🚨 CRÍTICA
+                          {tr('🚨 CRÍTICA', '🚨 CRITICAL')}
                         </span>
                         <strong style={{ color: '#dc2626', fontSize: 13.5 }}>
-                          Obras Críticas com Intercorrência Grave ({obrasCriticas.length})
+                          {tr(
+                            'Obras Críticas com Intercorrência Grave (',
+                            'Critical Works with a Serious Issue ('
+                          )}
+                          {obrasCriticas.length})
                         </strong>
                         <span style={{ fontSize: 11.5, color: 'var(--texto-suave)' }}>
-                          (Fontes não localizadas / Suspeitas de IA / DOI falso / Citação
-                          inexistente)
+                          {tr(
+                            '(Fontes não localizadas / Suspeitas de IA / DOI falso / Citação inexistente)',
+                            '(Sources not found / Suspected AI / Fake DOI / Nonexistent citation)'
+                          )}
                         </span>
                       </div>
                       <div className="lista-historico">
@@ -7306,14 +7753,20 @@ export default function ReverseAuditView({
                             fontWeight: 800,
                           }}
                         >
-                          ⚠️ RESSALVA
+                          {tr('⚠️ RESSALVA', '⚠️ CAVEAT')}
                         </span>
-                        <strong style={{ color: '#b45309', fontSize: 13.5 }}>
-                          Obras com Ressalva ou Inconformidade Leve ({obrasComRessalva.length})
+                        <strong style={{ color: 'var(--txt-ambar)', fontSize: 13.5 }}>
+                          {tr(
+                            'Obras com Ressalva ou Inconformidade Leve (',
+                            'Works with a Caveat or Minor Nonconformity ('
+                          )}
+                          {obrasComRessalva.length})
                         </strong>
                         <span style={{ fontSize: 11.5, color: 'var(--texto-suave)' }}>
-                          (Não citada no texto / Divergência ABNT / Páginas ou trecho não achado no
-                          PDF)
+                          {tr(
+                            '(Não citada no texto / Divergência ABNT / Páginas ou trecho não achado no PDF)',
+                            '(Not cited in the text / ABNT mismatch / Pages or excerpt not found in the PDF)'
+                          )}
                         </span>
                       </div>
                       <div className="lista-historico">
@@ -7348,13 +7801,17 @@ export default function ReverseAuditView({
                             fontWeight: 800,
                           }}
                         >
-                          ✓ 100% CONFORME
+                          {tr('✓ 100% CONFORME', '✓ 100% COMPLIANT')}
                         </span>
-                        <strong style={{ color: '#15803d', fontSize: 13.5 }}>
-                          Obras Plenamente em Conformidade ({obrasPlenamenteConformes.length})
+                        <strong style={{ color: 'var(--txt-verde)', fontSize: 13.5 }}>
+                          {tr('Obras Plenamente em Conformidade (', 'Fully Compliant Works (')}
+                          {obrasPlenamenteConformes.length})
                         </strong>
                         <span style={{ fontSize: 11.5, color: 'var(--texto-suave)' }}>
-                          (Autenticadas nas bases oficiais, citadas no texto e verificadas)
+                          {tr(
+                            '(Autenticadas nas bases oficiais, citadas no texto e verificadas)',
+                            '(Authenticated in official databases, cited in the text and verified)'
+                          )}
                         </span>
                       </div>
                       <div className="lista-historico">

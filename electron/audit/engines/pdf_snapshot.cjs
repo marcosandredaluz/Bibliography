@@ -21,7 +21,6 @@ function normalizarChave(s) {
 function localizarPdfNoAcervoLocal({ refBib, refDoc, bibliotecaRaiz }) {
   const pastasAcervo = [
     path.join(bibliotecaRaiz || '', 'pdfs'),
-    path.join(os.homedir(), 'OneDrive', 'Área de Trabalho', 'puc', 'MIGRACAO', 'fontes_pdf'),
     path.join(os.homedir(), 'Downloads'),
   ];
 

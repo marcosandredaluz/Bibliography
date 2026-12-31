@@ -17,6 +17,7 @@
 
 const assert = require('assert');
 const fs = require('fs');
+const vm = require('vm');
 
 async function runTests() {
   console.log('=== Fase 6 Passo 1: Exportação SVG/PNG dos gráficos RoB ===');
@@ -98,10 +99,47 @@ async function runTests() {
   }
   console.log('✓ 4. exportarPng executa sem exceção (ok=', resultadoPng.ok, ')');
 
+  // No navegador não existe Buffer, e o SVG da página não traz o xmlns
+  const imagens = [];
+  const contexto = {
+    module: { exports: {} },
+    btoa,
+    unescape,
+    encodeURIComponent,
+    HTMLCanvasElement: class {},
+    Image: class {
+      set src(url) {
+        imagens.push(url);
+        this.onload();
+      }
+    },
+    document: {
+      createElement: () => ({
+        getContext: () => ({ fillRect() {}, drawImage() {} }),
+        toDataURL: () => 'data:image/png;base64,AAAA',
+      }),
+    },
+  };
+  vm.runInNewContext(
+    fs.readFileSync(require.resolve('../src/lib/export/exportar_robsvg.cjs'), 'utf8'),
+    contexto
+  );
+  const navegador = contexto.module.exports;
+  const daPagina = navegador.serializarSvg({
+    outerHTML: '<svg viewBox="0 0 40 20" width="100%"><text>São João</text></svg>',
+  });
+  const png = await navegador.exportarPng(daPagina, 40, 20);
+  assert.strictEqual(png.ok, true, png.erro);
+  const enviado = Buffer.from(imagens[0].split(',')[1], 'base64').toString('utf8');
+  assert.match(enviado, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  assert.match(enviado, /width="40" height="20"/);
+  assert.match(enviado, /São João/);
+  console.log('✓ 4b. PNG é gerado no navegador (sem Buffer) e o SVG vale como arquivo');
+
   // ------------------------------------------------------------------
   // 5. Não há dependência de código externo não permitido
   // ------------------------------------------------------------------
-  const fonte = fs.readFileSync(require.resolve('../src/lib/exportar_robsvg.cjs'), 'utf8');
+  const fonte = fs.readFileSync(require.resolve('../src/lib/export/exportar_robsvg.cjs'), 'utf8');
   assert(!/html2canvas/i.test(fonte), 'Não deve depender de html2canvas (peso desnecessário)');
   assert(
     !/require\(['"]canvas['"]\)/i.test(fonte),

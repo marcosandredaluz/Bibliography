@@ -35,7 +35,12 @@ export default function SplitViewWordPdfModal({
   useEffect(() => {
     if (!refItem?.id) {
       setCarregandoPdf(false);
-      setErroPdf('Esta referência não possui PDF anexado na biblioteca.');
+      setErroPdf(
+        tr(
+          'Esta referência não possui PDF anexado na biblioteca.',
+          'This reference has no PDF attached in the library.'
+        )
+      );
       return;
     }
     let cancelado = false;
@@ -65,7 +70,7 @@ export default function SplitViewWordPdfModal({
         );
         setPaginaAtual(pagAlvo);
       } catch (e) {
-        if (!cancelado) setErroPdf(e.message || 'Erro ao carregar PDF');
+        if (!cancelado) setErroPdf(e.message || tr('Erro ao carregar PDF', 'Error loading PDF'));
       } finally {
         if (!cancelado) setCarregandoPdf(false);
       }
@@ -79,6 +84,7 @@ export default function SplitViewWordPdfModal({
   useEffect(() => {
     if (!docPdf || !canvasRef.current) return;
     let cancelado = false;
+    let desenho = null;
     (async () => {
       try {
         const pag = await docPdf.getPage(paginaAtual);
@@ -88,7 +94,9 @@ export default function SplitViewWordPdfModal({
         const ctx = canvas.getContext('2d');
         canvas.width = vp.width;
         canvas.height = vp.height;
-        await pag.render({ canvasContext: ctx, viewport: vp }).promise;
+        desenho = pag.render({ canvasContext: ctx, viewport: vp });
+        await desenho.promise;
+        if (cancelado) return;
 
         if (textLayerRef.current) {
           textLayerRef.current.innerHTML = '';
@@ -109,11 +117,12 @@ export default function SplitViewWordPdfModal({
           }
         }
       } catch (e) {
-        console.error('Erro ao renderizar PDF no SplitView:', e);
+        if (!cancelado) console.error('Erro ao renderizar PDF no SplitView:', e);
       }
     })();
     return () => {
       cancelado = true;
+      desenho?.cancel();
     };
   }, [docPdf, paginaAtual, escala]);
 
@@ -200,7 +209,7 @@ export default function SplitViewWordPdfModal({
                 className="tag-mini"
                 style={{
                   background: 'rgba(13, 148, 136, 0.12)',
-                  color: '#0f766e',
+                  color: 'var(--txt-verde)',
                   border: '1px solid rgba(13, 148, 136, 0.3)',
                   fontWeight: 700,
                 }}
@@ -228,7 +237,7 @@ export default function SplitViewWordPdfModal({
                   'Open full PDF in internal reader at this page'
                 )}
               >
-                📄 {tr(`Abrir PDF (Pág. ${paginaAtual})`, `Open PDF (P. ${paginaAtual})`)}
+                📄 {tr('Abrir PDF (Pág. {0})', 'Open PDF (P. {0})', [paginaAtual])}
               </button>
             )}
             {onAbrirEditorResolucao && (
@@ -277,7 +286,7 @@ export default function SplitViewWordPdfModal({
               padding: 16,
               borderRight: '2px solid var(--borda)',
               overflowY: 'auto',
-              background: 'var(--fundo)',
+              background: 'var(--bg)',
               display: 'flex',
               flexDirection: 'column',
               gap: 12,
@@ -290,7 +299,7 @@ export default function SplitViewWordPdfModal({
                   fontWeight: 800,
                   textTransform: 'uppercase',
                   letterSpacing: 0.5,
-                  color: '#1d4ed8',
+                  color: 'var(--txt-azul)',
                   background: 'rgba(37, 99, 235, 0.1)',
                   padding: '3px 8px',
                   borderRadius: 4,
@@ -318,7 +327,7 @@ export default function SplitViewWordPdfModal({
                   borderRadius: 6,
                   padding: '10px 12px',
                   fontSize: 12.5,
-                  color: '#991b1b',
+                  color: 'var(--txt-vermelho)',
                   fontWeight: 600,
                 }}
               >
@@ -393,7 +402,7 @@ export default function SplitViewWordPdfModal({
                   lineHeight: 1.5,
                 }}
               >
-                <strong style={{ color: '#15803d', fontSize: 11.5 }}>
+                <strong style={{ color: 'var(--txt-verde)', fontSize: 11.5 }}>
                   ✅{' '}
                   {tr(
                     'Passagem mais próxima localizada automaticamente no PDF:',
@@ -460,10 +469,10 @@ export default function SplitViewWordPdfModal({
                   }}
                 >
                   {trechoSalvoOk
-                    ? `✓ ${tr(`Trecho Salvo (Pág. ${paginaAtual})`, `Excerpt Saved (P. ${paginaAtual})`)}`
+                    ? `✓ ${tr('Trecho Salvo (Pág. {0})', 'Excerpt Saved (P. {0})', [paginaAtual])}`
                     : salvandoTrecho
                       ? tr('Salvando…', 'Saving…')
-                      : `📌 ${tr(`Salvar Trecho Citado (Pág. ${paginaAtual})`, `Save Cited Excerpt (P. ${paginaAtual})`)}`}
+                      : `📌 ${tr('Salvar Trecho Citado (Pág. {0})', 'Save Cited Excerpt (P. {0})', [paginaAtual])}`}
                 </button>
               )}
               {onMarcarResolvido && (
@@ -531,7 +540,7 @@ export default function SplitViewWordPdfModal({
                   ◄
                 </button>
                 <span style={{ fontSize: 12, fontWeight: 600 }}>
-                  Pág.{' '}
+                  {tr('Pág.', 'P.')}{' '}
                   <input
                     type="number"
                     min={1}
@@ -563,7 +572,7 @@ export default function SplitViewWordPdfModal({
                   type="button"
                   className="btn pequeno fantasma"
                   onClick={() => setEscala((s) => Math.max(0.6, Number((s - 0.15).toFixed(2))))}
-                  title="Diminuir Zoom"
+                  title={tr('Diminuir Zoom', 'Zoom out')}
                 >
                   −
                 </button>
@@ -572,7 +581,7 @@ export default function SplitViewWordPdfModal({
                   type="button"
                   className="btn pequeno fantasma"
                   onClick={() => setEscala((s) => Math.min(2.4, Number((s + 0.15).toFixed(2))))}
-                  title="Aumentar Zoom"
+                  title={tr('Aumentar Zoom', 'Zoom in')}
                 >
                   +
                 </button>
@@ -585,7 +594,10 @@ export default function SplitViewWordPdfModal({
                 <input
                   value={termoBuscaPdf}
                   onChange={(e) => setTermoBuscaPdf(e.target.value)}
-                  placeholder="Buscar palavra dentro deste PDF…"
+                  placeholder={tr(
+                    'Buscar palavra dentro deste PDF…',
+                    'Search for a word in this PDF…'
+                  )}
                   style={{
                     fontSize: 11.8,
                     padding: '3px 8px',
@@ -599,7 +611,7 @@ export default function SplitViewWordPdfModal({
                   className="btn pequeno primario"
                   disabled={buscandoNoPdf || !docPdf}
                 >
-                  {buscandoNoPdf ? '…' : '🔎 Buscar no PDF'}
+                  {buscandoNoPdf ? '…' : tr('🔎 Buscar no PDF', '🔎 Search PDF')}
                 </button>
               </form>
             </div>
@@ -620,7 +632,7 @@ export default function SplitViewWordPdfModal({
                 }}
               >
                 <strong style={{ color: '#854d0e' }}>
-                  {resultadosBusca.length} ocorrência(s) em:
+                  {resultadosBusca.length} {tr('ocorrência(s) em:', 'match(es) on:')}
                 </strong>
                 {resultadosBusca.map((rb, idx) => (
                   <button
@@ -631,7 +643,7 @@ export default function SplitViewWordPdfModal({
                     onClick={() => setPaginaAtual(rb.pagina)}
                     title={rb.trecho}
                   >
-                    Pág. {rb.pagina}
+                    {tr('Pág.', 'P.')} {rb.pagina}
                   </button>
                 ))}
               </div>
@@ -648,7 +660,9 @@ export default function SplitViewWordPdfModal({
               }}
             >
               {carregandoPdf ? (
-                <div style={{ color: '#fff', padding: 40 }}>Carregando arquivo PDF…</div>
+                <div style={{ color: '#fff', padding: 40 }}>
+                  {tr('Carregando arquivo PDF…', 'Loading PDF file…')}
+                </div>
               ) : erroPdf ? (
                 <div
                   style={{

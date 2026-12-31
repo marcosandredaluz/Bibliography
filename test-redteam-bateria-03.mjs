@@ -15,8 +15,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import auditor from './electron/auditor.cjs';
-import lener from './electron/lener_br_classifier.cjs';
+import auditor from './electron/audit/auditores/auditor.cjs';
+import lener from './electron/audit/detectors/lener_br_classifier.cjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

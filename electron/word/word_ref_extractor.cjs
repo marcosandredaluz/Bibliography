@@ -193,6 +193,146 @@ function extrairReferenciasDeXml(xmlStr = '') {
   };
 }
 
+const autorPrincipal = (csl) =>
+  normalizarChaveMatch(csl?.author?.[0]?.family || csl?.author?.[0]?.literal || '');
+const anoDoCsl = (csl) => Number(csl?.issued?.['date-parts']?.[0]?.[0]) || 0;
+
+/** Palavras e números que identificam um título. */
+const termosDoTitulo = (s) => [
+  ...new Set(
+    String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .match(/[a-z]{4,}|\d+/g) || []
+  ),
+];
+/** Número de lei, portaria ou nota técnica ("nº 13.709" → "13709"). */
+const numeroDoAto = (s) =>
+  String(s || '')
+    .match(/\bn[º°o.]\s*([\d.]+)/i)?.[1]
+    .replace(/\D/g, '');
+
+/**
+ * Encontra na biblioteca a obra de cada item do documento.
+ * Primeiro por DOI ou título; o que sobra, por autor + ano, sem repetir registro já usado
+ * (cobre título traduzido ou mal preenchido, mas não junta duas leis do mesmo ano).
+ */
+function casarComBiblioteca(itens, refs) {
+  const base = refs.map((r) => ({
+    r,
+    doi: limparDoi(r.csl?.DOI),
+    titulo: normalizarChaveMatch(r.csl?.title),
+    termos: termosDoTitulo(r.csl?.title),
+    numero: numeroDoAto(r.csl?.title),
+    autor: autorPrincipal(r.csl),
+    ano: anoDoCsl(r.csl),
+  }));
+  const usados = new Set();
+  const pares = itens.map((it) => {
+    const doi = limparDoi(it.csl?.DOI);
+    const titulo = normalizarChaveMatch(it.csl?.title);
+    const termos = new Set(termosDoTitulo(`${it.csl?.title || ''} ${it.textoOriginal || ''}`));
+    const autor = autorPrincipal(it.csl);
+    const ano = anoDoCsl(it.csl);
+    let melhor = null;
+    for (const b of base) {
+      let nota = 0;
+      if (doi && doi === b.doi) nota = 3;
+      else if (titulo.length >= 10 && titulo.slice(0, 36) === b.titulo.slice(0, 36)) nota = 2;
+      else if (b.termos.length >= 3 && Math.abs(ano - b.ano) <= 1) {
+        const comuns = b.termos.filter((x) => termos.has(x)).length / b.termos.length;
+        if (comuns >= 0.8 || (comuns >= 0.6 && autor && autor === b.autor)) nota = comuns;
+      }
+      if (nota && nota < 3 && numeroDoAto(it.csl?.title) !== b.numero) nota = 0;
+      if (nota > (melhor?.nota || 0)) melhor = { nota, r: b.r };
+    }
+    if (melhor) usados.add(melhor.r.id);
+    return melhor?.r || null;
+  });
+  return pares.map((par, i) => {
+    if (par) return par;
+    const { csl } = itens[i];
+    const autor = autorPrincipal(csl);
+    const numero = numeroDoAto(csl?.title);
+    if (autor.length < 3 || !anoDoCsl(csl)) return null;
+    const b = base.find(
+      (x) =>
+        !usados.has(x.r.id) &&
+        x.autor === autor &&
+        x.ano === anoDoCsl(csl) &&
+        !(numero && x.numero && numero !== x.numero)
+    );
+    if (b) usados.add(b.r.id);
+    return b?.r || null;
+  });
+}
+
+/** "SOUZA, A. B.; LIMA, C." → [{family, given}…]; entrada institucional vira `literal`. */
+function autoresDaReferencia(texto, entrada) {
+  const capitalizar = (s) =>
+    s === s.toUpperCase()
+      ? s
+          .toLowerCase()
+          .replace(/(^|[\s'’-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase())
+          .replace(/ (D[aeo]s?|E) /g, (p) => p.toLowerCase())
+      : s;
+  const autores = [];
+  let resto = String(texto || '');
+  let m;
+  while (
+    (m = resto.match(
+      /^([\p{Lu}][\p{L}'’ -]{1,60}),\s*((?:\p{Lu}\.(?:-\p{Lu}\.)?\s*|d[aeo]s?\s+)+(?:d[aeo]s?\b)?)\s*[;.]?\s*/u
+    ))
+  ) {
+    autores.push({ family: capitalizar(m[1].trim()), given: m[2].trim() });
+    resto = resto.slice(m[0].length);
+  }
+  if (autores.length) return autores;
+  return entrada ? [{ literal: entrada }] : [];
+}
+
+/** Monta o registro de uma referência escrita como texto comum na lista final. */
+function cslDaReferenciaEstatica(rf) {
+  const titulo = auditor.extrairAutorETituloDeReferencia(rf.textoOriginal).tituloExtraido;
+  const anoNum = /^\d{4}/.test(rf.anoBase || '') ? Number(rf.anoBase) : undefined;
+  return {
+    type: rf.natureza === 'artigo_periodico' ? 'article-journal' : 'report',
+    title: titulo || rf.textoOriginal.slice(0, 120),
+    author: autoresDaReferencia(rf.textoOriginal, rf.primeiroSobrenome),
+    issued: anoNum ? { 'date-parts': [[anoNum]] } : undefined,
+    DOI: rf.doi || undefined,
+  };
+}
+
+/** Grava só as obras que faltam; as que já existem são apenas marcadas como citadas. */
+async function importarReferenciasExtraidas(b, itens = [], marcarComoCitada = true) {
+  const validos = itens.filter((it) => it?.csl && (it.csl.title || it.csl.DOI));
+  const pares = casarComBiblioteca(validos, [...b.refs.values()]);
+  const criadas = new Set();
+  const total = { adicionadas: 0, jaExistentes: 0, atualizadasCitada: 0 };
+  for (const [i, it] of validos.entries()) {
+    const existente = b.refs.get(it.refBibId) || pares[i];
+    const chave = `${normalizarChaveMatch(it.csl.title)}|${anoDoCsl(it.csl)}`;
+    if (existente || criadas.has(chave)) {
+      total.jaExistentes++;
+      if (existente && marcarComoCitada && existente.status !== 'citada') {
+        await b.atualizar(existente.id, { status: 'citada' });
+        total.atualizadasCitada++;
+      }
+      continue;
+    }
+    criadas.add(chave);
+    await b.criar({
+      csl: it.csl,
+      tags: ['ExtraidaDoWord'],
+      status: marcarComoCitada ? 'citada' : 'a_ler',
+    });
+    total.adicionadas++;
+  }
+  return total;
+}
+
 /**
  * Lê um arquivo `.docx` e extrai todas as citações e referências (dinâmicas ou estáticas),
  * confrontando com a biblioteca local ativa.
@@ -214,37 +354,11 @@ async function extrairReferenciasDeDocx(caminhoDocx, biblioteca = null) {
   const extracaoCampos = extrairReferenciasDeXml(xmlCombinado);
   const bibIdsMap = extrairIdsNativosBibliografia(xmlCombinado);
 
-  // Confronto com a biblioteca ativa
   const refsBib = biblioteca?.refs ? [...biblioteca.refs.values()] : [];
-  const encontrarNaBiblioteca = (csl) => {
-    const doi = limparDoi(csl?.DOI);
-    if (doi) {
-      const porDoi = refsBib.find((r) => limparDoi(r.csl?.DOI) === doi);
-      if (porDoi) return porDoi;
-    }
-    const chTit = normalizarChaveMatch(csl?.title).slice(0, 36);
-    if (chTit.length >= 10) {
-      const porTit = refsBib.find((r) => normalizarChaveMatch(r.csl?.title).slice(0, 36) === chTit);
-      if (porTit) return porTit;
-    }
-    const aut0 = normalizarChaveMatch(csl?.author?.[0]?.family || csl?.author?.[0]?.literal || '');
-    const ano0 = String(csl?.issued?.['date-parts']?.[0]?.[0] || '');
-    if (aut0.length >= 3 && ano0) {
-      return (
-        refsBib.find((r) => {
-          const ra = normalizarChaveMatch(
-            r.csl?.author?.[0]?.family || r.csl?.author?.[0]?.literal || ''
-          );
-          const ry = String(r.csl?.issued?.['date-parts']?.[0]?.[0] || '');
-          return ra === aut0 && ry === ano0;
-        }) || null
-      );
-    }
-    return null;
-  };
+  const paresCampos = casarComBiblioteca(extracaoCampos.itens, refsBib);
 
-  const itensResultado = extracaoCampos.itens.map((it) => {
-    const matchBib = encontrarNaBiblioteca(it.csl);
+  const itensResultado = extracaoCampos.itens.map((it, i) => {
+    const matchBib = paresCampos[i];
     return {
       ...it,
       naBiblioteca: Boolean(matchBib),
@@ -280,33 +394,31 @@ async function extrairReferenciasDeDocx(caminhoDocx, biblioteca = null) {
       const refsFinais = auditor.analisarLinhasReferencias(linhasReferencias);
       const { citacoes } = auditor.extrairCitacoesDoCorpo(paragrafosCorpo, refsFinais);
 
-      for (const rf of refsFinais) {
+      const estaticos = refsFinais.map((rf, i) => {
         const ocorrencias = citacoes.filter(
           (c) =>
             c.chave === rf.chave ||
             ((c.ano === rf.ano || c.anoBase === rf.anoBase) &&
               c.chavesAutorAlias.some((al) => rf.chavesAutorAlias.includes(al)))
         ).length;
-        const anoNum = /^\d{4}/.test(rf.anoBase || '') ? Number(rf.anoBase) : undefined;
-        const cslEst = {
-          type: rf.natureza === 'artigo_periodico' ? 'article-journal' : 'report',
-          title: rf.tituloExtraido || rf.textoOriginal.slice(0, 120),
-          author: rf.primeiroSobrenome ? [{ family: rf.primeiroSobrenome }] : [],
-          issued: anoNum ? { 'date-parts': [[anoNum]] } : undefined,
-          DOI: rf.doi || undefined,
-        };
-        const matchBib = encontrarNaBiblioteca(cslEst);
-        itensResultado.push({
-          chaveUnica: `texto:${rf.chave}`,
+        return {
+          chaveUnica: `texto:${i}:${rf.chave}`,
           ocorrencias: Math.max(1, ocorrencias),
           origens: ['texto_abnt_vancouver'],
           textoOriginal: rf.textoOriginal,
-          csl: cslEst,
+          csl: cslDaReferenciaEstatica(rf),
+        };
+      });
+      const paresEstaticos = casarComBiblioteca(estaticos, refsBib);
+      estaticos.forEach((it, i) => {
+        const matchBib = paresEstaticos[i];
+        itensResultado.push({
+          ...it,
           naBiblioteca: Boolean(matchBib),
           refBibId: matchBib?.id || null,
           statusNaBiblioteca: matchBib?.status || null,
         });
-      }
+      });
     } catch {
       /* mantém lista vazia se falhar leitura textual */
     }
@@ -332,4 +444,5 @@ module.exports = {
   extrairReferenciasDeXml,
   extrairIdsNativosBibliografia,
   extrairReferenciasDeDocx,
+  importarReferenciasExtraidas,
 };

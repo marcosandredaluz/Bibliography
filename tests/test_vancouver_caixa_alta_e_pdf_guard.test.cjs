@@ -5,8 +5,12 @@ const {
   extrairAutorETituloDeReferencia,
   extrairCitacoesDoCorpo,
 } = require('../electron/audit/auditores/auditor.cjs');
-const { validarConteudoPdfPertenceAReferencia } = require('./../electron/audit/engines/pdf_snapshot.cjs');
-const { extrairAssinaturasIntra } = require('../electron/analysis/document/intra_doc_reconciler.cjs');
+const {
+  validarConteudoPdfPertenceAReferencia,
+} = require('./../electron/audit/engines/pdf_snapshot.cjs');
+const {
+  extrairAssinaturasIntra,
+} = require('../electron/analysis/document/intra_doc_reconciler.cjs');
 const {
   auditarPareamentoSimbolico,
   verificarApudOcultoNaIntroducao,

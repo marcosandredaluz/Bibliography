@@ -307,7 +307,7 @@ def extrair_layout_e_tabelas_pdf(
             for num_pag, page in enumerate(pdf.pages, start=1):
                 largura = float(page.width)
                 altura = float(page.height)
-                words = page.extract_words(keep_blank_chars=False, use_text_flow=False) or []
+                words = page.extract_words(x_tolerance_ratio=0.15, keep_blank_chars=False, use_text_flow=False) or []
 
                 ncols, cortes = detectar_colunas_por_palavras(words, largura)
                 rodapes = extrair_rodapes_por_y(words, altura)

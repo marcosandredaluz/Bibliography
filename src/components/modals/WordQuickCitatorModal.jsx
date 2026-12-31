@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Icone } from '../ui.jsx';
+import { Modal, Icone, porTeclado } from '../ui.jsx';
 import { autoresResumo, ano, semHtml, normalizar } from '../../lib/parsers/csl.js';
 import { useI18n } from '../../i18n.jsx';
 
@@ -180,7 +180,7 @@ export default function WordQuickCitatorModal({
               ))}
             </select>
           </label>
-          <span style={{ fontSize: 12, color: '#1d4ed8', fontWeight: 600 }}>
+          <span style={{ fontSize: 12, color: 'var(--txt-azul)', fontWeight: 600 }}>
             {selecionadasIds.length} {tr('obra(s) selecionada(s)', 'item(s) selected')}{' '}
             {selecionadasIds.length >= 2 ? tr('→ Citação composta', '→ Combined citation') : ''}
           </span>
@@ -208,7 +208,10 @@ export default function WordQuickCitatorModal({
               return (
                 <div
                   key={r.id}
+                  role="button"
+                  aria-pressed={marcada}
                   onClick={() => toggleId(r.id)}
+                  {...porTeclado(() => toggleId(r.id))}
                   onDoubleClick={() => confirmarEnvio([r.id])}
                   style={{
                     display: 'flex',
@@ -290,10 +293,9 @@ export default function WordQuickCitatorModal({
               {enviando
                 ? tr('Inserindo no Word…', 'Inserting into Word…')
                 : selecionadasIds.length > 0
-                  ? tr(
-                      `Inserir ${selecionadasIds.length} no Word (Ctrl+Enter)`,
-                      `Insert ${selecionadasIds.length} in Word (Ctrl+Enter)`
-                    )
+                  ? tr('Inserir {0} no Word (Ctrl+Enter)', 'Insert {0} in Word (Ctrl+Enter)', [
+                      selecionadasIds.length,
+                    ])
                   : tr('Inserir 1ª da Lista no Word', 'Insert First Match in Word')}
             </button>
           </div>

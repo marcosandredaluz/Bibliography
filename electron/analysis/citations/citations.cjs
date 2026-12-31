@@ -136,13 +136,16 @@ function criarMotor(estilo, itens, idioma, formato) {
 
 /**
  * Formata citações e bibliografia.
- * @returns {{ citacao: string, citacaoTexto: string, bibliografiaHtml: string, bibliografiaTexto: string, entradas: string[] }}
+ * `grupos` (listas de ids) formata cada citação de um documento no mesmo conjunto: só assim a
+ * numeração e as letras de desempate (2020a, 2020b) batem com a lista. A ordem de `itens` é a do texto.
+ * @returns {{ porGrupo: { citacao: string, citacaoTexto: string }[], citacao: string, citacaoTexto: string, bibliografiaHtml: string, bibliografiaTexto: string, entradas: string[] }}
  */
-function formatar({ itens, estiloId, idioma, raizBiblioteca }) {
+function formatar({ itens, estiloId, idioma, raizBiblioteca, grupos = [] }) {
   const estilos = listarEstilos(raizBiblioteca);
   const estilo = estilos.find((e) => e.id === estiloId) || estilos[0];
   if (!itens.length)
     return {
+      porGrupo: [],
       citacao: '',
       citacaoTexto: '',
       bibliografiaHtml: '',
@@ -152,28 +155,39 @@ function formatar({ itens, estiloId, idioma, raizBiblioteca }) {
 
   const html = criarMotor(estilo, itens, idioma, 'html');
   const texto = criarMotor(estilo, itens, idioma, 'text');
-  const cluster = itens.map((i) => ({ id: i.id }));
-
-  let citacao = '',
-    citacaoTexto = '';
-  try {
-    citacao = html.makeCitationCluster(cluster);
-    citacaoTexto = texto.makeCitationCluster(cluster);
-  } catch {
-    /* alguns estilos só de nota podem falhar aqui */
-  }
+  const citar = (ids) => {
+    const cluster = ids.map((id) => ({ id }));
+    try {
+      return {
+        citacao: html.makeCitationCluster(cluster),
+        citacaoTexto: texto.makeCitationCluster(cluster),
+      };
+    } catch {
+      return { citacao: '', citacaoTexto: '' }; // alguns estilos só de nota podem falhar aqui
+    }
+  };
 
   const bibHtml = html.makeBibliography();
   const bibTexto = texto.makeBibliography();
   const entradas = bibHtml ? bibHtml[1] : [];
   return {
     estilo: estilo.id,
-    citacao,
-    citacaoTexto,
+    porGrupo: grupos.map(citar),
+    ...citar(itens.map((i) => i.id)),
     entradas,
     bibliografiaHtml: bibHtml ? bibHtml[0].bibstart + bibHtml[1].join('') + bibHtml[0].bibend : '',
-    bibliografiaTexto: bibTexto ? bibTexto[1].map((s) => s.trim()).join('\n') : '',
+    bibliografiaTexto: bibTexto
+      ? bibTexto[1].map((s) => s.trim().replace(/ {2,}/g, ' ')).join('\n')
+      : '',
   };
+}
+
+/** Acrescenta a página à citação já formatada: "(Silva, 2020)" → "(Silva, 2020, p. 12)". */
+function comPagina(citacao, pagina) {
+  const p = String(pagina || '')
+    .trim()
+    .replace(/^p\.?\s*/i, '');
+  return p ? citacao.replace(/([)\]])\s*$/, (_, fecho) => `, p. ${p}${fecho}`) : citacao;
 }
 
 let cacheArvoreCsl = null;
@@ -206,14 +220,27 @@ async function buscarEstilosOnline(consulta) {
   }));
 }
 
+const REPOSITORIO_CSL = 'https://raw.githubusercontent.com/citation-style-language/styles/master';
+
+/** Baixa um .csl oficial. Estilos que só apontam para outro ficam na subpasta `dependent/`. */
+async function baixarCsl(id) {
+  for (const caminho of [`${id}.csl`, `dependent/${id}.csl`]) {
+    const res = await fetch(`${REPOSITORIO_CSL}/${caminho}`, {
+      headers: { 'User-Agent': 'Bibliografia/0.2' },
+    });
+    if (res.ok) return res.text();
+    if (res.status !== 404) {
+      throw new Error(`Não foi possível baixar o estilo ${id} (HTTP ${res.status}).`);
+    }
+  }
+  throw new Error(`O estilo ${id} não existe no repositório oficial.`);
+}
+
 /** Baixa um estilo .csl do repositório oficial e salva em <biblioteca>/estilos/<id>.csl */
 async function instalarEstiloOnline(id, raizBiblioteca) {
   if (!raizBiblioteca) throw new Error('Nenhuma pasta de biblioteca configurada.');
   const limpo = String(id || '').replace(/[^a-z0-9_-]/gi, '');
-  const url = `https://raw.githubusercontent.com/citation-style-language/styles/master/${limpo}.csl`;
-  const res = await fetch(url, { headers: { 'User-Agent': 'Bibliografia/0.2' } });
-  if (!res.ok) throw new Error(`Não foi possível baixar o estilo ${limpo} (HTTP ${res.status}).`);
-  let xml = await res.text();
+  let xml = await baixarCsl(limpo);
 
   // Se for um estilo dependente (link rel="independent-parent"), baixa o estilo-pai mantendo o título
   const mPai =
@@ -221,15 +248,9 @@ async function instalarEstiloOnline(id, raizBiblioteca) {
     xml.match(/href="https?:\/\/www\.zotero\.org\/styles\/([^"]+)"\s+rel="independent-parent"/i);
   const tituloOriginal = tituloDoCsl(xml);
   if (mPai) {
-    const paiId = mPai[1];
-    const resPai = await fetch(
-      `https://raw.githubusercontent.com/citation-style-language/styles/master/${paiId}.csl`
-    );
-    if (resPai.ok) {
-      xml = await resPai.text();
-      if (tituloOriginal) {
-        xml = xml.replace(/<title>[^<]*<\/title>/, `<title>${tituloOriginal}</title>`);
-      }
+    xml = await baixarCsl(mPai[1]);
+    if (tituloOriginal) {
+      xml = xml.replace(/<title>[^<]*<\/title>/, () => `<title>${tituloOriginal}</title>`);
     }
   }
 
@@ -260,6 +281,7 @@ async function importarArquivoCsl(caminhoOrigem, raizBiblioteca) {
 module.exports = {
   listarEstilos,
   formatar,
+  comPagina,
   buscarEstilosOnline,
   instalarEstiloOnline,
   importarArquivoCsl,

@@ -17,7 +17,9 @@ const path = require('path');
 
 const bridge = require('../electron/core/pythonBridge.cjs');
 const { extrairTextoPdfNoNode } = require('./../electron/audit/engines/pdf_snapshot.cjs');
-const { reconciliarIntraDocumento } = require('../electron/analysis/document/intra_doc_reconciler.cjs');
+const {
+  reconciliarIntraDocumento,
+} = require('../electron/analysis/document/intra_doc_reconciler.cjs');
 const auditor = require('../electron/audit/auditores/auditor.cjs');
 const semanticOnnx = require('../electron/search/semantic_onnx.cjs');
 
@@ -168,6 +170,35 @@ caso(
     }
   }
 );
+
+caso('3b. sobrenome comum em outro ano nao esconde a citacao sem referencia', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bib-fase1-ano-'));
+  try {
+    const { Biblioteca } = require('../electron/core/library.cjs');
+    const bib = new Biblioteca(tmpDir);
+    await bib.iniciar();
+    const res = await auditor.auditarManuscrito({
+      texto: [
+        '1 INTRODUÇÃO',
+        '',
+        'A mamografia reduz a mortalidade (SILVA, 2020).',
+        '',
+        'REFERÊNCIAS',
+        '',
+        'OLIVEIRA, Cleise; SILVA, Elaine. Referência e contrarreferência. Revista de Saúde, v. 1, 2021.',
+      ].join('\n'),
+      biblioteca: bib,
+      buscarEBaixar: false,
+      somenteLeitura: true,
+    });
+    assert.deepStrictEqual(
+      res.citacoesSemReferencia.map((c) => `${c.autor} ${c.ano}`),
+      ['SILVA 2020']
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
 
 caso(
   '4. auditor extrai PDFs locais em paralelo na Etapa 2A sem re-extracao redundante e emite progresso na consolidacao',

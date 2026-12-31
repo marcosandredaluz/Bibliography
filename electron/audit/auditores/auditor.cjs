@@ -11,7 +11,6 @@ const {
   corrigirNomesInvertidos,
   porPmid,
   porPmc,
-  porSemanticScholar,
   porScieloPid,
   porUrlRegional,
   buscarTitulo,
@@ -59,15 +58,12 @@ const {
 } = require('../../analysis/academic/figuras_tabelas_auditor.cjs');
 
 const {
-  extrairArquivoDoZip,
   sanitizarCamposGerenciadorBibliografia,
-  xmlParaTextoLimpo,
   extrairTextoDocx,
   obterUltimoMapaCslDocx,
 } = require('../engines/docx_extractor.cjs');
 const {
   STOPWORDS_CIENTIFICAS_GERAIS,
-  decodificarEntidadesHtmlTexto,
   verificarCompatibilidadeBilingue,
   selecionarMelhorTrechoArtigo,
   calcularSimilaridadeCossenoRadicais,
@@ -99,18 +95,7 @@ const {
 } = require('../engines/mesma_obra.cjs');
 const { limparTextoFonteParaBusca } = require('../engines/texto_fonte.cjs');
 
-const {
-  carregarRegras,
-  ehSiglaProtegida,
-  ehNomeProprioProtegido,
-  limiarML,
-  preposicoesNBR6023,
-  fontesCinzasPadrao,
-  acoesAlerta,
-  normalizarAutor: normalizarAutorRegras,
-  extrairAnoBase: extrairAnoBaseRegras,
-  chavesCitaçãoIguais,
-} = require('../../rules/regras_loader.cjs');
+const { carregarRegras, limiarML } = require('../../rules/regras_loader.cjs');
 
 // ---------- 2. Normalização e Chaves Canônicas de Autores e Anos ----------
 function normalizarChave(s) {
@@ -330,6 +315,25 @@ function extrairChavesAutorDeCitacao(trechoAutorBruto) {
  * "CURITIBA (Município). Secretaria Municipal da Saúde...",
  * "MENDES, E. V. As redes de atenção à saúde..."
  */
+const RE_ORGAO_SUBORDINADO =
+  /^(?:Minist[eé]rio|Secretaria|Subsecretaria|Departamento|Coordena[cç][aã]o|Diretoria|Superintend[eê]ncia|Ger[eê]ncia|Divis[aã]o|Ag[eê]ncia|Funda[cç][aã]o|Instituto|Conselho|Comiss[aã]o|C[aâ]mara|Senado|Presid[eê]ncia|Casa Civil|Gabinete|Procuradoria|Tribunal|Universidade|Faculdade)\b[^:.\d]{0,90}\.\s+(.+)$/;
+const RE_LOCAL_OU_ANO =
+  /^(?:(?:19|20)\d\d\b|\[|Dispon[ií]vel|Acesso|[^,:.]+,\s*(?:AC|AL|AM|AP|BA|CE|DF|ES|GO|MA|MG|MS|MT|PA|PB|PE|PI|PR|RJ|RN|RO|RR|RS|SC|SE|SP|TO)\b|(?:S[aã]o Paulo|Rio de Janeiro|Bras[ií]lia|Curitiba|Belo Horizonte|Porto Alegre|Salvador|Recife|Genebra|Geneva|Londres|London|New York|Washington)\s*[:,])/;
+
+/**
+ * "Ministério da Saúde. Secretaria X. Portaria nº 1." → "Portaria nº 1."
+ * Remove os órgãos que vêm entre a entrada institucional e o título.
+ */
+function semOrgaosSubordinados(resto) {
+  let atual = resto;
+  let m = atual.match(RE_ORGAO_SUBORDINADO);
+  while (m && !RE_LOCAL_OU_ANO.test(m[1])) {
+    atual = m[1];
+    m = atual.match(RE_ORGAO_SUBORDINADO);
+  }
+  return atual;
+}
+
 function extrairAutorETituloDeReferencia(linha) {
   const textoBruto = sanitizarCamposGerenciadorBibliografia(String(linha || '')).trim();
   const ehAnoInicial = /^(?:19|20)\d\d[a-z]?(?:\.|,|\s|$)/.test(textoBruto);
@@ -571,13 +575,20 @@ function extrairAutorETituloDeReferencia(linha) {
 
   // Extrai o título real da obra removendo o bloco de autores (suporta ABNT e Vancouver com ou sem "et al." e apóstrofos curvos/retos)
   let restoAposAutores = semNum;
-  const mEtAlVancouver = semNum.match(
-    /^[A-Za-zÀ-ÿ0-9\s,.'’-]{6,220}?\bet\s+al\.\s+([A-ZÀ-Ú0-9“"'].+)$/i
-  );
+  const mEtAl = semNum.match(/^([A-Za-zÀ-ÿ0-9\s,.'’-]{6,220}?)\bet\s+al\.\s+([A-ZÀ-Ú0-9“"'].+)$/i);
+  // Só encerra o bloco de autores se antes houver apenas nomes; um "Organização de Fulano et al."
+  // depois do título não conta.
+  const mEtAlVancouver =
+    mEtAl &&
+    !/(?:^|\s)(?!(?:d[aeo]s?|del|della|di|du|e|la|le|van|von|der|den|and)\b)[a-zà-ÿ]{2,}/.test(
+      mEtAl[1]
+    )
+      ? mEtAl
+      : null;
   const mFimAutoresPessoais =
     !mEtAlVancouver &&
     semNum.match(
-      /^(?:[A-ZÀ-Ú][A-Za-zÀ-ÿ\s'’-]+,\s*(?:[A-ZÀ-Ú]\.\s*|de\s+|da\s+|do\s+|dos\s+|Jr\.?\s*)+(?:;\s*)?)+(.+)$/
+      /^(?:[A-ZÀ-Ú][A-Za-zÀ-ÿ\s'’-]+,\s*(?:[A-ZÀ-Ú]\.\s*|d[aeo]s?\.?\s+|Jr\.?\s*)+(?:;\s*)?)+(.+)$/
     );
   const mFimAutoresVancouver =
     !mEtAlVancouver &&
@@ -585,8 +596,8 @@ function extrairAutorETituloDeReferencia(linha) {
     semNum.match(
       /^(?:(?:de\s+la\s+|van\s+der\s+|van\s+den\s+|de\s+|da\s+|do\s+|dos\s+|das\s+|del\s+|della\s+|von\s+|van\s+)?[A-ZÀ-Ú][A-Za-zÀ-ÿ'’-]+(?:\s+(?:de|da|do|dos|das|Jr\.?|Filho|Neto|[A-ZÀ-Ú][a-zà-ú'’-]+))*\s+[A-Z]{1,5}(?:\s+(?:de|da|do|dos|das)\s*[A-Z]{0,4})?(?:,\s*|\s+et\s+al\.?\s*\.?\s*|\.\s+))+(.+)$/
     );
-  if (mEtAlVancouver && mEtAlVancouver[1]) {
-    restoAposAutores = mEtAlVancouver[1].trim();
+  if (mEtAlVancouver && mEtAlVancouver[2]) {
+    restoAposAutores = mEtAlVancouver[2].trim();
   } else if (mFimAutoresPessoais && mFimAutoresPessoais[1]) {
     restoAposAutores = mFimAutoresPessoais[1].trim();
   } else if (mFimAutoresVancouver && mFimAutoresVancouver[1]) {
@@ -596,7 +607,7 @@ function extrairAutorETituloDeReferencia(linha) {
       /^[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9\s(),.'’-]{2,95}?\.\s+([A-ZÀ-Ú0-9“"'].+)$/
     );
     if (mFimInstitucional && mFimInstitucional[1]) {
-      restoAposAutores = mFimInstitucional[1].trim();
+      restoAposAutores = semOrgaosSubordinados(mFimInstitucional[1].trim());
     }
   }
 
@@ -610,7 +621,11 @@ function extrairAutorETituloDeReferencia(linha) {
 
   // O título vai até o primeiro ponto final seguido de espaço e Maiúscula
   const partesTitulo = restoAposAutores.split(/\.\s+(?=[A-ZÀ-Ú0-9])/);
-  const tituloExtraido = (partesTitulo[0] || restoAposAutores).replace(/\.\s*$/, '').trim();
+  const tituloExtraido = (partesTitulo[0] || restoAposAutores)
+    .replace(/\.\s*$/, '')
+    // Título terminado em "?" ou "!": o que vem depois, até ", v", é o periódico
+    .replace(/([?!])\s+[^?!]+,\s*v$/, '$1')
+    .trim();
 
   // Regra R36: Detecta códigos formais de documentos institucionais controlados (ex.: PRT.DAPS.MAE.001, POPs)
   const mCodigoControlado = semNum.match(
@@ -4366,10 +4381,11 @@ async function auditarManuscrito({
     const refConflitante = refsMapeadas.find(
       (r) =>
         !r.citadaNoTexto &&
+        // Sobrenome comum em outro ano é outra obra: sem o ano, a citação sem referência sumiria
+        r.anoBase === cSemRef.anoBase &&
         (r.chavesAutorAlias.some((al) => cSemRef.chavesAutorAlias.includes(al)) ||
-          (r.anoBase === cSemRef.anoBase &&
-            (r.chaveAutor.includes(cSemRef.chaveAutor) ||
-              cSemRef.chaveAutor.includes(r.chaveAutor))))
+          r.chaveAutor.includes(cSemRef.chaveAutor) ||
+          cSemRef.chaveAutor.includes(r.chaveAutor))
     );
 
     if (refConflitante) {

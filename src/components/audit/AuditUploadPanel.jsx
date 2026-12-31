@@ -21,7 +21,7 @@ export default function AuditUploadPanel({
   executarAuditoria,
   rodando,
 }) {
-  const { tr } = useI18n();
+  const { tr, fmtNum } = useI18n();
   const [mostrarTextoBruto, setMostrarTextoBruto] = useState(false);
 
   if (!visivel) return null;
@@ -104,8 +104,7 @@ export default function AuditUploadPanel({
             <div>
               <strong>{nomeArquivo}</strong>
               <span className="audit-file-size">
-                {totalChars.toLocaleString('pt-BR')}{' '}
-                {tr('caracteres carregados', 'characters loaded')}
+                {fmtNum(totalChars)} {tr('caracteres carregados', 'characters loaded')}
               </span>
             </div>
           </div>

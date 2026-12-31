@@ -162,6 +162,30 @@ const assert = require('assert');
     '✓ 5. SVG do pacote de submissão inclui relatórios buscados, não recuperados e avaliados.'
   );
 
+  // Cópia com o autor invertido ("F, Aminpour") não pode ser a mantida, mesmo com mais dados
+  const autor = (family, given) => ({ author: [{ family, given }], PMID: '26060634' });
+  const certo = ref('certo', {}, autor('Aminpour', 'F'));
+  const invertido = ref('invertido', { pdf: 'x.pdf', notas: 'n' }, autor('F', 'Aminpour'));
+  for (const ordem of [
+    [certo, invertido],
+    [invertido, certo],
+  ]) {
+    assert.strictEqual(detectarGruposDuplicados(ordem)[0].principalSugerido.id, 'certo');
+  }
+  // Sobrenome curto verdadeiro ("Li", "Xu") e entidade não são confundidos com nome invertido
+  for (const [family, given] of [
+    ['Li', 'Wei'],
+    ['OMS', undefined],
+  ]) {
+    const comPdf = ref('comPdf', { pdf: 'x.pdf' }, autor(family, given));
+    const semPdf = ref('semPdf', {}, autor(family, given));
+    assert.strictEqual(
+      detectarGruposDuplicados([semPdf, comPdf])[0].principalSugerido.id,
+      'comPdf'
+    );
+  }
+  console.log('✓ 6. Principal sugerido ignora a cópia com o nome do autor invertido.');
+
   console.log('🎉 TODOS OS TESTES DA RODADA 1 (PRISMA 2020) PASSARAM!');
 })().catch((e) => {
   console.error(e);

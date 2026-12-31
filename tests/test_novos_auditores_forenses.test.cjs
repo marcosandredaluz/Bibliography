@@ -25,12 +25,16 @@ const {
   analisarCorrupcaoGeneTexto,
   auditarCorrupcaoBiomedicaDoManuscrito,
 } = require('../electron/audit/detectors/corrupcao_biomedica_detector.cjs');
-const { auditarFomentoEAfiliacoes } = require('../electron/analysis/academic/fomento_afiliacoes_auditor.cjs');
+const {
+  auditarFomentoEAfiliacoes,
+} = require('../electron/analysis/academic/fomento_afiliacoes_auditor.cjs');
 const {
   calcularSimilaridadeCossenoTfidf,
   auditarClaimSupportDoManuscrito,
 } = require('../electron/search/tfidf_claim_support.cjs');
-const { calcularPontuacaoPonderadaCitacao } = require('../electron/analysis/academic/field_composite_scorer.cjs');
+const {
+  calcularPontuacaoPonderadaCitacao,
+} = require('../electron/analysis/academic/field_composite_scorer.cjs');
 
 console.log('--- INICIANDO TESTES DOS NOVOS AUDITORES FORENSES DETERMINÍSTICOS ---');
 

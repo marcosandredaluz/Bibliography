@@ -38,13 +38,17 @@ function buscarChaveAninhada(obj, caminho) {
   return typeof atual === 'string' ? atual : undefined;
 }
 
+/** Troca {0}, {1}… pelos valores de `vars`. */
+const preencher = (texto, vars) =>
+  Array.isArray(vars) ? texto.replace(/\{(\d+)\}/g, (_, i) => String(vars[i] ?? '')) : texto;
+
 const I18nContext = createContext({
   idioma: 'pt-BR',
   ehEn: false,
   alternarIdioma: () => {},
   mudarIdioma: () => {},
   t: (k, varsOrFallback) => (typeof varsOrFallback === 'string' ? varsOrFallback : k),
-  tr: (pt, en) => pt,
+  tr: (pt, en, vars) => preencher(pt, vars),
   fmtNum: (n) => Number(n || 0).toLocaleString('pt-BR'),
   fmtData: (d, opts) => new Date(d).toLocaleString('pt-BR', opts),
 });
@@ -68,7 +72,7 @@ export function I18nProvider({ idioma = 'pt-BR', aoMudarIdioma, children }) {
       return bruto;
     };
 
-    const tr = (ptTexto, enFallback = null) => {
+    const escolher = (ptTexto, enFallback) => {
       if (idiomaValido === 'pt-BR') return ptTexto;
       const deDicionario = pacoteAtivo?.phrases?.[ptTexto];
       if (typeof deDicionario === 'string' && deDicionario.length > 0) {
@@ -79,6 +83,8 @@ export function I18nProvider({ idioma = 'pt-BR', aoMudarIdioma, children }) {
       }
       return ptTexto;
     };
+    const tr = (ptTexto, enFallback = null, vars = null) =>
+      preencher(escolher(ptTexto, enFallback), vars);
 
     const localeParaNumero =
       idiomaValido === 'en'
@@ -87,7 +93,9 @@ export function I18nProvider({ idioma = 'pt-BR', aoMudarIdioma, children }) {
           ? 'es-ES'
           : idiomaValido === 'fr'
             ? 'fr-FR'
-            : 'pt-BR';
+            : idiomaValido === 'zh-CN'
+              ? 'zh-CN'
+              : 'pt-BR';
 
     const fmtNum = (n) => {
       const num = Number(n);

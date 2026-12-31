@@ -25,6 +25,9 @@ const telemetriaWord = {
 
 let seletorPendenteResolver = null;
 
+// Ordem das obras no último documento atualizado: a lista numerada segue essa ordem
+let ordemNoTexto = [];
+
 function resolverSeletorPendente(resultado) {
   if (typeof seletorPendenteResolver === 'function') {
     const fn = seletorPendenteResolver;
@@ -35,9 +38,15 @@ function resolverSeletorPendente(resultado) {
   return false;
 }
 
+let servidorAtivo = null;
+
 function encerrarServidorWord() {
+  const srv = servidorAtivo;
+  servidorAtivo = null;
+  if (!srv?.listening) return Promise.resolve();
   return new Promise((resolve) => {
-    resolve();
+    srv.close(() => resolve());
+    srv.closeAllConnections?.();
   });
 }
 
@@ -70,19 +79,46 @@ function parsearCodigoCampoBibliografia(codigo = '') {
   return { ids: [], pagina: '' };
 }
 
-function limparHtmlParaTexto(html = '') {
-  return String(html || '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li)>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+/** Formata juntas todas as citações de um documento, para a numeração e as letras baterem. */
+function formatarGrupos(bib, grupos, opcoes) {
+  const validos = grupos
+    .map((g) => ({ ...g, ids: (g.ids || []).filter((id) => bib.refs.has(id)) }))
+    .filter((g) => g.ids.length);
+  ordemNoTexto = [...new Set(validos.flatMap((g) => g.ids))];
+  const outras = [...bib.refs.values()].filter(
+    (r) => r.status === 'citada' && !ordemNoTexto.includes(r.id)
+  );
+  const f = citacoes.formatar({
+    itens: [...ordemNoTexto.map((id) => bib.refs.get(id)), ...outras].map((r) => r.csl),
+    grupos: validos.map((g) => g.ids),
+    raizBiblioteca: bib.raiz,
+    ...opcoes,
+  });
+  return validos.map((g, i) => ({ ...g, ...f.porGrupo[i] }));
+}
+
+/**
+ * O auditor junta linhas e pula títulos; o Word conta cada marca de parágrafo. Reencontra a frase
+ * no texto enviado e devolve o número do parágrafo no Word (0 se não achar).
+ */
+function localizadorDeParagrafos(texto) {
+  const chave = (s) =>
+    String(s || '')
+      .normalize('NFD')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '');
+  let tudo = '';
+  const fins = String(texto || '')
+    .split('\n')
+    .map((p) => (tudo += chave(p)).length);
+  return (frase, citacao = '') => {
+    let f = chave(frase);
+    const c = chave(citacao);
+    // Até a citação: depois dela o auditor pode ter emendado uma tabela sem os números
+    if (c && f.includes(c)) f = f.slice(0, f.indexOf(c) + c.length);
+    const inicio = f ? tudo.indexOf(f) : -1;
+    return inicio < 0 ? 0 : fins.findIndex((fim) => inicio + f.length <= fim) + 1;
+  };
 }
 
 function normalizarBusca(s = '') {
@@ -126,10 +162,12 @@ function ehHostLocalPermitido(host = '') {
   return /^(?:127\.0\.0\.1|localhost)(?::\d{1,5})?$/i.test(String(host || '').trim());
 }
 
-function ehOrigemLocalPermitida(origin = '', pathname = '') {
+function ehOrigemLocalPermitida(origin = '', pathname = '', porta = PORTA) {
   const o = String(origin || '').trim();
   if (!o) return true; // Clientes nativos sem cabeçalho Origin (ex.: Word VBA COM, desktop local)
-  if (/^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d{1,5})?$/i.test(o)) return true;
+  // Só o painel servido por este próprio servidor; outras páginas em localhost, não
+  if ([`http://127.0.0.1:${porta}`, `http://localhost:${porta}`].includes(o.toLowerCase()))
+    return true;
   if (pathname === '/api/v1/clip' && /^(?:chrome|moz|edge)-extension:\/\/[a-z0-9-]+$/i.test(o))
     return true;
   return false;
@@ -156,7 +194,16 @@ function iniciarServidorWord({
     }
 
     const originHeader = req.headers.origin;
-    if (originHeader && !ehOrigemLocalPermitida(originHeader, reqUrlPreview.pathname)) {
+    // Navegadores informam Sec-Fetch-Site: recusa o que outro site disparar, mesmo os GET que
+    // chegam sem Origin (imagem, script). Abrir o painel digitando o endereço continua valendo.
+    const deOutroSite =
+      !originHeader &&
+      /^(?:cross-site|same-site)$/.test(req.headers['sec-fetch-site'] || '') &&
+      req.headers['sec-fetch-mode'] !== 'navigate';
+    const origemRecusada =
+      originHeader &&
+      !ehOrigemLocalPermitida(originHeader, reqUrlPreview.pathname, srv.address()?.port);
+    if (deOutroSite || origemRecusada) {
       res.writeHead(403, {
         'Content-Type': 'application/json; charset=utf-8',
         Vary: 'Origin',
@@ -255,10 +302,11 @@ function iniciarServidorWord({
 
       if (url.pathname === '/api/word/gerar-bibliografia' && req.method === 'GET') {
         if (!bib) throw new Error('Nenhuma biblioteca ativa no Bibliografia.');
-        const idsCitadas = [...bib.refs.values()]
-          .filter((r) => r.status === 'citada')
-          .map((r) => r.id);
-        const itens = idsCitadas.map((id) => bib.refs.get(id)?.csl).filter(Boolean);
+        const posicao = (r) => ordemNoTexto.indexOf(r.id) + 1 || Infinity;
+        const itens = [...bib.refs.values()]
+          .filter((r) => r.status === 'citada' && r.csl)
+          .sort((a, b) => (posicao(a) === posicao(b) ? 0 : posicao(a) - posicao(b)))
+          .map((r) => r.csl);
         if (!itens.length) return enviarTexto(200, '');
         const f = citacoes.formatar({
           itens,
@@ -266,29 +314,30 @@ function iniciarServidorWord({
           idioma: cfg.idioma,
           raizBiblioteca: bib.raiz,
         });
-        const textoLinhas = (f.entradas || [])
-          .map((h) => limparHtmlParaTexto(h))
-          .filter(Boolean)
-          .join('\r\n\r\n');
-        return enviarTexto(200, textoLinhas);
+        return enviarTexto(200, f.bibliografiaTexto.replace(/\n/g, '\r\n\r\n'));
       }
 
       // Lê corpo JSON de requisições POST com limite de tamanho
       const lerCorpo = () =>
         new Promise((resolve, reject) => {
-          let dados = '';
+          const partes = [];
           let bytes = 0;
           req.on('data', (c) => {
-            bytes += Buffer.byteLength(c);
+            bytes += c.length;
             if (bytes > MAX_BODY_BYTES) {
               req.destroy();
               return reject(new Error('Corpo da requisição excede o limite máximo permitido.'));
             }
-            dados += c;
+            partes.push(c);
           });
           req.on('end', () => {
             try {
-              resolve(dados ? JSON.parse(dados) : {});
+              // Macros já instaladas mandam o BOM e os caracteres de controle do Word, inválidos em JSON
+              const dados = Buffer.concat(partes)
+                .toString('utf8')
+                .replace(/^\uFEFF/, '')
+                .replace(/\p{Cc}/gu, ' ');
+              resolve(dados.trim() ? JSON.parse(dados) : {});
             } catch (e) {
               reject(e);
             }
@@ -306,12 +355,8 @@ function iniciarServidorWord({
           idioma: cfg.idioma,
           raizBiblioteca: bib.raiz,
         });
-        let citacaoTexto = f.citacaoTexto;
-        let citacaoHtml = f.citacao;
-        if (pagina) {
-          citacaoTexto = citacaoTexto.replace(/\)\s*$/, `, ${pagina})`);
-          citacaoHtml = citacaoHtml.replace(/\)\s*(<\/[^>]+>)?\s*$/, `, ${pagina})$1`);
-        }
+        const citacaoTexto = citacoes.comPagina(f.citacaoTexto, pagina);
+        const citacaoHtml = citacoes.comPagina(f.citacao, pagina);
         // Marca automaticamente como "citada" e atualiza a janela principal
         for (const id of ids) {
           if (bib.refs.has(id)) await bib.atualizar(id, { status: 'citada' });
@@ -380,29 +425,15 @@ function iniciarServidorWord({
         const { grupos = [], estilo } = await lerCorpo();
         const estiloAlvo = estilo || cfg.estilo;
         const citacoesAtualizadas = {};
-        const todosIds = new Set();
-
-        for (const grupo of grupos) {
-          const idsGrupo = (grupo.ids || []).filter((id) => bib.refs.has(id));
-          if (!idsGrupo.length) continue;
-          idsGrupo.forEach((id) => todosIds.add(id));
-          const itens = idsGrupo.map((id) => bib.refs.get(id).csl);
-          const f = citacoes.formatar({
-            itens,
-            estiloId: estiloAlvo,
-            idioma: cfg.idioma,
-            raizBiblioteca: bib.raiz,
-          });
-          let citacaoTexto = f.citacaoTexto;
-          let citacaoHtml = f.citacao;
-          if (grupo.pagina) {
-            citacaoTexto = citacaoTexto.replace(/\)\s*$/, `, ${grupo.pagina})`);
-            citacaoHtml = citacaoHtml.replace(/\)\s*(<\/[^>]+>)?\s*$/, `, ${grupo.pagina})$1`);
-          }
-          citacoesAtualizadas[grupo.chave || idsGrupo.join(',')] = { citacaoTexto, citacaoHtml };
+        const opcoes = { estiloId: estiloAlvo, idioma: cfg.idioma };
+        for (const g of formatarGrupos(bib, grupos, opcoes)) {
+          citacoesAtualizadas[g.chave || g.ids.join(',')] = {
+            citacaoTexto: citacoes.comPagina(g.citacaoTexto, g.pagina),
+            citacaoHtml: citacoes.comPagina(g.citacao, g.pagina),
+          };
         }
 
-        const itensCit = [...todosIds].map((id) => bib.refs.get(id)?.csl).filter(Boolean);
+        const itensCit = ordemNoTexto.map((id) => bib.refs.get(id).csl);
         const fBib = itensCit.length
           ? citacoes.formatar({
               itens: itensCit,
@@ -476,26 +507,24 @@ function iniciarServidorWord({
             res.writeHead(204);
             return res.end();
           }
+          const estilo = escolha.estilo || cfg.estilo;
           const f = citacoes.formatar({
             itens,
-            estiloId: escolha.estilo || cfg.estilo,
+            estiloId: estilo,
             idioma: cfg.idioma,
             raizBiblioteca: bib.raiz,
           });
-          let citacaoTexto = f.citacaoTexto;
           const pagStr = String(escolha.pagina || '')
             .trim()
             .replace(/^p\.?\s*/i, '');
-          if (pagStr) {
-            citacaoTexto = citacaoTexto.replace(/\)\s*$/, `, p. ${pagStr})`);
-          }
           for (const id of escolha.ids) {
             if (bib.refs.has(id)) await bib.atualizar(id, { status: 'citada' });
           }
           aoAtualizarBiblioteca?.();
           return enviarJson(200, {
             ok: true,
-            citacaoTexto,
+            citacaoTexto: citacoes.comPagina(f.citacaoTexto, pagStr),
+            estilo,
             codigoCampo: gerarCodigoCampoBibliografia(escolha.ids, pagStr),
             ids: escolha.ids,
             pagina: pagStr,
@@ -527,29 +556,19 @@ function iniciarServidorWord({
         if (!bib) throw new Error('Nenhuma biblioteca aberta.');
         const { campos = [], estilo } = await lerCorpo();
         const estiloAlvo = estilo || cfg.estilo;
-        const atualizados = [];
-        for (const cp of campos) {
-          const parsed = parsearCodigoCampoBibliografia(cp.codigo || '');
-          const idsValidos = parsed.ids.filter((id) => bib.refs.has(id));
-          if (!idsValidos.length) continue;
-          const itens = idsValidos.map((id) => bib.refs.get(id).csl);
-          const f = citacoes.formatar({
-            itens,
-            estiloId: estiloAlvo,
-            idioma: cfg.idioma,
-            raizBiblioteca: bib.raiz,
-          });
-          let citacaoTexto = f.citacaoTexto;
-          if (parsed.pagina) {
-            citacaoTexto = citacaoTexto.replace(
-              /\)\s*$/,
-              `, p. ${String(parsed.pagina).replace(/^p\.?\s*/i, '')})`
-            );
-          }
-          for (const id of idsValidos) {
-            await bib.atualizar(id, { status: 'citada' });
-          }
-          atualizados.push({ idx: cp.idx, citacaoTexto });
+        const grupos = campos.map((cp) => ({
+          idx: cp.idx,
+          ...parsearCodigoCampoBibliografia(cp.codigo || ''),
+        }));
+        const atualizados = formatarGrupos(bib, grupos, {
+          estiloId: estiloAlvo,
+          idioma: cfg.idioma,
+        }).map((g) => ({
+          idx: g.idx,
+          citacaoTexto: citacoes.comPagina(g.citacaoTexto, g.pagina),
+        }));
+        for (const id of ordemNoTexto) {
+          if (bib.refs.get(id).status !== 'citada') await bib.atualizar(id, { status: 'citada' });
         }
         aoAtualizarBiblioteca?.();
         return enviarJson(200, { ok: true, estilo: estiloAlvo, atualizados });
@@ -557,7 +576,8 @@ function iniciarServidorWord({
 
       if (url.pathname === '/api/word/auditar' && req.method === 'POST') {
         if (!bib) throw new Error('Nenhuma biblioteca aberta.');
-        const { texto = '', modulo = 'todos' } = await lerCorpo();
+        const { texto: enviado = '', modulo = 'todos' } = await lerCorpo();
+        const texto = String(enviado).replace(/\r\n?/g, '\n'); // o Word separa parágrafos com CR
         const resAudit = await auditor.auditarManuscrito({
           texto,
           biblioteca: bib,
@@ -565,6 +585,7 @@ function iniciarServidorWord({
           modulo,
         });
         const alertas = [];
+        const paragrafoNoWord = localizadorDeParagrafos(texto);
         for (const rm of resAudit.refsMapeadas || []) {
           if (
             ['ia_doi_inexistente', 'ia_doi_trocado', 'suspeita_ia_fantasma'].includes(
@@ -574,7 +595,7 @@ function iniciarServidorWord({
             const occ = rm.ocorrenciasNoTexto?.[0];
             alertas.push({
               tipo: rm.statusAutenticidade,
-              paragrafo: occ?.numParagrafo || 0,
+              paragrafo: paragrafoNoWord(occ?.fraseContexto || rm.textoOriginal, occ?.bruto),
               trecho: occ?.fraseContexto?.slice(0, 75) || rm.textoOriginal?.slice(0, 75) || '',
               mensagem: rm.alertaAutenticidade || 'Fonte não confirmada nas bases.',
               gravidade: 'critica',
@@ -585,7 +606,7 @@ function iniciarServidorWord({
           const occ = cOrfa.ocorrencias?.[0];
           alertas.push({
             tipo: 'citacao_orfa',
-            paragrafo: occ?.numParagrafo || 0,
+            paragrafo: paragrafoNoWord(occ?.fraseContexto, occ?.bruto),
             trecho: occ?.fraseContexto?.slice(0, 75) || `${cOrfa.autor} (${cOrfa.ano})`,
             mensagem: `Citação (${cOrfa.autor}, ${cOrfa.ano}) ausente na lista final de Referências.`,
             gravidade: 'media',
@@ -594,7 +615,7 @@ function iniciarServidorWord({
         for (const aEst of resAudit.alertasEstiloIa || []) {
           alertas.push({
             tipo: 'estilo_ia',
-            paragrafo: aEst.numParagrafo || 0,
+            paragrafo: paragrafoNoWord(aEst.trecho || aEst.fraseWord),
             trecho: (aEst.trecho || aEst.fraseWord || '').slice(0, 75),
             mensagem: aEst.mensagem || 'Cadência sintética detectada.',
             gravidade: 'estilo_ia',
@@ -694,8 +715,15 @@ function iniciarServidorWord({
     console.warn(`Servidor local Word (porta ${porta}):`, err.message);
   });
   srv.listen(porta, '127.0.0.1');
+  servidorAtivo = srv;
 
-  return { porta, srv, encerrarServidorWord, caminhoManifesto: path.join(DIR_ADDIN, 'manifest.xml'), telemetriaWord };
+  return {
+    porta,
+    srv,
+    encerrarServidorWord,
+    caminhoManifesto: path.join(DIR_ADDIN, 'manifest.xml'),
+    telemetriaWord,
+  };
 }
 
 module.exports = {
@@ -705,5 +733,6 @@ module.exports = {
   resolverSeletorPendente,
   gerarCodigoCampoBibliografia,
   parsearCodigoCampoBibliografia,
+  localizadorDeParagrafos,
   encerrarServidorWord,
 };

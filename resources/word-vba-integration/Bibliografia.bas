@@ -19,20 +19,20 @@ Public Sub Ribbon_TestarConexao(control As IRibbonControl)
     resposta = EnviarRequisicaoHttp("GET", API_BASE_URL & "/ping", "", statusCod)
     
     If statusCod = 200 Then
-        MsgBox "✓ Conexão com o Motor Local estabelecida com sucesso!" & vbCrLf & vbCrLf & _
-               "• Servidor: 127.0.0.1:23119 (FastAPI Engine)" & vbCrLf & _
+        MsgBox "Conexão com o aplicativo Bibliografia estabelecida." & vbCrLf & vbCrLf & _
+               "• Endereço: 127.0.0.1:23119" & vbCrLf & _
                "• Formato de Citações: " & ObterModoCitacao() & vbCrLf & _
                "• Diagnóstico Visual: Ativado (Grifos em Cores + Comentários Nativos)", _
                vbInformation, "Bibliografia Forense Word"
     Else
-        MsgBox "O motor local respondeu com erro (HTTP " & statusCod & "):" & vbCrLf & resposta, _
+        MsgBox "O aplicativo Bibliografia respondeu com erro (HTTP " & statusCod & "):" & vbCrLf & resposta, _
                vbExclamation, "Aviso"
     End If
     Exit Sub
 
 TratarErro:
-    MsgBox "Não foi possível conectar ao Motor Local na porta 23119." & vbCrLf & _
-           "Verifique se o processo BibliografiaWordEngine.exe está em execução." & vbCrLf & vbCrLf & _
+    MsgBox "Não foi possível falar com o aplicativo Bibliografia (porta 23119)." & vbCrLf & _
+           "Abra o aplicativo com a sua biblioteca e tente de novo." & vbCrLf & vbCrLf & _
            "Detalhes técnicos: " & Err.Description, vbCritical, "Erro de Conexão"
 End Sub
 
@@ -58,7 +58,7 @@ Public Sub Ribbon_InserirCitacao(control As IRibbonControl)
     Dim campoPayload As String
 
     modo = ObterModoCitacao()
-    termoBusca = Trim(Selection.Text)
+    If Selection.Type = wdSelectionNormal Then termoBusca = Trim(Selection.Text)
 
     Application.StatusBar = "Abrindo Seletor Rápido do aplicativo Bibliografia..."
     ' Chama o seletor interativo no Electron (90s de timeout para escolha multi-referência pelo autor)
@@ -72,8 +72,10 @@ Public Sub Ribbon_InserirCitacao(control As IRibbonControl)
         campoPayload = ExtrairCampoJson(resposta, "codigoCampo")
         If Len(Trim(textoVisivel)) = 0 Then textoVisivel = Trim(resposta)
         InserirCitacaoHibrida textoVisivel, modo, campoPayload
+        ' A obra nova pode mudar o número ou a letra (2020a) das citações já escritas
+        If modo = "campos" Then AtualizarCitacoes ActiveDocument, ExtrairCampoJson(resposta, "estilo")
     ElseIf statusCod <> 204 Then
-        MsgBox "Seletor de citação cancelado ou motor local indisponível.", vbInformation, "Citações"
+        MsgBox "A citação não foi inserida (HTTP " & statusCod & "). Confira se o aplicativo Bibliografia está com uma biblioteca aberta.", vbInformation, "Citações"
     End If
     Exit Sub
 TratarErro:
@@ -83,67 +85,46 @@ End Sub
 
 Public Sub Ribbon_AtualizarCampos(control As IRibbonControl)
     On Error GoTo TratarErro
-    Dim doc As Document
-    Dim fld As Field
-    Dim payloadLote As String
-    Dim idx As Long
-    Dim totalCampos As Long
-    Dim resposta As String
-    Dim statusCod As Long
-
-    Set doc = ActiveDocument
-    If doc Is Nothing Then Exit Sub
-
-    payloadLote = "["
-    totalCampos = 0
-    For idx = 1 To doc.Fields.Count
-        Set fld = doc.Fields(idx)
-        If InStr(fld.Code.Text, "BIBLIOGRAFIA_ITEM") > 0 Then
-            If totalCampos > 0 Then payloadLote = payloadLote & ","
-            payloadLote = payloadLote & "{""idx"":" & idx & ",""codigo"":" & EscaparJson(Trim(fld.Code.Text)) & "}"
-            totalCampos = totalCampos + 1
-        End If
-    Next idx
-    payloadLote = payloadLote & "]"
-
-    If totalCampos = 0 Then
-        Ribbon_InserirBibliografia control
-        Exit Sub
-    End If
-
-    Application.StatusBar = "Atualizando " & totalCampos & " citação(ões) conforme a norma ativa..."
-    resposta = EnviarRequisicaoHttp("POST", API_BASE_URL & "/atualizar-lote-campos", _
-                                    "{""campos"": " & payloadLote & "}", statusCod)
-    Application.StatusBar = ""
-
-    If statusCod = 200 Then
-        Dim blocos() As String
-        blocos = Split(resposta, "{""idx"":")
-        Dim k As Long
-        For k = 1 To UBound(blocos)
-            Dim b As String
-            b = blocos(k)
-            Dim posSep As Long
-            posSep = InStr(b, ",")
-            If posSep > 1 Then
-                Dim idxNum As Long
-                idxNum = Val(Left(b, posSep - 1))
-                Dim novoTxt As String
-                novoTxt = ExtrairCampoJson("{" & b, "citacaoTexto")
-                If idxNum >= 1 And idxNum <= doc.Fields.Count And Len(novoTxt) > 0 Then
-                    doc.Fields(idxNum).Result.Text = novoTxt
-                End If
-            End If
-        Next k
-        Ribbon_InserirBibliografia control
-    Else
-        MsgBox "Falha ao atualizar campos (HTTP " & statusCod & ").", vbExclamation, "Bibliografia"
-    End If
+    If AtualizarCitacoes(ActiveDocument) Then Ribbon_InserirBibliografia control
     Exit Sub
 TratarErro:
     Application.StatusBar = ""
     MsgBox "Erro ao atualizar campos: " & Err.Description, vbCritical, "Erro"
 End Sub
+
+' Refaz todas as citações do documento juntas: só assim a numeração e as letras batem com a lista
+Private Function AtualizarCitacoes(ByVal doc As Document, Optional ByVal estilo As String = "") As Boolean
+    Dim campos As String, codigo As String, resposta As String, texto As String
+    Dim blocos() As String
+    Dim i As Long, k As Long, statusCod As Long
+
+    For i = 1 To doc.Fields.Count
+        codigo = Trim(doc.Fields(i).Code.Text)
+        If InStr(codigo, "BIBLIOGRAFIA_ITEM") > 0 Then
+            If Len(campos) > 0 Then campos = campos & ","
+            campos = campos & "{""idx"":" & i & ",""codigo"":" & EscaparJson(codigo) & "}"
+        End If
+    Next i
+    AtualizarCitacoes = True
+    If Len(campos) = 0 Then Exit Function
+
+    Application.StatusBar = "Atualizando as citações do documento..."
+    resposta = EnviarRequisicaoHttp("POST", API_BASE_URL & "/atualizar-lote-campos", _
+                                    "{""campos"": [" & campos & "], ""estilo"": " & EscaparJson(estilo) & "}", statusCod)
+    Application.StatusBar = ""
+    If statusCod <> 200 Then
+        MsgBox "Falha ao atualizar campos (HTTP " & statusCod & ").", vbExclamation, "Bibliografia"
+        AtualizarCitacoes = False
+        Exit Function
+    End If
+
+    blocos = Split(resposta, "{""idx"":")
+    For k = 1 To UBound(blocos)
+        i = Val(blocos(k))
+        texto = ExtrairCampoJson(blocos(k), "citacaoTexto")
+        If i >= 1 And i <= doc.Fields.Count And Len(texto) > 0 Then EscreverCitacao doc.Fields(i), texto
+    Next k
+End Function
 
 Public Sub Ribbon_InserirBibliografia(control As IRibbonControl)
     On Error GoTo TratarErro
@@ -155,21 +136,24 @@ Public Sub Ribbon_InserirBibliografia(control As IRibbonControl)
     Application.StatusBar = ""
     
     If statusCod = 200 Then
-        Dim rng As Range
-        Set rng = ActiveDocument.Content
-        rng.Collapse wdCollapseEnd
-        
-        ' Cria ou atualiza marcador específico de bibliografia
-        If ActiveDocument.Bookmarks.Exists("BIBLIOGRAFIA_REFERENCIAS_FINAL") Then
-            ActiveDocument.Bookmarks("BIBLIOGRAFIA_REFERENCIAS_FINAL").Range.Text = resposta
-        Else
-            rng.InsertParagraphAfter
-            rng.InsertAfter vbCrLf & "REFERÊNCIAS" & vbCrLf
-            rng.Collapse wdCollapseEnd
-            rng.Text = resposta
-            ActiveDocument.Bookmarks.Add "BIBLIOGRAFIA_REFERENCIAS_FINAL", rng
+        If Len(resposta) = 0 Then
+            MsgBox "Nenhuma obra está marcada como Citada na biblioteca.", vbInformation, "Bibliografia"
+            Exit Sub
         End If
-        MsgBox "Lista de referências inserida/atualizada com sucesso no final do documento!", vbInformation, "Bibliografia"
+        Dim rng As Range
+        If ActiveDocument.Bookmarks.Exists("BIBLIOGRAFIA_REFERENCIAS_FINAL") Then
+            Set rng = ActiveDocument.Bookmarks("BIBLIOGRAFIA_REFERENCIAS_FINAL").Range
+        Else
+            Set rng = ActiveDocument.Content
+            rng.InsertParagraphAfter
+            rng.InsertAfter "REFERÊNCIAS"
+            rng.InsertParagraphAfter
+            rng.Collapse wdCollapseEnd
+        End If
+        ' Trocar o texto apaga o marcador: recria sempre, para a próxima atualização achar a lista
+        rng.Text = resposta
+        ActiveDocument.Bookmarks.Add "BIBLIOGRAFIA_REFERENCIAS_FINAL", rng
+        MsgBox "Lista de referências inserida ou atualizada no documento.", vbInformation, "Bibliografia"
     Else
         MsgBox "Falha ao gerar bibliografia: " & resposta, vbExclamation, "Aviso"
     End If
@@ -201,12 +185,10 @@ Public Sub Ribbon_LimparDestaques(control As IRibbonControl)
         ActiveDocument.Content.HighlightColorIndex = wdNoHighlight
         
         ' Remove comentários que foram criados pelo Auditor
-        Dim c As Comment
-        For Each c In ActiveDocument.Comments
-            If InStr(c.Author, "Auditor") > 0 Or InStr(c.Author, "Bibliografia") > 0 Then
-                c.Delete
-            End If
-        Next c
+        Dim i As Long
+        For i = ActiveDocument.Comments.Count To 1 Step -1
+            If ActiveDocument.Comments(i).Author = "Auditor Forense" Then ActiveDocument.Comments(i).Delete
+        Next i
         Application.ScreenUpdating = True
         MsgBox "Destaques e comentários da auditoria limpos com sucesso.", vbInformation, "Limpeza Concluída"
     End If
@@ -233,7 +215,7 @@ Private Sub ExecutarAuditoriaComportamentoDuplo(ByVal modulo As String)
         Exit Sub
     End If
     
-    Application.StatusBar = "Enviando manuscrito para auditoria no motor local (Anti-IA, Plágio & DOIs)..."
+    Application.StatusBar = "Auditando o manuscrito no aplicativo Bibliografia..."
     Application.ScreenUpdating = False
     
     payloadJson = "{""texto"": " & EscaparJson(textoDoc) & ", ""modulo"": " & EscaparJson(modulo) & "}"
@@ -261,8 +243,7 @@ End Sub
 
 Private Sub ProcessarGrifosEComentarios(ByRef doc As Document, ByVal jsonRetorno As String)
     On Error Resume Next
-    Dim totalAlertas As Long
-    totalAlertas = 0
+    Dim totalAlertas As Long, semLugar As Long
     
     ' Parser simplificado do JSON retornado para localizar parágrafos e trechos
     ' O motor devolve lista de alertas com: {tipo, paragrafo, trecho, mensagem, gravidade}
@@ -318,18 +299,19 @@ Private Sub ProcessarGrifosEComentarios(ByRef doc As Document, ByVal jsonRetorno
             ' 2. Insere Comentário Nativo do Word com o diagnóstico e prompt de correção
             Dim novoComentario As Comment
             Set novoComentario = doc.Comments.Add(Range:=rngAlvo, Text:=msg & vbCrLf & vbCrLf & _
-                                                 "🤖 Sugestão: Selecione este parágrafo e use a aba 'Bibliografia Forense' para reescrever com IA.")
+                                                 "Detalhes no painel de diagnóstico e na tela Auditoria do aplicativo Bibliografia.")
             novoComentario.Author = "Auditor Forense"
             novoComentario.Initial = "IA"
             
             totalAlertas = totalAlertas + 1
+        Else
+            semLugar = semLugar + 1
         End If
     Next i
     
-    MsgBox "Auditoria Forense concluída!" & vbCrLf & vbCrLf & _
-           "• Ocorrências identificadas: " & totalAlertas & vbCrLf & _
-           "• O texto foi grifado no Word e recebeu comentários nativos de revisão." & vbCrLf & _
-           "• O painel completo de auditoria foi aberto na interface.", vbInformation, "Resultado da Auditoria"
+    MsgBox "Auditoria concluída." & vbCrLf & vbCrLf & _
+           "• Grifadas e comentadas no texto: " & totalAlertas & vbCrLf & _
+           "• Só no painel, sem lugar definido no texto: " & semLugar, vbInformation, "Resultado da Auditoria"
 End Sub
 
 Private Sub AbrirPainelDiagnosticoWeb()
@@ -347,6 +329,7 @@ End Sub
 Private Sub InserirCitacaoHibrida(ByVal textoCitacao As String, ByVal modo As String, Optional ByVal codigoCampo As String = "")
     Dim rng As Range
     Set rng = Selection.Range
+    rng.Collapse wdCollapseEnd
 
     If modo = "campos" Then
         ' Formato 1: Campo Nativo do Word (wdFieldAddin no padrão Zotero)
@@ -356,11 +339,8 @@ Private Sub InserirCitacaoHibrida(ByVal textoCitacao As String, ByVal modo As St
         Else
             instrucao = "BIBLIOGRAFIA_ITEM " & textoCitacao
         End If
-        Dim fld As Field
-        Set fld = ActiveDocument.Fields.Add(Range:=rng, Type:=wdFieldAddin, _
-                                           Text:=instrucao, _
-                                           PreserveFormatting:=True)
-        fld.Result.Text = textoCitacao
+        Set rng = NovaCitacao(rng, instrucao, textoCitacao).Result
+        rng.SetRange rng.End + 1, rng.End + 1
     Else
         ' Formato 2: Texto Puro com Bookmark delimitador (Padrão ZOTERO_BREF_ / Mendeley)
         Dim nomeBookmark As String
@@ -370,8 +350,52 @@ Private Sub InserirCitacaoHibrida(ByVal textoCitacao As String, ByVal modo As St
         ActiveDocument.Bookmarks.Add nomeBookmark, rng
     End If
 
-    Selection.Collapse wdCollapseEnd
+    Selection.SetRange rng.End, rng.End
 End Sub
+
+' Fields.Add do tipo ADDIN cria um campo sem lugar para o texto, que fica solto ao lado e se repete
+' a cada atualização. O campo QUOTE tem esse lugar; depois basta trocar o código.
+Private Function NovaCitacao(ByVal rng As Range, ByVal codigo As String, ByVal texto As String) As Field
+    Set NovaCitacao = rng.Fields.Add(rng, wdFieldQuote, """x""", False)
+    NovaCitacao.Code.Text = " ADDIN " & codigo & " "
+    NovaCitacao.Result.Text = texto
+End Function
+
+Private Sub EscreverCitacao(ByVal fld As Field, ByVal texto As String)
+    If Len(fld.Result.Text) > 0 Then
+        fld.Result.Text = texto
+        Exit Sub
+    End If
+
+    ' Campo criado por versão antiga: apaga o texto solto ao lado, com as repetições, e refaz o campo
+    Dim doc As Document, rng As Range, codigo As String, solto As String, inicio As Long
+    Set doc = fld.Code.Document
+    codigo = Trim(Replace(Replace(fld.Code.Text, "\* MERGEFORMAT", ""), "ADDIN ", ""))
+    inicio = fld.Code.Start - 1
+    Set rng = doc.Range(fld.Code.End + 1, doc.Content.End)
+    If rng.End > rng.Start + 4000 Then rng.End = rng.Start + 4000
+    solto = CitacoesNoInicio(rng.Text)
+    rng.End = rng.Start + Len(solto)
+    If Len(solto) > 0 And rng.Text = solto Then rng.Delete
+    fld.Delete
+    NovaCitacao doc.Range(inicio, inicio), codigo, texto
+End Sub
+
+' Citações coladas no começo do texto: "(Silva, 2020)(Silva, 2020) mostra" devolve as duas
+Private Function CitacoesNoInicio(ByVal texto As String) As String
+    Dim p As Long, fim As Long, parte As String
+    p = 1
+    Do
+        fim = 0
+        If Mid(texto, p, 1) = "(" Then fim = InStr(p, texto, ")")
+        If Mid(texto, p, 1) = "[" Then fim = InStr(p, texto, "]")
+        If fim = 0 Then Exit Do
+        parte = Mid(texto, p, fim - p + 1)
+        If Not (parte Like "(*####*" Or parte Like "(*s.d.*" Or parte Like "(*s. d.*" Or parte Like "[[]#*") Then Exit Do
+        p = fim + 1
+    Loop
+    CitacoesNoInicio = Left(texto, p - 1)
+End Function
 
 Private Function ObterModoCitacao() As String
     On Error Resume Next
@@ -428,6 +452,7 @@ Private Function ConverterParaUtf8(ByVal texto As String) As Byte()
     stm.WriteText texto
     stm.Position = 0
     stm.Type = 1
+    stm.Position = 3 ' pula a marca BOM, que invalidaria o JSON
     ConverterParaUtf8 = stm.Read
     stm.Close
 End Function
@@ -441,31 +466,46 @@ Private Function EscaparJson(ByVal txt As String) As String
     s = Replace(s, vbCr, "\n")
     s = Replace(s, vbLf, "\n")
     s = Replace(s, vbTab, "\t")
+    ' Tabelas, notas, imagens e quebras de página viram caracteres de controle, proibidos em JSON
+    Dim i As Long
+    For i = 0 To 31
+        s = Replace(s, Chr(i), " ")
+    Next i
     EscaparJson = """" & s & """"
 End Function
 
 Private Function ExtrairCampoJson(ByVal json As String, ByVal campo As String) As String
-    On Error Resume Next
-    Dim tag As String, p1 As Long, p2 As Long
-    tag = """" & campo & """:"
-    p1 = InStr(json, tag)
-    If p1 = 0 Then Exit Function
-    
-    p1 = p1 + Len(tag)
-    ' Pula espaços
-    While Mid(json, p1, 1) = " " Or Mid(json, p1, 1) = """"
-        p1 = p1 + 1
-    Wend
-    
-    p2 = InStr(p1, json, """")
-    If p2 = 0 Then p2 = InStr(p1, json, ",")
-    If p2 = 0 Then p2 = InStr(p1, json, "}")
-    
-    If p2 > p1 Then
-        Dim valStr As String
-        valStr = Mid(json, p1, p2 - p1)
-        valStr = Replace(valStr, """", "")
-        valStr = Replace(valStr, "\n", " ")
-        ExtrairCampoJson = Trim(valStr)
-    End If
+    Dim p As Long, c As String, valor As String, ehTexto As Boolean
+    p = InStr(json, """" & campo & """:")
+    If p = 0 Then Exit Function
+
+    p = p + Len(campo) + 3
+    Do While Mid(json, p, 1) = " "
+        p = p + 1
+    Loop
+    ehTexto = (Mid(json, p, 1) = """")
+    If ehTexto Then p = p + 1
+
+    Do While p <= Len(json)
+        c = Mid(json, p, 1)
+        If ehTexto Then
+            If c = """" Then Exit Do
+            If c = "\" Then
+                p = p + 1
+                c = Mid(json, p, 1)
+                Select Case c
+                    Case "n", "r", "t", "b", "f"
+                        c = " "
+                    Case "u"
+                        c = ChrW(CLng("&H" & Mid(json, p + 1, 4)))
+                        p = p + 4
+                End Select
+            End If
+        ElseIf c = "," Or c = "}" Or c = "]" Then
+            Exit Do
+        End If
+        valor = valor & c
+        p = p + 1
+    Loop
+    ExtrairCampoJson = Trim(valor)
 End Function

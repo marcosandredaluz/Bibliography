@@ -5,9 +5,13 @@ const fs = require('fs');
 const path = require('path');
 
 const auditor = require('../electron/audit/auditores/auditor.cjs');
-const { reconciliarIntraDocumento } = require('../electron/analysis/document/intra_doc_reconciler.cjs');
+const {
+  reconciliarIntraDocumento,
+} = require('../electron/analysis/document/intra_doc_reconciler.cjs');
 const { classificarFonte } = require('./../electron/audit/detectors/gray_source_classifier.cjs');
-const { auditarPareamentoSimbolico } = require('../electron/core/guard/forensic_symbolic_guard.cjs');
+const {
+  auditarPareamentoSimbolico,
+} = require('../electron/core/guard/forensic_symbolic_guard.cjs');
 const {
   calcularMetricas,
   ajustarLimiar,
@@ -18,7 +22,7 @@ async function run() {
   console.log('--- TESTES DE MÉTRICAS DE CALIBRAÇÃO (GOLD STANDARD) ---');
 
   const goldPath = path.join(__dirname, 'gold_standard', 'pachamama_v18_annotations.json');
-  const gold = JSON.parse(fs.readFileSync(goldPath, 'utf8'));
+  const gold = fs.existsSync(goldPath) ? JSON.parse(fs.readFileSync(goldPath, 'utf8')) : null;
 
   // 1. Verificar métricas unitárias e ajuste de limiar (F1 / Youden's J)
   {
@@ -296,6 +300,13 @@ async function run() {
     if (vistosIds.has(k)) continue;
     vistosIds.add(k);
     unicos.push(al);
+  }
+
+  if (!gold) {
+    console.log(
+      'PULADO (etapa 4, métricas): falta tests/gold_standard/pachamama_v18_annotations.json'
+    );
+    return;
   }
 
   const relatorioMetricas = gerarRelatorioCalibracao(gold.documento, unicos, gold);

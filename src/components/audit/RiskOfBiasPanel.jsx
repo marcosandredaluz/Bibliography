@@ -136,7 +136,7 @@ const LEVEL_OPTIONS_BY_TOOL = {
 
 export default function RiskOfBiasPanel({ refs = [], onRecarregar }) {
   const avisar = useAviso();
-  const { ehEn, tr, t } = useI18n();
+  const { tr, t } = useI18n();
   const [tool, setTool] = useState('ROB2');
   const [palette, setPalette] = useState('cochrane');
   const [reviewerId, setReviewerId] = useState('');
@@ -246,8 +246,8 @@ export default function RiskOfBiasPanel({ refs = [], onRecarregar }) {
     if (!reviewerId.trim()) {
       avisar(
         tr(
-          'Informe a identificação do revisor humano (reviewer_id) para registrar na trilha imutável.',
-          'Enter the human reviewer ID (reviewer_id) to record in the immutable audit trail.'
+          'Informe quem está revisando (nome ou iniciais) para registrar a avaliação.',
+          'Enter who is reviewing (name or initials) to record the assessment.'
         ),
         'erro'
       );
@@ -326,8 +326,15 @@ export default function RiskOfBiasPanel({ refs = [], onRecarregar }) {
               onChange={(e) => setTool(e.target.value)}
               style={{ padding: '4px 8px', borderRadius: 6 }}
             >
-              <option value="ROB2">RoB 2 (RCTs — 5 domínios)</option>
-              <option value="ROBINS-I">ROBINS-I (Não randomizados — 7 domínios)</option>
+              <option value="ROB2">
+                {tr('RoB 2 (RCTs — 5 domínios)', 'RoB 2 (RCTs — 5 domains)')}
+              </option>
+              <option value="ROBINS-I">
+                {tr(
+                  'ROBINS-I (Não randomizados — 7 domínios)',
+                  'ROBINS-I (Non-randomized — 7 domains)'
+                )}
+              </option>
             </select>
           </label>
 
@@ -340,7 +347,12 @@ export default function RiskOfBiasPanel({ refs = [], onRecarregar }) {
               onChange={(e) => setPalette(e.target.value)}
               style={{ padding: '4px 8px', borderRadius: 6 }}
             >
-              <option value="cochrane">Cochrane (#02C100 / #E2DF07 / #BF0000)</option>
+              <option value="cochrane">
+                {tr(
+                  'Cochrane (#02C100 / #E2DF07 / #BF0000)',
+                  'Cochrane (#02C100 / #E2DF07 / #BF0000)'
+                )}
+              </option>
               <option value="colourblind">
                 {tr('Acessível p/ Daltonismo (Colourblind)', 'Colourblind-safe')}
               </option>
@@ -350,7 +362,7 @@ export default function RiskOfBiasPanel({ refs = [], onRecarregar }) {
 
         <label className="campo-inline" style={{ margin: 0 }}>
           <span style={{ fontSize: 12, fontWeight: 700 }}>
-            {tr('Revisor Humano (reviewer_id):', 'Human Reviewer (reviewer_id):')}
+            {tr('Revisor (nome ou iniciais):', 'Reviewer (name or initials):')}
           </span>
           <input
             value={reviewerId}
@@ -396,7 +408,7 @@ export default function RiskOfBiasPanel({ refs = [], onRecarregar }) {
             >
               {estudosElegiveis.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {autoresResumo(r.csl) || 'Autor'} ({ano(r.csl) || 's.d.'}) —{' '}
+                  {autoresResumo(r.csl) || tr('Autor', 'Author')} ({ano(r.csl) || 's.d.'}) —{' '}
                   {semHtml(r.csl?.title).slice(0, 50)}
                 </option>
               ))}
@@ -461,8 +473,7 @@ export default function RiskOfBiasPanel({ refs = [], onRecarregar }) {
                       }}
                     >
                       <strong style={{ fontSize: 12.5 }}>
-                        {d.domain_id} —{' '}
-                        {ehEn ? d.domain_label_en || d.domain_label : d.domain_label}
+                        {d.domain_id} — {tr(d.domain_label, d.domain_label_en)}
                       </strong>
                       <select
                         value={lvl}
@@ -479,7 +490,7 @@ export default function RiskOfBiasPanel({ refs = [], onRecarregar }) {
                           LEVEL_OPTIONS_BY_TOOL.ROB2
                         ).map((opt) => (
                           <option key={opt} value={opt}>
-                            {ehEn ? colors[opt]?.labelEn || opt : colors[opt]?.labelPt || opt}
+                            {colors[opt] ? tr(colors[opt].labelPt, colors[opt].labelEn) : opt}
                           </option>
                         ))}
                       </select>
@@ -496,7 +507,7 @@ export default function RiskOfBiasPanel({ refs = [], onRecarregar }) {
                           marginTop: 4,
                           padding: '4px 6px',
                           borderRadius: 4,
-                          background: 'var(--fundo)',
+                          background: 'var(--bg)',
                           borderLeft: '3px solid #2563eb',
                         }}
                       >
@@ -577,8 +588,9 @@ export default function RiskOfBiasPanel({ refs = [], onRecarregar }) {
               ref={svgRef}
               viewBox={`0 0 ${svgW} ${svgH}`}
               width="100%"
+              fontFamily="Arial, sans-serif"
               role="img"
-              aria-label={`RoB Traffic Light (${tool})`}
+              aria-label={tr('RoB Traffic Light ({0})', 'RoB Traffic Light ({0})', [tool])}
             >
               {[...domains.map((d) => d.id), 'Overall'].map((c, idx) => (
                 <text
@@ -656,7 +668,7 @@ export default function RiskOfBiasPanel({ refs = [], onRecarregar }) {
               </strong>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {[
-                  ...domains.map((d) => ({ id: d.id, nome: ehEn ? d.en : d.pt })),
+                  ...domains.map((d) => ({ id: d.id, nome: tr(d.pt, d.en) })),
                   { id: 'Overall', nome: tr('Julgamento Global', 'Overall Judgment') },
                 ].map((dom) => {
                   const counts = {};
