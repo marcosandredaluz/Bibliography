@@ -106,6 +106,7 @@ contextBridge.exposeInMainWorld('api', {
   },
   audit: {
     escolherArquivo: () => chamar('audit:escolherArquivo'),
+    relerPdf: (caminho, leitorPdf) => chamar('audit:relerPdf', caminho, leitorPdf),
     executar: (opts) => chamar('audit:executar', opts),
     cancelar: () => chamar('audit:cancelar'),
     baixarPdfsParaPasta: (opts) => chamar('audit:baixarPdfsParaPasta', opts),

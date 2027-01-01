@@ -4,6 +4,7 @@ Todas as mudanças relevantes do projeto Bibliography são documentadas neste ar
 
 ## [Não lançado]
 
+- **Refazer auditoria de PDF:** o texto guardado por uma versão anterior é relido do arquivo antes de auditar; o próprio artigo é reconhecido também pelo DOI e não é apontado como fonte copiada.
 - **Avaliações só com base:** “Conforme” vale apenas para a obra confirmada nas bases e sem divergência (as outras recebem “Conferir”); estudo não reconhecido fica “Não classificado”; sem citações registradas não há nota; quartil e Qualis aparecem como estimados; endereço não é mais usado como título. Bibliotecas antigas são corrigidas ao abrir.
 - **Manuscrito em PDF:** leitor novo, que não depende do Python: separa colunas e largura inteira, mantém os sobrescritos, usa o recuo da lista para achar cada referência e tira cabeçalhos e números de linha. Antes, páginas de largura inteira eram cortadas ao meio e as referências saíam misturadas.
 - **Auditoria de artigo publicado:** abreviaturas, dados editoriais e “Please cite as” não contam como referências; códigos (HL7, Q1, C50) e filiações dos autores não contam como citações; o próprio artigo não é apontado como fonte copiada.

@@ -449,4 +449,7 @@ async function lerManuscritoPdf(bytes) {
   }
 }
 
-module.exports = { lerManuscritoPdf, linhasDaPagina, montarTexto };
+/** Suba ao mudar a leitura: o texto guardado de um PDF lido por versão anterior é relido. */
+const VERSAO_LEITOR_PDF = 2;
+
+module.exports = { VERSAO_LEITOR_PDF, lerManuscritoPdf, linhasDaPagina, montarTexto };

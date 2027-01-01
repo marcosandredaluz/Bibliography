@@ -41,7 +41,7 @@ const oaBiblioteca = require('../search/oa_library_update.cjs');
 const auditor = require('../audit/auditores/auditor.cjs');
 const semanticOnnx = require('../search/semantic_onnx.cjs');
 const pythonBridge = require('./pythonBridge.cjs');
-const { lerManuscritoPdf } = require('./texto_pdf.cjs');
+const { lerManuscritoPdf, VERSAO_LEITOR_PDF } = require('./texto_pdf.cjs');
 const { injetarComentariosNoDocx } = require('../word/docx_comentarios_injector.cjs');
 const { gerarHtmlLaudoPericial } = require('../utils/laudo_pericial_generator.cjs');
 const {
@@ -956,16 +956,7 @@ function registrarIpc() {
   });
 
   // Auditoria Reversa de Manuscrito (.docx, .pdf, .txt)
-  h('audit:escolherArquivo', async () => {
-    const r = await dialog.showOpenDialog(janela, {
-      title: 'Escolha o seu arquivo (.docx do Word, .pdf ou .txt) com citações e referências',
-      properties: ['openFile'],
-      filters: [
-        { name: 'Manuscrito (Word .docx, PDF, TXT)', extensions: ['docx', 'pdf', 'txt', 'md'] },
-      ],
-    });
-    if (r.canceled || !r.filePaths.length) return null;
-    const caminho = r.filePaths[0];
+  const lerManuscrito = async (caminho) => {
     const ext = path.extname(caminho).toLowerCase();
     if (ext === '.docx') {
       return {
@@ -982,7 +973,13 @@ function registrarIpc() {
           'Este PDF não tem texto para ler (parece digitalizado). Use a versão .docx.'
         );
       }
-      return { nome: path.basename(caminho), caminho, tipo: 'pdf', texto };
+      return {
+        nome: path.basename(caminho),
+        caminho,
+        tipo: 'pdf',
+        texto,
+        leitorPdf: VERSAO_LEITOR_PDF,
+      };
     }
     return {
       nome: path.basename(caminho),
@@ -990,6 +987,25 @@ function registrarIpc() {
       tipo: 'txt',
       texto: await fs.promises.readFile(caminho, 'utf8'),
     };
+  };
+
+  h('audit:escolherArquivo', async () => {
+    const r = await dialog.showOpenDialog(janela, {
+      title: 'Escolha o seu arquivo (.docx do Word, .pdf ou .txt) com citações e referências',
+      properties: ['openFile'],
+      filters: [
+        { name: 'Manuscrito (Word .docx, PDF, TXT)', extensions: ['docx', 'pdf', 'txt', 'md'] },
+      ],
+    });
+    if (r.canceled || !r.filePaths.length) return null;
+    return lerManuscrito(r.filePaths[0]);
+  });
+
+  // Texto de PDF guardado no projeto por um leitor anterior: lê o arquivo de novo
+  h('audit:relerPdf', async (caminho, leitorPdf) => {
+    if (leitorPdf === VERSAO_LEITOR_PDF || !/\.pdf$/i.test(String(caminho || ''))) return null;
+    if (!fs.existsSync(caminho)) return { ausente: true };
+    return lerManuscrito(caminho);
   });
 
   h('audit:cancelar', async () => {

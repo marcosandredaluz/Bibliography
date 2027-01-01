@@ -1870,6 +1870,7 @@
     "Estimativas do app, não são a classificação oficial.": "Estimations de l’application, pas le classement officiel.",
     "Nível & Nota (est.)": "Niveau et note (est.)",
     "Estimativas do app: nível de evidência (1A a 5), quartil e Qualis da revista e nota do artigo": "Estimations de l’application : niveau de preuve (1A à 5), quartile et Qualis de la revue, note de l’article",
-    " · {0} (Qualis {1}) estimado": " · {0} (Qualis {1}) estimé"
+    " · {0} (Qualis {1}) estimado": " · {0} (Qualis {1}) estimé",
+    "O texto deste PDF foi lido por uma versão anterior do app e o arquivo não está mais no lugar. Carregue o PDF de novo antes de auditar.": "Le texte de ce PDF a été lu par une version antérieure de l'application et le fichier n'est plus à sa place. Chargez de nouveau le PDF avant l'audit."
   }
 }

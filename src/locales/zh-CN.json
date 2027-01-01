@@ -1870,6 +1870,7 @@
     "Estimativas do app, não são a classificação oficial.": "应用估算值，并非官方分级。",
     "Nível & Nota (est.)": "等级与评分（估）",
     "Estimativas do app: nível de evidência (1A a 5), quartil e Qualis da revista e nota do artigo": "应用估算：证据等级（1A 至 5）、期刊分区与 Qualis、文章评分",
-    " · {0} (Qualis {1}) estimado": " · {0}（Qualis {1}）估算"
+    " · {0} (Qualis {1}) estimado": " · {0}（Qualis {1}）估算",
+    "O texto deste PDF foi lido por uma versão anterior do app e o arquivo não está mais no lugar. Carregue o PDF de novo antes de auditar.": "此 PDF 的文本由旧版应用读取，且文件已不在原位置。请在审核前重新加载 PDF。"
   }
 }

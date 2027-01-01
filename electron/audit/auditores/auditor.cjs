@@ -2623,7 +2623,15 @@ const pdfsDeOutras = (biblioteca, id) =>
 /** O próprio trabalho pode estar na biblioteca (artigo já publicado): não é fonte copiada. */
 function semOProprioManuscrito(corpus, texto) {
   const abertura = normalizarChave(String(texto || '').slice(0, 1500));
+  // DOI impresso na folha de rosto, antes da introdução e das referências
+  const rosto = String(texto || '')
+    .slice(0, 8000)
+    .split(/^\s*(?:\d+\.?\s*)?(?:introdu[cç][aã]o|introduction|refer[eê]ncias|references)\s*$/im)[0]
+    .toLowerCase();
   return corpus.filter((a) => {
+    const doi = String(a.doi || '').toLowerCase();
+    const pos = doi ? rosto.indexOf(doi) : -1;
+    if (pos >= 0 && !/[\w/-]/.test(rosto[pos + doi.length] || '')) return false;
     const titulo = normalizarChave(a.titulo || '');
     return titulo.length < 30 || !abertura.includes(titulo);
   });
@@ -2916,6 +2924,7 @@ async function auditarManuscrito({
         chaveAutor: chaveAut,
         ano: anoRef,
         titulo: r.csl?.title || '',
+        doi: r.csl?.DOI || '',
         sentencasOriginais,
       };
     });
@@ -4024,6 +4033,7 @@ async function auditarManuscrito({
       chaveAutor: chaveAut,
       ano: anoRef,
       titulo: r.csl?.title || '',
+      doi: r.csl?.DOI || '',
       resumoLimpo,
       grifosGroundTruth: grifosUser,
       textoTotal,
@@ -5030,6 +5040,7 @@ async function auditarManuscrito({
 
 module.exports = {
   extrairTextoDocx,
+  semOProprioManuscrito,
   dividirCorpoEReferencias,
   extrairCitacoesDoCorpo,
   analisarLinhasReferencias,

@@ -1451,6 +1451,49 @@ export default function ReverseAuditView({
     );
   };
 
+  const separarReferenciasColadas = (texto) => {
+    let novoTexto = texto;
+    // Sanitiza referências numeradas concatenadas (ex.: ".../441. Merriam-Webster") e sobrescritos colados em PDFs Nature/Vancouver
+    if (novoTexto) {
+      const linhasPdf = novoTexto.split(/\r?\n/);
+      let emRefs = false;
+      let ultimoNumRef = 0;
+      const linhasLimpas = [];
+      for (const l of linhasPdf) {
+        if (
+          /^(?:\d+\.?\s*)?(?:refer[êe]ncias(?:\s+bibliogr[áa]ficas)?|bibliografia|references)\s*$/i.test(
+            l.trim()
+          )
+        ) {
+          emRefs = true;
+          linhasLimpas.push(l);
+          continue;
+        }
+        if (emRefs) {
+          const mIni = l.trim().match(/^(\d{1,4})\.\s+/);
+          if (mIni) ultimoNumRef = parseInt(mIni[1], 10);
+          let rest = l;
+          let g = 0;
+          while (ultimoNumRef > 0 && g < 10) {
+            g++;
+            const prox = ultimoNumRef + 1;
+            const reProx = new RegExp(`([/.\\)\\s])(${prox})\\.\\s+(?=[A-ZÀ-Ú][A-Za-zÀ-ÿ'’-]{2,})`);
+            const mP = reProx.exec(rest);
+            if (!mP || mP.index < 20) break;
+            linhasLimpas.push(rest.slice(0, mP.index + mP[1].length).trim());
+            rest = rest.slice(mP.index + mP[1].length).trim();
+            ultimoNumRef = prox;
+          }
+          linhasLimpas.push(rest);
+        } else {
+          linhasLimpas.push(l);
+        }
+      }
+      novoTexto = linhasLimpas.join('\n');
+    }
+    return novoTexto;
+  };
+
   const escolherArquivo = async () => {
     try {
       const arq = (await window.api.dialogo)
@@ -1465,47 +1508,7 @@ export default function ReverseAuditView({
             'Extracting geometric layout, columns and tables from the PDF…'
           )
         );
-        novoTexto = arq.texto;
-        // Sanitiza referências numeradas concatenadas (ex.: ".../441. Merriam-Webster") e sobrescritos colados em PDFs Nature/Vancouver
-        if (novoTexto) {
-          const linhasPdf = novoTexto.split(/\r?\n/);
-          let emRefs = false;
-          let ultimoNumRef = 0;
-          const linhasLimpas = [];
-          for (const l of linhasPdf) {
-            if (
-              /^(?:\d+\.?\s*)?(?:refer[êe]ncias(?:\s+bibliogr[áa]ficas)?|bibliografia|references)\s*$/i.test(
-                l.trim()
-              )
-            ) {
-              emRefs = true;
-              linhasLimpas.push(l);
-              continue;
-            }
-            if (emRefs) {
-              const mIni = l.trim().match(/^(\d{1,4})\.\s+/);
-              if (mIni) ultimoNumRef = parseInt(mIni[1], 10);
-              let rest = l;
-              let g = 0;
-              while (ultimoNumRef > 0 && g < 10) {
-                g++;
-                const prox = ultimoNumRef + 1;
-                const reProx = new RegExp(
-                  `([/.\\)\\s])(${prox})\\.\\s+(?=[A-ZÀ-Ú][A-Za-zÀ-ÿ'’-]{2,})`
-                );
-                const mP = reProx.exec(rest);
-                if (!mP || mP.index < 20) break;
-                linhasLimpas.push(rest.slice(0, mP.index + mP[1].length).trim());
-                rest = rest.slice(mP.index + mP[1].length).trim();
-                ultimoNumRef = prox;
-              }
-              linhasLimpas.push(rest);
-            } else {
-              linhasLimpas.push(l);
-            }
-          }
-          novoTexto = linhasLimpas.join('\n');
-        }
+        novoTexto = separarReferenciasColadas(arq.texto);
         setEtapa('');
       } else {
         novoTexto = arq.texto || '';
@@ -1515,6 +1518,7 @@ export default function ReverseAuditView({
         nomeArquivo: arq.nome,
         caminhoArquivo: arq.caminho || '',
         textoManuscrito: novoTexto,
+        leitorPdf: arq.leitorPdf || null,
         mostrarCaixaTexto: true,
       }));
       avisar(
@@ -1562,6 +1566,31 @@ export default function ReverseAuditView({
       );
       return;
     }
+    let textoAuditado = textoManuscrito;
+    try {
+      const relido = await window.api.audit.relerPdf(caminhoArquivo, estado.leitorPdf);
+      if (relido?.ausente) {
+        avisar(
+          tr(
+            'O texto deste PDF foi lido por uma versão anterior do app e o arquivo não está mais no lugar. Carregue o PDF de novo antes de auditar.',
+            'This PDF was read by an earlier version of the app and the file is no longer there. Load the PDF again before auditing.'
+          ),
+          'erro'
+        );
+        return;
+      }
+      if (relido) {
+        textoAuditado = separarReferenciasColadas(relido.texto);
+        atualizarEstado((ant) => ({
+          ...ant,
+          textoManuscrito: textoAuditado,
+          leitorPdf: relido.leitorPdf,
+        }));
+      }
+    } catch (e) {
+      avisar(e.message, 'erro');
+      return;
+    }
     const moduloExec = typeof moduloSobrescrito === 'string' ? moduloSobrescrito : moduloAuditoria;
     atualizarRodando(true);
     setProgresso({
@@ -1605,7 +1634,7 @@ export default function ReverseAuditView({
               )
       );
       const resBase = await window.api.audit.executar({
-        texto: textoManuscrito,
+        texto: textoAuditado,
         buscarEBaixar,
         pastaDestino: somenteLeitura ? null : pastaDestino,
         modulo: moduloExec,
