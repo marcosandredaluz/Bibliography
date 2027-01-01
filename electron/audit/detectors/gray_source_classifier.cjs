@@ -82,6 +82,16 @@ function classificarFonte(referencia, opcoes = {}) {
     };
   }
 
+  // Trabalho apresentado em evento: raramente está nas bases, e não achar não indica invenção
+  if (
+    !doi &&
+    /\b(?:(?:presented|apresentad[oa]) (?:at|em|no|na)\b|abstract\s?(?:book|band)|book of abstracts|caderno de resumos|anais (?:do|da|dos|das|eletr[oô]nicos)\b|poster (?:presented|session))/i.test(
+      texto
+    )
+  ) {
+    return { tipo: 'trabalho_em_evento', temDOIEsperado: false, categoriaErro: 'fonte_cinza' };
+  }
+
   // 2. Artigo científico inequívoco (DOI, PMID/PMCID, ou estrutura formal de periódico sem indício de livro/legislação)
   const temEstruturaPeriodico = RE_PERIODICO_ESTRUTURA.test(texto) || RE_PMID_PMCID.test(texto);
   if (doi || temEstruturaPeriodico) {

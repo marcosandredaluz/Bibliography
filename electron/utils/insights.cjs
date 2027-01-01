@@ -106,6 +106,9 @@ function estimarQuartilEQualis(fi2Anos, hIndex, nomeRevista = '') {
   };
 }
 
+const NAO_CLASSIFICADO = 'Não classificado';
+const SEM_CITACOES = 'Sem citações registradas — nota não calculada';
+
 /** Calcula uma nota de impacto do artigo (0 a 10) combinando citações, FWCI e percentil. */
 function calcularNotaDoArtigo({
   citacoes = 0,
@@ -118,6 +121,11 @@ function calcularNotaDoArtigo({
   const anoAtual = new Date().getFullYear();
   const idade = Math.max(1, anoAtual - (Number(anoPub) || anoAtual));
   const citPorAno = +(citacoes / idade).toFixed(1);
+
+  // Sem citação registrada não há o que avaliar (artigo novo, página, programa ou base fora do ar)
+  if (!(citacoes > 0)) {
+    return { notaArtigo: null, citacoesPorAno: 0, classificacaoArtigo: SEM_CITACOES };
+  }
 
   let nota = 6.0;
   if (isTop1 || (percentil && percentil >= 0.99)) nota = 9.8;
@@ -246,16 +254,13 @@ function detectarNivelEvidencia(csl = {}, textoExtra = '') {
   }
   if (csl.type === 'thesis') {
     return {
-      id: '4',
-      nome: '4 – Dissertação / Tese acadêmica',
+      id: '',
+      nome: NAO_CLASSIFICADO,
       delineamento: 'Pesquisa Acadêmica (Tese / Dissertação)',
     };
   }
-  return {
-    id: '4',
-    nome: '4 – Estudo empírico / artigo científico',
-    delineamento: 'Artigo Científico Original',
-  };
+  // Delineamento não reconhecido: melhor não classificar do que atribuir um nível sem base
+  return { id: '', nome: NAO_CLASSIFICADO, delineamento: 'Delineamento não identificado' };
 }
 
 /** Divide um texto em sentenças limpas. */
@@ -622,10 +627,13 @@ async function gerarInsightsCompletos(ref = {}, { consultarOnline = true } = {})
     partesRevista.push(`H-Index da Revista: ${online.hIndexRevista}`);
   if (avalRevista.notaNum != null) partesRevista.push(`Nota da Revista: ${avalRevista.notaNum}/10`);
 
-  const partesArtigo = [
-    `Nota do Artigo: ${avalArtigo.notaArtigo}/10`,
-    `${online.citacoes} citações (${avalArtigo.citacoesPorAno}/ano)`,
-  ];
+  const temNota = avalArtigo.notaArtigo != null;
+  const partesArtigo = temNota
+    ? [
+        `Nota do Artigo: ${avalArtigo.notaArtigo}/10`,
+        `${online.citacoes} citações (${avalArtigo.citacoesPorAno}/ano)`,
+      ]
+    : [SEM_CITACOES];
   if (online.fwci != null) partesArtigo.push(`FWCI: ${online.fwci}`);
   if (online.percentil != null)
     partesArtigo.push(
@@ -634,9 +642,9 @@ async function gerarInsightsCompletos(ref = {}, { consultarOnline = true } = {})
 
   const cabecalhoResumo = [
     `📊 [INSIGHTS DO ARTIGO & NOTA DA REVISTA]`,
-    `• Nível de Evidência: ${evid.nome} (${evid.delineamento})`,
+    `• Nível de Evidência: ${evid.nome}${evid.id ? ` (${evid.delineamento})` : ''}`,
     `• Avaliação da Revista: ${partesRevista.length ? partesRevista.join(' · ') : avalRevista.selo}`,
-    `• Avaliação do Artigo: ${partesArtigo.join(' · ')} — ${avalArtigo.classificacaoArtigo}`,
+    `• Avaliação do Artigo: ${partesArtigo.join(' · ')}${temNota ? ` — ${avalArtigo.classificacaoArtigo}` : ''}`,
     `──────────────────────────────────────────────────────────`,
   ].join('\n');
 
@@ -702,6 +710,8 @@ async function gerarInsightsCompletos(ref = {}, { consultarOnline = true } = {})
 }
 
 module.exports = {
+  NAO_CLASSIFICADO,
+  SEM_CITACOES,
   gerarInsightsCompletos,
   detectarNivelEvidencia,
   extrairPicoAutomatico,

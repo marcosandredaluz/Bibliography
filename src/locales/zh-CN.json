@@ -174,7 +174,6 @@
     "Arraste para redimensionar a coluna Autor": "拖动以调整“作者”列宽",
     "Arraste para redimensionar a coluna Ano": "拖动以调整“年份”列宽",
     "Arraste para redimensionar a coluna Publicação": "拖动以调整“出版物”列宽",
-    "Nível de Evidência (1A a 5), Nota da Revista (Quartil/Qualis/FI) e Nota do Artigo": "证据等级（1A 至 5）、期刊评分（分区/Qualis/IF）和文章评分",
     "Arraste para redimensionar a coluna Nível & Nota": "拖动以调整“等级 & 评分”列宽",
     "Arraste para redimensionar a coluna Uso / Status": "拖动以调整“用途 / 状态”列宽",
     "PDF (Abrir, Baixar Automático, Buscar no Google ou Anexar do PC)": "PDF（打开、自动下载、在 Google 上搜索或从电脑附加）",
@@ -1354,7 +1353,6 @@
     "✨ Atualizar Nota & PICO": "✨ 更新评级和 PICO",
     "🏛️ Nota Atual e Qualidade da Revista": "🏛️ 期刊当前评级与质量",
     "Nota": "评级",
-    " · {0} (Qualis {1})": " · {0}（Qualis {1}）",
     "Periódico científico": "科学期刊",
     "📈 Fator de Impacto (2 anos):": "📈 影响因子（2 年）：",
     "🏅 H-Index da Revista:": "🏅 期刊 H 指数：",
@@ -1368,7 +1366,6 @@
     "da área": "（本领域）",
     "🩺 Nível do Artigo (Evidência Científica)": "🩺 文章级别（科学证据）",
     "NÍVEL": "级别",
-    "Estudo científico": "科学研究",
     "Nível de evidência / delineamento (Saúde — detectado automaticamente)": "证据等级 / 研究设计（健康领域，自动检测）",
     "Principais achados, citações diretas com página, limitações metodológicas, onde usar na tese/artigo…": "主要发现、带页码的直接引文、方法学局限、在论文/文章中的使用位置…",
     "Resumo estruturado PICO (preenchido automaticamente quando aplicável)": "结构化 PICO 摘要（适用时自动填写）",
@@ -1869,6 +1866,10 @@
     "Arquivo não baixado nesta auditoria": "本次审核未下载文件",
     "{0} cópia(s) movida(s) para a lixeira.": "已将 {0} 个副本移至回收站。",
     "Varredura da pasta: {0} artigo(s) novo(s) cadastrado(s) e {1} arquivo(s) religado(s) à referência que já existia.": "文件夹扫描：新增 {0} 篇文章，{1} 个文件已关联到现有参考文献。",
-    "A pasta tem {0} cópia(s) de artigos que já estão na biblioteca (reconhecidas por DOI, título e autores):\n\n{1}\n\nMover as cópias (à esquerda) para a lixeira da biblioteca? O arquivo da direita continua ligado à referência, e as cópias podem ser recuperadas.": "文件夹中有 {0} 个文献库已有文章的副本（按 DOI、标题和作者识别）：\n\n{1}\n\n是否将左侧的副本移至文献库回收站？右侧的文件仍与参考文献关联，副本可以恢复。"
+    "A pasta tem {0} cópia(s) de artigos que já estão na biblioteca (reconhecidas por DOI, título e autores):\n\n{1}\n\nMover as cópias (à esquerda) para a lixeira da biblioteca? O arquivo da direita continua ligado à referência, e as cópias podem ser recuperadas.": "文件夹中有 {0} 个文献库已有文章的副本（按 DOI、标题和作者识别）：\n\n{1}\n\n是否将左侧的副本移至文献库回收站？右侧的文件仍与参考文献关联，副本可以恢复。",
+    "Estimativas do app, não são a classificação oficial.": "应用估算值，并非官方分级。",
+    "Nível & Nota (est.)": "等级与评分（估）",
+    "Estimativas do app: nível de evidência (1A a 5), quartil e Qualis da revista e nota do artigo": "应用估算：证据等级（1A 至 5）、期刊分区与 Qualis、文章评分",
+    " · {0} (Qualis {1}) estimado": " · {0}（Qualis {1}）估算"
   }
 }

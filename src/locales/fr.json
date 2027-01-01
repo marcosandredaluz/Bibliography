@@ -174,7 +174,6 @@
     "Arraste para redimensionar a coluna Autor": "Faites glisser pour redimensionner la colonne Auteur",
     "Arraste para redimensionar a coluna Ano": "Faites glisser pour redimensionner la colonne Année",
     "Arraste para redimensionar a coluna Publicação": "Faites glisser pour redimensionner la colonne Publication",
-    "Nível de Evidência (1A a 5), Nota da Revista (Quartil/Qualis/FI) e Nota do Artigo": "Niveau de preuve (1A à 5), note de la revue (quartile/Qualis/FI) et note de l'article",
     "Arraste para redimensionar a coluna Nível & Nota": "Faites glisser pour redimensionner la colonne Niveau et Note",
     "Arraste para redimensionar a coluna Uso / Status": "Faites glisser pour redimensionner la colonne Usage / Statut",
     "PDF (Abrir, Baixar Automático, Buscar no Google ou Anexar do PC)": "PDF (ouvrir, télécharger automatiquement, rechercher sur Google ou joindre depuis le PC)",
@@ -1354,7 +1353,6 @@
     "✨ Atualizar Nota & PICO": "✨ Actualiser note et PICO",
     "🏛️ Nota Atual e Qualidade da Revista": "🏛️ Note actuelle et qualité de la revue",
     "Nota": "Note",
-    " · {0} (Qualis {1})": " · {0} (Qualis {1})",
     "Periódico científico": "Revue scientifique",
     "📈 Fator de Impacto (2 anos):": "📈 Facteur d’impact (2 ans) :",
     "🏅 H-Index da Revista:": "🏅 Indice H de la revue :",
@@ -1368,7 +1366,6 @@
     "da área": "du domaine",
     "🩺 Nível do Artigo (Evidência Científica)": "🩺 Niveau de l’article (preuves scientifiques)",
     "NÍVEL": "NIVEAU",
-    "Estudo científico": "Étude scientifique",
     "Nível de evidência / delineamento (Saúde — detectado automaticamente)": "Niveau de preuve / type d’étude (Santé — détecté automatiquement)",
     "Principais achados, citações diretas com página, limitações metodológicas, onde usar na tese/artigo…": "Principaux résultats, citations directes avec page, limites méthodologiques, où l’utiliser dans la thèse/l’article…",
     "Resumo estruturado PICO (preenchido automaticamente quando aplicável)": "Résumé structuré PICO (rempli automatiquement si applicable)",
@@ -1869,6 +1866,10 @@
     "Arquivo não baixado nesta auditoria": "Fichier non téléchargé lors de cet audit",
     "{0} cópia(s) movida(s) para a lixeira.": "{0} copie(s) déplacée(s) vers la corbeille.",
     "Varredura da pasta: {0} artigo(s) novo(s) cadastrado(s) e {1} arquivo(s) religado(s) à referência que já existia.": "Analyse du dossier : {0} nouvel(s) article(s) ajouté(s) et {1} fichier(s) relié(s) à la référence déjà existante.",
-    "A pasta tem {0} cópia(s) de artigos que já estão na biblioteca (reconhecidas por DOI, título e autores):\n\n{1}\n\nMover as cópias (à esquerda) para a lixeira da biblioteca? O arquivo da direita continua ligado à referência, e as cópias podem ser recuperadas.": "Le dossier contient {0} copie(s) d’articles déjà présents dans la bibliothèque (reconnues par DOI, titre et auteurs) :\n\n{1}\n\nDéplacer les copies (à gauche) vers la corbeille de la bibliothèque ? Le fichier de droite reste lié à la référence et les copies peuvent être récupérées."
+    "A pasta tem {0} cópia(s) de artigos que já estão na biblioteca (reconhecidas por DOI, título e autores):\n\n{1}\n\nMover as cópias (à esquerda) para a lixeira da biblioteca? O arquivo da direita continua ligado à referência, e as cópias podem ser recuperadas.": "Le dossier contient {0} copie(s) d’articles déjà présents dans la bibliothèque (reconnues par DOI, titre et auteurs) :\n\n{1}\n\nDéplacer les copies (à gauche) vers la corbeille de la bibliothèque ? Le fichier de droite reste lié à la référence et les copies peuvent être récupérées.",
+    "Estimativas do app, não são a classificação oficial.": "Estimations de l’application, pas le classement officiel.",
+    "Nível & Nota (est.)": "Niveau et note (est.)",
+    "Estimativas do app: nível de evidência (1A a 5), quartil e Qualis da revista e nota do artigo": "Estimations de l’application : niveau de preuve (1A à 5), quartile et Qualis de la revue, note de l’article",
+    " · {0} (Qualis {1}) estimado": " · {0} (Qualis {1}) estimé"
   }
 }

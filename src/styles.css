@@ -4113,6 +4113,11 @@ a:focus-visible {
   --cor-nivel-texto: var(--cor-nivel-5);
   border-color: var(--cor-nivel-5);
 }
+.badge-nivel-nd {
+  --cor-nivel-fundo: 100, 116, 139;
+  --cor-nivel-texto: var(--texto-suave);
+  border-color: currentColor;
+}
 .badge-nivel-diretriz {
   --cor-nivel-fundo: 124, 58, 237;
   --cor-nivel-texto: var(--cor-nivel-diretriz);

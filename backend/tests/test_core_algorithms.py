@@ -147,6 +147,14 @@ def test_6_pipeline_pdf_permissivo_colunas_e_doi_y():
     assert ncols == 2
     assert cortes == [0.0, 300.0, 600.0]
 
+    # Página de coluna única: as linhas passam pelo centro com espaço normal entre as palavras
+    palavras_1col = [
+        {"text": "pal", "x0": x, "x1": x + 26, "top": 100 + i * 14, "bottom": 110 + i * 14}
+        for i in range(30)
+        for x in range(40 + (i % 5) * 3, 540, 30)
+    ]
+    assert detectar_colunas_por_palavras(palavras_1col, largura_pagina=600.0)[0] == 1
+
     # 2. Teste de reconstrução de DOI quebrado no fim da linha por coordenada Y
     palavras_doi = [
         {"text": "Disponível:", "x0": 40, "x1": 100, "top": 200, "bottom": 210},

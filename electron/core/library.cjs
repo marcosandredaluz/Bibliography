@@ -6,6 +6,7 @@ const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
 const { gerarInsightsCompletos } = require('../utils/insights.cjs');
+const { repararAvaliacoes } = require('./reparo_avaliacoes.cjs');
 const { sincronizarLibraryBib } = require('../importers/bibtexSync.cjs');
 const { escreverJsonAtomico, copiarArquivoAtomico } = require('./atomicWrite.cjs');
 const { nomeSimples, nomePdfSeguro } = require('./acesso_arquivos.cjs');
@@ -123,7 +124,7 @@ class Biblioteca {
             ref.notas = ref.notas || auto.notas;
             ref.insights = ref.insights || auto.insights;
           }
-          this.refs.set(id, ref);
+          this.refs.set(id, repararAvaliacoes(ref));
         } catch (e) {
           this.conflitos.push({ arquivo: f, motivo: `arquivo ilegível (${e.message})` });
         }

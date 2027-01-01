@@ -2654,11 +2654,11 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                           className="th-redimensionavel"
                           style={{ width: largurasColunas.nivel }}
                           title={tr(
-                            'Nível de Evidência (1A a 5), Nota da Revista (Quartil/Qualis/FI) e Nota do Artigo',
-                            'Evidence Level (1A-5), Journal Quartile/IF, and Article Score'
+                            'Estimativas do app: nível de evidência (1A a 5), quartil e Qualis da revista e nota do artigo',
+                            'App estimates: evidence level (1A to 5), journal quartile and Qualis, and article score'
                           )}
                         >
-                          <span>{tr('Nível & Nota')}</span>
+                          <span>{tr('Nível & Nota (est.)', 'Level & Score (est.)')}</span>
                           <span
                             className="alca-redim-col"
                             onClick={(e) => e.stopPropagation()}
@@ -2736,7 +2736,7 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                         const icone = ICONE_TIPO[r.csl?.type] || '📄';
                         const temFilhos = !!(r.pdf || r.notas || r.pico?.o);
                         const ins = r.insights || {};
-                        const nivCod = String(r.nivelEvidencia || ins.nivelId || '4').toUpperCase();
+                        const nivCod = String(r.nivelEvidencia ?? ins.nivelId ?? '').toUpperCase();
 
                         return (
                           <React.Fragment key={r.id}>
@@ -2847,19 +2847,21 @@ function ConteudoApp({ aoSincronizarIdiomaCfg }) {
                               {/* Coluna Nível de Evidência + Nota da Revista & Artigo */}
                               <td
                                 className="cel-truncada"
-                                title={`${ins.nivelNome || ''}\n${tr('Revista', 'Journal')}: ${ins.quartil || ''} (Qualis ${ins.qualisEstimado || 'N/A'}) · ${tr('FI', 'IF')}: ${ins.fi2Anos ?? 'N/A'}\n${tr('Nota do Artigo', 'Article Score')}: ${ins.notaArtigo ?? '—'}/10 (${ins.citacoes ?? 0} ${tr('citações', 'citations')})`}
+                                title={`${tr('Estimativas do app, não são a classificação oficial.', 'App estimates, not the official classification.')}\n${ins.nivelNome || ''}\n${tr('Revista', 'Journal')}: ${ins.quartil || ''} (Qualis ${ins.qualisEstimado || 'N/A'}) · ${tr('FI', 'IF')}: ${ins.fi2Anos ?? 'N/A'}\n${tr('Nota do Artigo', 'Article Score')}: ${ins.notaArtigo ?? '—'}/10 (${ins.citacoes ?? 0} ${tr('citações', 'citations')})`}
                               >
                                 <span
-                                  className={`badge-nivel badge-nivel-${nivCod.toLowerCase() === 'diretriz' ? 'diretriz' : nivCod.toLowerCase()}`}
+                                  className={`badge-nivel badge-nivel-${nivCod.toLowerCase() || 'nd'}`}
                                   style={{ marginRight: 3 }}
                                 >
-                                  {nivCod === 'DIRETRIZ'
-                                    ? tr('DIR', 'GL')
-                                    : `${tr('Nív.', 'Lvl')} ${nivCod}`}
+                                  {!nivCod
+                                    ? `${tr('Nív.', 'Lvl')} —`
+                                    : nivCod === 'DIRETRIZ'
+                                      ? tr('DIR', 'GL')
+                                      : `${tr('Nív.', 'Lvl')} ${nivCod}`}
                                 </span>
                                 {ins.quartil && ins.quartil !== '—' && (
                                   <span
-                                    className={`badge-quartil badge-quartil-${ins.quartil.toLowerCase()}`}
+                                    className={`badge-quartil badge-quartil-${ins.quartil.toLowerCase().split('/').pop()}`}
                                   >
                                     {ins.quartil}
                                   </span>

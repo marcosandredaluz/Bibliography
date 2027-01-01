@@ -61,6 +61,10 @@ const REGEX_RECURSOS_PROPRIOS =
 const REGEX_SECAO_FOMENTO =
   /\b(?:Agradecimentos?|Financiamento|Apoio\s+Financeiro|Fontes\s+de\s+Financiamento|Funding|Financial\s+Support|Acknowledgments?)\b/i;
 
+/** Declaração com o financiador por extenso, em qualquer país: "This study was funded by ..." */
+const REGEX_FINANCIADO_POR =
+  /\b(?:(?:funded|(?:financially\s+)?supported)\s+by\s+(?:the|an?|grants?)\b|funding\s+(?:was\s+provided|from)|financiad[oa]\s+pel[oa]|apoio\s+financeiro\s+d[aeo])/i;
+
 /**
  * Audita a declaração de fomento e conformidade das bolsas no manuscrito
  */
@@ -131,7 +135,16 @@ function auditarFomentoEAfiliacoes(paragrafos = [], meta = {}) {
     REGEX_RECURSOS_PROPRIOS.test(textoAgradecimentos) ||
     paragrafos.some((p) => REGEX_RECURSOS_PROPRIOS.test(typeof p === 'string' ? p : p.texto || ''));
 
-  if (!encontrouMencaoAgencia && !declarouRecursosProprios && paragrafos.length > 10) {
+  const declarouFinanciador = paragrafos.some((p) =>
+    REGEX_FINANCIADO_POR.test(typeof p === 'string' ? p : p.texto || '')
+  );
+
+  if (
+    !encontrouMencaoAgencia &&
+    !declarouFinanciador &&
+    !declarouRecursosProprios &&
+    paragrafos.length > 10
+  ) {
     alertasFomento.push({
       tipo: 'ausencia_declaracao_fomento',
       gravidade: 'moderada',

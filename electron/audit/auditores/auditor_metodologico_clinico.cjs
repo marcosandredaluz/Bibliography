@@ -44,7 +44,7 @@ function identificarDesenhoEstudo(texto) {
     };
   }
   if (
-    /(?:trata-se\s+de\s+(?:um\s+)?ensaio\s+cl[íi]nico|este\s+(?:estudo\s+[ée]\s+um\s+)?ensaio\s+cl[íi]nico|presente\s+ensaio\s+cl[íi]nico|realizou-se\s+(?:um\s+)?ensaio\s+cl[íi]nico|randomized\s+controlled\s+trial|ensaio\s+cl[íi]nico\s+randomizado\s+(?:duplo|triplo)[- ]cego)/i.test(
+    /(?:trata-se\s+de\s+(?:um\s+)?ensaio\s+cl[íi]nico|este\s+(?:estudo\s+[ée]\s+um\s+)?ensaio\s+cl[íi]nico|presente\s+ensaio\s+cl[íi]nico|realizou-se\s+(?:um\s+)?ensaio\s+cl[íi]nico|(?:this|our|present)\s+(?:[\w-]+\s+){0,4}randomi[sz]ed\s+(?:controlled|clinical)\s+trial|we\s+(?:conducted|performed|carried\s+out)\s+an?\s+(?:[\w-]+[\s,]+){0,5}randomi[sz]ed\s+(?:controlled|clinical)\s+trial|(?:patients|participants|subjects)\s+were\s+random(?:ly\s+(?:assigned|allocated)|i[sz]ed)|ensaio\s+cl[íi]nico\s+randomizado\s+(?:duplo|triplo)[- ]cego)/i.test(
       texto
     )
   ) {

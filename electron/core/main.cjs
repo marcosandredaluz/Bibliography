@@ -41,6 +41,7 @@ const oaBiblioteca = require('../search/oa_library_update.cjs');
 const auditor = require('../audit/auditores/auditor.cjs');
 const semanticOnnx = require('../search/semantic_onnx.cjs');
 const pythonBridge = require('./pythonBridge.cjs');
+const { lerManuscritoPdf } = require('./texto_pdf.cjs');
 const { injetarComentariosNoDocx } = require('../word/docx_comentarios_injector.cjs');
 const { gerarHtmlLaudoPericial } = require('../utils/laudo_pericial_generator.cjs');
 const {
@@ -975,12 +976,13 @@ function registrarIpc() {
       };
     }
     if (ext === '.pdf') {
-      return {
-        nome: path.basename(caminho),
-        caminho,
-        tipo: 'pdf',
-        bytes: await fs.promises.readFile(caminho),
-      };
+      const texto = await lerManuscritoPdf(await fs.promises.readFile(caminho));
+      if (texto.trim().length < 200) {
+        throw new Error(
+          'Este PDF não tem texto para ler (parece digitalizado). Use a versão .docx.'
+        );
+      }
+      return { nome: path.basename(caminho), caminho, tipo: 'pdf', texto };
     }
     return {
       nome: path.basename(caminho),
@@ -988,10 +990,6 @@ function registrarIpc() {
       tipo: 'txt',
       texto: await fs.promises.readFile(caminho, 'utf8'),
     };
-  });
-
-  h('audit:extrairLayoutPdf', async (caminhoPdf) => {
-    return await pythonBridge.extrairLayoutPdfComBackend(caminhoPdf);
   });
 
   h('audit:cancelar', async () => {

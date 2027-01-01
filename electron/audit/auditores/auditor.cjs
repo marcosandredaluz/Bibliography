@@ -673,6 +673,12 @@ function extrairAutorETituloDeReferencia(linha) {
   // Se for documento institucional com hierarquia de órgãos e código controlado,
   // localiza o bloco específico do título com o código
   let tituloFinal = tituloExtraido;
+  // Programa ou página: "Órgão. nome-em-minúsculas. URL: ..." — o endereço não é o título
+  const reEndereco = /(?:^|\s)(?:URL\s*:|https?:\/\/|Available (?:from|at)|Dispon[ií]vel em)/i;
+  if (tituloFinal.search(reEndereco) === 0) {
+    const antes = semNum.slice(0, semNum.search(reEndereco)).trim().replace(/\.$/, '');
+    tituloFinal = antes.split(/\.\s+/).pop().trim() || tituloFinal;
+  }
   if (codigoControlado && semNum.includes(codigoControlado)) {
     const partesPonto = semNum.split(/\.\s+/);
     const parteComCodigo = partesPonto.find((p) => p.includes(codigoControlado));
@@ -956,6 +962,21 @@ function ehTituloSecao(texto) {
 function ehInicioSecaoPosReferencias(texto) {
   const s = String(texto || '').trim();
   if (!s) return false;
+  // Fim de artigo de revista: abreviaturas, dados editoriais e "como citar" não são referências
+  if (
+    /^(?:(?:list of )?abbreviations|(?:lista de )?(?:abreviaturas|siglas)(?: e siglas)?|acknowledge?ments?|author(?:s['’]|['’]s)? contributions?|(?:conflicts?|declarations?) of (?:competing )?interests?|competing interests|supplementary (?:material|information|data)|publisher['’]s note|additional information|multimedia appendix(?: \d+)?)\s*:?$/i.test(
+      s
+    ) ||
+    // "Abstract" e "Resumen" repetidos no fim, como nas revistas da SciELO
+    /^(?:abstract|resumen|resumo|appendix|appendices|publisher['’]s note)(?:\s+\p{L}|$)/iu.test(
+      s
+    ) ||
+    /^(?:edited by [A-Z]|(?:please )?cite (?:this article )?as\s*:|como citar\s*:?|©\s*\p{Lu})/iu.test(
+      s
+    )
+  ) {
+    return true;
+  }
   // Títulos explícitos de seções pós-referências (ex.: "NOTA PARA A ORIENTAÇÃO", "ANEXO A", "APÊNDICE", etc.)
   if (
     /^(?:\d+(?:\.\d+)*\.?\s*)?(?:notas?\s+para\s+a?\s*orienta[cç][aã]o|notas?\s+ao\s+orientador|anexos?|ap[eê]ndices?|gloss[aá]rio|agradecimentos?|ficha\s+catalogr[aá]fica|termo\s+de\s+consentimento|carta\s+de\s+anu[eê]ncia|declara[cç][aã]o)\b/i.test(
@@ -1125,6 +1146,24 @@ function ehLinhaReferenciaValida(linha) {
     RE_INICIO_AUTOR_APA.test(s) ||
     RE_AUTOR_UNICO_VANCOUVER.test(s);
   return comecaComAutor;
+}
+
+/**
+ * Lista numerada em sequência (1, 2, 3...): só o próximo número abre entrada. Sem isso, a linha de
+ * continuação que começa por um coautor ("Freedman ND, et al.") vira uma referência que não existe.
+ */
+function iniciosDaListaNumerada(linhas) {
+  const inicios = new Set();
+  let ultimo = 0;
+  linhas.forEach((l, i) => {
+    const m = l.match(/^(?:\[(\d{1,3})\]|(\d{1,3})\.|(\d{1,3})(?=\s+\p{Lu}))\s*(?=\S)/u);
+    const n = m ? Number(m[1] || m[2] || m[3]) : 0;
+    if (n > ultimo && n <= ultimo + (ultimo ? 3 : 1)) {
+      inicios.add(i);
+      ultimo = n;
+    }
+  });
+  return inicios.size >= 5 && inicios.has(0) ? inicios : null;
 }
 
 function dividirCorpoEReferencias(textoCompleto) {
@@ -1338,8 +1377,22 @@ function dividirCorpoEReferencias(textoCompleto) {
     /[.)\]/\w]$/.test(bufferRef.trim()) &&
     (/\b(?:19|20)\d\d[a-z]?\b/.test(l) || l.search(RE_SEM_DATA) >= 0 || /https?:\/\//.test(l)) &&
     !/^(?:dispon[ií]vel|available|acess|accessed|doi\b|https?:|v\.|n\.|p\.)/i.test(l);
-  for (const l of fatiaRef) {
-    if (ehInicioNovaReferencia(l, bufferRef) || ehEntradaMinoritaria(l)) {
+  const inicioNumerado = iniciosDaListaNumerada(fatiaRef);
+  const ultimoInicio = inicioNumerado ? Math.max(...inicioNumerado) : -1;
+  for (const [i, linha] of fatiaRef.entries()) {
+    // Tabelas e figuras impressas depois da última entrada não fazem parte dela
+    if (
+      inicioNumerado &&
+      i > ultimoInicio &&
+      /^(?:table|tabela|figure|figura|quadro)\s+\d+\b/i.test(linha)
+    )
+      break;
+    // "12 Silva AB" passa a "12. Silva AB", a forma que o restante da auditoria lê
+    const l = inicioNumerado?.has(i) ? linha.replace(/^(\d{1,3})(?=\s)/, '$1.') : linha;
+    const abreEntrada = inicioNumerado
+      ? inicioNumerado.has(i)
+      : ehInicioNovaReferencia(l, bufferRef) || ehEntradaMinoritaria(l);
+    if (abreEntrada) {
       if (bufferRef.trim()) {
         linhasReferenciasBrutas.push(bufferRef.trim());
       }
@@ -1562,14 +1615,22 @@ function resolverRefPareadaPorCoautores(infoAutor, anoCompleto, anoBase, refsFin
   return candidatos[0].ref;
 }
 
-function separarCitacoesSobrescritasColadasPdf(texto, totalRefsNumeradas = 0, maxNumRef = 0) {
+function separarCitacoesSobrescritasColadasPdf(
+  texto,
+  totalRefsNumeradas = 0,
+  maxNumRef = 0,
+  jaNoColchete = null
+) {
   if (!texto || totalRefsNumeradas < 3 || maxNumRef <= 0) return texto;
   const validarListaNums = (bruto) => {
     const nums = String(bruto || '')
       .split(/[,–—-]/)
       .map((n) => parseInt(n.trim(), 10))
       .filter((n) => Number.isFinite(n));
-    return nums.length > 0 && nums.every((n) => n >= 1 && n <= maxNumRef && n < 1900);
+    return (
+      nums.length > 0 &&
+      nums.every((n) => n >= 1 && n <= maxNumRef && n < 1900 && !jaNoColchete?.has(n))
+    );
   };
 
   let out = String(texto);
@@ -1766,6 +1827,21 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
       /^\s+[A-Za-zÀ-ÿ]/.test(texto.slice(fim))
     );
   };
+  // Um artigo usa um só jeito de chamar as referências. Se são colchetes digitados, o número colado
+  // numa palavra é outra coisa: "HL7", "Q1", "C50", ou a filiação dos autores.
+  const textos = paragrafos.map((p) => (typeof p === 'string' ? p : p.texto || ''));
+  const noColchete = new Set();
+  for (const x of textos.join('\n').matchAll(/[^\s\d]\s\[(\d{1,3}(?:\s*[,;–—-]\s*\d{1,3})*)\]/g))
+    expandirIntervalosNumericosVancouver(x[1], maxRefNumerada).forEach((n) => noColchete.add(n));
+  const usaColchetes =
+    refsPorNumero.size > 0 && noColchete.size >= Math.max(3, refsPorNumero.size * 0.5);
+  // Antes do resumo vêm título, autores e filiações: os números ali não são citações
+  const reAbertura =
+    /^(?:abstract|resumo|resumen|summary|introduction|introdu[cç][aã]o|background)\b/i;
+  const fimDaCapa = paragrafos
+    .slice(0, Math.max(12, Math.ceil(paragrafos.length * 0.2)))
+    .findIndex((p, i) => reAbertura.test(textos[i]) || reAbertura.test(p?.secao || ''));
+
   let semVirgulaPareadas = 0;
   let numericaEntreParenteses = false;
   if (refsPorNumero.size >= 3 && refsPorNumero.size >= refsFinais.length * 0.6) {
@@ -1827,7 +1903,12 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
     const parBase = normalizarSuperscriptUnicodeParaColchetes(objPar.texto, {
       ehCelulaTabela: Boolean(objPar.ehCelulaTabela),
     });
-    const par = separarCitacoesSobrescritasColadasPdf(parBase, refsPorNumero.size, maxRefNumerada);
+    const par = separarCitacoesSobrescritasColadasPdf(
+      parBase,
+      refsPorNumero.size,
+      maxRefNumerada,
+      usaColchetes ? noColchete : null
+    );
 
     const frases = dividirEmFrasesSemQuebrarAbreviaturas(par);
     for (let idxFrase = 0; idxFrase < frases.length; idxFrase++) {
@@ -2200,6 +2281,17 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
           ) {
             continue;
           }
+          // Quem usa [n] pode ter um trecho com número colado ("meta-análise41"): só vale depois
+          // de palavra em minúsculas e para referência que não aparece entre colchetes
+          if (
+            usaColchetes &&
+            (!/[a-zà-ÿ]{3}[)]?[.,;:]?$/.test(frase.slice(0, m.index)) ||
+              expandirIntervalosNumericosVancouver(m[1], maxRefNumerada).some(
+                (n) => noColchete.has(n) || !refsPorNumero.has(n)
+              ))
+          ) {
+            continue;
+          }
           // Evita capturar dígitos dentro de URLs/DOIs ou já dentro de colchetes
           const contextoAntes = frase.slice(Math.max(0, m.index - 40), m.index);
           if (/https?:\/\/\S*$|10\.\d{4,9}\/\S*$|\[[^\]]*$/.test(contextoAntes)) {
@@ -2209,6 +2301,7 @@ function extrairCitacoesDoCorpo(paragrafos, refsFinais = []) {
         }
       }
 
+      if (idxPar < fimDaCapa) expressoesNumericas.length = 0;
       for (const itemNum of expressoesNumericas) {
         const nums = expandirIntervalosNumericosVancouver(
           itemNum.expr,
@@ -2527,6 +2620,15 @@ const pdfsDeOutras = (biblioteca, id) =>
       .map((r) => r.pdf.toLowerCase())
   );
 
+/** O próprio trabalho pode estar na biblioteca (artigo já publicado): não é fonte copiada. */
+function semOProprioManuscrito(corpus, texto) {
+  const abertura = normalizarChave(String(texto || '').slice(0, 1500));
+  return corpus.filter((a) => {
+    const titulo = normalizarChave(a.titulo || '');
+    return titulo.length < 30 || !abertura.includes(titulo);
+  });
+}
+
 async function auditarManuscrito({
   texto,
   biblioteca: bibliotecaOriginal,
@@ -2831,7 +2933,7 @@ async function auditarManuscrito({
 
     const alertasPlagioDiff = await analisarPlagioComDiffMatchPatch(
       paragrafosCorpo,
-      corpusArtigosFast
+      semOProprioManuscrito(corpusArtigosFast, texto)
     );
 
     if (typeof onProgresso === 'function') {
@@ -2947,6 +3049,10 @@ async function auditarManuscrito({
                 titBibNorm.includes(titDocNorm.slice(0, 14)) ||
                 titDocNorm.includes(titBibNorm.slice(0, 14));
             }
+          }
+          // Título curto ("Helm", "obds-to-fhir") não tem palavras para comparar: precisa ser o mesmo
+          if (titBibNorm && titDocNorm && Math.min(titBibNorm.length, titDocNorm.length) < 15) {
+            tituloCompativel = titBibNorm.includes(titDocNorm) || titDocNorm.includes(titBibNorm);
           }
           if (tituloCompativel && institucionalCompativel(r, refDoc)) {
             refBibInMem = r;
@@ -3679,12 +3785,21 @@ async function auditarManuscrito({
 
       const tagsConjunto = new Set(refBib.tags || []);
       tagsConjunto.add('Auditado');
-      tagsConjunto.add('Conforme');
+      // "Conforme" só para a obra confirmada nas bases, sem divergência; as demais pedem conferência
+      const conforme =
+        statusAutenticidade === 'autenticada' &&
+        !divergenciaMetadados &&
+        !refBib.retratado &&
+        !refDoc.retratado &&
+        !pdfContaminado;
+      tagsConjunto.delete(conforme ? 'Conferir' : 'Conforme');
+      tagsConjunto.add(conforme ? 'Conforme' : 'Conferir');
       if (grupo) tagsConjunto.add('CitadoNoWord');
 
       refBib = await biblioteca.atualizar(refBib.id, {
         status: grupo ? 'citada' : refBib.status || 'consultada',
         tags: Array.from(tagsConjunto),
+        auditoria: { conforme, status: statusAutenticidade, em: new Date().toISOString() },
       });
 
       const grifosAtuais = await biblioteca.lerGrifos(refBib.id);
@@ -4331,7 +4446,10 @@ async function auditarManuscrito({
     });
   }
   await new Promise((resolve) => setImmediate(resolve));
-  const alertasPlagio = await analisarPlagioComDiffMatchPatch(paragrafosCorpo, corpusArtigos);
+  const alertasPlagio = await analisarPlagioComDiffMatchPatch(
+    paragrafosCorpo,
+    semOProprioManuscrito(corpusArtigos, texto)
+  );
 
   // ---------- 7b. Auditoria Matemática Forense de Resultados Estatísticos (Statcheck) ----------
   const auditoriaEstatistica = auditarEstatisticaDoManuscrito(paragrafosCorpo);

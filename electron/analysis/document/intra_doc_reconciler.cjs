@@ -52,6 +52,8 @@ const SIGLAS_UNIVERSAIS = new Set([
   'OPAS',
   'PAHO',
   'COVID',
+  'COVID-19',
+  'KEYWORDS',
   'SARS',
   'MERS',
   'HIV',

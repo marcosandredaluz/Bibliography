@@ -46,23 +46,41 @@ def detectar_colunas_por_palavras(
     words: list[dict[str, Any]],
     largura_pagina: float,
 ) -> tuple[int, list[float]]:
-    """Detecta layout de 1 ou 2 colunas por ausência de palavras cruzando a calha central."""
+    """Detecta 1 ou 2 colunas: há duas quando as linhas têm um vão largo no mesmo ponto central.
+
+    Contar só palavras que cruzam o centro não serve: numa página de coluna única quase nenhuma
+    palavra é larga o bastante, e cada linha acabava cortada ao meio.
+    """
     if not words or largura_pagina <= 0:
         return 1, [0.0, max(float(largura_pagina), 1.0)]
 
-    centro_min = largura_pagina * 0.44
-    centro_max = largura_pagina * 0.56
-    cruzando_centro = [
-        w
-        for w in words
-        if w["x0"] < centro_min and w["x1"] > centro_max and len(str(w.get("text", ""))) > 3
-    ]
-    esquerdas = [w for w in words if w["x1"] <= largura_pagina * 0.49]
-    direitas = [w for w in words if w["x0"] >= largura_pagina * 0.51]
+    linhas: dict[int, list[tuple[float, float]]] = {}
+    for w in words:
+        linhas.setdefault(round(float(w["top"]) / 4.0), []).append((float(w["x0"]), float(w["x1"])))
 
-    limite_cruzamento = max(3, int(len(words) * 0.03))
-    if len(esquerdas) >= 20 and len(direitas) >= 20 and len(cruzando_centro) <= limite_cruzamento:
-        return 2, [0.0, largura_pagina * 0.5, float(largura_pagina)]
+    vao_minimo = max(8.0, largura_pagina * 0.014)
+    melhor: tuple[int, float] | None = None
+    # Do centro para fora: no empate, fica o corte mais central
+    for passo in range(0, 9):
+        for sinal in (1, -1):
+            x = largura_pagina * (0.5 + sinal * passo * 0.01)
+            com_vao = 0
+            dos_dois_lados = 0
+            for spans in linhas.values():
+                fim_esquerda = max((b for a, b in spans if (a + b) / 2 < x), default=None)
+                inicio_direita = min((a for a, b in spans if (a + b) / 2 >= x), default=None)
+                if fim_esquerda is None or inicio_direita is None:
+                    continue
+                dos_dois_lados += 1
+                if fim_esquerda <= x <= inicio_direita and (
+                    inicio_direita - fim_esquerda >= vao_minimo
+                ):
+                    com_vao += 1
+            if com_vao >= 10 and com_vao >= dos_dois_lados * 0.6:
+                if melhor is None or com_vao > melhor[0]:
+                    melhor = (com_vao, x)
+    if melhor is not None:
+        return 2, [0.0, melhor[1], float(largura_pagina)]
     return 1, [0.0, float(largura_pagina)]
 
 

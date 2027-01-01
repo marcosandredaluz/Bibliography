@@ -53,6 +53,11 @@ const NIVEIS_EVIDENCIA = [
   { id: 'diretriz', nome: 'Diretriz clínica / consenso', nomeEn: 'Clinical guideline / consensus' },
 ];
 
+const nomeDoNivel = (id, tr) => {
+  const n = NIVEIS_EVIDENCIA.find((x) => x.id === id) || NIVEIS_EVIDENCIA[0];
+  return tr(n.nome, n.nomeEn);
+};
+
 export default function ReferenceDetail({
   refItem,
   estilo,
@@ -908,7 +913,7 @@ export default function ReferenceDetail({
                       {tr('Nota', 'Rating')}{' '}
                       {insights.notaRevista != null ? `${insights.notaRevista}/10` : '—'}
                       {insights.quartil && insights.quartil !== '—'
-                        ? tr(' · {0} (Qualis {1})', ' · {0} (Qualis {1})', [
+                        ? tr(' · {0} (Qualis {1}) estimado', ' · {0} (Qualis {1}) estimated', [
                             insights.quartil,
                             insights.qualisEstimado,
                           ])
@@ -967,7 +972,7 @@ export default function ReferenceDetail({
                     {insights.percentil != null && (
                       <span className="chip-metrica-qualidade">
                         {tr('🔝 Top', '🔝 Top')}{' '}
-                        <strong>{Math.max(1, 100 - insights.percentil)}%</strong>{' '}
+                        <strong>{Math.max(1, Math.round((1 - insights.percentil) * 100))}%</strong>{' '}
                         {tr('da área', 'of the field')}
                       </span>
                     )}
@@ -984,11 +989,11 @@ export default function ReferenceDetail({
                     </span>
                     <span className="pilula-nota-grande roxo">
                       {tr('NÍVEL', 'LEVEL')}{' '}
-                      {(refItem.nivelEvidencia || insights.nivelId || '4').toUpperCase()}
+                      {(refItem.nivelEvidencia ?? insights.nivelId ?? '').toUpperCase() || '—'}
                     </span>
                   </div>
                   <div className="card-score-principal">
-                    {insights.nivelNome || tr('Estudo científico', 'Scientific study')}
+                    {nomeDoNivel(refItem.nivelEvidencia ?? insights.nivelId, tr)}
                   </div>
                 </div>
               </div>
@@ -1210,7 +1215,7 @@ export default function ReferenceDetail({
                       {tr('Nota', 'Rating')}{' '}
                       {insights.notaRevista != null ? `${insights.notaRevista}/10` : '—'}
                       {insights.quartil && insights.quartil !== '—'
-                        ? tr(' · {0} (Qualis {1})', ' · {0} (Qualis {1})', [
+                        ? tr(' · {0} (Qualis {1}) estimado', ' · {0} (Qualis {1}) estimated', [
                             insights.quartil,
                             insights.qualisEstimado,
                           ])
@@ -1270,7 +1275,7 @@ export default function ReferenceDetail({
                     {insights.percentil != null && (
                       <span className="chip-metrica-qualidade">
                         {tr('🔝 Top', '🔝 Top')}{' '}
-                        <strong>{Math.max(1, 100 - insights.percentil)}%</strong>{' '}
+                        <strong>{Math.max(1, Math.round((1 - insights.percentil) * 100))}%</strong>{' '}
                         {tr('da área', 'of the field')}
                       </span>
                     )}
@@ -1288,11 +1293,11 @@ export default function ReferenceDetail({
                     </span>
                     <span className="pilula-nota-grande roxo">
                       {tr('NÍVEL', 'LEVEL')}{' '}
-                      {(refItem.nivelEvidencia || insights.nivelId || '4').toUpperCase()}
+                      {(refItem.nivelEvidencia ?? insights.nivelId ?? '').toUpperCase() || '—'}
                     </span>
                   </div>
                   <div className="card-score-principal">
-                    {insights.nivelNome || tr('Estudo científico', 'Scientific study')}
+                    {nomeDoNivel(refItem.nivelEvidencia ?? insights.nivelId, tr)}
                   </div>
                 </div>
               </div>
