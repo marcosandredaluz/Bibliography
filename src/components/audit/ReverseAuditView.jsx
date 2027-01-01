@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import * as pdfjs from 'pdfjs-dist';
 import { Icone, useAviso } from '../ui.jsx';
 import { normalizar } from '../../lib/parsers/csl.js';
+import { detectarIdioma } from '../../lib/idioma.js';
 import { useI18n } from '../../i18n.jsx';
 import AuditResolutionModal, {
   AcoesResolucaoAlerta,
@@ -328,7 +329,30 @@ async function extrairPaginasPdf(bytes) {
   }
 }
 
-function localizarOcorrenciaNoPdf(ocorrencia, paginas) {
+const NOMES_IDIOMA = {
+  pt: 'português',
+  en: 'inglês',
+  de: 'alemão',
+  es: 'espanhol',
+  fr: 'francês',
+  it: 'italiano',
+};
+
+/** Por que a falta dos termos não prova nada: o arquivo está em outra língua ou é só uma página. */
+function motivoSemComparacao(frase, paginas, fonteCinza) {
+  const doPdf = detectarIdioma(paginas.map((p) => p.bruto).join(' '));
+  const daFrase = detectarIdioma(frase);
+  const comparaveis = ['pt', 'en'].includes(doPdf) && ['pt', 'en'].includes(daFrase);
+  if (doPdf && daFrase && doPdf !== daFrase && !comparaveis) {
+    return `O PDF está em ${NOMES_IDIOMA[doPdf]}: a comparação automática de termos não se aplica. Confira manualmente.`;
+  }
+  if (fonteCinza) {
+    return 'Página da internet: o texto salvo não traz os termos da frase. Confira no site, se necessário.';
+  }
+  return '';
+}
+
+function localizarOcorrenciaNoPdf(ocorrencia, paginas, { fonteCinza = false } = {}) {
   if (!paginas || paginas.length === 0) {
     return {
       status: 'sem_paginas',
@@ -432,6 +456,12 @@ function localizarOcorrenciaNoPdf(ocorrencia, paginas) {
 
   const pct = melhorPct;
   if (!melhorPag || maiorScorePag === 0 || (radicais.length >= 4 && pct < 22)) {
+    const motivo = ocorrencia.trechoDireto
+      ? ''
+      : motivoSemComparacao(ocorrencia.fraseContexto, paginas, fonteCinza);
+    if (motivo) {
+      return { status: 'indefinido', paginaPdf: null, compatibilidade: 0, mensagem: motivo };
+    }
     return {
       status: 'nao_encontrado',
       paginaPdf: null,
@@ -1334,7 +1364,9 @@ export default function ReverseAuditView({
         const grifosAtuais = await window.api.bib.lerGrifos(refId);
         const novosGrifos = [...grifosAtuais];
         verificacoes = itemAudit.ocorrenciasNoTexto.map((oc) => {
-          const ver = localizarOcorrenciaNoPdf(oc, paginas);
+          const ver = localizarOcorrenciaNoPdf(oc, paginas, {
+            fonteCinza: itemAudit.statusAutenticidade === 'fonte_cinza',
+          });
           if (ver.paginaPdf) {
             const locWord = `Parágrafo §${oc.numParagrafo || '?'} · Linha ${oc.numLinha || '?'}${oc.secao ? ` (${oc.secao})` : ''}`;
             const trechoSalvar = ver.trechoPdf || oc.trechoDireto || oc.fraseContexto;
@@ -1759,7 +1791,9 @@ export default function ReverseAuditView({
                   mensagem: `Confirmado pelo "Trecho Citado" salvo na biblioteca (pág. ${oc.paginaConfirmadaPorGrifo}).`,
                 };
               }
-              const ver = localizarOcorrenciaNoPdf(oc, paginas);
+              const ver = localizarOcorrenciaNoPdf(oc, paginas, {
+                fonteCinza: item.statusAutenticidade === 'fonte_cinza',
+              });
 
               // Detecção de citação direta entre aspas não localizada no PDF
               if (oc.trechoDireto && !ver.paginaPdf) {
@@ -2893,7 +2927,7 @@ export default function ReverseAuditView({
                   ? '#dc2626'
                   : v.status === 'divergencia_pagina'
                     ? '#d97706'
-                    : v.status === 'scan_sem_texto_ocr'
+                    : ['scan_sem_texto_ocr', 'indefinido'].includes(v.status)
                       ? '#64748b'
                       : v.status === 'resumo'
                         ? '#2563eb'

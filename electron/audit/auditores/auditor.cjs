@@ -94,6 +94,7 @@ const {
   institucionalCompativel,
   arquivoConfirmaObra,
 } = require('../engines/mesma_obra.cjs');
+const { comDadosOficiais, comTituloDaReferencia } = require('../engines/metadados_oficiais.cjs');
 const { limparTextoFonteParaBusca } = require('../engines/texto_fonte.cjs');
 
 const { carregarRegras, limiarML } = require('../../rules/regras_loader.cjs');
@@ -365,6 +366,32 @@ function lerAutoresEDataIniciais(linha) {
   if (/\.\s*[A-Za-zÀ-ÿ]{2,}/.test(miolo) && !/\((?:orgs?|eds?|coords?)\.\)/i.test(miolo))
     return null;
   return { autores, ano: m[2].toLowerCase() };
+}
+
+const RE_ENTIDADE =
+  /(?<!\p{L})(?:AG|GmbH|Inc|Ltda?|LLC|S\.A|Corp(?:oration)?|Company|Foundation|Consortium|Initiative|Society|Association|Organi[sz]ation|Agency|Ministry|Department|Cent(?:er|re)|Institut[eo]?|University|College|Council|Bundesministerium|Ministerium|Landesamt|Bundesamt|Zentrum|Staatskanzlei|Universit[äa]t\p{Ll}*|Gesellschaft|Minist[ée]rio|Secretaria|Funda[çc][ãa]o|Universidade|Centro|Ag[êe]ncia|Conselho|Associa[çc][ãa]o|Sociedade|Prefeitura|Governo)(?!\p{L})/iu;
+
+/**
+ * "A. B. URL: ..." serve para "Órgão. Página" e para "Página. Órgão": decide qual das duas é a
+ * entidade. Devolve o título, ou null quando não dá para saber.
+ */
+function tituloDePaginaWeb(semNum) {
+  const fim = semNum.search(/(?:^|\s)(?:URL\s*:|https?:\/\/|Available (?:from|at))/i);
+  if (fim <= 0) return null;
+  const partes = semNum
+    .slice(0, fim)
+    .trim()
+    .replace(/\.$/, '')
+    .split(/\.\s+/)
+    .filter((p) => !/^\(?(?:19|20)\d\d\)?$/.test(p.trim()));
+  if (partes.length !== 2) return null;
+  const [a, b] = partes.map((p) => p.trim());
+  if (RE_ENTIDADE.test(a)) return b;
+  if (RE_ENTIDADE.test(b)) return a;
+  const primeira = a.split(/\s+/)[0].toLowerCase();
+  const repeteNome = primeira.length >= 4 && b.toLowerCase().split(/\s+/).includes(primeira);
+  const ehSigla = /^[A-ZÀ-Ú0-9-]{2,12}$/.test(b) && /\s/.test(a);
+  return repeteNome || ehSigla ? a : null;
 }
 
 function extrairAutorETituloDeReferencia(linha) {
@@ -679,6 +706,8 @@ function extrairAutorETituloDeReferencia(linha) {
     const antes = semNum.slice(0, semNum.search(reEndereco)).trim().replace(/\.$/, '');
     tituloFinal = antes.split(/\.\s+/).pop().trim() || tituloFinal;
   }
+  if (!ehPessoalVancouver && !mEtAlVancouver && !mFimAutoresPessoais && !mFimAutoresVancouver)
+    tituloFinal = tituloDePaginaWeb(semNum) || tituloFinal;
   if (codigoControlado && semNum.includes(codigoControlado)) {
     const partesPonto = semNum.split(/\.\s+/);
     const parteComCodigo = partesPonto.find((p) => p.includes(codigoControlado));
@@ -790,6 +819,7 @@ function compararCamposDoiOficial(refDoc, csl) {
     const y = objData?.['date-parts']?.[0]?.[0];
     if (y && /^\d{4}$/.test(String(y))) anosOficiaisValidos.add(String(y));
   };
+  for (const ano of csl._anos || []) anosOficiaisValidos.add(ano);
   registrarAno(csl.issued);
   registrarAno(csl['published-print']);
   registrarAno(csl['published-online']);
@@ -923,6 +953,10 @@ function classificarNaturezaReferencia(linha, doi, metadadoCslEmbutido = null) {
 }
 
 // ---------- 3. Delimitação de Corpo do Texto, Seção de Referências e Pós-Referências ----------
+/** Partes finais do artigo: o nome fica no texto, porque outras conferências procuram por ele. */
+const RE_SECAO_FINAL =
+  /^(?:acknowledge?ments?|funding|data availability(?: statement)?|(?:authors?['’]?s?['’]? )?contributions?|conflicts? of interests?|competing interests|ethical considerations)\s*:?$/i;
+
 function ehTituloSecao(texto) {
   const s = String(texto || '').trim();
   // Título numerado em subnível pode ser longo: "3.2 O câncer de mama, a perda de seguimento e..."
@@ -941,7 +975,7 @@ function ehTituloSecao(texto) {
   if (/[÷×=]/.test(s) || /\s{3,}/.test(s)) return false;
   if (/^\d{1,4}$/.test(s)) return false;
   if (
-    /^(?:\d+(?:\.\d+)*\.?\s+)?(?:introdu[cç][aã]o|objetivos?(?:\s+geral|\s+espec[ií]ficos)?|metodologia|percurso\s+metodol[oó]gico|materiais?\s+e\s+m[eé]todos?|m[eé]todos?|resultados?(?:\s+esperados|\s+e\s+discuss[aã]o)?|discuss[aã]o|conclus[aã]o|conclus[oõ]es|considera[cç][oõ]es\s+finais|revis[aã]o\s+de\s+literatura|referencial\s+te[oó]rico|fundamenta[cç][aã]o\s+te[oó]rica|cronograma|or[cç]amento|viabilidade(?:\s+e\s+riscos)?|background|introduction|methods|results|discussion|conclusion)(?:\s*:)?$/i.test(
+    /^(?:\d+(?:\.\d+)*\.?\s+)?(?:introdu[cç][aã]o|objetivos?(?:\s+geral|\s+espec[ií]ficos)?|metodologia|percurso\s+metodol[oó]gico|materiais?\s+e\s+m[eé]todos?|m[eé]todos?|resultados?(?:\s+esperados|\s+e\s+discuss[aã]o)?|discuss[aã]o|conclus[aã]o|conclus[oõ]es|considera[cç][oõ]es\s+finais|revis[aã]o\s+de\s+literatura|referencial\s+te[oó]rico|fundamenta[cç][aã]o\s+te[oó]rica|cronograma|or[cç]amento|viabilidade(?:\s+e\s+riscos)?|background|introduction|(?:(?:materials?|patients|subjects|participants) and )?methods?|methodology|results(?: and discussion)?|discussion(?: and conclusions?)?|conclusions?|limitations)(?:\s*:)?$/i.test(
       s
     )
   ) {
@@ -962,11 +996,18 @@ function ehTituloSecao(texto) {
 function ehInicioSecaoPosReferencias(texto) {
   const s = String(texto || '').trim();
   if (!s) return false;
+  return ehFimDeArtigoDeRevista(s) || ehInicioAnexoOuNota(s);
+}
+
+/** Abreviaturas, dados editoriais e "como citar", que a revista imprime depois das referências. */
+function ehFimDeArtigoDeRevista(s) {
   // Fim de artigo de revista: abreviaturas, dados editoriais e "como citar" não são referências
   if (
     /^(?:(?:list of )?abbreviations|(?:lista de )?(?:abreviaturas|siglas)(?: e siglas)?|acknowledge?ments?|author(?:s['’]|['’]s)? contributions?|(?:conflicts?|declarations?) of (?:competing )?interests?|competing interests|supplementary (?:material|information|data)|publisher['’]s note|additional information|multimedia appendix(?: \d+)?)\s*:?$/i.test(
       s
     ) ||
+    // Lista na mesma linha do título: "Abbreviations FHIR: Fast Healthcare..."
+    /^(?:list of )?abbreviations:?\s+\p{L}[\p{L}\d-]{1,14}\s*[:,–—-]\s/iu.test(s) ||
     // "Abstract" e "Resumen" repetidos no fim, como nas revistas da SciELO
     /^(?:abstract|resumen|resumo|appendix|appendices|publisher['’]s note)(?:\s+\p{L}|$)/iu.test(
       s
@@ -977,6 +1018,10 @@ function ehInicioSecaoPosReferencias(texto) {
   ) {
     return true;
   }
+  return false;
+}
+
+function ehInicioAnexoOuNota(s) {
   // Títulos explícitos de seções pós-referências (ex.: "NOTA PARA A ORIENTAÇÃO", "ANEXO A", "APÊNDICE", etc.)
   if (
     /^(?:\d+(?:\.\d+)*\.?\s*)?(?:notas?\s+para\s+a?\s*orienta[cç][aã]o|notas?\s+ao\s+orientador|anexos?|ap[eê]ndices?|gloss[aá]rio|agradecimentos?|ficha\s+catalogr[aá]fica|termo\s+de\s+consentimento|carta\s+de\s+anu[eê]ncia|declara[cç][aã]o)\b/i.test(
@@ -1243,7 +1288,7 @@ function dividirCorpoEReferencias(textoCompleto) {
       !ehInicioOuMeioCelula &&
       !ehFimDeCelula &&
       !bufferEhCelulaTabela &&
-      ehTituloSecao(textoLimpo)
+      (ehTituloSecao(textoLimpo) || RE_SECAO_FINAL.test(textoLimpo))
     ) {
       if (bufferPar.trim()) {
         contadorParagrafo++;
@@ -1260,6 +1305,10 @@ function dividirCorpoEReferencias(textoCompleto) {
       secaoAtual = textoLimpo;
       contadorParagrafoCap1 = 0;
       celulaAnteriorTerminou = false;
+      if (RE_SECAO_FINAL.test(textoLimpo)) {
+        bufferPar = textoLimpo;
+        linhaInicioPar = item.numLinha;
+      }
       continue;
     }
 
@@ -1346,6 +1395,7 @@ function dividirCorpoEReferencias(textoCompleto) {
   const fatiaRef = [];
   const linhasPosReferencias = [];
   let entrouPosReferencias = false;
+  let ultimoNumero = 0;
 
   for (const item of fatiaAposCabecalhoRef) {
     const textoLimpo = item.texto.replace(/[\uE002\uE003]/g, '').trim();
@@ -1353,6 +1403,11 @@ function dividirCorpoEReferencias(textoCompleto) {
     if (!entrouPosReferencias && ehInicioSecaoPosReferencias(textoLimpo)) {
       entrouPosReferencias = true;
     }
+    // Agradecimentos no pé da primeira coluna e a lista que segue na outra: a numeração continua
+    const numero = Number(textoLimpo.match(/^(\d{1,3})\.\s+\p{Lu}.{30,}/u)?.[1] || 0);
+    if (entrouPosReferencias && ultimoNumero >= 3 && numero === ultimoNumero + 1)
+      entrouPosReferencias = false;
+    if (!entrouPosReferencias && numero) ultimoNumero = numero;
     if (entrouPosReferencias) {
       linhasPosReferencias.push({ texto: textoLimpo, numLinha: item.numLinha });
     } else {
@@ -3620,7 +3675,10 @@ async function auditarManuscrito({
       });
     }
 
-    if (csl && !refBib && statusAutenticidade === 'autenticada') {
+    if (csl && !refBib && /^autenticada/.test(statusAutenticidade)) {
+      // Vale o ano do volume que a referência cita, quando é um dos oficiais
+      if ((csl._anos || []).includes(refDoc.anoBase))
+        csl = { ...csl, issued: { 'date-parts': [[Number(refDoc.anoBase)]] } };
       refBib =
         (csl.DOI && biblioteca.porDoi(csl.DOI)) ||
         (await biblioteca.criar({
@@ -3644,6 +3702,14 @@ async function auditarManuscrito({
         notas: `Referência extraída do Word:\n${refDoc.textoOriginal}`,
       });
     } else if (refBib && !ehFonteInexistenteOuFalsa) {
+      const mesmoDoi =
+        csl?.DOI && String(refBib.csl?.DOI || '').toLowerCase() === String(csl.DOI).toLowerCase();
+      const corrigido = mesmoDoi
+        ? comDadosOficiais(refBib.csl, csl, refDoc)
+        : comTituloDaReferencia(refBib.csl, refDoc);
+      if (corrigido !== refBib.csl) {
+        refBib = await biblioteca.atualizar(refBib.id, { csl: corrigido });
+      }
       const autores = corrigirNomesInvertidos(refBib.csl?.author);
       if (autores.some((a, n) => a !== refBib.csl.author[n])) {
         refBib = await biblioteca.atualizar(refBib.id, {
@@ -4639,7 +4705,7 @@ async function auditarManuscrito({
       /^(?:\d+(?:\.\d+)*\.?\s*)?(?:ap[eê]ndices?|anexos?|gloss[aá]rio)\b/i.test(primeiroTexto) ||
       /^(?:anexo|ap[eê]ndice)\s+[a-z0-9]/i.test(primeiroTexto);
 
-    if (!ehElementoPosTextualLegitimoNbr14724) {
+    if (!ehElementoPosTextualLegitimoNbr14724 && !ehFimDeArtigoDeRevista(primeiroTexto)) {
       alertasPrecisao.push({
         tipo: 'secao_pos_referencias',
         numParagrafo: linhasPosReferencias[0].numLinha,
@@ -4900,6 +4966,7 @@ async function auditarManuscrito({
     xmlDocument,
     textoCompleto: texto,
     paragrafosCorpo,
+    textoPosReferencias: linhasPosReferencias.map((l) => l.texto).join('\n'),
   });
   const alertasIntraDocumento = reconciliacaoIntra.alertas || [];
   for (const aid of alertasIntraDocumento) {

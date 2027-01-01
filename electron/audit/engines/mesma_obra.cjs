@@ -9,6 +9,8 @@ const chave = (s) =>
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '');
 
+const semNumero = (s) => String(s || '').replace(/^\s*(?:\[\d{1,3}\]|\d{1,3}\.)\s*/, '');
+
 const INSTITUCIONAL =
   /^(brasil|ministerio|instituto|secretaria|governo|agencia|organiza|world|american|healthlevel|curitiba|parana)/;
 const urlDe = (s) =>
@@ -52,7 +54,10 @@ function arquivoConfirmaObra(textoPdf, refDoc) {
 function encontrarMesmaObra(refs, refDoc) {
   const pmcid = String(refDoc.pmcid || '').replace(/\D/g, '');
   const titulo = chave(refDoc.tituloBuscado);
+  const entrada = chave(semNumero(refDoc.textoOriginal));
   const candidatas = [...refs].filter((r) => {
+    // Criada desta mesma referência numa auditoria anterior, ainda que o título tenha saído errado
+    if (entrada.length >= 30 && chave(semNumero(r.csl?.note)) === entrada) return true;
     if (!institucionalCompativel(r, refDoc)) return false;
     if (pmcid && String(r.csl?.PMCID || '').replace(/\D/g, '') === pmcid) return true;
     const ano = String(r.csl?.issued?.['date-parts']?.[0]?.[0] || '');
@@ -67,4 +72,11 @@ function encontrarMesmaObra(refs, refDoc) {
   return candidatas[0] || null;
 }
 
-module.exports = { encontrarMesmaObra, institucionalCompativel, arquivoConfirmaObra, atoDe };
+module.exports = {
+  chave,
+  semNumero,
+  encontrarMesmaObra,
+  institucionalCompativel,
+  arquivoConfirmaObra,
+  atoDe,
+};

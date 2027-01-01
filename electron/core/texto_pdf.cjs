@@ -11,6 +11,15 @@ const RE_TITULO_REFERENCIAS =
 const RE_FIM_DAS_REFERENCIAS =
   /^(?:abstract|resumen|resumo|appendix|appendices|(?:list of )?abbreviations|publisher\s?['’]\s?s note|edited by\s\p{Lu}|(?:please )?cite as:)(?=\s|$|:)/iu;
 
+const RE_MARCADOR = /^[•▪●◦■□‣⁃∙·]\s*(?=\S)/;
+
+/** O valor que cobre mais caracteres da linha: o marcador ou o número não decidem o tamanho dela. */
+function predominante(itens, campo) {
+  const peso = new Map();
+  for (const it of itens) peso.set(it[campo], (peso.get(it[campo]) || 0) + it.str.trim().length);
+  return [...peso].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
 function agruparItensEmLinhasVisuaisPdf(itens = [], alturaDominante = 11) {
   const buckets = [];
   // Os sobrescritos ficam mais altos na página: entram depois, na linha a que pertencem
@@ -43,11 +52,20 @@ function agruparItensEmLinhasVisuaisPdf(itens = [], alturaDominante = 11) {
           idx > 0 &&
           /^\d{1,3}(?:\s*[,;–—-]\s*\d{1,3})*$/.test(sTrim) &&
           !(linhaTexto.trimEnd().endsWith('Figura') || linhaTexto.trimEnd().endsWith('Tabela'));
-        const textoEmitir = sobrescritoInline ? `[${sTrim}]` : sTrim;
+        const textoEmitir = sobrescritoInline && !it.ehFiliacao ? `[${sTrim}]` : sTrim;
+        const anterior = b.itens[idx - 1];
 
         if (linhaTexto && prevXEnd !== null) {
           const gap = it.x - prevXEnd;
-          linhaTexto += sobrescritoInline ? ' ' : gap > Math.max(12, b.h * 1.4) ? '   ' : ' ';
+          // "f" + "ü" + "r": há PDF que entrega a letra acentuada à parte, encostada nas vizinhas
+          const encostado =
+            Math.abs(gap) < it.h * 0.08 && !/\s$/.test(anterior.str) && !/^\s/.test(it.str);
+          if (it.ehFiliacao && Math.abs(gap) < it.h) linhaTexto += '';
+          else if (sobrescritoInline) linhaTexto += ' ';
+          else if (gap > Math.max(12, b.h * 1.4)) linhaTexto += '   ';
+          else
+            linhaTexto +=
+              encostado && /\p{L}$/u.test(linhaTexto) && /^\p{L}/u.test(sTrim) ? '' : ' ';
         }
         linhaTexto += textoEmitir;
         prevXEnd = it.x + it.largura;
@@ -55,9 +73,14 @@ function agruparItensEmLinhasVisuaisPdf(itens = [], alturaDominante = 11) {
       return {
         y: b.y,
         x: b.itens[0]?.x ?? 0,
-        altura: b.h,
+        altura: predominante(b.itens, 'h'),
+        fonte: predominante(b.itens, 'fonte'),
+        umaFonte: new Set(b.itens.map((it) => it.fonte)).size === 1,
         // Número da lista e texto ficam afastados no PDF, mas são a mesma linha
-        texto: linhaTexto.trim().replace(/^(\[\d{1,3}\]|\d{1,3}\.)\s{2,}/, '$1 '),
+        texto: linhaTexto
+          .trim()
+          .replace(/^(\[\d{1,3}\]|\d{1,3}\.)\s{2,}/, '$1 ')
+          .replace(/^([•▪●◦■□‣⁃∙·])\s{2,}/, '$1 '),
       };
     })
     .filter((l) => l.texto);
@@ -183,7 +206,7 @@ function ordenarItensPorColunas(itens, larguraPag, alturaDominante) {
     esq = [];
     dir = [];
   };
-  for (const linha of linhas) {
+  const lados = linhas.map((linha) => {
     const doLadoDireito = linha.filter((it) => it.x >= corredor.x - 1).sort((a, b) => a.x - b.x);
     const doLadoEsquerdo = linha.filter((it) => it.x < corredor.x - 1);
     const fimEsquerdo = Math.max(...doLadoEsquerdo.map((it) => it.x + it.largura), 0);
@@ -194,6 +217,21 @@ function ordenarItensPorColunas(itens, larguraPag, alturaDominante) {
         doLadoEsquerdo.length > 0 &&
         corredor.comecos.every((c) => Math.abs(doLadoDireito[0].x - c) > 5) &&
         doLadoDireito[0].x - fimEsquerdo < alturaDominante * 0.8);
+    return { linha, doLadoDireito, doLadoEsquerdo, inteira };
+  });
+  lados.forEach((l, i) => {
+    // Título de uma parte em largura inteira: curto, mas vem depois das duas colunas, não da esquerda
+    const t = l.linha[0];
+    if (
+      lados[i + 1]?.inteira &&
+      !l.inteira &&
+      !l.doLadoDireito.length &&
+      t.h >= alturaDominante * 1.08 &&
+      t.y - lados[i + 1].linha[0].y < t.h * 2.6
+    )
+      l.inteira = true;
+  });
+  for (const { linha, doLadoDireito, doLadoEsquerdo, inteira } of lados) {
     if (inteira) {
       emitirColunas();
       inteiras.push(...linha);
@@ -231,13 +269,25 @@ function linhasDaPagina(items, larguraPag) {
     const [, rotB, rotC, escY, x, y] = it.transform.map(Number);
     const h = Number(it.height) || Math.hypot(rotC, escY) || 11;
     const largura = Number(it.width) > 0 ? Number(it.width) : str.length * Math.max(3.5, h * 0.42);
-    const item = { str, x, y, h, largura, rotB };
+    const item = { str, x, y, h, largura, rotB, fonte: it.fontName };
     (Math.abs(rotB) > 0.25 || Math.abs(rotC) > 0.25 ? rotacionados : normais).push(item);
   }
   const altura = alturaDoCorpo(normais);
   for (const it of normais) {
     it.ehSobrescrito =
       it.h <= altura * 0.8 && /^\d{1,3}(?:\s*[,;–—-]\s*\d{1,3})*$/.test(it.str.trim());
+  }
+  // Número da filiação colado ao nome do autor, na página em que as notas pequenas são a maioria
+  for (const it of normais) {
+    if (it.ehSobrescrito || !/^\d{1,2}(?:\s*,\s*\d{1,2})*$/.test(it.str.trim())) continue;
+    it.ehFiliacao = normais.some(
+      (o) =>
+        o.h * 0.75 >= it.h &&
+        it.y - o.y > o.h * 0.1 &&
+        it.y - o.y < o.h * 0.6 &&
+        Math.abs(it.x - (o.x + o.largura)) < o.h * 0.3
+    );
+    it.ehSobrescrito = it.ehFiliacao;
   }
   return [
     ...ordenarItensPorColunas(normais, larguraPag, altura),
@@ -277,6 +327,7 @@ function ehLinhaEstruturalNova(linha, emReferencias = false) {
   )
     return true;
   if (/^fonte\s*[:–—-]/i.test(s)) return true;
+  if (RE_MARCADOR.test(s)) return true;
   if (/\s{3,}/.test(s)) return true; // linha de tabela com múltiplas colunas
   if (emReferencias) {
     // Lista numerada sem ponto ("12 Silva AB...") e seções que vêm depois da lista
@@ -366,29 +417,121 @@ function recuoDeLista(pagina) {
   return saida;
 }
 
+const RE_FIM_DE_FRASE = /[.!?:]["”’)\]]*(?:\s*\[[\d\s,;–—-]+\])*\s*$/;
+
+/** Distância normal entre duas linhas seguidas de texto do mesmo tamanho. */
+function medirEntrelinhas(pagina) {
+  const mediana = (v) => v.sort((a, b) => a - b)[Math.floor(v.length * 0.45)];
+  const todas = [];
+  const porAltura = new Map();
+  pagina.forEach((l, i) => {
+    const d = i > 0 ? pagina[i - 1].y - l.y : 0;
+    if (!(d > 4 && d < 45)) return;
+    todas.push(d);
+    const h = Math.round(l.altura);
+    if (Math.round(pagina[i - 1].altura) === h) porAltura.set(h, [...(porAltura.get(h) || []), d]);
+  });
+  const geral = todas.length ? mediana(todas) : 14;
+  return (l) => {
+    const v = porAltura.get(Math.round(l.altura)) || [];
+    return v.length >= 5 ? mediana(v) : geral;
+  };
+}
+
+/** Margem de cada linha: o começo mais repetido entre as linhas da mesma coluna. */
+function margensDaPagina(pagina) {
+  const saida = [];
+  let ini = 0;
+  for (let fim = 1; fim <= pagina.length; fim++) {
+    if (fim < pagina.length && pagina[fim].inicioDeColuna === undefined) continue;
+    const conta = new Map();
+    for (const l of pagina.slice(ini, fim)) {
+      const x = Math.round(l.x);
+      conta.set(x, (conta.get(x) || 0) + 1);
+    }
+    const [x, n] = [...conta].sort((a, b) => b[1] - a[1])[0];
+    for (let i = ini; i < fim; i++) saida.push(n >= 4 ? x : null);
+    ini = fim;
+  }
+  return saida;
+}
+
+/** Tamanho e fonte que cobrem mais texto no documento inteiro. */
+function estiloDoCorpo(paginas) {
+  const mais = (valor) => {
+    const peso = new Map();
+    for (const l of paginas.flat()) peso.set(valor(l), (peso.get(valor(l)) || 0) + l.texto.length);
+    return [...peso].sort((a, b) => b[1] - a[1])[0]?.[0];
+  };
+  return { altura: mais((l) => Math.round(l.altura * 2) / 2) || 11 };
+}
+
+/** Linha de título: letra maior que a do texto, ou outra fonte (negrito) numa linha curta e isolada. */
+function ehTitulo(l, { corpo, fonteDaPagina, distancia, entrelinha, fimDeFrase, emReferencias }) {
+  const t = l.texto;
+  if (t.length > 160 || !/^[\p{Lu}\d]/u.test(t) || !/\p{L}{4}/u.test(t)) return false;
+  if (/\s{3,}/.test(t)) return false;
+  if (l.altura >= corpo * 1.08) return true;
+  if (emReferencias || l.fonte === undefined || !l.umaFonte || l.fonte === fonteDaPagina)
+    return false;
+  return (
+    l.altura >= corpo * 0.95 &&
+    t.length <= 90 &&
+    !/[.;,:]$/.test(t) &&
+    fimDeFrase &&
+    (distancia <= 0 || distancia > entrelinha * 1.15)
+  );
+}
+
 function montarTexto(paginasBrutas) {
   const linhas = [];
   let emReferencias = false;
-  for (const pagina of semCabecalhosRepetidos(paginasBrutas.map(semNumeroDeLinha))) {
-    const deltas = pagina
-      .slice(1)
-      .map((l, i) => pagina[i].y - l.y)
-      .filter((d) => d > 4 && d < 45)
-      .sort((a, b) => a - b);
-    const entrelinha = deltas.length ? deltas[Math.floor(deltas.length * 0.45)] : 14;
+  const paginas = semCabecalhosRepetidos(paginasBrutas.map(semNumeroDeLinha));
+  const corpo = estiloDoCorpo(paginas).altura;
+  for (const pagina of paginas) {
+    const entrelinhaDe = medirEntrelinhas(pagina);
+    const margens = margensDaPagina(pagina);
+    const fonteDaPagina = predominante(
+      pagina.map((l) => ({ str: l.texto, fonte: l.fonte })),
+      'fonte'
+    );
     const recuos = recuoDeLista(pagina);
     pagina.forEach((l, i) => {
       if (RE_TITULO_REFERENCIAS.test(l.texto)) emReferencias = true;
       const recuo = emReferencias ? recuos[i] : null;
       const distancia = i > 0 ? pagina[i - 1].y - l.y : 0;
+      const entrelinha = entrelinhaDe(l);
+      const fimDeFrase = i === 0 || RE_FIM_DE_FRASE.test(pagina[i - 1].texto);
+      const naMargem = (k) =>
+        pagina[k] && margens[k] === margens[i] && Math.abs(pagina[k].x - margens[i]) <= 2;
+      // Parágrafo sem espaço antes, marcado só pelo recuo da primeira linha
+      const recuada =
+        margens[i] !== null &&
+        l.x - margens[i] > l.altura * 0.6 &&
+        l.x - margens[i] < l.altura * 4.5 &&
+        naMargem(i - 1) &&
+        naMargem(i + 1) &&
+        fimDeFrase;
       linhas.push({
+        titulo: ehTitulo(l, {
+          corpo,
+          fonteDaPagina,
+          distancia,
+          entrelinha,
+          fimDeFrase: fimDeFrase || linhas[linhas.length - 1]?.titulo === true,
+          emReferencias,
+        }),
+        altura: l.altura,
         // Título com as letras espaçadas ("R E F E R E N C E S") volta a ser uma palavra
         texto: /^(?:\p{Lu}\s){4,}\p{Lu}$/u.test(l.texto)
           ? l.texto.replace(/\s/g, '')
           : l.texto.replace(/\u00AD/g, ''),
         // Topo de página ou de coluna: só é parágrafo novo se o anterior terminou a frase
         topo: i === 0 || l.inicioDeColuna === true,
-        nova: recuo === null && distancia > Math.max(entrelinha * 1.32, l.altura * 1.85),
+        nova:
+          recuo === null &&
+          ((distancia > entrelinha * (fimDeFrase ? 1.2 : 1.32) && distancia > l.altura * 1.3) ||
+            (!emReferencias && recuada)),
         recuo,
         emReferencias,
       });
@@ -397,10 +540,17 @@ function montarTexto(paginasBrutas) {
 
   const paragrafos = [];
   let buf = '';
+  let anterior = null;
   for (const l of linhas) {
+    const mudouTitulo =
+      anterior &&
+      (l.titulo || anterior.titulo) &&
+      !(l.titulo && anterior.titulo && Math.abs(l.altura - anterior.altura) < 0.6);
+    anterior = l;
     if (!buf) {
       buf = l.texto;
     } else if (
+      mudouTitulo ||
       RE_TITULO_REFERENCIAS.test(l.texto) ||
       RE_TITULO_REFERENCIAS.test(buf) ||
       (l.emReferencias && RE_FIM_DAS_REFERENCIAS.test(l.texto))
@@ -450,6 +600,6 @@ async function lerManuscritoPdf(bytes) {
 }
 
 /** Suba ao mudar a leitura: o texto guardado de um PDF lido por versão anterior é relido. */
-const VERSAO_LEITOR_PDF = 2;
+const VERSAO_LEITOR_PDF = 3;
 
 module.exports = { VERSAO_LEITOR_PDF, lerManuscritoPdf, linhasDaPagina, montarTexto };

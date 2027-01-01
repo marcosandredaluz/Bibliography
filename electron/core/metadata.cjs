@@ -230,6 +230,19 @@ function limparCsl(bruto) {
   return csl;
 }
 
+/** Anos em que a obra saiu (na internet e no volume impresso). */
+function anosDePublicacao(bruto) {
+  const anos = ['issued', 'published', 'published-print', 'published-online']
+    .map((k) => String(bruto?.[k]?.['date-parts']?.[0]?.[0] || ''))
+    .filter((a) => /^\d{4}$/.test(a));
+  return [...new Set(anos)];
+}
+
+/** Só para conferência: fora de cópias e do que é gravado na biblioteca. */
+function comAnos(csl, anos) {
+  return Object.defineProperty(csl, '_anos', { value: anos || [], enumerable: false });
+}
+
 function normalizarDoi(texto) {
   const m = String(texto || '').match(/10\.\d{4,9}\/[^\s"'<>]+/i);
   return m ? m[0].replace(/[.,;:)\]}]+$/, '') : null;
@@ -429,13 +442,18 @@ async function porDoi(entrada) {
   if (!doi) throw new Error('DOI inválido. Exemplo: 10.1038/nature12373');
   const chave = `doi:${doi.toLowerCase()}`;
   const emCache = obterDoCache(chave);
+  const doCache = () =>
+    comAnos(
+      emCache.retratado ? { ...emCache.csl, _retratado: true } : { ...emCache.csl },
+      emCache.anos
+    );
   if (emCache) {
     if (emCache.notFound) {
       const err404 = new Error(`DOI não encontrado: ${doi}`);
       err404.status = 404;
       throw err404;
     }
-    return emCache.retratado ? { ...emCache.csl, _retratado: true } : { ...emCache.csl };
+    if (emCache.anos) return doCache();
   }
   try {
     const bruto = await buscarJson(`https://doi.org/${encodeURI(doi)}`, {
@@ -447,11 +465,13 @@ async function porDoi(entrada) {
     const retratado = Boolean(infoRet.retratado);
     salvarNoCache(
       chave,
-      { csl, retratado, regraRetratacao: REGRA_RETRATACAO_VERSAO },
+      { csl, retratado, regraRetratacao: REGRA_RETRATACAO_VERSAO, anos: anosDePublicacao(bruto) },
       CACHE_TTL_OK_MS
     );
-    return retratado ? { ...csl, _retratado: true } : csl;
+    return comAnos(retratado ? { ...csl, _retratado: true } : csl, anosDePublicacao(bruto));
   } catch (e) {
+    // Registro guardado antes de os anos serem anotados ainda serve sem internet
+    if (emCache?.csl) return doCache();
     if (e.status === 404) {
       salvarNoCache(chave, { notFound: true }, CACHE_TTL_404_MS);
       const err404 = new Error(`DOI não encontrado: ${doi}`);

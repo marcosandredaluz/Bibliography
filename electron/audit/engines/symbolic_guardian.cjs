@@ -410,6 +410,19 @@ function verificarApudOcultoNaIntroducao(blocoPdf, posicaoRelativaNoTexto, opcoe
   return /\[\d{1,3}(?:,\s*\d{1,3})*\]/.test(txt);
 }
 
+/** O alerta de apud fala de um dado: a afirmação precisa trazer um número que esteja no trecho. */
+function trazDadoDoTrecho(frase, bloco) {
+  const numeros = (s) =>
+    String(s || '')
+      .replace(/\[[\d\s,;–—-]+\]/g, ' ')
+      .replace(/\([^()]*\b(?:19|20)\d\d[a-z]?\b[^()]*\)/g, ' ')
+      .match(/(?<![\p{L}\d.,-])\d+(?:[.,]\d+)*(?![\p{L}\d])/gu) || [];
+  const noTrecho = new Set(numeros(bloco).map((n) => n.replace(',', '.')));
+  return numeros(frase).some(
+    (n) => !/^(?:\d|(?:19|20)\d\d)$/.test(n) && noTrecho.has(n.replace(',', '.'))
+  );
+}
+
 function selecionarSentencaMaisAderenteParaNegEx(fraseManuscrito, blocoPdf) {
   const sentencas = String(blocoPdf || '')
     .split(/(?<=[.!?])\s+/)
@@ -482,7 +495,10 @@ function auditarPareamentoSimbolico({
     });
   }
 
-  if (verificarApudOcultoNaIntroducao(blocoPdf, posicaoRelativaNoTexto, { ehTextoIntegral })) {
+  if (
+    trazDadoDoTrecho(fraseManuscrito, blocoPdf) &&
+    verificarApudOcultoNaIntroducao(blocoPdf, posicaoRelativaNoTexto, { ehTextoIntegral })
+  ) {
     alertas.push({
       codigo: 'POSSIVEL_APUD_INTRODUCAO',
       severidade: 'media',

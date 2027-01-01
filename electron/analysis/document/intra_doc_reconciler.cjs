@@ -46,6 +46,7 @@ const PREPOSICOES_CAIXA_ALTA = new Set([
 ]);
 
 const SIGLAS_UNIVERSAIS = new Set([
+  'SQL',
   'SUS',
   'OMS',
   'WHO',
@@ -362,6 +363,11 @@ function limparCitacoesParaSiglas(texto = '') {
       )
       // Remove blocos inteiros de citacao autor-data onde sobrenomes vem em CAIXA ALTA: (SILVA, 2020; SOUZA, 2021)
       .replace(/\([^)]*\b(?:19|20)\d\d[a-f]?\b[^)]*\)/g, ' ')
+      // Código de projeto ou processo ("project NUM-DIZ", "processo ABC-12") não é sigla do texto
+      .replace(
+        /\b(?:project|grant|award|contract|projeto|processo|edital|conv[eê]nio)(?:\s+(?:no|number|n[º°.]*))?[\s:]+[A-Z][A-Z0-9/-]{2,}/g,
+        ' '
+      )
       // Remove URLs e DOIs
       .replace(/https?:\/\/\S+|10\.\d{4,9}\/\S+/gi, ' ')
   );
@@ -370,8 +376,8 @@ function limparCitacoesParaSiglas(texto = '') {
 /**
  * Rastreia siglas/acronimos (3 a 10 letras, incluindo compostas com hifen como BI-RADS) sem definicao por extenso na 1a ocorrencia.
  */
-function verificarSiglasSemDefinicao(paragrafos = []) {
-  const definicoesVistas = new Set();
+function verificarSiglasSemDefinicao(paragrafos = [], siglasDaLista = []) {
+  const definicoesVistas = new Set(siglasDaLista);
   const siglasAlertadas = new Set();
   const alertas = [];
 
@@ -421,6 +427,15 @@ function verificarSiglasSemDefinicao(paragrafos = []) {
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
+    // Contribuição dos autores: as letras maiúsculas são as iniciais deles
+    if (/contribui|contribution/.test(secNorm)) continue;
+    if (
+      /^(?:authors?['’]?s?['’]?|contribui[cç][oõ]es)\b.{0,20}\bcontribu/i.test(
+        txtOriginal.slice(0, 60)
+      )
+    )
+      continue;
+    if (/^(?:[A-Z]{2,5}(?:,\s*|\s+(?:and|e)\s+|,\s*(?:and|e)\s+)){2,}/.test(txtOriginal)) continue;
     if (/referencia|bibliografia|apendice|anexo|lista\s+de\s+(?:siglas|abreviaturas)/.test(secNorm))
       continue;
 
@@ -492,6 +507,10 @@ function verificarSiglasSemDefinicao(paragrafos = []) {
         definicoesVistas.add(sigla);
         continue;
       }
+
+      // Nome composto cortado no fim da linha: "Data" + "SHIELD" é o DataSHIELD do resto do texto
+      const colada = new RegExp(`\\p{Ll}${sigla}(?![\\p{L}\\d])`, 'u');
+      if (paragrafos.some((p) => colada.test(String(p?.texto || '')))) continue;
 
       siglasAlertadas.add(sigla);
       alertas.push({
@@ -614,6 +633,7 @@ function reconciliarIntraDocumento({
   xmlDocument = null,
   textoCompleto = '',
   paragrafosCorpo = [],
+  textoPosReferencias = '',
 } = {}) {
   let xml = xmlDocument || '';
   if (!xml && bufferDocx) {
@@ -633,7 +653,11 @@ function reconciliarIntraDocumento({
 
   const alertasTabelas = verificarTabelasContraTexto(tabelasXml, paragrafos);
   const alertasResumo = verificarResumoContraResultados(paragrafos);
-  const alertasSiglas = verificarSiglasSemDefinicao(paragrafos);
+  // Lista de abreviaturas impressa no fim do artigo: "FHIR: Fast Healthcare..."
+  const siglasDaLista = [
+    ...String(textoPosReferencias).matchAll(/(?<![\p{L}\d-])([A-Z][A-Z0-9-]{1,11}):\s+\p{L}/gu),
+  ].map((m) => m[1]);
+  const alertasSiglas = verificarSiglasSemDefinicao(paragrafos, siglasDaLista);
 
   const alertas = [...alertasTabelas, ...alertasResumo, ...alertasSiglas];
 

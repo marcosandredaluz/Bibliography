@@ -33,7 +33,7 @@
     "citeproc": "^2.4.63",
     "diff-match-patch": "^1.0.5",
     "jszip": "^3.10.2",
-    "pdf-parse": "^2.4.5"
+    "pdfjs-dist": "^6.4.299"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.1.2",
@@ -45,7 +45,7 @@
     "eslint-plugin-prettier": "^5.5.7",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^4.6.2",
-    "pdfjs-dist": "^6.4.299",
+    "pdf-parse": "^2.4.5",
     "prettier": "^3.10.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

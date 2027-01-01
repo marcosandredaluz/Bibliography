@@ -405,7 +405,17 @@ function auditarEstilometriaDoManuscrito(paragrafos = []) {
     }
 
     // Alerta 3: Repetição mecânica de trigramas no mesmo parágrafo (exige repetição >= 4x de uma expressão ou >= 3 trigramas distintos não sobrepostos)
-    if (m.maxRepeticaoTrigrama >= 4 || m.trigramasRepetidos.length >= 3) {
+    // Num parágrafo longo, algumas expressões voltam naturalmente: o limite cresce com o tamanho
+    const limiteTrigramas = Math.max(3, Math.ceil(m.totalPalavras / 60));
+    const limiteRepeticao = Math.max(4, Math.ceil(m.totalPalavras / 100));
+    // Na contribuição dos autores o que se repete são as iniciais deles
+    const contribuicoes = /contribution|contribui[cç]/i.test(
+      `${meta.secao || ''} ${texto.slice(0, 40)}`
+    );
+    if (
+      !contribuicoes &&
+      (m.maxRepeticaoTrigrama >= limiteRepeticao || m.trigramasRepetidos.length >= limiteTrigramas)
+    ) {
       alertasEstilometricos.push({
         tipo: 'repeticao_trigramas_mecanica',
         numParagrafo: meta.numParagrafo,

@@ -4,6 +4,10 @@ Todas as mudanças relevantes do projeto Bibliography são documentadas neste ar
 
 ## [Não lançado]
 
+- **Instalador:** levava uma versão antiga do leitor de PDF, trazida por uma peça usada só nos testes; por isso as letras com acento saíam separadas (“f ü r”) no programa instalado.
+- **Seções e parágrafos do PDF:** títulos reconhecidos pelo tamanho da letra, parágrafos pelo espaço ou recuo e itens de lista separados; números de filiação dos autores não viram citações; referências que continuam na outra coluna depois dos agradecimentos não se perdem.
+- **Títulos pelo DOI:** obra com DOI conferido e título gravado errado por uma leitura anterior recebe o título oficial; o que a pessoa escolheu fica. Em página da internet, o nome do órgão não é mais usado como título.
+- **Menos alarmes falsos:** PDF em outra língua ou página da internet sem os termos da frase pede conferência manual, não “inconformidade”; apud só quando há um dado numérico; repetição de expressões conforme o tamanho do parágrafo; iniciais de autores e códigos de projeto não são siglas; ano da internet e ano do volume impresso são aceitos.
 - **Refazer auditoria de PDF:** o texto guardado por uma versão anterior é relido do arquivo antes de auditar; o próprio artigo é reconhecido também pelo DOI e não é apontado como fonte copiada.
 - **Avaliações só com base:** “Conforme” vale apenas para a obra confirmada nas bases e sem divergência (as outras recebem “Conferir”); estudo não reconhecido fica “Não classificado”; sem citações registradas não há nota; quartil e Qualis aparecem como estimados; endereço não é mais usado como título. Bibliotecas antigas são corrigidas ao abrir.
 - **Manuscrito em PDF:** leitor novo, que não depende do Python: separa colunas e largura inteira, mantém os sobrescritos, usa o recuo da lista para achar cada referência e tira cabeçalhos e números de linha. Antes, páginas de largura inteira eram cortadas ao meio e as referências saíam misturadas.
